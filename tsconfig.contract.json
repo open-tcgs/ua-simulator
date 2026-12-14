@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": false,
+    "module": "NodeNext",
+    "target": "ES2022",
+    "types": ["node"]
+  },
+  "files": ["scripts/contract.mts"]
+}

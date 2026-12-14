@@ -1,0 +1,34 @@
+import { CardInstance, CardRestrictions, GameState } from '@core-types';
+import type { ProtectionOperationContext } from '@core-types';
+
+/**
+ * Core card matching logic context.
+ * Used by matchesRestrictions and isTargetProtected to avoid circular dependencies.
+ */
+export type CardMatchContext = {
+  G?: GameState;
+  playerId?: string;
+  /** Authoritative owner/controller of the card being matched, when known. */
+  cardOwnerId?: string;
+  /** Actual turn owner; playerId is the controller evaluating restrictions. */
+  turnPlayerId?: string;
+  sourceCardId?: string;
+  raidAdmission?: (raidCard: CardInstance, targetZone: 'frontLine' | 'energyLine') => boolean;
+  chosenTargets?: string[];
+  zone?: string;
+  skipEffectiveType?: boolean;
+  effectiveEnergy?: number;
+  effectivePower?: number;
+  effectiveName?: string;
+  effectiveNameGuard?: ReadonlySet<string>;
+  actionType?: string;
+  isAreaEffect?: boolean;
+  modifierAmount?: number;
+  operationContext?: ProtectionOperationContext;
+};
+
+export type EvaluatorFn = (
+  card: CardInstance,
+  restrictions: CardRestrictions,
+  context: CardMatchContext,
+) => boolean;

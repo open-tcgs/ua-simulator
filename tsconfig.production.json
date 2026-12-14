@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "tsBuildInfoFile": ".cache/production.tsbuildinfo"
+  },
+  "include": ["src/game/production.ts", "src/types/production.ts"]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@ua-proto/immer-compat",
+  "version": "11.1.16",
+  "private": true,
+  "description": "Immer 11 with the legacy default producer expected by boardgame.io 0.50",
+  "main": "./index.cjs",
+  "module": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "require": "./index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "immer-runtime": "npm:immer@11.1.16"
+  }
+}

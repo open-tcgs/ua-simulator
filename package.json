@@ -1,0 +1,71 @@
+{
+  "name": "@ua/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "types": "./dist/declarations/game/production.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/declarations/game/production.d.ts",
+      "browser": "./dist/index.js",
+      "default": "./dist/index.cjs"
+    },
+    "./utils": {
+      "types": "./dist/declarations/game/utils/index.d.ts",
+      "browser": "./dist/utils.js",
+      "default": "./dist/utils.cjs"
+    },
+    "./utils/cards": {
+      "types": "./dist/declarations/game/utils/cards.d.ts",
+      "browser": "./dist/cards.js",
+      "default": "./dist/cards.cjs"
+    },
+    "./utils/decks": {
+      "types": "./dist/declarations/game/utils/decks.d.ts",
+      "browser": "./dist/decks.js",
+      "default": "./dist/decks.cjs"
+    },
+    "./types": {
+      "types": "./dist/declarations/types/production.d.ts",
+      "browser": "./dist/types.js",
+      "default": "./dist/types.cjs"
+    },
+    "./game/setupGame": {
+      "types": "./dist/declarations/game/setupGame.d.ts"
+    },
+    "./types/card/publicTypes": {
+      "types": "./dist/declarations/types/card/publicTypes.d.ts"
+    },
+    "./types/gameState/state": {
+      "types": "./dist/declarations/types/gameState/state.d.ts"
+    }
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "vite build && node scripts/declarations.mjs",
+    "type-check": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --exclude \"**/*.integration.test.ts\"",
+    "verify": "yarn type-check && yarn test && yarn build && yarn check:exports",
+    "check:exports": "tsc -p tsconfig.contract.json && tsc -p tsconfig.contract.json --module ESNext --moduleResolution bundler && node scripts/check-exports.mjs"
+  },
+  "dependencies": {
+    "boardgame.io": "^0.50.2",
+    "immer": "file:vendor/immer-compat",
+    "nanoid": "^5.1.6",
+    "zod": "4.3.6"
+  },
+  "resolutions": {
+    "immer": "file:vendor/immer-compat",
+    "ts-toolbelt": "6.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.10",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1",
+    "vitest": "^4.0.18"
+  }
+}

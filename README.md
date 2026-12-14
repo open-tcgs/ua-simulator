@@ -1,0 +1,46 @@
+---
+type: package guide
+title: Union Arena engine
+description: Build the private engine, use its public imports and verify the Node and browser contracts.
+---
+
+# Union Arena engine
+
+This private package implements game rules and shared Zod schemas. It runs without an application, card registry, AI or presentation plugins.
+
+## Standalone verification
+
+Use Node 22.12 or newer and Yarn Classic in a clean copy of this directory.
+
+```sh
+yarn install --frozen-lockfile
+yarn verify
+```
+
+Run `yarn test:unit` for isolated rules or `yarn test` to include the boardgame.io client smoke test. `yarn type-check` includes tests. `yarn build` emits the package and its declaration graph. After building, `yarn check:exports` checks strict NodeNext and bundler resolution, Node import and require identity, and a Vite browser bundle using the package's own exports.
+
+## Supported imports
+
+```ts
+import { createGame, utils } from '@ua/engine';
+import { CardSchema } from '@ua/engine/types';
+import { matchesName } from '@ua/engine/utils/cards';
+import { getDeckSizeError } from '@ua/engine/utils/decks';
+import type { DeckDefaults, SetupData } from '@ua/engine/game/setupGame';
+import type { CardInstance } from '@ua/engine/types/card/publicTypes';
+import type { GameState } from '@ua/engine/types/gameState/state';
+```
+
+- `@ua/engine` provides `createGame`, `redactPrivateDeckWindowState` and `utils`. CommonJS consumers can use `const { createGame, utils } = require('@ua/engine')`.
+- `@ua/engine/utils` shares the card, deck, Raid and logging helpers with the root namespace. The cards and decks subpaths expose focused barrels.
+- `@ua/engine/types` provides the runtime validators `CardSchema`, `AnyCardSchema`, `ApCardSchema` and `CardAbilitySchema`. Use type-only imports from the three owning modules shown above. Other internal paths are private.
+
+Call `createGame({ playerOne: makeDeckA, playerTwo: makeDeckB })` with factories returning fresh arrays of card instances. A setup deck overrides its factory. The game excludes local sandbox moves by default. Supply a logger with `utils.setEngineLogger(logger)`.
+
+## Build and dependency boundaries
+
+Keep the complete package `dist` directory together. Browser bundlers use ES modules. Node import and require share the CommonJS implementation. The host's separate `yarn build:engine` command still produces one standalone `dist/engine/index.cjs` with external dependencies.
+
+Public entry points have declarations in `dist/declarations`. The private graph keeps eight recursive Zod modules as TypeScript so the consumer can infer the exact schema types without expanding them past the declaration serializer's limit. These files are type dependencies only. The build resolves source aliases to package-local paths.
+
+Keep one [Immer adapter](vendor/immer-compat/README.md) for boardgame.io and the engine. Yarn Classic resolves dependencies from the installing project's settings. When embedding the package, carry over the adapter resolution and the `ts-toolbelt` 6.3.6 pin for strict checking of boardgame.io's declarations. The newer 6.15.5 declarations exceed TypeScript's recursion limit in this graph.

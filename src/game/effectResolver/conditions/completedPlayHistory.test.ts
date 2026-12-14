@@ -1,0 +1,320 @@
+import { describe, expect, it } from 'vitest';
+import { createTestCard, createTestGameState } from '../../test/factories';
+import type { PlayedCardEvent } from '../../../types/gameEvent/playedCard';
+import { PlayedCardEventSchema } from '../../../types/gameEvent/playedCard';
+import { historyCheckHandler } from './historyCheck';
+import type { ConditionBranch } from './types';
+
+function played(overrides: Partial<PlayedCardEvent> = {}): PlayedCardEvent {
+  return {
+    type: 'playedCard',
+    cardId: 'played',
+    zone: 'frontLine',
+    playerId: '0',
+    cardType: 'character',
+    isRaid: false,
+    provenance: { category: 'ability', sourceCardId: 'source', sourcePlayerId: '0' },
+    cardSnapshot: { cardNumber: 'TEST-001', name: 'Roxy', type: 'character' },
+    ...overrides,
+  };
+}
+
+const abilityPlay = {
+  type: 'historyCheck',
+  value: 'abilityPlayedOrRaidedCharacterThisTurn',
+} as const;
+const namedRaid: ConditionBranch<'historyCheck'> = {
+  type: 'historyCheck',
+  value: 'completedRaidThisTurn',
+  sourceRestrictions: { name: ['Rudeus', 'Roxy'] },
+};
+
+const phaseRaid: ConditionBranch<'historyCheck'> = {
+  type: 'historyCheck',
+  value: 'completedRaidThisTurn',
+  phase: 'attack',
+};
+
+describe('completed play and Raid history', () => {
+  const distinctMikazukiCondition: ConditionBranch<'historyCheck'> = {
+    type: 'historyCheck',
+    value: 'playedThisTurn',
+    operator: '>=',
+    count: 3,
+    restrictions: {
+      affinity: 'Team Mikazuki Villa',
+      uniqueProperty: 'name',
+    },
+  };
+
+  it('counts distinct play-time names even when duplicate events use different card ids', () => {
+    const G = createTestGameState();
+    G.turnHistory.events = [
+      played({
+        cardId: 'iroha-1',
+        cardSnapshot: {
+          cardNumber: 'MMM-027',
+          name: 'Iroha Tamaki',
+          type: 'character',
+          affinities: 'Team Mikazuki Villa',
+        },
+      }),
+      played({
+        cardId: 'iroha-2',
+        cardSnapshot: {
+          cardNumber: 'MMM-028',
+          name: 'Iroha Tamaki',
+          type: 'character',
+          affinities: 'Team Mikazuki Villa',
+        },
+      }),
+      played({
+        cardId: 'yachiyo',
+        cardSnapshot: {
+          cardNumber: 'MMM-032',
+          name: 'Yachiyo Nanami',
+          type: 'character',
+          affinities: 'Team Mikazuki Villa',
+        },
+      }),
+    ];
+
+    expect(historyCheckHandler(G, distinctMikazukiCondition, 'observer', '0')).toBe(false);
+  });
+
+  it('uses captured affinity and name after played cards leave live lookup', () => {
+    const G = createTestGameState();
+    G.turnHistory.events = ['Iroha Tamaki', 'Yachiyo Nanami', 'Tsuruno Yui'].map((name, index) =>
+      played({
+        cardId: `played-${index}`,
+        cardSnapshot: {
+          cardNumber: `MMM-${index}`,
+          name,
+          type: 'character',
+          affinities: 'Team Mikazuki Villa',
+        },
+      }),
+    );
+
+    expect(historyCheckHandler(G, distinctMikazukiCondition, 'observer', '0')).toBe(true);
+  });
+
+  it('preserves raw event counting when uniqueProperty is absent', () => {
+    const G = createTestGameState();
+    for (const cardId of ['copy-1', 'copy-2', 'copy-3']) {
+      G.playerField.frontLine.push(
+        createTestCard({
+          gameCardId: cardId,
+          name: 'Iroha Tamaki',
+          affinities: 'Team Mikazuki Villa',
+        }),
+      );
+    }
+    G.turnHistory.events = [
+      played({
+        cardId: 'copy-1',
+        cardSnapshot: {
+          cardNumber: 'MMM-027',
+          name: 'Iroha Tamaki',
+          type: 'character',
+          affinities: 'Team Mikazuki Villa',
+        },
+      }),
+      played({
+        cardId: 'copy-2',
+        cardSnapshot: {
+          cardNumber: 'MMM-028',
+          name: 'Iroha Tamaki',
+          type: 'character',
+          affinities: 'Team Mikazuki Villa',
+        },
+      }),
+      played({
+        cardId: 'copy-3',
+        cardSnapshot: {
+          cardNumber: 'MMM-029',
+          name: 'Iroha Tamaki',
+          type: 'character',
+          affinities: 'Team Mikazuki Villa',
+        },
+      }),
+    ];
+
+    expect(
+      historyCheckHandler(
+        G,
+        { ...distinctMikazukiCondition, restrictions: { affinity: 'Team Mikazuki Villa' } },
+        'observer',
+        '0',
+      ),
+    ).toBe(true);
+  });
+
+  it.each([false, true])(
+    'counts a successful controller ability play (Raid=%s) after the card disappears',
+    (isRaid) => {
+      const G = createTestGameState();
+      G.turnHistory.events = [played({ isRaid })];
+      expect(historyCheckHandler(G, abilityPlay, 'observer', '0')).toBe(true);
+      expect(historyCheckHandler(G, abilityPlay, 'observer', '1')).toBe(false);
+    },
+  );
+
+  it.each([false, true])('does not count a rule play (Raid=%s) as an ability play', (isRaid) => {
+    const G = createTestGameState();
+    G.turnHistory.events = [
+      played({ isRaid, provenance: { category: 'rule', sourcePlayerId: '0' } }),
+    ];
+    expect(historyCheckHandler(G, abilityPlay, 'observer', '0')).toBe(false);
+  });
+
+  it.each(['1', undefined])(
+    'does not credit an opponent or unknown ability actor (%s)',
+    (sourcePlayerId) => {
+      const G = createTestGameState();
+      G.turnHistory.events = [played({ provenance: { category: 'ability', sourcePlayerId } })];
+      expect(historyCheckHandler(G, abilityPlay, 'observer', '0')).toBe(false);
+    },
+  );
+
+  it('does not count site plays or an opponent controlled character', () => {
+    const G = createTestGameState();
+    G.turnHistory.events = [played({ cardType: 'site', cardSnapshot: undefined })];
+    expect(historyCheckHandler(G, abilityPlay, 'observer', '0')).toBe(false);
+    G.turnHistory.events = [played({ playerId: '1' })];
+    expect(historyCheckHandler(G, abilityPlay, 'observer', '0')).toBe(false);
+  });
+
+  it.each(['Rudeus', 'Roxy'])(
+    'recognizes a completed normal Raid by %s from its snapshot',
+    (name) => {
+      const G = createTestGameState();
+      G.turnHistory.events = [
+        played({
+          isRaid: true,
+          provenance: { category: 'rule' },
+          cardSnapshot: { cardNumber: 'TEST-001', name, type: 'character' },
+        }),
+      ];
+      expect(historyCheckHandler(G, namedRaid, 'observer', '0')).toBe(true);
+    },
+  );
+
+  it('matches aliases captured at completion without relying on the live card', () => {
+    const G = createTestGameState();
+    G.turnHistory.events = [
+      played({
+        isRaid: true,
+        cardSnapshot: {
+          cardNumber: 'TEST-001',
+          name: 'Other',
+          aliases: ['Roxy'],
+          type: 'character',
+        },
+      }),
+    ];
+    expect(historyCheckHandler(G, namedRaid, 'observer', '0')).toBe(true);
+  });
+
+  it('rejects another name, ordinary play, opponent Raid, and a trigger activation without successful Raid', () => {
+    const G = createTestGameState();
+    for (const event of [
+      played({
+        isRaid: true,
+        cardSnapshot: { cardNumber: 'TEST-001', name: 'Eris', type: 'character' },
+      }),
+      played(),
+      played({ isRaid: true, playerId: '1' }),
+    ]) {
+      G.turnHistory.events = [event];
+      expect(historyCheckHandler(G, namedRaid, 'observer', '0')).toBe(false);
+    }
+    G.turnHistory.events = [];
+    expect(historyCheckHandler(G, namedRaid, 'observer', '0')).toBe(false);
+  });
+
+  it('filters completed Raid by its captured completion phase and fails closed when absent', () => {
+    const G = createTestGameState();
+    G.turnHistory.events = [played({ isRaid: true, phase: 'main' })];
+    expect(historyCheckHandler(G, phaseRaid, 'observer', '0')).toBe(false);
+    G.turnHistory.events = [played({ isRaid: true, phase: 'attack' })];
+    expect(historyCheckHandler(G, phaseRaid, 'observer', '0')).toBe(true);
+    G.turnHistory.events = [played({ isRaid: true })];
+    expect(historyCheckHandler(G, phaseRaid, 'observer', '0')).toBe(false);
+  });
+
+  it('binds ability-play history to the exact character instance', () => {
+    const G = createTestGameState();
+    const condition: ConditionBranch<'historyCheck'> = {
+      type: 'historyCheck',
+      value: 'abilityPlayedExactInstanceThisTurn',
+    };
+    G.turnHistory.events = [played({ cardId: 'other' })];
+    expect(historyCheckHandler(G, condition, 'source', '0')).toBe(false);
+    G.turnHistory.events = [played({ cardId: 'source' })];
+    expect(historyCheckHandler(G, condition, 'source', '0')).toBe(true);
+    G.turnHistory.events = [
+      played({ cardId: 'source', isRaid: true, provenance: { category: 'rule' } }),
+    ];
+    expect(historyCheckHandler(G, condition, 'source', '0')).toBe(false);
+  });
+
+  it('uses the triggering play occurrence when an instance is played more than once', () => {
+    const G = createTestGameState();
+    const condition: ConditionBranch<'historyCheck'> = {
+      type: 'historyCheck',
+      value: 'abilityPlayedExactInstanceThisTurn',
+    };
+    const context = { playerId: '0', triggeringCardId: 'source' };
+    G.turnHistory.events = [
+      played({ cardId: 'source' }),
+      played({ cardId: 'source', provenance: { category: 'rule' } }),
+      played({ cardId: 'other' }),
+    ];
+
+    expect(
+      historyCheckHandler(G, condition, 'source', '0', { ...context, playedCardOccurrence: 0 }),
+    ).toBe(true);
+    expect(
+      historyCheckHandler(G, condition, 'source', '0', { ...context, playedCardOccurrence: 1 }),
+    ).toBe(false);
+    expect(
+      historyCheckHandler(G, condition, 'source', '0', { ...context, playedCardOccurrence: 2 }),
+    ).toBe(false);
+    expect(historyCheckHandler(G, condition, 'source', '0')).toBe(true);
+  });
+
+  it('fails closed for snapshot restrictions not represented by the event', () => {
+    const G = createTestGameState();
+    G.turnHistory.events = [played({ isRaid: true })];
+    expect(
+      historyCheckHandler(
+        G,
+        {
+          ...namedRaid,
+          sourceRestrictions: { name: 'Roxy', energyMin: 99 },
+        },
+        'observer',
+        '0',
+      ),
+    ).toBe(false);
+  });
+
+  it('preserves legacy events while validating new provenance and identity fields', () => {
+    expect(PlayedCardEventSchema.safeParse(played()).success).toBe(true);
+    expect(
+      PlayedCardEventSchema.safeParse({
+        type: 'playedCard',
+        cardId: 'old',
+        zone: 'frontLine',
+        playerId: '0',
+        cardType: 'character',
+      }).success,
+    ).toBe(true);
+    expect(
+      PlayedCardEventSchema.safeParse(
+        played({ provenance: { category: 'ability', sourcePlayerId: '0' } }),
+      ).success,
+    ).toBe(true);
+  });
+});

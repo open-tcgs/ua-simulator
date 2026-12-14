@@ -1,0 +1,47 @@
+import { AbilityTiming } from '@core-types';
+const BASE_ZONES = ['frontLine', 'energyLine'] as const;
+
+export const ZONES_BY_TIMING: Record<AbilityTiming, readonly string[]> = {
+  onPlayed: BASE_ZONES,
+  onSidelined: [...BASE_ZONES, 'sidelined'],
+  // Removal-entry responses inject only the exact moved card from trigger context.
+  onRemoved: [],
+  onSidelineEntry: [],
+  onAttack: BASE_ZONES,
+  onAttackBlocked: BASE_ZONES,
+  onAttackUnblocked: BASE_ZONES,
+  onAttackWin: BASE_ZONES,
+  onBlockWin: BASE_ZONES,
+  onBattleWin: BASE_ZONES,
+  onAttackEnd: BASE_ZONES,
+  onTurnStart: BASE_ZONES,
+  onMainPhaseStart: BASE_ZONES,
+  onTurnEnd: BASE_ZONES,
+  whenBlocking: BASE_ZONES,
+  duringYourTurn: BASE_ZONES,
+  duringOpponentsTurn: BASE_ZONES,
+  continuous: BASE_ZONES,
+  onCombatBegin: [...BASE_ZONES, 'hand'],
+  activateMain: [...BASE_ZONES, 'sidelined'],
+  onMainPhaseEnd: BASE_ZONES,
+  onAttackPhaseStart: BASE_ZONES,
+  onOpponentAttackPhaseStart: BASE_ZONES,
+  onCombatPhaseEnd: BASE_ZONES,
+  onEndTurnPhaseStart: [...BASE_ZONES, 'hand'],
+  onChosenByAbility: BASE_ZONES,
+  onTrigger: [...BASE_ZONES, 'life', 'deck'],
+  onRevealed: [],
+  onRevealedToDeckBottom: [],
+  onUnderCardAddedToHand: [],
+  onLeavesField: BASE_ZONES,
+  onRaidedTopReturnedToHand: BASE_ZONES,
+  onResting: BASE_ZONES,
+  onOwnAbilityDraw: BASE_ZONES,
+  onBecameActive: BASE_ZONES,
+  onLineMoved: BASE_ZONES,
+  bpIncreased: BASE_ZONES,
+  bpDecreased: BASE_ZONES,
+  whenRaidedOn: BASE_ZONES,
+};
+
+export const PASSIVE_SCAN_ZONES = ['frontLine', 'energyLine', 'sidelined'] as const;

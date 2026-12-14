@@ -1,0 +1,16 @@
+import { z } from 'zod';
+import { CardTypeSchema } from '../../card/properties';
+import { ZonesSchema } from '../../primitives';
+import { CardRestrictionsSchema } from '../../rules/restrictions';
+
+export const EffectiveCardTypeFieldEffectSchema = z.object({
+  type: z.literal('effectiveCardType'),
+  effectiveType: CardTypeSchema,
+  restrictions: CardRestrictionsSchema,
+  targetZones: z.array(ZonesSchema).min(1),
+  sourceCardId: z.string(),
+  playerId: z.string(),
+  duration: z.enum(['turn', 'permanent']),
+});
+
+export type EffectiveCardTypeFieldEffect = z.infer<typeof EffectiveCardTypeFieldEffectSchema>;

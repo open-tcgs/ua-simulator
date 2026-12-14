@@ -1,0 +1,52 @@
+import type { GameState, PlayCostReductionScope } from '@core-types';
+import type { PlayCostQuote } from '../queries/getEffectivePlayCost';
+import type { CardInstance } from '../../atoms/runtimeCard';
+import {
+  getMatchingPlayCostReductions,
+  type PlayCostReductionEffect,
+} from '../queries/matchesPlayCostReduction';
+
+export function consumeQuotedPlayCostReductions(
+  G: GameState,
+  { cardId, printedRequiredEnergy, effects }: Omit<PlayCostQuote, 'cost'>,
+): void {
+  const applicable = new Set(effects);
+  G.fieldEffects = G.fieldEffects.filter((effect) => {
+    if (effect.type !== 'playCostReduction' || !applicable.has(effect)) return true;
+    if (effect.sourceCardId === cardId && !isPairedActiveReduction(effect)) return true;
+    if (effect.useLimitPer === 'requiredEnergy') {
+      const used = effect.usedRequiredEnergy ?? [];
+      // Projected plays share the parent effect's nested arrays.
+      if (!used.includes(printedRequiredEnergy))
+        effect.usedRequiredEnergy = [...used, printedRequiredEnergy];
+      return true;
+    }
+    if (effect.useLimit === undefined) return false;
+    effect.useLimit--;
+    return effect.useLimit > 0;
+  });
+}
+
+function isPairedActiveReduction(effect: PlayCostReductionEffect) {
+  return (
+    effect.playStateOverride === 'active' && effect.untilNextPlayOf && effect.duration === 'turn'
+  );
+}
+
+/**
+ * Consume the matching reductions for a committed play without a stored quote.
+ */
+export const consumePlayCostReductions = (
+  G: GameState,
+  card: CardInstance,
+  playerId: string,
+  sourceZone: string,
+  scope: PlayCostReductionScope = 'play',
+): void => {
+  const effects = getMatchingPlayCostReductions(G, card, playerId, sourceZone, scope);
+  consumeQuotedPlayCostReductions(G, {
+    cardId: card.gameCardId,
+    printedRequiredEnergy: card.requiredEnergy,
+    effects,
+  });
+};
