@@ -39,9 +39,8 @@ When nested, run the host checks, including deck regressions, against your
 local source. Report engine and host verification separately. Do not publish
 packages or change deployment pins as a side effect of testing.
 
-After approval and a successful private release, select the exact released
-commit in a clean child checkout. A squash merge changes the commit ID.
-For hosts using the release workflow, run `yarn engine:adopt <run-id>` at
-the parent root. Review `git diff --cached --submodule=log` and commit the
-gitlink and both frozen deployment files together in the parent PR. Keep
+Follow the [release numbering policy](README.md#private-releases). After a
+successful private release, run `yarn engine:adopt <version>` at the parent
+root with a clean child. Review and stage the gitlink, capability reference
+and both frozen deployment files together in the parent PR. Keep
 tokens out of Git URLs, tracked files and logs.

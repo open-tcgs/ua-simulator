@@ -16,6 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22.22.1
@@ -24,6 +25,7 @@ jobs:
             yarn.lock
             vendor/immer-compat/*
       - run: yarn install --frozen-lockfile
+      - run: node --test scripts/release-version.test.mjs
       - run: yarn verify
 
       - name: Rehearse release layout
@@ -50,7 +52,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - uses: actions/setup-node@v4
@@ -68,8 +70,11 @@ jobs:
           test "$(gh api repos/open-tcgs/ua-simulator --jq .private)" = true
           test "$(gh api orgs/open-tcgs/packages/npm/engine --jq .visibility)" = private
           tar -xzf engine.tgz
-          version="0.0.0-engine.g$GITHUB_SHA"
-          test "$(node -p "require('./package/package.json').version")" = "$version"
+          version="$(node -p "require('./package/package.json').version")"
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          gh api --paginate 'repos/open-tcgs/ua-simulator/tags?per_page=100' --jq '.[] | [.name, .commit.sha] | @tsv' > tags.txt
+          existing="$(awk -v tag="v$version" '$1 == tag { print $2 }' tags.txt)"
+          test -z "$existing" || test "$existing" = "$GITHUB_SHA"
           test "$(node -p "require('./package/package.json').engineCommit")" = "$GITHUB_SHA"
           printf '%s\n' '@open-tcgs:registry=https://npm.pkg.github.com/' 'always-auth=true' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$HOME/.npmrc"
           gh api --paginate 'orgs/open-tcgs/packages/npm/engine/versions?per_page=100' --jq '.[].name' > versions.txt
@@ -79,7 +84,7 @@ jobs:
           test "$(gh api orgs/open-tcgs/packages/npm/engine --jq .visibility)" = private
           mkdir deploy
           cd deploy
-          printf '{"private":true,"dependencies":{"@open-tcgs/engine":"%s"}}\n' "$version" > package.json
+          printf '{"private":true,"engineCommit":"%s","dependencies":{"@open-tcgs/engine":"%s"}}\n' "$GITHUB_SHA" "$version" > package.json
           yarn install --ignore-scripts --non-interactive || { sleep 10; yarn install --ignore-scripts --non-interactive; }
           grep -q 'npm.pkg.github.com/download/@open-tcgs/engine/' yarn.lock
           if grep -Fq "$NODE_AUTH_TOKEN" yarn.lock; then exit 1; fi
@@ -88,6 +93,9 @@ jobs:
           test "$(node -p "require('./$dep/package.json').engineCommit")" = "$GITHUB_SHA"
           diff -qr ../package/source "$dep/source"
           diff -qr ../package/dist "$dep/dist"
+          if [ -z "$existing" ]; then
+            gh api -X POST repos/open-tcgs/ua-simulator/git/refs -f ref="refs/tags/v$version" -f sha="$GITHUB_SHA"
+          fi
           echo "Verified @open-tcgs/engine@$version" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

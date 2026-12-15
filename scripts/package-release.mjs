@@ -2,12 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { releaseVersion } from './release-version.mjs';
+
 // Run from a verified checkout. Nothing under the checkout is rewritten.
 const out = process.argv[2];
 if (!out) throw new Error('Pass a new release directory');
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const engineCommit = git('rev-parse', 'HEAD');
-if (git('status', '--porcelain', '--', 'src', 'vendor', 'package.json', 'tsconfig.json'))
+if (git('status', '--porcelain', '--', 'src', 'vendor', 'package.json', 'tsconfig.json', 'RELEASE_LINE'))
   throw new Error('Refusing to package modified engine inputs');
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const { type, main, types, exports: api, engines, dependencies } = read('package.json');
@@ -16,7 +18,7 @@ if (dependencies.immer !== 'file:vendor/immer-compat' ||
     adapter.dependencies['immer-runtime'] !== 'npm:immer@' + adapter.version)
   throw new Error('Review the Immer adapter before shipping');
 delete dependencies.immer;
-const version = '0.0.0-engine.g' + engineCommit;
+const version = releaseVersion();
 mkdirSync(out);
 cpSync('dist', join(out, 'dist'), { recursive: true });
 for (const item of ['src', 'vendor', 'package.json', 'tsconfig.json'])

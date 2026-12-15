@@ -6,6 +6,25 @@ description: Build the private engine, use its public imports and verify the Nod
 
 # Union Arena engine
 
+## Private releases
+
+After verification, each commit landing on main publishes an exact private
+`@open-tcgs/engine` version and creates the matching `vX.Y.Z` Git tag after
+a cold install succeeds. PRs only rehearse packaging.
+
+- The first release on the current line is `0.1.0`. For a compatible fix,
+  leave `RELEASE_LINE` alone. Each subsequent first-parent commit adds one patch.
+- For a new feature, advance the minor line (for example `0.2`). For a
+  breaking change, select the next major line (for example `1.0`). Review
+  the change with the implementation. The patch resets to zero.
+- Rebuilding a commit selects the same version. Never move a release tag
+  or overwrite a published package. Use a new commit for fixes.
+- The number is assigned to the packed manifest. The private development
+  workspace retains its own package name and version. For a local rehearsal
+  use a full Git checkout, run `yarn verify`, then run
+  `node scripts/package-release.mjs <new-output-directory>`.
+
+
 This private package implements game rules and shared Zod schemas. It runs without an application, card registry, AI or presentation plugins.
 
 ## Standalone verification
