@@ -28,6 +28,11 @@ your existing child branch. Read the parent's engine change skill if present.
 - For a behavior change, add focused Vitest regression coverage alongside the
   implementation. Check resolution, targeting, pending choices, replay and
   hidden information where applicable. Update schemas and behavior together.
+- The engine owns [the digest](docs/ENGINE_DIGEST.md) and the generated
+  [capabilities](capabilities/ENGINE_CAPABILITIES.json). When a mechanic
+  changes, update the digest and any execution patterns in
+  `scripts/generate-capabilities.ts`. Run `yarn generate-capabilities` and
+  include the generated file in the same engine commit. Never hand-edit it.
 - Run `yarn vitest run <test-file>` for focused tests and `yarn verify` before
   submitting. Verification checks types, tests, the build and export contracts.
   Never edit generated `dist/` files to fix a build.
@@ -42,6 +47,6 @@ packages or change deployment pins as a side effect of testing.
 Follow the [release numbering policy](README.md#private-releases). After a
 successful private release, run `yarn engine:update` at the parent root
 with a clean child to select the latest stable version. To select an exact
-release use `yarn engine:update 0.1.0`. Review and stage the gitlink, capability reference
+release use `yarn engine:update 0.1.0`. Review and stage the gitlink
 and both frozen deployment files together in the parent PR. Keep
 tokens out of Git URLs, tracked files and logs.

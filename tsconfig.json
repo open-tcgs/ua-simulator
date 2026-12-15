@@ -37,6 +37,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "scripts/generate-capabilities*.ts",
     "vite.config.ts",
     "vitest.config.ts"
   ]

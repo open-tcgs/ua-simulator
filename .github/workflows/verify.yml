@@ -35,7 +35,7 @@ jobs:
           yarn pack --filename "$RUNNER_TEMP/engine.tgz"
           mkdir "$RUNNER_TEMP/unpacked"
           tar -xzf "$RUNNER_TEMP/engine.tgz" -C "$RUNNER_TEMP/unpacked"
-          for path in src vendor package.json tsconfig.json; do
+          for path in src vendor package.json tsconfig.json docs/ENGINE_DIGEST.md capabilities/ENGINE_CAPABILITIES.json; do
             diff -qr "$GITHUB_WORKSPACE/$path" "$RUNNER_TEMP/unpacked/package/source/$path"
           done
           diff -qr dist "$RUNNER_TEMP/unpacked/package/dist"

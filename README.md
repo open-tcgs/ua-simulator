@@ -6,6 +6,22 @@ description: Build the private engine, use its public imports and verify the Nod
 
 # Union Arena engine
 
+## Engine capabilities
+
+[The digest](docs/ENGINE_DIGEST.md) explains the supported mechanics.
+[The capability index](capabilities/ENGINE_CAPABILITIES.json) lists action
+and condition shapes, enums and execution patterns. Edit the digest alongside
+the behavior, then run `yarn generate-capabilities` from this repository.
+Review and commit the generated index alongside the source. Run
+`yarn verify:capabilities` for a read-only check. The full `yarn verify`
+command includes this check and the generator tests.
+
+Generation reads local schemas and handler registries. It needs no application
+checkout, registry data, credentials or Git history. The digest checksum uses
+LF line endings and the output omits timestamps and commit IDs. The release
+manifest identifies the source commit. Private packages include both files
+under `source/` at the same relative paths.
+
 ## Private releases
 
 After verification, each commit landing on main publishes an exact private
