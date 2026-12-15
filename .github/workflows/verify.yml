@@ -43,6 +43,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           name: verified-engine
+          overwrite: true
           path: ${{ runner.temp }}/engine.tgz
           retention-days: 1
 
@@ -54,6 +55,7 @@ jobs:
     permissions:
       contents: write
       packages: write
+      actions: read
     steps:
       - uses: actions/setup-node@v4
         with:
@@ -86,7 +88,21 @@ jobs:
           mkdir deploy
           cd deploy
           printf '{"private":true,"engineCommit":"%s","dependencies":{"@open-tcgs/engine":"%s"}}\n' "$GITHUB_SHA" "$version" > package.json
-          yarn install --ignore-scripts --non-interactive || { sleep 10; yarn install --ignore-scripts --non-interactive; }
+          # A failed tag request can leave a completed upload in this same run.
+          # Keep its exact lockfile and subject it to the cold install below.
+          prior_id=""
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            prior_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=engine-deploy" \
+              --jq '.artifacts[] | select(.name == "engine-deploy" and .expired == false) | .id')"
+          fi
+          if [ -n "$prior_id" ]; then
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name engine-deploy --dir ../prior
+            cmp package.json ../prior/package.json
+            cp ../prior/yarn.lock yarn.lock
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          else
+            yarn install --ignore-scripts --non-interactive || { sleep 10; yarn install --ignore-scripts --non-interactive; }
+          fi
           grep -q 'npm.pkg.github.com/download/@open-tcgs/engine/' yarn.lock
           if grep -Fq "$NODE_AUTH_TOKEN" yarn.lock; then exit 1; fi
           yarn install --frozen-lockfile --ignore-scripts --non-interactive --modules-folder cold --cache-folder "$RUNNER_TEMP/cold-cache"
@@ -97,8 +113,10 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "existing=$existing" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: steps.publish.outputs.reuse != 'true'
         with:
           name: engine-deploy
+          overwrite: true
           if-no-files-found: error
           path: |
             deploy/package.json
