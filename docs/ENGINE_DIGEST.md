@@ -455,9 +455,10 @@ nameLimitKey: "<shared-effect-key>", bpBonus: 1000 }`. Only that source can be
 All ActionTypes, ConditionTypes, field names, enum values, and runtime execution
 patterns are in `ENGINE_CAPABILITIES.json`, generated from source.
 
-Run `yarn generate-capabilities` before any translation session to ensure the
-capabilities file reflects the current engine state. The `sourceCommit` field
-tells you which git commit it was generated from.
+Run `yarn verify:capabilities` before translation. The selected engine revision
+or package identifies the source, and `digestSha256` links the index to this
+document. When engine support changes, update the digest in the engine repo,
+run `yarn generate-capabilities` there and commit both references together.
 
 This file contains translation strategy, pattern examples, known failure modes,
 and invariants. It is the _how to think_ reference, not the authoritative type
