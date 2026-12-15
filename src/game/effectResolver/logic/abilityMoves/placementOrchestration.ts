@@ -38,10 +38,12 @@ import {
   fieldLineNeedsDisplacement,
   markPendingPlayNeedsReplacement,
   replacementRemovalCause,
+  requireFrontLineCapacityCorrection,
 } from '../../../movement/placement';
 import { commitHandPlayWithReplacement } from '../../../moves/main';
 import { recordFieldPlacementDisplacement } from '../../../actions/moveToZone';
 import { getPendingDeRaidAction, hasLivePendingRaidBase } from '../../../actions/deraid';
+import { drainRaidResolution } from './raid/finalizeRaidResolution';
 import {
   canCompletePendingPlacement,
   completePendingPlacement,
@@ -407,28 +409,67 @@ function completeFieldSelection(
   targetId: string,
   acceptedRemoval?: boolean,
 ): ResolutionResult | typeof INVALID_MOVE {
-  if (!G.pendingPlayCard?.targetZone) return INVALID_MOVE;
-  if (!canCompletePendingPlacement(G, G.pendingPlayCard)) return INVALID_MOVE;
-  const playerId = G.pendingPlayCard.playerId;
-  const batch = G.pendingPlayCard.lineMovementBatch;
-  if (batch)
-    return resolveBatchFieldReplacement(G, G.pendingPlayCard, batch, targetId, acceptedRemoval);
-  if (!canResolvePendingPlacement(G, playerId, G.pendingPlayCard.targetZone)) {
-    const pending = G.pendingPlayCard;
-    if (isInvalidPendingMovement(G, pending, pending.targetZone!))
-      return abortPendingMovement(G, pending);
+  const pending = G.pendingPlayCard;
+  if (!pending?.targetZone) return INVALID_MOVE;
+  if (pending.correctFrontLineCapacity) {
+    return correctFrontLineCapacity(G, pending, targetId, acceptedRemoval);
+  }
+  if (!canCompletePendingPlacement(G, pending)) return INVALID_MOVE;
+  const batch = pending.lineMovementBatch;
+  if (batch) return resolveBatchFieldReplacement(G, pending, batch, targetId, acceptedRemoval);
+  return completePlacementReplacement(
+    G,
+    pending.playerId,
+    pending.targetZone,
+    targetId,
+    acceptedRemoval,
+  );
+}
+
+function completePlacementReplacement(
+  G: GameState,
+  playerId: string,
+  zone: 'frontLine' | 'energyLine',
+  targetId: string,
+  acceptedRemoval?: boolean,
+): ResolutionResult | typeof INVALID_MOVE {
+  const pending = G.pendingPlayCard!;
+  if (!canResolvePendingPlacement(G, playerId, zone)) {
+    if (isInvalidPendingMovement(G, pending, zone)) return abortPendingMovement(G, pending);
     return INVALID_MOVE;
   }
-  const zone = G.pendingPlayCard.targetZone;
 
   if (!getPendingFieldReplacementCardIds(G, playerId, zone).includes(targetId)) return INVALID_MOVE;
 
   const offer = offerLineOverflowReplacement(G, targetId, acceptedRemoval);
   if (offer) return offer;
-  const pending = G.pendingPlayCard;
   return isDeferredHandPlay(pending)
     ? replaceForDeferredHandPlay(G, playerId, pending.cardId, zone, targetId, acceptedRemoval)
     : replaceForPendingPlacement(G, playerId, zone, targetId, pending, acceptedRemoval);
+}
+
+function correctFrontLineCapacity(
+  G: GameState,
+  pending: NonNullable<GameState['pendingPlayCard']>,
+  targetId: string,
+  acceptedRemoval?: boolean,
+): ResolutionResult | typeof INVALID_MOVE {
+  const { playerId, cardId } = pending;
+  if (!getPendingFieldReplacementCardIds(G, playerId, 'frontLine').includes(targetId)) {
+    return INVALID_MOVE;
+  }
+  const offer = offerLineOverflowReplacement(G, targetId, acceptedRemoval);
+  if (offer) return offer;
+  const displacement = { cardId: targetId, playerId, zone: 'frontLine' } as const;
+  if (
+    !displaceFieldCard(G, displacement, { category: 'rule', sourceCardId: cardId }, acceptedRemoval)
+  ) {
+    return INVALID_MOVE;
+  }
+  G.pendingPlayCard = undefined;
+  return (
+    requireFrontLineCapacityCorrection(G, playerId, cardId) ?? drainRaidResolution(G, playerId)
+  );
 }
 
 function replaceForDeferredHandPlay(

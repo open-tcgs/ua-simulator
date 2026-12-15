@@ -54,6 +54,8 @@ export interface PendingPlayCard {
   playMode?: 'normal' | 'effect';
   /** A field-capacity decision can complete a move without playing the card. */
   lineMovementBatch?: PendingLineMovementBatch;
+  /** The card has already entered and reduced the capacity of its line. */
+  correctFrontLineCapacity?: true;
   requiredMovement?: boolean;
   placementKind?: 'movement';
   /** Original top-level play intent, preserved when overflow rewrites playMode to effect. */

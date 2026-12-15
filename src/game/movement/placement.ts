@@ -9,7 +9,11 @@ import {
 } from '../effectResolver/logic/resolutionDecision';
 import { canMoveCardToZone } from '../effectResolver/queries/canMoveCardToZone';
 import { findCardContainer } from '../effectResolver/queries/findCardContainer';
-import { getFrontLineLimitAfterPlacement } from '../effectResolver/queries/getFrontLineLimit';
+import {
+  getFrontLineLimit,
+  getFrontLineLimitAfterPlacement,
+} from '../effectResolver/queries/getFrontLineLimit';
+import { getPlayerField } from '../effectResolver/queries/getPlayerField';
 import type { ResolutionResult } from '../effectResolver/types';
 import { resolveTurnPhase } from '../turnPhase';
 import { setCardVisibilityPublic } from '../visibility';
@@ -102,6 +106,27 @@ export function markPendingPlayNeedsReplacement(
   pending.targetZone = placement;
   pending.resolutionDecision = reviseResolutionDecision(pending.resolutionDecision);
   return 'NEEDS_REPLACEMENT';
+}
+
+/** Recheck the line after each removal, since the chosen card may set the limit. */
+export function requireFrontLineCapacityCorrection(
+  G: GameState,
+  playerId: string,
+  sourceCardId: string,
+): ResolutionResult | undefined {
+  if (getPlayerField(G, playerId).frontLine.length <= getFrontLineLimit(G, playerId)) {
+    return undefined;
+  }
+  G.pendingPlayCard = {
+    cardId: sourceCardId,
+    playerId,
+    targetZone: 'frontLine',
+    resting: false,
+    requiredMovement: true,
+    correctFrontLineCapacity: true,
+    resolutionDecision: createResolutionDecision(),
+  };
+  return { status: 'WAITING_FOR_INPUT', stage: 'pickFieldReplacement', playerId };
 }
 
 /** The resolver records any action-specific saved result before this event. */

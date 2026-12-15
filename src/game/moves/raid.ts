@@ -5,7 +5,12 @@ import { getAllAbilities } from '../selectors/cardRuntime';
 import { GameState, Field, CardInstance } from '@core-types';
 import { isRaidTargetMatch, logger } from '@engine/utils';
 import { INVALID_MOVE } from 'boardgame.io/core';
-import { canPlayCard, triggerAbilities, EffectResolver } from '../effectResolver';
+import {
+  canPlayCard,
+  triggerAbilities,
+  EffectResolver,
+  isResolutionResult,
+} from '../effectResolver';
 import { consumeQuotedPlayCostReductions } from '../effectResolver/mutators/consumePlayCostReductions';
 import { quotePlayCost, type PlayCostQuote } from '../effectResolver/queries/getEffectivePlayCost';
 import { payPlayAp } from '../effectResolver/mutators/payPlayAp';
@@ -23,6 +28,8 @@ import { canEnterFieldZone } from '../effectResolver/queries/canEnterFieldZone';
 import { resolveTurnPhase } from '../turnPhase';
 import { getEffectiveCardName } from '../effectResolver/queries/getEffectiveCardName';
 import { getPlayedAsTypes } from '../effectResolver/queries/getPlayedAsTypes';
+import { getFrontLineLimit } from '../effectResolver/queries/getFrontLineLimit';
+import { requireFrontLineCapacityCorrection } from '../movement/placement';
 
 export type RaidCardArgs = {
   handCardId: string;
@@ -113,6 +120,7 @@ function fireRaidCompletedTriggers(
   handCardId: string,
   targetCardPreviousState: CardInstance | undefined,
   played: ReturnType<typeof completeRaidCardPlay>,
+  deferResolution = false,
 ) {
   const turnPlayerId = G.activeResolution?.turnPlayerId ?? G.combatState?.attackerId ?? playerId;
   const phase = resolveTurnPhase(G);
@@ -125,11 +133,8 @@ function fireRaidCompletedTriggers(
     completedRaidCardId: handCardId,
     ...played,
   };
-  const shouldOrderTriggers = shouldBatchRaidTriggers(
-    G,
-    onPlayedContext,
-    hasWhenRaidedOnAbility(base),
-  );
+  const shouldOrderTriggers =
+    deferResolution || shouldBatchRaidTriggers(G, onPlayedContext, hasWhenRaidedOnAbility(base));
   const pendingResult = shouldOrderTriggers
     ? triggerAbilities(G, 'onPlayed', onPlayedContext, [], true)
     : triggerAbilities(G, 'onPlayed', onPlayedContext);
@@ -142,12 +147,8 @@ function fireRaidCompletedTriggers(
     base,
   );
 
-  if (typeof pendingResult === 'object' && 'status' in pendingResult) {
-    return pendingResult;
-  }
-  if (typeof raidedOnResult === 'object' && 'status' in raidedOnResult) {
-    return raidedOnResult;
-  }
+  if (isResolutionResult(pendingResult)) return pendingResult;
+  if (isResolutionResult(raidedOnResult)) return raidedOnResult;
   return undefined;
 }
 
@@ -351,6 +352,8 @@ function finishRaidCardPlay(
   const { quote, handUse } = payment;
   const { raidCard, targetCard, targetCardIndex, targetZone, sourceZone } = context;
   const targetCardPreviousState = captureRaidTriggerState(G, targetCard);
+  const priorFrontLineLimit =
+    targetZone === 'frontLine' ? getFrontLineLimit(G, playerId) : undefined;
 
   const played = completeRaidCardPlay(
     G,
@@ -370,5 +373,20 @@ function finishRaidCardPlay(
     consumeQuotedPlayCostReductions(G, quote);
   }
 
+  if (priorFrontLineLimit !== undefined && getFrontLineLimit(G, playerId) < priorFrontLineLimit) {
+    const correction = requireFrontLineCapacityCorrection(G, playerId, raidCard.gameCardId);
+    if (correction) {
+      // Capture the Raid triggers now, but resolve them after the rules procedure.
+      fireRaidCompletedTriggers(
+        G,
+        playerId,
+        raidCard.gameCardId,
+        targetCardPreviousState,
+        played,
+        true,
+      );
+      return correction;
+    }
+  }
   return resolveCompletedRaid(G, playerId, raidCard.gameCardId, targetCardPreviousState, played);
 }

@@ -16,9 +16,9 @@ describe('handleChooseBranch', () => {
     'settles only the offered legacy conversion after a serialized %s decision',
     (outcome) => {
       const ability: PendingAbility['ability'] = {
-        id: 'modal',
+        id: 'UE14BT/NIK-1-097-onPlayed-choose-abilities-source',
         timing: 'onPlayed',
-        description: 'Choose one of the following:',
+        description: '{Choose one} of the following:',
         actions: [],
         choices: [
           { id: 'draw', description: 'Draw', actions: [{ type: 'draw', count: 1 }] },
@@ -121,6 +121,7 @@ describe('handleChooseBranch', () => {
       sourceCardId: 'source',
       ability: {
         id: 'nested-choose-all',
+        allowChoiceSelectionOverride: true,
         timing: 'onPlayed',
         description: 'Choose one of the following:',
         actions: [],
@@ -197,6 +198,7 @@ describe('handleChooseBranch', () => {
       sourceCardId: 'source',
       ability: {
         id: 'nested-choose-all-fallback',
+        allowChoiceSelectionOverride: true,
         timing: 'onPlayed',
         description: 'Choose one of the following:',
         actions: [],
@@ -260,6 +262,7 @@ describe('handleChooseBranch', () => {
       sourceCardId: 'source',
       ability: {
         id: 'nested-choose-all-cost-fallback',
+        allowChoiceSelectionOverride: true,
         timing: 'onPlayed',
         description: 'Choose one of the following:',
         actions: [],
@@ -394,7 +397,10 @@ describe('handleChooseBranch', () => {
     expect(G.activeResolution.phase).toBe('CHOOSING_BRANCH');
   });
 
-  it('should resolve all valid modal choices when a matching field effect is active', () => {
+  it.each([
+    { id: 'a1', allowChoiceSelectionOverride: true },
+    { id: 's1-copied-base-UE14BT/NIK-1-097-onPlayed-choose-abilities-AbCdEfGhIjKlMnOpQrStU' },
+  ])('resolves all valid choices for $id under a matching field effect', (abilityIdentity) => {
     const G = createTestGameState();
     G.activeResolution = { phase: 'CHOOSING_BRANCH', preChoiceActionsComplete: true };
     G.playerField.frontLine = [
@@ -418,9 +424,9 @@ describe('handleChooseBranch', () => {
       playerId: '0',
       sourceCardId: 's1',
       ability: {
-        id: 'a1',
+        ...abilityIdentity,
         timing: 'onPlayed',
-        description: '[When Played] Choose one of the following:',
+        description: '[When Played] {Choose one} of the following:',
         actions: [{ type: 'draw', count: 1 }],
         choices: [
           { id: 'c1', description: 'Choice 1', actions: [{ type: 'draw', count: 2 }] },
@@ -471,6 +477,7 @@ describe('handleChooseBranch', () => {
       ability: {
         id: 'a1',
         timing: 'onPlayed',
+        allowChoiceSelectionOverride: true,
         description: 'Choose one of the abilities listed below.',
         actions: [],
         choices: [
@@ -631,7 +638,8 @@ describe('handleChooseBranch', () => {
       ability: {
         id: 'a1',
         timing: 'onPlayed',
-        description: 'Choose one of the abilities listed below.',
+        description:
+          '{Choose one} of the following. If Reiner Braun is present, {Choose both} instead.',
         actions: [],
         chooseAllIf: [{ type: 'cardExists', targetCardName: 'Reiner Braun' }],
         choices: [
@@ -657,7 +665,7 @@ describe('handleChooseBranch', () => {
     ]);
   });
 
-  it('should leave non-modal choice descriptions as choose-one prompts even with a field effect', () => {
+  it('does not convert an unmarked ability even if its description matches the old wording', () => {
     const G = createTestGameState();
     G.activeResolution = { phase: 'CHOOSING_BRANCH' };
     G.playerField.frontLine = [
@@ -683,7 +691,7 @@ describe('handleChooseBranch', () => {
       ability: {
         id: 'raid-move',
         timing: 'onPlayed',
-        description: 'Raid: Switch to active. May move to the front line.',
+        description: 'Choose one of the following:',
         actions: [],
         choices: [
           { id: 'move-to-front', description: 'Move to the front line.', actions: [] },
@@ -726,6 +734,7 @@ describe('handleChooseBranch', () => {
       ability: {
         id: 'a1',
         timing: 'onPlayed',
+        allowChoiceSelectionOverride: true,
         description: '[When Played] Choose one of the following:',
         actions: [],
         choices: [
@@ -769,6 +778,7 @@ describe('handleChooseBranch', () => {
       ability: {
         id: 'a1',
         timing: 'onPlayed',
+        allowChoiceSelectionOverride: true,
         description: '[When Played] Choose one of the following:',
         actions: [],
         choices: [
@@ -822,6 +832,7 @@ describe('handleChooseBranch', () => {
       ability: {
         id: 'a1',
         timing: 'onPlayed',
+        allowChoiceSelectionOverride: true,
         description: '[When Played] Choose one of the following:',
         actions: [],
         choices: [

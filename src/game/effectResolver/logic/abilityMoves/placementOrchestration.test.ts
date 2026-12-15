@@ -10,6 +10,7 @@ import { createTestCard, createTestGameState } from '../../../test/factories';
 import { confirmAbilityTargets } from '../confirmAbilityTargets';
 import { playCardLogic } from '../../mutators/playCardLogic';
 import { settlePendingPlayCardCost } from '../settlePendingPlayCardCost';
+import { requireFrontLineCapacityCorrection } from '../../../movement/placement';
 
 vi.mock('../confirmAbilityTargets', () => ({
   confirmAbilityTargets: vi.fn(),
@@ -649,6 +650,43 @@ describe('placementOrchestration', () => {
 
       expect(cancelFieldReplacement(G, G.pendingPlayCard.resolutionDecision)).toBe('INVALID_MOVE');
       expect(G).toEqual(before);
+    });
+
+    it('keeps a front-line capacity correction mandatory and rechecks after each removal', () => {
+      const G = createTestGameState();
+      const limiter = createTestCard({
+        gameCardId: 'limiter',
+        abilities: [
+          {
+            id: 'reduce-limit',
+            timing: 'continuous',
+            actions: [{ type: 'modifyFrontLineLimit', amount: -2 }],
+          },
+        ],
+      });
+      G.playerField.frontLine = [
+        createTestCard({ gameCardId: 'first' }),
+        createTestCard({ gameCardId: 'second' }),
+        createTestCard({ gameCardId: 'third' }),
+        limiter,
+      ];
+      const waiting = { status: 'WAITING_FOR_INPUT', stage: 'pickFieldReplacement', playerId: '0' };
+      expect(requireFrontLineCapacityCorrection(G, '0', limiter.gameCardId)).toEqual(waiting);
+      const firstDecision = G.pendingPlayCard!.resolutionDecision;
+
+      expect(cancelFieldReplacement(G, firstDecision)).toBe('INVALID_MOVE');
+      expect(replaceFieldCard(G, 'first', firstDecision)).toEqual(waiting);
+      const nextDecision = G.pendingPlayCard!.resolutionDecision;
+      expect(replaceFieldCard(G, 'second', firstDecision)).toBe('INVALID_MOVE');
+      expect(replaceFieldCard(G, 'second', nextDecision)).toMatchObject({ status: 'COMPLETE' });
+      expect(G.playerField.frontLine.map(({ gameCardId }) => gameCardId)).toEqual([
+        'third',
+        'limiter',
+      ]);
+      expect(G.playerField.removal.map(({ gameCardId }) => gameCardId)).toEqual([
+        'first',
+        'second',
+      ]);
     });
 
     it('rejects cancellation for a field move replacement', () => {
