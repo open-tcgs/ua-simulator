@@ -1,22 +1,47 @@
-# Union Arena engine
+# Engine development
 
-Read [README.md](README.md) for the public API and standalone verification commands. Use Node 22.22.1 and Yarn Classic. Run commands from the engine root.
+This repository contains the standalone Union Arena rules engine and shared
+schemas. It also runs as a Git submodule in a consuming application.
 
-## Before editing
+## Start work
 
-- Check `git status --short --branch` and `git rev-parse --show-superproject-working-tree`. Preserve local edits. A submodule normally starts detached. Create a named branch at the pinned revision before changing files. Do not advance to the tip of main implicitly.
-- In the app checkout, also read the parent AGENTS.md and engine change skill. For a fresh topic run `yarn engine:dev <new-branch>` from the parent root. To resume, inspect the child status and switch to the existing child branch.
-- Keep shared rules and schemas in this repository. Keep app adapters, card data, deck suites, presentation and AI in the parent. Do not introduce dependencies on a parent checkout, including type-only imports.
+- Run `git status --short --branch` here. A submodule often starts at a detached
+  commit. Create a topic branch from that commit before editing. Preserve local
+  changes and any unpublished commits. Never force a checkout or reset a child
+  to match its parent.
+- Use Node 22.12 or newer and Yarn Classic. From this directory run
+  `yarn install --frozen-lockfile`. Do not depend on packages hoisted from a host.
+- When nested, read the host's agent guidance too. Use
+  `git rev-parse --show-superproject-working-tree` to locate it. Keep host
+  code, data, credentials and private workflow files outside this repository.
+
+When the parent provides `yarn engine:dev <new-branch>`, run it from the
+parent root for a fresh topic. To resume, inspect the child and switch to
+your existing child branch. Read the parent's engine change skill if present.
 
 ## Change and verify
 
-- Preserve documented entry points and barrel imports. Import types from their owning modules. Define each runtime contract once in the owning Zod schema.
-- Add focused Vitest regression coverage for a rule change. Exercise both the allowed action and a relevant failure or boundary case. Keep the client smoke test in the integration lane.
-- Run `yarn install --frozen-lockfile` and `yarn verify`. Verification covers type checking, tests, package builds, declarations and consumer exports. Do not commit generated dist files or edit installed dependencies.
-- For a change used in the app, run the parent checks documented in its AGENTS.md, including deck regressions. Report the two repositories' results separately.
+- Rules and runtime utilities live under `src/game/`. Shared Zod schemas live
+  under `src/types/`. Define contracts once in their owning modules. Import types
+  directly from those modules. Preserve public runtime barrels and the package
+  export map. Keep UI, registries, training and server dependencies out.
+- For a behavior change, add focused Vitest regression coverage alongside the
+  implementation. Check resolution, targeting, pending choices, replay and
+  hidden information where applicable. Update schemas and behavior together.
+- Run `yarn vitest run <test-file>` for focused tests and `yarn verify` before
+  submitting. Verification checks types, tests, the build and export contracts.
+  Never edit generated `dist/` files to fix a build.
 
 ## Deliver
 
-Push the child branch and open the engine PR first. Keep app changes in a separate parent PR. Never publish a package or advance a parent pin just to test a local change.
+Commit and push the engine branch first. Open a separate engine PR.
+When nested, run the host checks, including deck regressions, against your
+local source. Report engine and host verification separately. Do not publish
+packages or change deployment pins as a side effect of testing.
 
-After an approved merge and successful private release, select the released commit in a clean child checkout. From the parent run `yarn engine:adopt <run-id>`. Review the submodule log and both deployment files. Commit the gitlink and frozen inputs together in the parent. Do not put registry tokens in Git URLs, tracked files or logs.
+After approval and a successful private release, select the exact released
+commit in a clean child checkout. A squash merge changes the commit ID.
+For hosts using the release workflow, run `yarn engine:adopt <run-id>` at
+the parent root. Review `git diff --cached --submodule=log` and commit the
+gitlink and both frozen deployment files together in the parent PR. Keep
+tokens out of Git URLs, tracked files and logs.
