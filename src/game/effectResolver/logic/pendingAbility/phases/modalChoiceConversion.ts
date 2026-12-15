@@ -10,18 +10,49 @@ import {
   getOperationFieldEffects,
   hasOperationEffectUses,
 } from '../../../operationFieldEffects';
+import legacyAbilityIds from './legacyChoiceSelectionOverrideAbilityIds.json';
 
-export const CONVERTIBLE_MODAL_DESCRIPTION_PATTERNS = [
-  'choose one of the following',
-  'choose one of the abilities listed below',
-] as const;
+const legacyChoiceSelectionOverrideIds = new Set(legacyAbilityIds);
 export const CHOICE_CONVERSION_ACCEPT_ID = 'accept-choice-conversion';
 export const CHOICE_CONVERSION_DECLINE_ID = 'decline-choice-conversion';
 
-export function hasConvertibleModalDescription(description?: string): boolean {
-  if (!description) return false;
-  const normalized = description.toLowerCase();
-  return CONVERTIBLE_MODAL_DESCRIPTION_PATTERNS.some((pattern) => normalized.includes(pattern));
+function allowsChoiceSelectionOverride({ ability, sourceCardId }: PendingAbility): boolean {
+  if (ability.allowChoiceSelectionOverride !== undefined)
+    return ability.allowChoiceSelectionOverride;
+
+  // Saved matches can contain serialized abilities from before the authored flag.
+  const suffix = `-${sourceCardId}`;
+  const id = ability.id.endsWith(suffix) ? ability.id.slice(0, -suffix.length) : ability.id;
+  if (legacyChoiceSelectionOverrideIds.has(id)) return true;
+
+  return isLegacyCopiedChoiceOverride(id, sourceCardId);
+}
+
+function isLegacyCopiedChoiceOverride(id: string, sourceCardId: string): boolean {
+  const copiedPrefix = `${sourceCardId}-copied-`;
+  if (!id.startsWith(copiedPrefix)) return false;
+  const copiedId = id.slice(copiedPrefix.length);
+
+  if (copiedId.startsWith('base-')) {
+    const originalId = copiedId.slice('base-'.length);
+    if (
+      legacyChoiceSelectionOverrideIds.has(originalId) ||
+      legacyChoiceSelectionOverrideIds.has(originalId.replace(/-[\w-]{21}$/, ''))
+    ) {
+      return true;
+    }
+  }
+
+  // Matching-card and saved-result copies prefix the ability ID with the donor's Nano ID.
+  const donorPrefix = copiedId.match(/^[\w-]{21}-/)?.[0];
+  if (!donorPrefix) return false;
+  const originalId = copiedId.slice(donorPrefix.length);
+  const donorSuffix = `-${donorPrefix.slice(0, -1)}`;
+  return (
+    legacyChoiceSelectionOverrideIds.has(originalId) ||
+    (originalId.endsWith(donorSuffix) &&
+      legacyChoiceSelectionOverrideIds.has(originalId.slice(0, -donorSuffix.length)))
+  );
 }
 
 function abilityChooseAllConditionMet(
@@ -62,7 +93,6 @@ export function getChoiceSelectionOverride(
   offeredId?: string,
 ): ChoiceSelectionOverride | undefined {
   if (!pending.ability.choices?.length) return undefined;
-  if (!hasConvertibleModalDescription(pending.ability.description)) return undefined;
   if (validChoices.some((choice) => !!choice.cost)) return undefined;
 
   if (!offeredId && abilityChooseAllConditionMet(G, pending, activePlayerId)) {
@@ -76,6 +106,7 @@ export function getChoiceSelectionOverride(
     };
   }
 
+  if (!allowsChoiceSelectionOverride(pending)) return undefined;
   const sourceCard = findCardById(G, pending.sourceCardId);
   const sourceContainer = findCardContainer(G, pending.sourceCardId);
   if (!sourceCard || sourceContainer?.playerId !== activePlayerId) return undefined;

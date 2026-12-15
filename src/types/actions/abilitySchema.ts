@@ -334,6 +334,8 @@ export function createActionAbilitySchemas<
         })
         .strict()
         .optional(),
+      /** Allows a matching field effect to change how many options are selected. */
+      allowChoiceSelectionOverride: z.boolean().optional(),
     })
     .strict()
     .check(
