@@ -40,7 +40,8 @@ local source. Report engine and host verification separately. Do not publish
 packages or change deployment pins as a side effect of testing.
 
 Follow the [release numbering policy](README.md#private-releases). After a
-successful private release, run `yarn engine:adopt <version>` at the parent
-root with a clean child. Review and stage the gitlink, capability reference
+successful private release, run `yarn engine:update` at the parent root
+with a clean child to select the latest stable version. To select an exact
+release use `yarn engine:update 0.1.0`. Review and stage the gitlink, capability reference
 and both frozen deployment files together in the parent PR. Keep
 tokens out of Git URLs, tracked files and logs.
