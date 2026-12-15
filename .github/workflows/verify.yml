@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -30,3 +29,74 @@ jobs:
             vendor/immer-compat/*
       - run: yarn install --frozen-lockfile
       - run: yarn verify
+
+      - name: Rehearse release layout
+        if: runner.os == 'Linux'
+        run: |
+          node scripts/package-release.mjs "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          yarn pack --filename "$RUNNER_TEMP/engine.tgz"
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar -xzf "$RUNNER_TEMP/engine.tgz" -C "$RUNNER_TEMP/unpacked"
+          for path in src vendor package.json tsconfig.json; do
+            diff -qr "$GITHUB_WORKSPACE/$path" "$RUNNER_TEMP/unpacked/package/source/$path"
+          done
+          diff -qr dist "$RUNNER_TEMP/unpacked/package/dist"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: verified-engine
+          path: ${{ runner.temp }}/engine.tgz
+          retention-days: 1
+
+  release:
+    needs: verify
+    if: github.repository == 'open-tcgs/ua-simulator' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-engine
+      - name: Publish verified revision once and freeze the app inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/open-tcgs/ua-simulator --jq .private)" = true
+          test "$(gh api orgs/open-tcgs/packages/npm/engine --jq .visibility)" = private
+          tar -xzf engine.tgz
+          version="0.0.0-engine.g$GITHUB_SHA"
+          test "$(node -p "require('./package/package.json').version")" = "$version"
+          test "$(node -p "require('./package/package.json').engineCommit")" = "$GITHUB_SHA"
+          printf '%s\n' '@open-tcgs:registry=https://npm.pkg.github.com/' 'always-auth=true' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$HOME/.npmrc"
+          gh api --paginate 'orgs/open-tcgs/packages/npm/engine/versions?per_page=100' --jq '.[].name' > versions.txt
+          if ! grep -Fxq "$version" versions.txt; then
+            (cd package && yarn publish --non-interactive --no-git-tag-version --registry https://npm.pkg.github.com --access restricted --tag engine --new-version "$version")
+          fi
+          test "$(gh api orgs/open-tcgs/packages/npm/engine --jq .visibility)" = private
+          mkdir deploy
+          cd deploy
+          printf '{"private":true,"dependencies":{"@open-tcgs/engine":"%s"}}\n' "$version" > package.json
+          yarn install --ignore-scripts --non-interactive || { sleep 10; yarn install --ignore-scripts --non-interactive; }
+          grep -q 'npm.pkg.github.com/download/@open-tcgs/engine/' yarn.lock
+          if grep -Fq "$NODE_AUTH_TOKEN" yarn.lock; then exit 1; fi
+          yarn install --frozen-lockfile --ignore-scripts --non-interactive --modules-folder cold --cache-folder "$RUNNER_TEMP/cold-cache"
+          dep=cold/@open-tcgs/engine
+          test "$(node -p "require('./$dep/package.json').engineCommit")" = "$GITHUB_SHA"
+          diff -qr ../package/source "$dep/source"
+          diff -qr ../package/dist "$dep/dist"
+          echo "Verified @open-tcgs/engine@$version" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-deploy
+          path: |
+            deploy/package.json
+            deploy/yarn.lock
