@@ -62,6 +62,7 @@ jobs:
         with:
           name: verified-engine
       - name: Publish verified revision once and freeze the app inputs
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           NODE_AUTH_TOKEN: ${{ github.token }}
@@ -93,13 +94,24 @@ jobs:
           test "$(node -p "require('./$dep/package.json').engineCommit")" = "$GITHUB_SHA"
           diff -qr ../package/source "$dep/source"
           diff -qr ../package/dist "$dep/dist"
-          if [ -z "$existing" ]; then
-            gh api -X POST repos/open-tcgs/ua-simulator/git/refs -f ref="refs/tags/v$version" -f sha="$GITHUB_SHA"
-          fi
-          echo "Verified @open-tcgs/engine@$version" >> "$GITHUB_STEP_SUMMARY"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "existing=$existing" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: engine-deploy
+          if-no-files-found: error
           path: |
             deploy/package.json
             deploy/yarn.lock
+      # The app discovers releases by tag. Make the frozen inputs available first.
+      - name: Mark the verified release available
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.publish.outputs.version }}
+          EXISTING: ${{ steps.publish.outputs.existing }}
+        run: |
+          set -euo pipefail
+          if [ -z "$EXISTING" ]; then
+            gh api -X POST repos/open-tcgs/ua-simulator/git/refs -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA"
+          fi
+          echo "Verified @open-tcgs/engine@$VERSION" >> "$GITHUB_STEP_SUMMARY"
