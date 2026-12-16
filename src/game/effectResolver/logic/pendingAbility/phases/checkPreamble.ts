@@ -7,7 +7,7 @@ import { runPreValidation } from '../../triggerAbility/preValidation';
 import { isCancellableEnergySelection } from '../../../queries/cancellableEnergySelection';
 import { isOptionalAttackTargetForLineMove } from '../../../queries/optionalAttackTargetForLineMove';
 import { defersOptionalTargetLimit } from '../../../queries/optionalTargetLimit';
-import { isCancellableAttackEndSwap } from '../../../queries/swap';
+import { isCancellableAttackSwap } from '../../../queries/swap';
 import { commitActivationWaiver } from '../../../queries/activationWaiver';
 import { defersExplicitTriggerUse } from '../explicitTriggerUse';
 
@@ -160,7 +160,7 @@ function defersPreambleCommit(pending: PendingAbility): boolean {
   return (
     defersExplicitTriggerUse(pending) ||
     isCancellableEnergySelection(pending) ||
-    isCancellableAttackEndSwap(pending) ||
+    isCancellableAttackSwap(pending) ||
     defersOptionalTargetLimit(pending) ||
     isOptionalAttackTargetForLineMove(pending)
   );
