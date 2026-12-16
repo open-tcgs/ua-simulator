@@ -652,6 +652,20 @@ describe('placementOrchestration', () => {
       expect(G).toEqual(before);
     });
 
+    it('clears a resumed capacity correction that is already satisfied', () => {
+      const G = createTestGameState();
+      G.playerField.frontLine = ['first', 'second', 'third', 'fourth', 'extra'].map((gameCardId) =>
+        createTestCard({ gameCardId }),
+      );
+      requireFrontLineCapacityCorrection(G, '0', 'first');
+      const decision = G.pendingPlayCard!.resolutionDecision;
+      G.playerField.frontLine.pop();
+      expect(replaceFieldCard(G, 'first', decision)).toMatchObject({ status: 'COMPLETE' });
+      expect(G.pendingPlayCard).toBeUndefined();
+      expect(G.playerField.frontLine).toHaveLength(4);
+      expect(G.playerField.removal).toHaveLength(0);
+    });
+
     it('keeps a front-line capacity correction mandatory and rechecks after each removal', () => {
       const G = createTestGameState();
       const limiter = createTestCard({

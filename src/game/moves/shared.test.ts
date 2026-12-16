@@ -27,6 +27,7 @@ describe('shared move orchestration', () => {
       playerId: '0',
       count: 1,
       reason: 'extraDraw',
+      drawnCards: [{ name: 'Test Card', baseRequiredEnergy: 0 }],
     });
   });
 
@@ -65,6 +66,7 @@ describe('shared move orchestration', () => {
       playerId: '0',
       count: 1,
       reason: 'extraDraw',
+      drawnCards: [{ name: 'Test Card', baseRequiredEnergy: 0 }],
     });
   });
 

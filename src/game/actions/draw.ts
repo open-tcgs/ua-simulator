@@ -5,6 +5,7 @@ import { logger } from '@engine/utils';
 import { transferDeckDraw } from '../movement/piles';
 import type { DrawTransferResult } from '../movement/contracts';
 import { recordDeckDepletionLoss } from '../gameEnd';
+import { captureCardLabel } from '../gameLogCards';
 import { findCardContainer, getEffectiveCount, getPlayerField } from '../effectResolver/queries';
 import type { ResolutionResult, ResolverContext } from '../effectResolver/types';
 import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
@@ -85,11 +86,13 @@ export function executeDrawForPlayer(
   });
   markDrawnCards(field.hand, actualDrawn);
   if (actualDrawn > 0) {
+    const drawnCards = field.hand.slice(-actualDrawn).map(captureCardLabel);
     G.turnHistory.events.push({
       type: 'cardsDrawn',
       playerId: targetPlayerId,
       count: actualDrawn,
       reason,
+      drawnCards: sourceEdge === 'bottom' ? drawnCards : drawnCards.reverse(),
       ...(source ? { source } : {}),
     });
   }

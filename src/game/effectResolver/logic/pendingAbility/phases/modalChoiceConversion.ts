@@ -16,19 +16,32 @@ const legacyChoiceSelectionOverrideIds = new Set(legacyAbilityIds);
 export const CHOICE_CONVERSION_ACCEPT_ID = 'accept-choice-conversion';
 export const CHOICE_CONVERSION_DECLINE_ID = 'decline-choice-conversion';
 
-function allowsChoiceSelectionOverride({ ability, sourceCardId }: PendingAbility): boolean {
+function allowsChoiceSelectionOverride(
+  { ability, sourceCardId }: PendingAbility,
+  offeredId?: string,
+): boolean {
   if (ability.allowChoiceSelectionOverride !== undefined)
     return ability.allowChoiceSelectionOverride;
 
+  // Resume a pre-flag offer only after the caller revalidates the exact effect.
+  if (offeredId) return true;
+
   // Saved matches can contain serialized abilities from before the authored flag.
-  const suffix = `-${sourceCardId}`;
-  const id = ability.id.endsWith(suffix) ? ability.id.slice(0, -suffix.length) : ability.id;
+  const suffix = '-' + sourceCardId;
+  const grant = '-granted-to' + suffix;
+  const raw = ability.id.endsWith(grant) ? ability.id.slice(0, -grant.length) : ability.id;
+  const id = raw.endsWith(suffix) ? raw.slice(0, -suffix.length) : raw;
   if (legacyChoiceSelectionOverrideIds.has(id)) return true;
 
   return isLegacyCopiedChoiceOverride(id, sourceCardId);
 }
 
 function isLegacyCopiedChoiceOverride(id: string, sourceCardId: string): boolean {
+  const marker = '-copied-from-';
+  const index = id.lastIndexOf(marker);
+  if (index > 0 && index + marker.length < id.length) {
+    return isLegacyDonorAbility(id.slice(0, index), id.slice(index + marker.length));
+  }
   const copiedPrefix = `${sourceCardId}-copied-`;
   if (!id.startsWith(copiedPrefix)) return false;
   const copiedId = id.slice(copiedPrefix.length);
@@ -46,8 +59,11 @@ function isLegacyCopiedChoiceOverride(id: string, sourceCardId: string): boolean
   // Matching-card and saved-result copies prefix the ability ID with the donor's Nano ID.
   const donorPrefix = copiedId.match(/^[\w-]{21}-/)?.[0];
   if (!donorPrefix) return false;
-  const originalId = copiedId.slice(donorPrefix.length);
-  const donorSuffix = `-${donorPrefix.slice(0, -1)}`;
+  return isLegacyDonorAbility(copiedId.slice(donorPrefix.length), donorPrefix.slice(0, -1));
+}
+
+function isLegacyDonorAbility(originalId: string, donor: string) {
+  const donorSuffix = '-' + donor;
   return (
     legacyChoiceSelectionOverrideIds.has(originalId) ||
     (originalId.endsWith(donorSuffix) &&
@@ -106,14 +122,14 @@ export function getChoiceSelectionOverride(
     };
   }
 
-  if (!allowsChoiceSelectionOverride(pending)) return undefined;
+  if (!allowsChoiceSelectionOverride(pending, offeredId)) return undefined;
   const sourceCard = findCardById(G, pending.sourceCardId);
   const sourceContainer = findCardContainer(G, pending.sourceCardId);
   if (!sourceCard || sourceContainer?.playerId !== activePlayerId) return undefined;
 
   return getOperationFieldEffects(G, 'choiceSelectionModeOverride', activePlayerId).find(
     (effect) => {
-      if (offeredId && effect.id !== offeredId) return false;
+      if (offeredId && (effect.id !== offeredId || !effect.optionalOnUse)) return false;
       if (!hasOperationEffectUses(effect)) return false;
       if (effect.from !== 'chooseOne') return false;
       if (effect.abilityTiming && effect.abilityTiming !== pending.ability.timing) return false;

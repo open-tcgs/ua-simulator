@@ -49,7 +49,9 @@
     "type-check": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:unit": "vitest run --exclude \"**/*.integration.test.ts\"",
-    "verify": "yarn type-check && yarn test && yarn build && yarn check:exports",
+    "generate-capabilities": "tsx scripts/generate-capabilities.ts",
+    "verify:capabilities": "yarn generate-capabilities --check",
+    "verify": "yarn verify:capabilities && yarn type-check && yarn test && yarn build && yarn check:exports",
     "check:exports": "tsc -p tsconfig.contract.json && tsc -p tsconfig.contract.json --module ESNext --moduleResolution bundler && node scripts/check-exports.mjs"
   },
   "dependencies": {
@@ -64,6 +66,7 @@
   },
   "devDependencies": {
     "@types/node": "^25.0.10",
+    "tsx": "4.21.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.1",
     "vitest": "^4.0.18"

@@ -55,6 +55,8 @@ describe('typed movement boundary', () => {
     const child = createTestCard({ gameCardId: 'child', visibility: 'private' });
     const host = createTestCard({
       gameCardId: 'host',
+      name: 'Attachment Host',
+      requiredEnergy: 3,
       cardsUnder: [child],
       abilities: [
         createTestAbility({
@@ -73,7 +75,11 @@ describe('typed movement boundary', () => {
 
     expect(result).toMatchObject({
       kind: 'moved',
-      movement: { from: { zone: 'under', parentCardId: 'host' }, actualZone: 'hand' },
+      movement: {
+        from: { zone: 'under', parentCardId: 'host' },
+        actualZone: 'hand',
+        event: { fromHost: { name: 'Attachment Host', baseRequiredEnergy: 3 } },
+      },
     });
     expect(host.cardsUnder).toEqual([]);
     expect(G.playerField.hand).toMatchObject([{ gameCardId: 'child', visibility: 'private' }]);

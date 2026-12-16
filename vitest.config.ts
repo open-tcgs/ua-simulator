@@ -3,5 +3,5 @@ import config from './vite.config';
 
 export default defineConfig({
   resolve: config.resolve,
-  test: { globals: true, environment: 'node', include: ['src/**/*.test.ts'], maxWorkers: 4, testTimeout: 30_000 },
+  test: { globals: true, environment: 'node', include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'], maxWorkers: 4, testTimeout: 30_000 },
 });

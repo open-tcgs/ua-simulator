@@ -12,7 +12,7 @@ import * as queries from '../../../queries/conditions';
 import * as payCostMutator from '../../../mutators/payCost';
 
 describe('handleChooseBranch', () => {
-  it.each(['accept', 'decline', 'expired'] as const)(
+  it.each(['accept', 'decline', 'expired', 'unlisted'] as const)(
     'settles only the offered legacy conversion after a serialized %s decision',
     (outcome) => {
       const ability: PendingAbility['ability'] = {
@@ -58,6 +58,11 @@ describe('handleChooseBranch', () => {
       expect(offeredId).toBeDefined();
       expect(G.fieldEffects[1]).toMatchObject({ id: offeredId, useLimit: 1 });
       const resumed: typeof G = JSON.parse(JSON.stringify(G));
+      if (outcome === 'unlisted') {
+        // Older sessions could issue this offer before eligibility flags existed.
+        resumed.pendingAbilities[0].ability.id = 'pre-flag-ability';
+        resumed.activeResolution!.ability!.id = 'pre-flag-ability';
+      }
       if (outcome === 'expired') {
         resumed.fieldEffects = resumed.fieldEffects.filter(
           (effect) => !('id' in effect) || effect.id !== offeredId,
@@ -73,7 +78,7 @@ describe('handleChooseBranch', () => {
       handleChooseBranch(resumed, resumed.pendingAbilities[0], '0', 0);
 
       expect(resumed.activeResolution?.selectedChoiceId).toBe(
-        outcome === 'accept' ? 'choose-all' : undefined,
+        outcome === 'accept' || outcome === 'unlisted' ? 'choose-all' : undefined,
       );
       expect(resumed.activeResolution?.pendingChoiceConversionEffectId).toBeUndefined();
       expect(resumed.fieldEffects.map((effect) => effect.sourceCardId)).toEqual(
