@@ -79,7 +79,7 @@ function grantAbilityToTargets(
       ...grantedAbility,
       id:
         'oncePerTurn' in grantedAbility && grantedAbility.oncePerTurn
-          ? `${grantedAbility.id}-granted-to-${id}`
+          ? `${grantedAbility.id}-granted-to-${id}-by-${sourceCardId}`
           : grantedAbility.id,
       duration: action.duration ?? grantedAbility.duration,
     } as CardAbility;
