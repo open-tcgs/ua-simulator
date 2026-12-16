@@ -800,11 +800,11 @@ For up to one or two distinct options, set `minChoices: 0` and `maxChoices: 1` (
 
 For MGS-2-015, use `resolveActionsBeforeChoice: true` with a `sideline` action targeting `choice` from the controller's hand (`targetField: "self"`, `minSelection: 0`, `maxSelection: 1`, `saveResultAs: "pitch"`). Set `choiceCountUpgrade: { resultKey: "pitch", maxChoices: 2 }` on the ability. Only a completed sideline grants the extra pick.
 
-## CRITICAL: `choices` Pattern (Top-Level Only!)
+## Where to put `choices`
 
 Translating agents often mistakenly embed the `choices` array inside an action object or effect type. **This is fundamentally invalid and will fail parsing.**
 
-`choices` MUST be a top-level field on the `CardAbility` object, alongside `id`, `timing`, and `actions`.
+Put the initial `choices` menu on `CardAbility`. For a pay-then-choose branch, put the nested `choices` menu on the corresponding `CardChoice` alongside its `actions`. Keep branch menus out of individual actions.
 
 **Pattern**: "Choose one of the following:" or "Do X. You may do Y instead."
 
@@ -3735,10 +3735,10 @@ is a legal return. This is an exact instance exclusion, not a name/card-number
 filter or turn-history rule. Another Beta resolution in the same turn has its
 own saved result and may return previously played cards.
 
-The new producer is for ordinary effect plays. `saveResultAs` is rejected with
-`raid: true` and with the closed specialist `directReturnedRaidBase` target.
-Existing Raid actions remain accepted without this new producer; this change
-does not expand saved-result Raid consumption or multi-Raid continuation.
+Use `playCard.saveResultAs` for ordinary effect plays, forced Raid entry
+(`raid: true`) or optional Raid entry (`entryMode: "playOrRaid"`). A successful
+Raid saves the newly placed top card. The specialist target
+`directReturnedRaidBase` still rejects `saveResultAs`.
 
 ### ARK effect entry mode
 

@@ -4,6 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Project, Node, SyntaxKind, type ObjectLiteralExpression } from 'ts-morph';
+import { ActionZonesSchema } from '../src/types/primitives/concepts';
+import { createAnyOfConditionSchema } from '../src/types/rules/conditions/context/anyOf';
+import { NonRecursiveCardConditionSchemaOptions } from '../src/types/rules/conditions/registry';
+import { CardConditionSchema } from '../src/types/rules/conditions/schema';
 import { ALL_ACTION_TYPES } from '../src/types/actions/actionTypes';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -1725,11 +1729,12 @@ export function main(): void {
     return { type, ...fieldShape };
   });
 
-  const conditionFields = extractConditionFields(project);
-  const conditionTypes = conditions.sort().map((type) => ({
-    type,
-    fields: conditionFields.get(type) ?? ['type'],
-  }));
+  const conditionFields = extractConditionFields();
+  const conditionTypes = conditions.sort().map((type) => {
+    const fields = conditionFields.get(type);
+    if (!fields) throw new Error(`No condition schema shape found for capability '${type}'.`);
+    return { type, fields };
+  });
 
   const output: EngineCapabilitiesFile = {
     digestSha256: createHash('sha256')
@@ -1806,7 +1811,9 @@ export function extractEnums(project: Project): Record<string, string[]> {
   entries.TriggerType = extractZodEnumValues(project, 'TriggerTypeSchema');
   entries.ActionType = extractConstStringArray(project, 'ALL_ACTION_TYPES');
   entries.ConditionType = extractZodEnumValues(project, 'ConditionTypeSchema');
-  entries.DestinationZone = extractZodEnumValues(project, 'ActionZonesSchema');
+  entries.DestinationZone = ActionZonesSchema.options.flatMap((zone) =>
+    'options' in zone ? [...zone.options] : [zone.value],
+  );
   entries.TargetType = extractZodEnumValues(project, 'EffectTargetSchema');
   entries.Duration = extractZodEnumValues(project, 'EffectDurationSchema');
   entries.ReplacementEffectType = extractConstStringArray(project, 'REPLACEMENT_EFFECT_TYPES');
@@ -1900,44 +1907,25 @@ function mergeActionShapes(
   return { requiredFields, optionalFields };
 }
 
-function extractConditionFields(project: Project): Map<string, string[]> {
+export function extractConditionFields(): Map<string, string[]> {
   const fields = new Map<string, string[]>();
-  const sourceFiles = project
-    .getSourceFiles()
-    .filter((file) =>
-      file.getFilePath().replace(/\\/g, '/').includes('/src/types/rules/conditions/'),
-    );
-  for (const sourceFile of sourceFiles) {
-    const text = sourceFile.getFullText();
-    for (const blockMatch of text.matchAll(
-      /shapedObject\(\{\s*type:\s*z\.literal\(['"]([^'"]+)['"]\)([\s\S]*?)\}\)/g,
-    )) {
-      const type = blockMatch[1];
-      const body = blockMatch[2];
-      const names = ['type'];
-      for (const propMatch of body.matchAll(/^\s{2}([A-Za-z][A-Za-z0-9]*):/gm)) {
-        names.push(propMatch[1]);
-      }
-      fields.set(type, [...new Set(names)]);
-    }
+  for (const schema of [
+    ...NonRecursiveCardConditionSchemaOptions,
+    createAnyOfConditionSchema(CardConditionSchema),
+  ]) {
+    fields.set(schema.shape.type.value, Object.keys(schema.shape));
   }
   return fields;
 }
 
-function extractInvariants(): string[] {
-  if (!fs.existsSync(ENGINE_DIGEST_PATH)) return [];
-  const text = fs.readFileSync(ENGINE_DIGEST_PATH, 'utf8');
-  const output: string[] = [];
-  const raid = text.match(/### Raid Card Invariants([\s\S]*?)(?=\n---|\n## )/);
-  if (raid) {
-    output.push(
-      ...raid[1]
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => /^\d+\./.test(line) || line.startsWith('-')),
-    );
+export function extractInvariants(): string[] {
+  const text = fs.readFileSync(ENGINE_DIGEST_PATH, 'utf8').replaceAll('\r\n', '\n');
+  const section = text.split(/^## Raid Card Invariants$/m)[1]?.split(/^(?:---|#{1,3} )/m)[0];
+  const lines = section?.split('\n').map((line) => line.trim()) ?? [];
+  if (!lines.some((line) => /^\d+\.\s/.test(line))) {
+    throw new Error('Missing numbered Raid Card Invariants in ENGINE_DIGEST.md');
   }
-  return [...new Set(output)];
+  return lines.filter((line) => /^(?:\d+\.|-)\s/.test(line));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

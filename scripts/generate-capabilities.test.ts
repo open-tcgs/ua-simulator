@@ -7,6 +7,8 @@ import {
   EXECUTION_PATTERNS,
   extractActionFields,
   extractEnums,
+  extractConditionFields,
+  extractInvariants,
 } from './generate-capabilities';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -118,7 +120,23 @@ describe('generate-capabilities action shapes', () => {
     );
   });
 
-  it('includes replacement-effect vocabulary in the generated enum catalog', () => {
+  it('includes inherited condition fields and the recursive anyOf schema', () => {
+    const fields = extractConditionFields();
+    expect(fields.get('attackCount')).toEqual(
+      expect.arrayContaining(['type', 'targetField', 'operator', 'value']),
+    );
+    expect(fields.get('cardExists')).toContain('restrictions');
+    expect(fields.get('anyOf')).toEqual(['type', 'conditions']);
+  });
+
+  it('extracts the numbered Raid rules and their guidance without later sections', () => {
+    const rules = extractInvariants();
+    expect(rules.filter((rule) => /^\d+\./.test(rule))).toHaveLength(4);
+    expect(rules[0]).toContain('Keyword');
+    expect(rules.at(-1)).toContain('Raid gating');
+  });
+
+  it('includes ordinary and special destinations and replacement-effect vocabulary', () => {
     const project = new Project({
       tsConfigFilePath: path.join(ROOT_DIR, 'tsconfig.json'),
       skipAddingFilesFromTsConfig: true,
@@ -127,7 +145,11 @@ describe('generate-capabilities action shapes', () => {
       path.join(ROOT_DIR, 'src', 'types', '**', '*.ts').replace(/\\/g, '/'),
     ]);
 
-    expect(extractEnums(project).ReplacementEffectType).toEqual(
+    const enums = extractEnums(project);
+    expect(enums.DestinationZone).toEqual(
+      expect.arrayContaining(['frontLine', 'energyLine', 'hand', 'deck', 'otherLine', 'none']),
+    );
+    expect(enums.ReplacementEffectType).toEqual(
       expect.arrayContaining([
         'battleLossToEnergyLine',
         'battleLossToRemoval',
