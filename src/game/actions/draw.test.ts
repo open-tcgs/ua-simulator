@@ -31,6 +31,7 @@ describe('draw action', () => {
           playerId: '1',
           count: 1,
           reason: 'ability',
+          drawnCards: [{ name: 'Test Card', baseRequiredEnergy: 0 }],
           ...(visibility === 'public'
             ? {
                 source: {
@@ -61,8 +62,13 @@ describe('draw action', () => {
     ];
     G.playerField.deck = [
       createTestCard({ gameCardId: 'bottom-card', visibility: 'hidden' }),
-      createTestCard({ gameCardId: 'last-drawn-card', visibility: 'public' }),
-      createTestCard({ gameCardId: 'first-drawn-card', visibility: 'hidden' }),
+      createTestCard({
+        gameCardId: 'last-drawn-card',
+        name: 'Second draw',
+        requiredEnergy: 2,
+        visibility: 'public',
+      }),
+      createTestCard({ gameCardId: 'first-drawn-card', name: 'First draw', visibility: 'hidden' }),
     ];
     G.activeResolution = {
       phase: 'ITERATING_ACTIONS',
@@ -100,6 +106,10 @@ describe('draw action', () => {
       playerId: '0',
       count: 2,
       reason: 'ability',
+      drawnCards: [
+        { name: 'First draw', baseRequiredEnergy: 0 },
+        { name: 'Second draw', baseRequiredEnergy: 2 },
+      ],
     });
   });
 

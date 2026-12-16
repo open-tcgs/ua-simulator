@@ -52,6 +52,7 @@ export function recordMovedToZoneEvent(
   zoneChangeCause?: ZoneChangeCause,
   currentBpBeforeMove?: number,
   currentRequiredEnergyBeforeMove?: number,
+  hosts?: Pick<MovedToZoneEvent, 'fromHost' | 'toHost'>,
 ) {
   const cardType = findCardById(G, cardId)?.type;
   const event: MovedToZoneEvent = {
@@ -66,6 +67,7 @@ export function recordMovedToZoneEvent(
     zoneChangeCause,
     currentBpBeforeMove,
     currentRequiredEnergyBeforeMove,
+    ...hosts,
   };
   G.turnHistory.events.push(event);
   // Both ordinary line moves and simultaneous swaps commit here (Q933).

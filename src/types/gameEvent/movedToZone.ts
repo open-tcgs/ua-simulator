@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CardTypeSchema } from '../card';
 import { TurnPhaseSchema } from '../primitives';
 import { ZoneChangeCauseSchema } from '../primitives';
+import { CardLabelSnapshotSchema } from './cardLabelSnapshot';
 
 export const MovedToZoneEventSchema = z
   .object({
@@ -16,6 +17,8 @@ export const MovedToZoneEventSchema = z
     zoneChangeCause: ZoneChangeCauseSchema.optional(),
     currentBpBeforeMove: z.number().optional(),
     currentRequiredEnergyBeforeMove: z.number().optional(),
+    fromHost: CardLabelSnapshotSchema.optional(),
+    toHost: CardLabelSnapshotSchema.optional(),
   })
   .strict();
 

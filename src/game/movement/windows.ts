@@ -16,6 +16,7 @@ import {
 } from '../visibility';
 import { attachRevealedCard, getAttachmentHost } from './stackTopology';
 import { placeCardsInDeck, takeCardsFromPile } from './piles';
+import { captureCardLabel } from '../gameLogCards';
 import type {
   WindowBatchRequest,
   WindowBucketRequest,
@@ -185,6 +186,7 @@ function placeCardUnder(
     playerId,
     from: 'revealed',
     to: 'under',
+    toHost: captureCardLabel(parentCard),
     phase: resolveTurnPhase(G),
   });
   return true;

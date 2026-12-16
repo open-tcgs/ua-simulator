@@ -54,6 +54,7 @@ import {
 import { isPassiveAbilitySuppressed } from '../effectResolver/queries/isAbilitySuppressed';
 import { canMoveCardToZone } from '../effectResolver/queries/canMoveCardToZone';
 import { recordMovedToZoneEvent, snapshotCardIdentity } from './events';
+import { captureCardLabel } from '../gameLogCards';
 import { getLegalSwapPair, getSwapPosition } from '../effectResolver/queries/swap';
 import { getLineMoveOption } from '../effectResolver/queries/lineMove';
 import { updateEnergyAvailable } from '../effectResolver/mutators/updateEnergyAvailable';
@@ -1834,12 +1835,15 @@ function completeSwappedLineMoves(
 function recordCompletedCardMove(
   G: GameState,
   card: CardInstance,
-  source: { playerId: string; zone: string },
+  source: { playerId: string; zone: string; parentCardId?: string },
   finalToZone: string,
   zoneChangeCause: ZoneChangeCause | undefined,
   currentBpBeforeMove?: number,
   currentRequiredEnergyBeforeMove?: number,
+  destinationHostId?: string,
 ): MovedToZoneEvent {
+  const fromHost = source.parentCardId && getAttachmentHost(G, source.parentCardId);
+  const toHost = destinationHostId && getAttachmentHost(G, destinationHostId);
   return recordMovedToZoneEvent(
     G,
     card.gameCardId,
@@ -1849,6 +1853,10 @@ function recordCompletedCardMove(
     zoneChangeCause,
     currentBpBeforeMove,
     currentRequiredEnergyBeforeMove,
+    {
+      ...(fromHost ? { fromHost: captureCardLabel(fromHost) } : {}),
+      ...(toHost ? { toHost: captureCardLabel(toHost) } : {}),
+    },
   );
 }
 
@@ -1876,11 +1884,12 @@ type CardMoveCompletionOptions = {
 function completeCardMove(
   G: GameState,
   card: CardInstance,
-  source: { playerId: string; zone: string },
+  source: { playerId: string; zone: string; parentCardId?: string },
   finalToZone: string,
   targetField: Field,
   options: CardMoveCompletionOptions,
 ) {
+  const placementCardId = options.privateGroupDestinationId ?? options.sourceCardId;
   const event = recordCompletedCardMove(
     G,
     card,
@@ -1889,6 +1898,7 @@ function completeCardMove(
     options.zoneChangeCause,
     options.currentBpBeforeMove,
     options.currentRequiredEnergyBeforeMove,
+    finalToZone === 'under' ? placementCardId : undefined,
   );
   const firstPlacementTrigger = G.triggerBuffer.length;
   placeCardInTarget(G, card, finalToZone, targetField, options);

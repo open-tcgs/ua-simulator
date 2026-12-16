@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AbilityTimingSchema } from '../abilities/timing';
+import { CardLabelSnapshotSchema } from './cardLabelSnapshot';
 
 export const CardsDrawnEventSchema = z
   .object({
@@ -7,6 +8,7 @@ export const CardsDrawnEventSchema = z
     playerId: z.string(),
     count: z.number().int().positive(),
     reason: z.enum(['ability', 'turnStart', 'extraDraw']),
+    drawnCards: z.array(CardLabelSnapshotSchema).optional(),
     source: z
       .object({
         cardName: z.string(),

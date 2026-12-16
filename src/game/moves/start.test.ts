@@ -133,6 +133,7 @@ describe('start moves', () => {
         playerId: '0',
         count: 1,
         reason: 'turnStart',
+        drawnCards: [{ name: 'Test Card', baseRequiredEnergy: 0 }],
       });
     });
 

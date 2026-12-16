@@ -16,6 +16,7 @@ import { redactPrivateDepartureState } from './privateDepartureView';
 import { projectLegacyResolvedEffects } from './attributes/projectLegacyResolvedAttributes';
 import { LegacyKeywordStatePlugin } from './attributes/legacyKeywordState';
 import { FlatRaidUndoPlugin } from './flatRaidUndo';
+import { redactPrivateDrawLabels } from './gameLogCards';
 
 /**
  * Removes an opponent's private deck-window identities from the state sent to
@@ -115,8 +116,8 @@ function createSetupPhase(): PhaseConfig<GameState> {
   };
 }
 
-const playerView: NonNullable<Game<GameState>['playerView']> = ({ G, ctx, playerID }) =>
-  redactPrivateMovementPaymentState(
+const playerView: NonNullable<Game<GameState>['playerView']> = ({ G, ctx, playerID }) => {
+  const view = redactPrivateMovementPaymentState(
     redactPrivateDepartureState(
       redactPrivateDeckWindowState(
         redactPrivateLookRemainders(
@@ -132,6 +133,8 @@ const playerView: NonNullable<Game<GameState>['playerView']> = ({ G, ctx, player
     ),
     playerID,
   );
+  return redactPrivateDrawLabels(view, playerID);
+};
 
 export function createGame(
   defaults: DeckDefaults,
