@@ -1748,6 +1748,7 @@ There is no second target prompt and no fallback if the outcome is prevented.
 - Purpose: Swap cards between lines using restrictions.
 - Properties: `target`, `restrictions?`, `targetGroups?`.
 - To swap the source with one chosen partner, use `target: "choice"` and `restrictions.maxSelection: 1`. Set `minSelection: 1` for a mandatory choice. Use `sameLine: false` for a partner on the opposite line.
+- A cost-free, optional `onAttack` or `onAttackEnd` ability with a single swap action spends its once-per-turn use when the player confirms a legal swap partner. Declining leaves the use available for a later attack.
 - Use `targetGroups` when a card must choose one card from each of multiple zones, such as one front-line character and one energy-line character. The selected cards become `lastChosen` for follow-up actions in the same resolution.
 - Use `target: "lastChosen"` to swap exactly two characters already selected by this ability. A shorter selection cannot swap with the source. For a rest effect with a subsequent optional swap, select the pair with `chooseTarget`, rest `lastChosen`, and offer the swap choice only when `savedResultCount` is two.
 

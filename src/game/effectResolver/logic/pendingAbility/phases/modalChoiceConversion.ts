@@ -29,7 +29,14 @@ function allowsChoiceSelectionOverride(
   // Saved matches can contain serialized abilities from before the authored flag.
   const suffix = '-' + sourceCardId;
   const grant = '-granted-to' + suffix;
-  const raw = ability.id.endsWith(grant) ? ability.id.slice(0, -grant.length) : ability.id;
+  const sourceScopedGrant = grant + '-by-';
+  const grantStart = ability.id.lastIndexOf(sourceScopedGrant);
+  let raw = ability.id;
+  if (grantStart >= 0 && grantStart + sourceScopedGrant.length < raw.length) {
+    raw = raw.slice(0, grantStart);
+  } else if (raw.endsWith(grant)) {
+    raw = raw.slice(0, -grant.length);
+  }
   const id = raw.endsWith(suffix) ? raw.slice(0, -suffix.length) : raw;
   if (legacyChoiceSelectionOverrideIds.has(id)) return true;
 

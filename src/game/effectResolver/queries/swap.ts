@@ -16,11 +16,11 @@ export function isSinglePartnerSwap(action: EffectAction): boolean {
   );
 }
 
-/** A cost-free optional attack-end swap is used only when a legal partner is confirmed. */
-export function isCancellableAttackEndSwap(pending: PendingAbility): boolean {
+/** A cost-free optional attack swap is used only when a legal partner is confirmed. */
+export function isCancellableAttackSwap(pending: PendingAbility): boolean {
   const { ability } = pending;
   return (
-    ability.timing === 'onAttackEnd' &&
+    (ability.timing === 'onAttack' || ability.timing === 'onAttackEnd') &&
     !!ability.optional &&
     !!(ability.oncePerTurn || ability.namedOPT) &&
     !ability.cost &&

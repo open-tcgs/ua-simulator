@@ -65,19 +65,24 @@ function resumeWithCopiedShionAbility(allowChoiceSelectionOverride: boolean | un
 }
 
 describe('legacy copied modal abilities', () => {
-  it.each([false, true])('resumes a donor-granted choice (once per turn: %s)', (once) => {
-    const { G, pending } = resumeWithCopiedShionAbility(undefined);
-    const donor = G.playerField.frontLine[1].gameCardId;
-    const grant = once ? '-granted-to-' + pending.sourceCardId : '';
-    pending.ability.id =
-      'UE20BT/TSK-2-051-activateMain-optChoiceDrawAbility-' +
-      donor +
-      '-copied-from-' +
-      donor +
-      grant;
-    handleChooseBranch(G, pending, '0', 0);
-    expect(G.activeResolution?.selectedChoiceId).toBe('choose-all');
-  });
+  it.each(['plain', 'recipient', 'source'])(
+    'resumes a donor-granted choice with a %s ID',
+    (format) => {
+      const { G, pending } = resumeWithCopiedShionAbility(undefined);
+      const donor = G.playerField.frontLine[1].gameCardId;
+      const grant = format === 'plain' ? '' : '-granted-to-' + pending.sourceCardId;
+      const grantSource = format === 'source' ? '-by-' + pending.sourceCardId : '';
+      pending.ability.id =
+        'UE20BT/TSK-2-051-activateMain-optChoiceDrawAbility-' +
+        donor +
+        '-copied-from-' +
+        donor +
+        grant +
+        grantSource;
+      handleChooseBranch(G, pending, '0', 0);
+      expect(G.activeResolution?.selectedChoiceId).toBe('choose-all');
+    },
+  );
 
   it('does not grant new offers based on description text or an unknown donor ability', () => {
     const { G, pending } = resumeWithCopiedShionAbility(undefined);
@@ -93,6 +98,7 @@ describe('legacy copied modal abilities', () => {
     'respects serialized eligibility $allowChoiceSelectionOverride',
     ({ allowChoiceSelectionOverride, converts }) => {
       const { G, pending, copy } = resumeWithCopiedShionAbility(allowChoiceSelectionOverride);
+      pending.ability.id += `-granted-to-${pending.sourceCardId}-by-another-source`;
       const result = handleChooseBranch(G, pending, '0', 0);
 
       if (converts) {
