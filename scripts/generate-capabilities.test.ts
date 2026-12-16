@@ -1,7 +1,10 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { Project } from 'ts-morph';
+import { readFileSync } from 'node:fs';
+import { ALL_ACTION_TYPES } from '../src/types/actions/actionTypes';
+import { CardChoiceSchema, EffectActionSchema } from '../src/types/actions/schemas';
+import { ProtectionRuleSchema } from '../src/types/rules/protection';
 import {
   matchesSnapshot,
   EXECUTION_PATTERNS,
@@ -25,20 +28,11 @@ describe('deterministic capability snapshot', () => {
   });
 });
 
-function actionFields() {
-  const project = new Project({
-    tsConfigFilePath: path.join(ROOT_DIR, 'tsconfig.json'),
-    skipAddingFilesFromTsConfig: true,
-  });
-  project.addSourceFilesAtPaths([
-    path.join(ROOT_DIR, 'src', 'types', '**', '*.ts').replace(/\\/g, '/'),
-  ]);
-  return extractActionFields(project);
-}
-
 describe('generate-capabilities action shapes', () => {
   it('derives canonical action fields from their schemas', () => {
-    const fields = actionFields();
+    const fields = extractActionFields();
+    expect(fields.get('scheduleDelayedAbility')?.optionalFields).toContain('isInteractive');
+    expect(fields.get('sideline')?.optionalFields).toContain('requiresTargetOnEventPlay');
 
     expect(fields.get('sideline')?.optionalFields).toContain('conditionalRestrictions');
     expect(fields.get('placeUnder')?.optionalFields).toContain('saveResultAs');
@@ -110,7 +104,7 @@ describe('generate-capabilities action shapes', () => {
   });
 
   it('discovers factory and deck-window action schemas', () => {
-    expect([...actionFields().keys()]).toEqual(
+    expect([...extractActionFields().keys()]).toEqual(
       expect.arrayContaining([
         'gainAbility',
         'replacementEffect',
@@ -137,15 +131,31 @@ describe('generate-capabilities action shapes', () => {
   });
 
   it('includes ordinary and special destinations and replacement-effect vocabulary', () => {
-    const project = new Project({
-      tsConfigFilePath: path.join(ROOT_DIR, 'tsconfig.json'),
-      skipAddingFilesFromTsConfig: true,
-    });
-    project.addSourceFilesAtPaths([
-      path.join(ROOT_DIR, 'src', 'types', '**', '*.ts').replace(/\\/g, '/'),
-    ]);
-
-    const enums = extractEnums(project);
+    const enums = extractEnums();
+    expect(Object.keys(enums).sort()).toEqual(
+      [
+        'AbilityTiming',
+        'TriggerType',
+        'ActionType',
+        'ConditionType',
+        'Zones',
+        'DestinationZone',
+        'TargetType',
+        'Duration',
+        'ReplacementEffectType',
+        'CardColor',
+        'TopDeckDestination',
+        'TopDeckVisibility',
+        'TopDeckOrderMode',
+        'TopDeckDeckOwner',
+        'DeckWindowDecisionOwner',
+        'TopDeckResultSource',
+      ].sort(),
+    );
+    expect(enums.ActionType).toEqual(ALL_ACTION_TYPES);
+    expect(enums.TopDeckOrderMode).toContain('chooseOrder');
+    expect(enums.DeckWindowDecisionOwner).toContain('deckOwner');
+    expect(enums.CardColor).toContain('purple');
     expect(enums.DestinationZone).toEqual(
       expect.arrayContaining(['frontLine', 'energyLine', 'hand', 'deck', 'otherLine', 'none']),
     );
@@ -172,4 +182,21 @@ it('generates the conditional attacker blocker restriction pattern', () => {
       }),
     }),
   );
+});
+
+it('validates the digest examples against their owning schemas', () => {
+  const digest = readFileSync(path.join(ROOT_DIR, 'docs/ENGINE_DIGEST.md'), 'utf8').replaceAll(
+    '\r\n',
+    '\n',
+  );
+  const sample = (heading: string) =>
+    digest.split(heading)[1].split('```json\n')[1].split('```')[0];
+  const choices = JSON.parse(sample('**Conditional Branches**:'));
+  CardChoiceSchema.array().parse(choices.choices ?? choices);
+  const actions = JSON.parse('{' + sample('### The `lastMovedCardMatch` Pattern') + '}').actions;
+  EffectActionSchema.array().parse(actions);
+  const protection = JSON.parse(
+    sample('### Example: Protection against Opponent Effects that reduce BP'),
+  ).protection[0];
+  expect(ProtectionRuleSchema.parse(protection).modifierSign).toBe('negative');
 });

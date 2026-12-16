@@ -1,11 +1,10 @@
 {
-  "digestSha256": "b87e05fce434df04992e322a3b15e7554e94d098ba20b22a19eddf72f40986a1",
+  "digestSha256": "0169f1de4ec7d8e10514b41a460d8c4f46cb73612c31eb2ed7b17b865d7898f3",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
       "requiredFields": [
         "type",
-        "isInteractive",
         "amount",
         "referenceRestrictions",
         "duration"
@@ -13,6 +12,7 @@
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -24,7 +24,6 @@
       "type": "addEffectiveType",
       "requiredFields": [
         "type",
-        "isInteractive",
         "effectiveType",
         "restrictions",
         "targetZones"
@@ -32,6 +31,7 @@
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -44,13 +44,13 @@
       "type": "chooseLookedCardsDestination",
       "requiredFields": [
         "type",
-        "isInteractive",
         "lookId",
         "choices"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -66,12 +66,12 @@
       "type": "chooseScalar",
       "requiredFields": [
         "type",
-        "isInteractive",
         "resultKey"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -84,12 +84,12 @@
     {
       "type": "chooseTarget",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -106,12 +106,12 @@
     {
       "type": "copyBaseAbilities",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -132,7 +132,6 @@
       "type": "createStateChangeRestriction",
       "requiredFields": [
         "type",
-        "isInteractive",
         "target",
         "restrictionKind",
         "fromState",
@@ -143,6 +142,7 @@
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -154,12 +154,12 @@
       "type": "deRaid",
       "requiredFields": [
         "type",
-        "isInteractive",
         "target"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -175,12 +175,12 @@
     {
       "type": "dealDamage",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -193,13 +193,13 @@
       "type": "declareAffinity",
       "requiredFields": [
         "type",
-        "isInteractive",
         "resultKey",
         "tokenContains"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -210,12 +210,12 @@
       "type": "delayedTrigger",
       "requiredFields": [
         "type",
-        "isInteractive",
         "delayedAbility"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -236,9 +236,9 @@
         "type"
       ],
       "optionalFields": [
-        "isInteractive",
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -255,12 +255,12 @@
     {
       "type": "forceBlockPair",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -275,12 +275,12 @@
     {
       "type": "gainAbility",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -298,12 +298,12 @@
       "type": "gainEnergyGeneration",
       "requiredFields": [
         "type",
-        "isInteractive",
         "amount"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -319,12 +319,12 @@
       "type": "gainKeyword",
       "requiredFields": [
         "type",
-        "isInteractive",
         "keyword"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -344,12 +344,12 @@
     {
       "type": "generateEnergyFromFrontLine",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -365,7 +365,6 @@
       "type": "grantCostReplacement",
       "requiredFields": [
         "type",
-        "isInteractive",
         "timing",
         "replace",
         "with"
@@ -373,6 +372,7 @@
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -387,13 +387,13 @@
       "type": "grantTargetingProtection",
       "requiredFields": [
         "type",
-        "isInteractive",
         "target",
         "protections"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -407,13 +407,13 @@
       "type": "lineMove",
       "requiredFields": [
         "type",
-        "isInteractive",
         "target",
         "mode"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -429,7 +429,6 @@
       "type": "lookAtTopDeck",
       "requiredFields": [
         "type",
-        "isInteractive",
         "lookId",
         "count",
         "visibility"
@@ -437,6 +436,7 @@
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -452,12 +452,12 @@
     {
       "type": "modifyBP",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -483,12 +483,12 @@
       "type": "modifyBpRange",
       "requiredFields": [
         "type",
-        "isInteractive",
         "amount"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -499,12 +499,12 @@
     {
       "type": "modifyChoiceSelectionMode",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -522,12 +522,12 @@
       "type": "modifyEnergyGenerationMultiplier",
       "requiredFields": [
         "type",
-        "isInteractive",
         "multiplier"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -539,12 +539,12 @@
       "type": "modifyFrontLineLimit",
       "requiredFields": [
         "type",
-        "isInteractive",
         "amount"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -556,12 +556,12 @@
       "type": "modifyNextBpRange",
       "requiredFields": [
         "type",
-        "isInteractive",
         "amount"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -574,12 +574,12 @@
     {
       "type": "modifySnipeTargetRestrictions",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -594,7 +594,6 @@
       "type": "moveGroupedCards",
       "requiredFields": [
         "type",
-        "isInteractive",
         "sourceZone",
         "destinationZone",
         "groups",
@@ -603,6 +602,7 @@
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -616,7 +616,6 @@
       "type": "moveLookedCards",
       "requiredFields": [
         "type",
-        "isInteractive",
         "lookId",
         "destination",
         "selectionMin",
@@ -625,6 +624,7 @@
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -643,13 +643,13 @@
       "type": "moveToZone",
       "requiredFields": [
         "type",
-        "isInteractive",
         "target",
         "destinationZone"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -680,12 +680,12 @@
       "type": "placeFromDeck",
       "requiredFields": [
         "type",
-        "isInteractive",
         "destinationZone"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -704,13 +704,13 @@
       "type": "placeRemainingLookedCards",
       "requiredFields": [
         "type",
-        "isInteractive",
         "lookId",
         "destination"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -724,13 +724,13 @@
       "type": "placeUnder",
       "requiredFields": [
         "type",
-        "isInteractive",
         "sourceRestrictions",
         "destinationRestrictions"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -750,12 +750,12 @@
       "type": "playCard",
       "requiredFields": [
         "type",
-        "isInteractive",
         "target"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -784,7 +784,6 @@
       "type": "playLookedCards",
       "requiredFields": [
         "type",
-        "isInteractive",
         "lookId",
         "selectionMin",
         "selectionMax"
@@ -792,6 +791,7 @@
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -809,12 +809,12 @@
       "type": "preventApReadyByAbilities",
       "requiredFields": [
         "type",
-        "isInteractive",
         "duration"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -825,13 +825,13 @@
       "type": "preventAttackDamage",
       "requiredFields": [
         "type",
-        "isInteractive",
         "target",
         "duration"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -841,12 +841,12 @@
     {
       "type": "preventAttacking",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -861,12 +861,12 @@
     {
       "type": "preventBlocking",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -883,12 +883,12 @@
     {
       "type": "preventHandPlay",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -900,12 +900,12 @@
     {
       "type": "preventMovement",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -921,12 +921,12 @@
     {
       "type": "raid",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -938,12 +938,12 @@
     {
       "type": "reduceExtraDrawCost",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -957,12 +957,12 @@
       "type": "reducePlayCost",
       "requiredFields": [
         "type",
-        "isInteractive",
         "reduction"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -981,12 +981,12 @@
     {
       "type": "reduceRequiredEnergy",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1006,12 +1006,12 @@
       "type": "removeKeyword",
       "requiredFields": [
         "type",
-        "isInteractive",
         "keyword"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1031,10 +1031,10 @@
         "effectType"
       ],
       "optionalFields": [
-        "onSuccess",
-        "directRaidBaseRestrictions",
-        "departureCauses",
-        "replacementRestrictions",
+        "departureDestinations",
+        "excludeDepartureKinds",
+        "protectedRestrictions",
+        "optional",
         "conditions",
         "executeIfCount",
         "isInteractive",
@@ -1047,11 +1047,13 @@
         "destinationZone",
         "consume",
         "restrictions",
+        "replacementRestrictions",
         "triggerSubstitution",
         "activationMatcher",
         "targetReplacement",
-        "departureDestinations",
-        "optional",
+        "onSuccess",
+        "directRaidBaseRestrictions",
+        "departureCauses",
         "targetGroup",
         "replacementCost"
       ]
@@ -1059,12 +1061,12 @@
     {
       "type": "restandAp",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1077,12 +1079,12 @@
     {
       "type": "reveal",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1105,12 +1107,12 @@
       "type": "saveBpReference",
       "requiredFields": [
         "type",
-        "isInteractive",
         "resultKey"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1121,7 +1123,6 @@
       "type": "scheduleDelayedAbility",
       "requiredFields": [
         "type",
-        "isInteractive",
         "delayedAbility",
         "triggerPlayer",
         "duration"
@@ -1130,6 +1131,7 @@
         "resultKey",
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1140,12 +1142,12 @@
       "type": "searchZone",
       "requiredFields": [
         "type",
-        "isInteractive",
         "destinationZone"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1162,7 +1164,6 @@
       "type": "setPlayEntryState",
       "requiredFields": [
         "type",
-        "isInteractive",
         "affinity",
         "state",
         "uses",
@@ -1171,6 +1172,7 @@
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1181,13 +1183,12 @@
       "type": "sideline",
       "requiredFields": [
         "type",
-        "isInteractive",
-        "target",
-        "requiresTargetOnEventPlay"
+        "target"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1195,6 +1196,7 @@
         "playEvent",
         "resultKey",
         "replaceIf",
+        "requiresTargetOnEventPlay",
         "count",
         "saveRaidBaseAs",
         "saveResultAs",
@@ -1210,12 +1212,12 @@
       "type": "suppressAbilities",
       "requiredFields": [
         "type",
-        "isInteractive",
         "target"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1231,12 +1233,12 @@
       "type": "swap",
       "requiredFields": [
         "type",
-        "isInteractive",
         "target"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1249,13 +1251,13 @@
       "type": "switchState",
       "requiredFields": [
         "type",
-        "isInteractive",
         "target",
         "state"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1271,12 +1273,12 @@
       "type": "transferRaidTop",
       "requiredFields": [
         "type",
-        "isInteractive",
         "target"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1288,12 +1290,12 @@
     {
       "type": "triggerAbility",
       "requiredFields": [
-        "type",
-        "isInteractive"
+        "type"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1309,13 +1311,13 @@
       "type": "useLookedCardsResult",
       "requiredFields": [
         "type",
-        "isInteractive",
         "lookId",
         "source"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1326,12 +1328,12 @@
       "type": "winGame",
       "requiredFields": [
         "type",
-        "isInteractive",
         "winner"
       ],
       "optionalFields": [
         "conditions",
         "executeIfCount",
+        "isInteractive",
         "chosenTargets",
         "validTargets",
         "targetReplacementEffectId",
@@ -1834,6 +1836,70 @@
       "color",
       "raid"
     ],
+    "ActionType": [
+      "draw",
+      "chooseTarget",
+      "sideline",
+      "playCard",
+      "switchState",
+      "modifyBP",
+      "gainKeyword",
+      "removeKeyword",
+      "moveToZone",
+      "lineMove",
+      "gainEnergyGeneration",
+      "replacementEffect",
+      "suppressAbilities",
+      "restandAp",
+      "triggerAbility",
+      "swap",
+      "gainAbility",
+      "addEffectiveType",
+      "grantCostReplacement",
+      "reduceRequiredEnergy",
+      "raid",
+      "transferRaidTop",
+      "reducePlayCost",
+      "reduceExtraDrawCost",
+      "searchZone",
+      "moveGroupedCards",
+      "placeFromDeck",
+      "deRaid",
+      "reveal",
+      "grantTargetingProtection",
+      "generateEnergyFromFrontLine",
+      "preventApReadyByAbilities",
+      "preventHandPlay",
+      "modifyChoiceSelectionMode",
+      "modifyNextBpRange",
+      "modifyBpRange",
+      "placeUnder",
+      "dealDamage",
+      "copyBaseAbilities",
+      "preventMovement",
+      "preventBlocking",
+      "preventAttackDamage",
+      "preventAttacking",
+      "modifySnipeTargetRestrictions",
+      "delayedTrigger",
+      "scheduleDelayedAbility",
+      "modifyFrontLineLimit",
+      "forceBlockPair",
+      "createStateChangeRestriction",
+      "winGame",
+      "chooseScalar",
+      "declareAffinity",
+      "saveBpReference",
+      "addBpReferenceModifier",
+      "modifyEnergyGenerationMultiplier",
+      "setPlayEntryState",
+      "lookAtTopDeck",
+      "moveLookedCards",
+      "playLookedCards",
+      "placeRemainingLookedCards",
+      "chooseLookedCardsDestination",
+      "useLookedCardsResult"
+    ],
     "ConditionType": [
       "sidelineCount",
       "cardExists",
@@ -1884,6 +1950,16 @@
       "triggerPhase",
       "revealEvent",
       "underCardMovementEvent"
+    ],
+    "Zones": [
+      "frontLine",
+      "energyLine",
+      "removal",
+      "hand",
+      "deck",
+      "sidelined",
+      "life",
+      "under"
     ],
     "DestinationZone": [
       "frontLine",
@@ -1955,6 +2031,46 @@
       "sidelineSourceInstead",
       "sidelineRaidBaseInstead",
       "drawRedirect"
+    ],
+    "CardColor": [
+      "yellow",
+      "green",
+      "purple",
+      "red",
+      "blue"
+    ],
+    "TopDeckDestination": [
+      "top",
+      "bottom",
+      "hand",
+      "sidelined",
+      "frontLine",
+      "energyLine",
+      "removal",
+      "under"
+    ],
+    "TopDeckVisibility": [
+      "look",
+      "reveal"
+    ],
+    "TopDeckOrderMode": [
+      "keep",
+      "chooseOrder"
+    ],
+    "TopDeckDeckOwner": [
+      "self",
+      "opponent"
+    ],
+    "DeckWindowDecisionOwner": [
+      "resolvingPlayer",
+      "deckOwner"
+    ],
+    "TopDeckResultSource": [
+      "selectedCount",
+      "selectedCards",
+      "remainingCards",
+      "revealedCards",
+      "topRevealedCard"
     ]
   },
   "executionPatterns": [

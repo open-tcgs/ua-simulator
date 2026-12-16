@@ -3,7 +3,26 @@ import { isDeepStrictEqual } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Project, Node, SyntaxKind, type ObjectLiteralExpression } from 'ts-morph';
+import { z } from 'zod';
+import ts from 'typescript';
+
+import { AbilityTimingSchema, TriggerTypeSchema } from '../src/types/abilities';
+import { CardColorSchema } from '../src/types/card/properties';
+import { ConditionTypeSchema } from '../src/types/rules/conditions/type';
+import { ZonesSchema } from '../src/types/primitives/concepts';
+import { EffectTargetSchema } from '../src/types/actions/target';
+import { EffectDurationSchema } from '../src/types/actions/duration';
+import { ReplacementEffectTypeSchema } from '../src/types/actions/replacementEffect';
+import { CanonicalEffectActionSchema } from '../src/types/actions/schemas';
+import {
+  TopDeckActionSchema,
+  TopDeckDestinationSchema,
+  TopDeckVisibilitySchema,
+  TopDeckOrderModeSchema,
+  TopDeckDeckOwnerSchema,
+  DeckWindowDecisionOwnerSchema,
+  TopDeckResultSourceSchema,
+} from '../src/types/actions/deckWindow';
 import { ActionZonesSchema } from '../src/types/primitives/concepts';
 import { createAnyOfConditionSchema } from '../src/types/rules/conditions/context/anyOf';
 import { NonRecursiveCardConditionSchemaOptions } from '../src/types/rules/conditions/registry';
@@ -1680,16 +1699,32 @@ export const EXECUTION_PATTERNS: readonly ExecutionPattern[] = [
   },
 ];
 
-function registeredTypes(project: Project, file: string, registry: string) {
-  const declaration = project
-    .addSourceFileAtPath(path.join(ROOT_DIR, 'src', 'game', file))
-    .getVariableDeclarationOrThrow(registry);
-  const object = declaration.getFirstDescendantByKindOrThrow(SyntaxKind.ObjectLiteralExpression);
-  return object.getProperties().map((property) => {
-    if (!Node.isPropertyAssignment(property) && !Node.isShorthandPropertyAssignment(property))
-      throw new Error('Unsupported registry entry: ' + property.getText());
-    return property.getName();
-  });
+function registeredTypes(file: string, registry: string) {
+  const filename = path.join(ROOT_DIR, 'src/game', file, 'index.ts');
+  const source = ts.createSourceFile(
+    filename,
+    fs.readFileSync(filename, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  for (const statement of source.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (declaration.name.getText() !== registry || !declaration.initializer) continue;
+      let value = declaration.initializer;
+      while (ts.isSatisfiesExpression(value) || ts.isAsExpression(value)) value = value.expression;
+      if (ts.isObjectLiteralExpression(value))
+        return value.properties.map((property) => {
+          if (
+            (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
+            (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
+          )
+            return property.name.text;
+          throw new Error('Unsupported registry entry: ' + property.getText());
+        });
+    }
+  }
+  throw new Error('Missing registry: ' + registry);
 }
 
 export function matchesSnapshot(text: string, output: object): boolean {
@@ -1702,27 +1737,15 @@ export function matchesSnapshot(text: string, output: object): boolean {
 }
 
 export function main(): void {
-  const project = new Project({
-    tsConfigFilePath: path.join(ROOT_DIR, 'tsconfig.json'),
-    skipAddingFilesFromTsConfig: true,
-  });
-  project.addSourceFilesAtPaths([
-    path.join(ROOT_DIR, 'src', 'types', '**', '*.ts').replace(/\\/g, '/'),
-  ]);
-
   // These three deck-window choices are resolved interactively outside actionHandlers.
-  const handlers = new Set(registeredTypes(project, 'actions/index.ts', 'actionHandlers'));
+  const handlers = new Set(registeredTypes('actions', 'actionHandlers'));
   for (const type of ['moveLookedCards', 'playLookedCards', 'chooseLookedCardsDestination'])
     handlers.add(type);
   for (const type of ALL_ACTION_TYPES) {
     if (!handlers.has(type)) throw new Error('Missing engine action handler: ' + type);
   }
-  const conditions = registeredTypes(
-    project,
-    'effectResolver/conditions/index.ts',
-    'CONDITION_REGISTRY',
-  );
-  const actionFields = extractActionFields(project);
+  const conditions = registeredTypes('effectResolver/conditions', 'CONDITION_REGISTRY');
+  const actionFields = extractActionFields();
   const actionTypes = [...handlers].sort().map((type) => {
     const fieldShape = actionFields.get(type);
     if (!fieldShape) throw new Error(`No action schema shape found for capability '${type}'.`);
@@ -1742,7 +1765,7 @@ export function main(): void {
       .digest('hex'),
     actionTypes,
     conditionTypes,
-    enums: extractEnums(project),
+    enums: extractEnums(),
     executionPatterns: EXECUTION_PATTERNS,
     invariants: extractInvariants(),
   };
@@ -1764,129 +1787,54 @@ export function main(): void {
   console.log(`Generated ${path.relative(ROOT_DIR, ENGINE_CAPABILITIES_PATH)}`);
 }
 
-function extractConstStringArray(project: Project, name: string): string[] {
-  for (const sourceFile of project.getSourceFiles()) {
-    const declaration = sourceFile.getVariableDeclaration(name);
-    const initializer = declaration?.getInitializer();
-    if (!initializer) continue;
-    const values = Node.isArrayLiteralExpression(initializer)
-      ? initializer
-      : initializer.getFirstDescendantByKind(SyntaxKind.ArrayLiteralExpression);
-    if (!values) continue;
-    return values
-      .getElements()
-      .map((element) => (Node.isStringLiteral(element) ? element.getLiteralText() : undefined))
-      .filter((value): value is string => Boolean(value));
-  }
-  return [];
+export function extractEnums(): Record<string, string[]> {
+  return {
+    AbilityTiming: AbilityTimingSchema.options,
+    TriggerType: TriggerTypeSchema.options,
+    ActionType: [...ALL_ACTION_TYPES],
+    ConditionType: ConditionTypeSchema.options,
+    Zones: ZonesSchema.options,
+    DestinationZone: ActionZonesSchema.options.flatMap((zone) =>
+      'options' in zone ? [...zone.options] : [zone.value],
+    ),
+    TargetType: EffectTargetSchema.options,
+    Duration: EffectDurationSchema.options,
+    ReplacementEffectType: ReplacementEffectTypeSchema.options,
+    CardColor: CardColorSchema.options,
+    TopDeckDestination: TopDeckDestinationSchema.options,
+    TopDeckVisibility: TopDeckVisibilitySchema.options,
+    TopDeckOrderMode: TopDeckOrderModeSchema.options,
+    TopDeckDeckOwner: TopDeckDeckOwnerSchema.options,
+    DeckWindowDecisionOwner: DeckWindowDecisionOwnerSchema.options,
+    TopDeckResultSource: TopDeckResultSourceSchema.options,
+  };
 }
 
-export function extractEnums(project: Project): Record<string, string[]> {
-  const entries: Record<string, string[]> = {};
-  const names = [
-    'AbilityTiming',
-    'TriggerType',
-    'ActionType',
-    'ConditionType',
-    'ActionZones',
-    'Zones',
-    'EffectDuration',
-    'EffectTarget',
-    'CardColor',
-    'TopDeckDestination',
-    'TopDeckVisibility',
-    'TopDeckOrderMode',
-    'TopDeckDeckOwner',
-    'DeckWindowDecisionOwner',
-    'TopDeckResultSource',
-  ];
-  for (const name of names) {
-    const values = extractConstStringArray(project, `${name}s`);
-    if (values.length > 0) {
-      entries[name] = values;
-      continue;
-    }
-  }
-  entries.AbilityTiming = extractZodEnumValues(project, 'AbilityTimingSchema');
-  entries.TriggerType = extractZodEnumValues(project, 'TriggerTypeSchema');
-  entries.ActionType = extractConstStringArray(project, 'ALL_ACTION_TYPES');
-  entries.ConditionType = extractZodEnumValues(project, 'ConditionTypeSchema');
-  entries.DestinationZone = ActionZonesSchema.options.flatMap((zone) =>
-    'options' in zone ? [...zone.options] : [zone.value],
-  );
-  entries.TargetType = extractZodEnumValues(project, 'EffectTargetSchema');
-  entries.Duration = extractZodEnumValues(project, 'EffectDurationSchema');
-  entries.ReplacementEffectType = extractConstStringArray(project, 'REPLACEMENT_EFFECT_TYPES');
-  return Object.fromEntries(
-    Object.entries(entries).filter((entry): entry is [string, string[]] => entry[1].length > 0),
-  );
-}
-
-function extractZodEnumValues(project: Project, declarationName: string): string[] {
-  for (const sourceFile of project.getSourceFiles()) {
-    const declaration = sourceFile.getVariableDeclaration(declarationName);
-    const initializer = declaration?.getInitializer();
-    if (!initializer) continue;
-    const text = initializer.getText();
-    const values = [...text.matchAll(/['"]([^'"]+)['"]/g)].map((match) => match[1]);
-    if (values.length > 0) return [...new Set(values)];
-  }
-  return [];
-}
-
-export function extractActionFields(project: Project): Map<string, Omit<CapabilityAction, 'type'>> {
+// Field discovery across variants. A field is required here only when every
+// branch requires it. The selected branch's schema still validates the input.
+export function extractActionFields(): Map<string, Omit<CapabilityAction, 'type'>> {
   const fields = new Map<string, Omit<CapabilityAction, 'type'>>();
-  const actionFiles = project
-    .getSourceFiles()
-    .filter((file) => file.getFilePath().replace(/\\/g, '/').includes('/src/types/actions/'));
-  for (const sourceFile of actionFiles) {
-    for (const object of sourceFile.getDescendantsOfKind(SyntaxKind.ObjectLiteralExpression)) {
-      const typeProperty = object.getProperty('type');
-      if (!typeProperty || !Node.isPropertyAssignment(typeProperty)) continue;
-      const typeMatch = typeProperty
-        .getInitializer()
-        ?.getText()
-        .match(/^z\.literal\(['"]([^'"]+)['"]\)$/);
-      if (!typeMatch) continue;
-      const shape = extractObjectShape(object, project);
-      fields.set(typeMatch[1], mergeActionShapes(fields.get(typeMatch[1]), shape));
+  function visit(schema: z.ZodType) {
+    if (schema instanceof z.ZodUnion) {
+      for (const option of schema.options) visit(option as z.ZodType);
+      return;
     }
+    if (!(schema instanceof z.ZodObject) || !(schema.shape.type instanceof z.ZodLiteral))
+      throw new Error('Expected an action object with a literal type');
+    const type = schema.shape.type.value;
+    if (typeof type !== 'string') throw new Error('Expected a string action type');
+    const requiredFields = ['type'];
+    const optionalFields: string[] = [];
+    for (const [key, field] of Object.entries(schema.shape)) {
+      if (key === 'type') continue;
+      if (!(field instanceof z.ZodType)) throw new Error('Missing schema for ' + key);
+      (field.isOptional() ? optionalFields : requiredFields).push(key);
+    }
+    fields.set(type, mergeActionShapes(fields.get(type), { requiredFields, optionalFields }));
   }
+  visit(CanonicalEffectActionSchema);
+  visit(TopDeckActionSchema);
   return fields;
-}
-
-function extractObjectShape(
-  object: ObjectLiteralExpression,
-  project: Project,
-): Omit<CapabilityAction, 'type'> {
-  const requiredFields = new Set<string>(['type']);
-  const optionalFields = new Set<string>();
-  for (const property of object.getProperties()) {
-    if (Node.isPropertyAssignment(property)) {
-      const field = property.getName();
-      if (field === 'type') continue;
-      if (property.getInitializer()?.getText().includes('.optional(')) optionalFields.add(field);
-      else requiredFields.add(field);
-      continue;
-    }
-    if (!Node.isSpreadAssignment(property)) continue;
-    const shape = resolveSpreadShape(property.getExpression().getText(), project);
-    for (const field of shape.requiredFields) requiredFields.add(field);
-    for (const field of shape.optionalFields) optionalFields.add(field);
-  }
-  for (const field of optionalFields) requiredFields.delete(field);
-  return { requiredFields: [...requiredFields], optionalFields: [...optionalFields] };
-}
-
-function resolveSpreadShape(name: string, project: Project): Omit<CapabilityAction, 'type'> {
-  const declaration = project
-    .getSourceFiles()
-    .map((file) => file.getVariableDeclaration(name))
-    .find(Boolean);
-  const object = declaration
-    ?.getInitializer()
-    ?.getFirstDescendantByKind(SyntaxKind.ObjectLiteralExpression);
-  return object ? extractObjectShape(object, project) : { requiredFields: [], optionalFields: [] };
 }
 
 function mergeActionShapes(

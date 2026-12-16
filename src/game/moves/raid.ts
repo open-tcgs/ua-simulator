@@ -373,11 +373,11 @@ function finishRaidCardPlay(
     consumeQuotedPlayCostReductions(G, quote);
   }
 
-  if (priorFrontLineLimit !== undefined && getFrontLineLimit(G, playerId) < priorFrontLineLimit) {
-    const correction = requireFrontLineCapacityCorrection(G, playerId, raidCard.gameCardId);
-    if (correction) {
-      // Capture the Raid triggers now, but resolve them after the rules procedure.
-      fireRaidCompletedTriggers(
+  if (priorFrontLineLimit !== undefined) {
+    const limit = getFrontLineLimit(G, playerId);
+    if (limit < priorFrontLineLimit && field.frontLine.length > limit) {
+      // A delayed onPlayed observer can restore capacity before we ask for a removal.
+      const triggered = fireRaidCompletedTriggers(
         G,
         playerId,
         raidCard.gameCardId,
@@ -385,7 +385,11 @@ function finishRaidCardPlay(
         played,
         true,
       );
-      return correction;
+      return (
+        requireFrontLineCapacityCorrection(G, playerId, raidCard.gameCardId) ??
+        triggered ??
+        drainRaidResolution(G, playerId)
+      );
     }
   }
   return resolveCompletedRaid(G, playerId, raidCard.gameCardId, targetCardPreviousState, played);

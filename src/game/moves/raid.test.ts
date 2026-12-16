@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { INVALID_MOVE } from 'boardgame.io/core';
 import { createTestGameState, createTestCard } from '../test/factories';
+import { executeRaid } from '../movement/stacks';
+import { executeActions } from '../effectResolver/execute';
 import { moves } from './raid';
 import * as utils from '@engine/utils';
 import * as effectResolver from '../effectResolver';
@@ -48,6 +50,55 @@ describe('raid moves', () => {
   });
 
   describe('raidCard', () => {
+    it('does not displace another unit after an onPlayed observer restores capacity', () => {
+      const G = createTestGameState();
+      const base = createTestCard({ gameCardId: 'base', name: 'Base' });
+      const observer = createTestCard({ gameCardId: 'observer' });
+      G.playerField.frontLine = [base, observer, createTestCard(), createTestCard()];
+      G.playerField.hand = [
+        createTestCard({
+          gameCardId: 'top',
+          raidTargets: ['Base'],
+          abilities: [
+            {
+              id: 'limit',
+              timing: 'continuous',
+              actions: [{ type: 'modifyFrontLineLimit', amount: -1 }],
+            },
+          ],
+        }),
+      ];
+      vi.mocked(utils.isRaidTargetMatch).mockReturnValue(true);
+      vi.mocked(effectResolver.canPlayCard).mockReturnValue(true);
+      vi.mocked(raidLogic.executeRaid).mockImplementationOnce(executeRaid);
+      executeActions(
+        G,
+        [
+          {
+            type: 'delayedTrigger',
+            abilityTiming: 'onPlayed',
+            delayedAbility: {
+              id: 'leave',
+              timing: 'onPlayed',
+              actions: [{ type: 'sideline', target: 'self' }],
+            },
+          },
+        ],
+        observer.gameCardId,
+        '0',
+      );
+      const result = moves.raidCard(G, '0', {
+        handCardId: 'top',
+        targetCardId: 'base',
+        targetZone: 'frontLine',
+      });
+      expect(G.playerField.frontLine.map((card) => card.gameCardId)).toContain('top');
+      expect(G.playerField.frontLine).toHaveLength(3);
+      expect(G.playerField.sidelined.map((card) => card.gameCardId)).toContain('observer');
+      expect(result).not.toMatchObject({ stage: 'pickFieldReplacement' });
+      expect(G.pendingPlayCard).toBeUndefined();
+    });
+
     it('dispatches stepped Raid triggers for the original base rather than the tucked top', () => {
       const G = createTestGameState();
       const base = createTestCard({

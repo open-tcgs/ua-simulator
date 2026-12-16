@@ -21,14 +21,27 @@ function allowsChoiceSelectionOverride({ ability, sourceCardId }: PendingAbility
     return ability.allowChoiceSelectionOverride;
 
   // Saved matches can contain serialized abilities from before the authored flag.
-  const suffix = `-${sourceCardId}`;
-  const id = ability.id.endsWith(suffix) ? ability.id.slice(0, -suffix.length) : ability.id;
+  const suffix = '-' + sourceCardId;
+  const grant = '-granted-to' + suffix;
+  const raw = ability.id.endsWith(grant) ? ability.id.slice(0, -grant.length) : ability.id;
+  const id = raw.endsWith(suffix) ? raw.slice(0, -suffix.length) : raw;
   if (legacyChoiceSelectionOverrideIds.has(id)) return true;
 
   return isLegacyCopiedChoiceOverride(id, sourceCardId);
 }
 
 function isLegacyCopiedChoiceOverride(id: string, sourceCardId: string): boolean {
+  const marker = '-copied-from-';
+  const index = id.lastIndexOf(marker);
+  if (index > 0 && index + marker.length < id.length) {
+    const donor = id.slice(index + marker.length);
+    const original = id.slice(0, index);
+    return (
+      legacyChoiceSelectionOverrideIds.has(original) ||
+      (original.endsWith('-' + donor) &&
+        legacyChoiceSelectionOverrideIds.has(original.slice(0, -donor.length - 1)))
+    );
+  }
   const copiedPrefix = `${sourceCardId}-copied-`;
   if (!id.startsWith(copiedPrefix)) return false;
   const copiedId = id.slice(copiedPrefix.length);
@@ -106,14 +119,17 @@ export function getChoiceSelectionOverride(
     };
   }
 
-  if (!allowsChoiceSelectionOverride(pending)) return undefined;
+  // A pre-flag save may already have offered this exact conversion. Only
+  // grandfather that decision, and revalidate the effect and source below.
+  const resumingOffer = offeredId && pending.ability.allowChoiceSelectionOverride === undefined;
+  if (!resumingOffer && !allowsChoiceSelectionOverride(pending)) return undefined;
   const sourceCard = findCardById(G, pending.sourceCardId);
   const sourceContainer = findCardContainer(G, pending.sourceCardId);
   if (!sourceCard || sourceContainer?.playerId !== activePlayerId) return undefined;
 
   return getOperationFieldEffects(G, 'choiceSelectionModeOverride', activePlayerId).find(
     (effect) => {
-      if (offeredId && effect.id !== offeredId) return false;
+      if (offeredId && (effect.id !== offeredId || !effect.optionalOnUse)) return false;
       if (!hasOperationEffectUses(effect)) return false;
       if (effect.from !== 'chooseOne') return false;
       if (effect.abilityTiming && effect.abilityTiming !== pending.ability.timing) return false;

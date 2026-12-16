@@ -35,7 +35,7 @@ a cold install succeeds. PRs only rehearse packaging.
   the change with the implementation. The patch resets to zero.
 - Rebuilding a commit selects the same version. Never move a release tag
   or overwrite a published package. Use a new commit for fixes.
-- The deployment artifact declares a compatible range such as `^0.1.0`.
+- Each GitHub Release retains the verified `package.json` and `yarn.lock` after Actions artifacts expire. The generated lock records the source commit for builds without Git metadata. The deployment manifest declares a compatible range such as `^0.1.0`.
   Yarn resolves the exact published version first, then writes the range
   using only that isolated cache. A cold frozen install checks the version,
   package commit and shipped files before the tag becomes visible.
@@ -83,4 +83,4 @@ Keep the complete package `dist` directory together. Browser bundlers use ES mod
 
 Public entry points have declarations in `dist/declarations`. The private graph keeps eight recursive Zod modules as TypeScript so the consumer can infer the exact schema types without expanding them past the declaration serializer's limit. These files are type dependencies only. The build resolves source aliases to package-local paths.
 
-Keep one [Immer adapter](vendor/immer-compat/README.md) for boardgame.io and the engine. Yarn Classic resolves dependencies from the installing project's settings. When embedding the package, carry over the adapter resolution and the `ts-toolbelt` 6.3.6 pin for strict checking of boardgame.io's declarations. The newer 6.15.5 declarations exceed TypeScript's recursion limit in this graph.
+The compiled package shares boardgame.io's native Immer 9 dependency by default. CI installs the tarball and resumes a Raid play with both native and adapter dependencies. For the source app, keep one [Immer adapter](vendor/immer-compat/README.md) for boardgame.io and the engine. Yarn Classic resolves dependencies from the installing project's settings. When embedding the package, carry over the adapter resolution and the `ts-toolbelt` 6.3.6 pin for strict checking of boardgame.io's declarations. The newer 6.15.5 declarations exceed TypeScript's recursion limit in this graph.

@@ -460,6 +460,11 @@ or package identifies the source, and `digestSha256` links the index to this
 document. When engine support changes, update the digest in the engine repo,
 run `yarn generate-capabilities` there and commit both references together.
 
+Use the index for field discovery. Only fields required by every variant appear
+in `requiredFields`. For example, `scheduleDelayedAbility` requires `resultKey`
+when `triggerPlayer` is `opponent` even though the self branch allows omission.
+Validate the chosen branch against its Zod schema before writing a card.
+
 This file contains translation strategy, pattern examples, known failure modes,
 and invariants. It is the _how to think_ reference, not the authoritative type
 catalog. Do not use a type name that is not in `ENGINE_CAPABILITIES.json`.
@@ -860,13 +865,13 @@ Put the initial `choices` menu on `CardAbility`. For a pay-then-choose branch, p
     {
       "id": "default",
       "description": "Move to energy",
-      "actions": [{ "type": "moveToZone", "destinationZone": "energyLine" }]
+      "actions": [{ "type": "moveToZone", "target": "self", "destinationZone": "energyLine" }]
     },
     {
       "id": "conditional",
       "description": "Sideline instead",
-      "condition": { "type": "cardExists", "restrictions": { "name": "Kafka Hibino" } },
-      "actions": [{ "type": "sideline" }]
+      "conditions": [{ "type": "cardExists", "restrictions": { "name": "Kafka Hibino" } }],
+      "actions": [{ "type": "sideline", "target": "self" }]
     }
   ]
 }
@@ -899,18 +904,18 @@ Every movement action (like `reveal` or `moveToZone`) populates a hidden context
     "type": "moveToZone",
     "target": "lastMovedCard",
     "destinationZone": "sidelined",
-    "condition": {
+    "conditions": [{
       "type": "lastMovedCardMatch",
       "restrictions": { "type": "event" }
-    }
+    }]
   },
   {
     "type": "sideline",
     "target": "choice",
-    "condition": {
+    "conditions": [{
       "type": "lastMovedCardMatch",
       "restrictions": { "anyOf": [{ "type": "character" }, { "type": "site" }] }
-    }
+    }]
   }
 ]
 ```
@@ -3549,6 +3554,7 @@ Dynamic hand counts and other payment resources remain unsupported.
     {
       "sources": ["ability"],
       "actions": ["modifyBP"],
+      "modifierSign": "negative",
       "sourceOwner": "opponent",
       "enforcement": { "mode": "block" }
     }

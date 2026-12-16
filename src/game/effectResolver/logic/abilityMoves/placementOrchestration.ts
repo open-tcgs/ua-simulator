@@ -26,6 +26,7 @@ import {
   isRequiredFieldMovement,
 } from '../../queries';
 import { getPendingEmptySlotPlayDestinations } from '../../queries/emptySlotPlay';
+import { getFrontLineLimit } from '../../queries/getFrontLineLimit';
 import { getPlayerField } from '../../queries/getPlayerField';
 import { getPendingFieldReplacementCardIds } from '../../queries/getPendingFieldReplacementCardIds';
 import { playCardLogic } from '../../mutators/playCardLogic';
@@ -455,6 +456,11 @@ function correctFrontLineCapacity(
   acceptedRemoval?: boolean,
 ): ResolutionResult | typeof INVALID_MOVE {
   const { playerId, cardId } = pending;
+  // Older saves can contain an already-satisfied mandatory correction.
+  if (getPlayerField(G, playerId).frontLine.length <= getFrontLineLimit(G, playerId)) {
+    G.pendingPlayCard = undefined;
+    return drainRaidResolution(G, playerId);
+  }
   if (!getPendingFieldReplacementCardIds(G, playerId, 'frontLine').includes(targetId)) {
     return INVALID_MOVE;
   }

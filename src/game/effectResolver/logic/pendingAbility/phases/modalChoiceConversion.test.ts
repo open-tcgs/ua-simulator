@@ -65,6 +65,27 @@ function resumeWithCopiedShionAbility(allowChoiceSelectionOverride: boolean | un
 }
 
 describe('legacy copied modal abilities', () => {
+  it.each([false, true])('resumes a donor-granted choice (once per turn: %s)', (once) => {
+    const { G, pending } = resumeWithCopiedShionAbility(undefined);
+    const donor = G.playerField.frontLine[1].gameCardId;
+    const grant = once ? '-granted-to-' + pending.sourceCardId : '';
+    pending.ability.id =
+      'UE20BT/TSK-2-051-activateMain-optChoiceDrawAbility-' +
+      donor +
+      '-copied-from-' +
+      donor +
+      grant;
+    handleChooseBranch(G, pending, '0', 0);
+    expect(G.activeResolution?.selectedChoiceId).toBe('choose-all');
+  });
+
+  it('does not grant new offers based on description text or an unknown donor ability', () => {
+    const { G, pending } = resumeWithCopiedShionAbility(undefined);
+    pending.ability.id = 'unlisted-copied-from-donor-granted-to-' + pending.sourceCardId;
+    pending.ability.description = '{Choose one} of the following:';
+    expect(handleChooseBranch(G, pending, '0', 0)).toMatchObject({ stage: 'pickAbilityChoice' });
+  });
+
   it.each([
     { allowChoiceSelectionOverride: undefined, converts: true },
     { allowChoiceSelectionOverride: false, converts: false },
