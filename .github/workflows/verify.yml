@@ -87,7 +87,15 @@ jobs:
           test "$(gh api orgs/open-tcgs/packages/npm/engine --jq .visibility)" = private
           mkdir deploy
           cd deploy
-          printf '{"private":true,"engineCommit":"%s","dependencies":{"@open-tcgs/engine":"%s"}}\n' "$GITHUB_SHA" "$version" > package.json
+          # Keep the app manifest stable across compatible releases.
+          IFS=. read -r major minor patch <<< "$version"
+          range="^$major.0.0"
+          if [ "$major" = 0 ]; then range="^0.$minor.0"; fi
+          if [ "$major.$minor" = 0.0 ]; then range="^$version"; fi
+          manifest() {
+            printf '{"private":true,"dependencies":{"@open-tcgs/engine":"%s"}}\n' "$1" > package.json
+          }
+          manifest "$range"
           # A failed tag request can leave a completed upload in this same run.
           # Keep its exact lockfile and subject it to the cold install below.
           prior_id=""
@@ -101,12 +109,20 @@ jobs:
             cp ../prior/yarn.lock yarn.lock
             echo "reuse=true" >> "$GITHUB_OUTPUT"
           else
-            yarn install --ignore-scripts --non-interactive || { sleep 10; yarn install --ignore-scripts --non-interactive; }
+            # A newer patch may already be published. Only let Yarn see this
+            # run's exact version when it creates the range entry.
+            cache="$(mktemp -d)"
+            manifest "$version"
+            install=(yarn install --ignore-scripts --non-interactive --cache-folder "$cache")
+            "${install[@]}" || { sleep 10; "${install[@]}"; }
+            manifest "$range"
+            "${install[@]}" --offline
           fi
           grep -q 'npm.pkg.github.com/download/@open-tcgs/engine/' yarn.lock
           if grep -Fq "$NODE_AUTH_TOKEN" yarn.lock; then exit 1; fi
           yarn install --frozen-lockfile --ignore-scripts --non-interactive --modules-folder cold --cache-folder "$RUNNER_TEMP/cold-cache"
           dep=cold/@open-tcgs/engine
+          test "$(node -p "require('./$dep/package.json').version")" = "$version"
           test "$(node -p "require('./$dep/package.json').engineCommit")" = "$GITHUB_SHA"
           diff -qr ../package/source "$dep/source"
           diff -qr ../package/dist "$dep/dist"

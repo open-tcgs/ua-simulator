@@ -35,6 +35,11 @@ a cold install succeeds. PRs only rehearse packaging.
   the change with the implementation. The patch resets to zero.
 - Rebuilding a commit selects the same version. Never move a release tag
   or overwrite a published package. Use a new commit for fixes.
+- The deployment artifact declares a compatible range such as `^0.1.0`.
+  Yarn resolves the exact published version first, then writes the range
+  using only that isolated cache. A cold frozen install checks the version,
+  package commit and shipped files before the tag becomes visible.
+  The consuming app updates its lockfile and submodule together.
 - The number is assigned to the packed manifest. The private development
   workspace retains its own package name and version. For a local rehearsal
   use a full Git checkout, run `yarn verify`, then run

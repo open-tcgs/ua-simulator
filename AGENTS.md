@@ -46,7 +46,8 @@ packages or change deployment pins as a side effect of testing.
 
 Follow the [release numbering policy](README.md#private-releases). After a
 successful private release, run `yarn engine:update` at the parent root
-with a clean child to select the latest stable version. To select an exact
-release use `yarn engine:update 0.1.0`. Review and stage the gitlink
-and both frozen deployment files together in the parent PR. Keep
+with a clean child to select the latest compatible patch. Select a new
+release line explicitly, for example `yarn engine:update 0.2.0`. Commit
+the gitlink and deployment lockfile together. The deployment manifest
+changes only on first adoption or a range change. Keep
 tokens out of Git URLs, tracked files and logs.
