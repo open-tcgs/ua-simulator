@@ -52,6 +52,66 @@ function useQueuedLifeTrigger(G: GameState, playerId: string): void {
 }
 
 describe('Trigger Abilities (New System)', () => {
+  it('spends an explicit attack-end swap only when its partner is confirmed', () => {
+    const { G, ctx, events, playerCard } = setupTriggerTest();
+    const source = createTestCard({ color: 'yellow' });
+    const abilityId = 'attack-end-swap';
+    G.playerField.energyLine = [source];
+    G.pendingAbilities = [
+      {
+        playerId: '0',
+        sourceCardId: source.gameCardId,
+        ability: {
+          id: abilityId,
+          timing: 'onAttackEnd',
+          optional: true,
+          oncePerTurn: true,
+          confirmOptionalBeforeActions: true,
+          actions: [
+            {
+              type: 'swap',
+              target: 'choice',
+              restrictions: {
+                targetField: 'self',
+                zones: ['frontLine'],
+                minSelection: 1,
+                maxSelection: 1,
+              },
+            },
+          ],
+        },
+      },
+    ];
+
+    const offer = resolvePendingAbilityQueue(G, ctx.currentPlayer);
+    handleResolutionResult({ G, events, ctx, result: offer });
+    expect(G.stage).toBe('resolveAbilities');
+
+    abilityMoves.resolveNextAbility(
+      { G, ctx, events },
+      getActiveResolutionDecisionToken(G.activeResolution, 'resolveAbilities'),
+    );
+    expect(G.stage).toBe('pickAbilityTarget');
+    expect(G.activeResolution?.validTargets).toEqual([playerCard.gameCardId]);
+    expect(G.turnHistory.usedAbilities).toEqual([]);
+
+    const pickDecision = getActiveResolutionDecisionToken(G.activeResolution, 'pickAbilityTarget');
+    expect(
+      pickTargetMoves.pickAbilityTarget({ G }, playerCard.gameCardId, pickDecision),
+    ).toBeUndefined();
+    expect(G.turnHistory.usedAbilities).toEqual([]);
+    expect(
+      pickTargetMoves.confirmAbilityTargets(
+        { G, ctx, events },
+        getActiveResolutionDecisionToken(G.activeResolution, 'pickAbilityTarget'),
+      ),
+    ).toBeUndefined();
+
+    expect(G.turnHistory.usedAbilities).toEqual([abilityId]);
+    expect(G.playerField.frontLine[0]?.gameCardId).toBe(source.gameCardId);
+    expect(G.playerField.energyLine[0]?.gameCardId).toBe(playerCard.gameCardId);
+  });
+
   it('should trigger and resolve a draw trigger', () => {
     const { G } = setupTriggerTest();
     const drawCard = createTestCard({ color: 'yellow' });

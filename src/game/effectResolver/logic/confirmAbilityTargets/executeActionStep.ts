@@ -26,7 +26,7 @@ import {
 import { revalidateSwitchStateTargets } from './revalidateConfirmedTargets';
 import { isCancellableEnergySelection } from '../../queries/cancellableEnergySelection';
 import { markAbilityUsed } from '../../mutators/markAbilityUsed';
-import { isCancellableAttackEndSwap } from '../../queries/swap';
+import { isCancellableAttackSwap } from '../../queries/swap';
 import { defersOptionalTargetLimit } from '../../queries/optionalTargetLimit';
 import { recordActivateMainHistoryIfRequired } from '../pendingAbility/phases/checkPreamble';
 import { areUnderMoveTargetsValid, isUnderMoveChoice } from '../../queries/resolveUnderMoveTargets';
@@ -190,7 +190,7 @@ function commitTargetedActivation(
   if (isCancellableEnergySelection(pending)) {
     markAbilityUsed(G, pending.ability, pending.playerId);
     recordActivateMainHistoryIfRequired(G, pending, pending.playerId);
-  } else if (isCancellableAttackEndSwap(pending) || commitsOnConfirmedTarget(pending, hasTargets)) {
+  } else if (isCancellableAttackSwap(pending) || commitsOnConfirmedTarget(pending, hasTargets)) {
     markAbilityUsed(G, pending.ability, pending.playerId);
   }
 }
@@ -284,7 +284,7 @@ function matchesLiveSelection(
   targets: string[],
 ): boolean {
   const privateHand = isPrivateHandStep(action);
-  const swap = isCancellableAttackEndSwap(pending);
+  const swap = isCancellableAttackSwap(pending);
   if (!privateHand && !swap && !usesSavedSelection(action)) return true;
   if (privateHand && targets.length > 1) return false;
   if (swap && targets.length !== 1) return false;

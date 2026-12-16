@@ -187,35 +187,38 @@ describe('handleCheckPreamble', () => {
     },
   );
 
-  it('validates an optional attack-end swap without spending its use until target confirmation', () => {
-    vi.restoreAllMocks();
-    const source = createTestCard({ gameCardId: 'swap-source' });
-    const G = createTestGameState();
-    G.playerField.energyLine = [source];
-    G.activeResolution = { phase: 'CHECKING_PREAMBLE' };
-    const pending: PendingAbility = {
-      playerId: '0',
-      sourceCardId: source.gameCardId,
-      ability: {
-        id: 'attack-end-swap',
-        timing: 'onAttackEnd',
-        optional: true,
-        oncePerTurn: true,
-        actions: [{ type: 'swap', target: 'choice', restrictions: { maxSelection: 1 } }],
-      },
-    };
+  it.each(['onAttack', 'onAttackEnd'] as const)(
+    'validates an optional %s swap without spending its use until target confirmation',
+    (timing) => {
+      vi.restoreAllMocks();
+      const source = createTestCard({ gameCardId: 'swap-source' });
+      const G = createTestGameState();
+      G.playerField.energyLine = [source];
+      G.activeResolution = { phase: 'CHECKING_PREAMBLE' };
+      const pending: PendingAbility = {
+        playerId: '0',
+        sourceCardId: source.gameCardId,
+        ability: {
+          id: `${timing}-swap`,
+          timing,
+          optional: true,
+          oncePerTurn: true,
+          actions: [{ type: 'swap', target: 'choice', restrictions: { maxSelection: 1 } }],
+        },
+      };
 
-    handleCheckPreamble(G, pending, '0', 0);
-    expect(G.activeResolution?.phase).toBe('AWAITING_OPTIONAL_CONFIRM');
-    expect(G.turnHistory.usedAbilities).not.toContain(pending.ability.id);
+      handleCheckPreamble(G, pending, '0', 0);
+      expect(G.activeResolution?.phase).toBe('AWAITING_OPTIONAL_CONFIRM');
+      expect(G.turnHistory.usedAbilities).not.toContain(pending.ability.id);
 
-    // Simulate a later attack after confirming the first swap, with the source eligible again.
-    G.turnHistory.usedAbilities.push(pending.ability.id);
-    G.activeResolution = { phase: 'CHECKING_PREAMBLE' };
-    G.pendingAbilities = [{ ...pending, preambleChecked: undefined }];
-    handleCheckPreamble(G, G.pendingAbilities[0], '0', 0);
-    expect(G.pendingAbilities).toHaveLength(0);
-  });
+      // Simulate a later attack after confirming the first swap, with the source eligible again.
+      G.turnHistory.usedAbilities.push(pending.ability.id);
+      G.activeResolution = { phase: 'CHECKING_PREAMBLE' };
+      G.pendingAbilities = [{ ...pending, preambleChecked: undefined }];
+      handleCheckPreamble(G, G.pendingAbilities[0], '0', 0);
+      expect(G.pendingAbilities).toHaveLength(0);
+    },
+  );
 
   it('rechecks deferred combat-life Raid prevalidation only when its selected group resolves', () => {
     vi.restoreAllMocks();
