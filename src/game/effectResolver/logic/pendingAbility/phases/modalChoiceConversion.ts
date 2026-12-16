@@ -16,9 +16,15 @@ const legacyChoiceSelectionOverrideIds = new Set(legacyAbilityIds);
 export const CHOICE_CONVERSION_ACCEPT_ID = 'accept-choice-conversion';
 export const CHOICE_CONVERSION_DECLINE_ID = 'decline-choice-conversion';
 
-function allowsChoiceSelectionOverride({ ability, sourceCardId }: PendingAbility): boolean {
+function allowsChoiceSelectionOverride(
+  { ability, sourceCardId }: PendingAbility,
+  offeredId?: string,
+): boolean {
   if (ability.allowChoiceSelectionOverride !== undefined)
     return ability.allowChoiceSelectionOverride;
+
+  // Resume a pre-flag offer only after the caller revalidates the exact effect.
+  if (offeredId) return true;
 
   // Saved matches can contain serialized abilities from before the authored flag.
   const suffix = '-' + sourceCardId;
@@ -34,13 +40,7 @@ function isLegacyCopiedChoiceOverride(id: string, sourceCardId: string): boolean
   const marker = '-copied-from-';
   const index = id.lastIndexOf(marker);
   if (index > 0 && index + marker.length < id.length) {
-    const donor = id.slice(index + marker.length);
-    const original = id.slice(0, index);
-    return (
-      legacyChoiceSelectionOverrideIds.has(original) ||
-      (original.endsWith('-' + donor) &&
-        legacyChoiceSelectionOverrideIds.has(original.slice(0, -donor.length - 1)))
-    );
+    return isLegacyDonorAbility(id.slice(0, index), id.slice(index + marker.length));
   }
   const copiedPrefix = `${sourceCardId}-copied-`;
   if (!id.startsWith(copiedPrefix)) return false;
@@ -59,8 +59,11 @@ function isLegacyCopiedChoiceOverride(id: string, sourceCardId: string): boolean
   // Matching-card and saved-result copies prefix the ability ID with the donor's Nano ID.
   const donorPrefix = copiedId.match(/^[\w-]{21}-/)?.[0];
   if (!donorPrefix) return false;
-  const originalId = copiedId.slice(donorPrefix.length);
-  const donorSuffix = `-${donorPrefix.slice(0, -1)}`;
+  return isLegacyDonorAbility(copiedId.slice(donorPrefix.length), donorPrefix.slice(0, -1));
+}
+
+function isLegacyDonorAbility(originalId: string, donor: string) {
+  const donorSuffix = '-' + donor;
   return (
     legacyChoiceSelectionOverrideIds.has(originalId) ||
     (originalId.endsWith(donorSuffix) &&
@@ -119,10 +122,7 @@ export function getChoiceSelectionOverride(
     };
   }
 
-  // A pre-flag save may already have offered this exact conversion. Only
-  // grandfather that decision, and revalidate the effect and source below.
-  const resumingOffer = offeredId && pending.ability.allowChoiceSelectionOverride === undefined;
-  if (!resumingOffer && !allowsChoiceSelectionOverride(pending)) return undefined;
+  if (!allowsChoiceSelectionOverride(pending, offeredId)) return undefined;
   const sourceCard = findCardById(G, pending.sourceCardId);
   const sourceContainer = findCardContainer(G, pending.sourceCardId);
   if (!sourceCard || sourceContainer?.playerId !== activePlayerId) return undefined;
