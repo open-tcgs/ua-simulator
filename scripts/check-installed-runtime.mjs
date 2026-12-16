@@ -30,6 +30,7 @@ for (const adapter of [false, true]) {
     const game = host('@open-tcgs/engine').createGame({});
     const plugin = game.plugins.find((p) => p.name === 'flatRaidUndo');
     const G = {
+      playerId: '0',
       stage: 'main',
       pendingAbilities: [],
       triggerBuffer: [],
