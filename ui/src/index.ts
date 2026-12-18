@@ -12,3 +12,11 @@ export {
   useResolutionOverlayOutlet,
   useResolutionOverlayOutletRegistration,
 } from './board/ResolutionPortalContext';
+export { PeripheralZoneRail, ResourceZoneRail } from './board/PeripheralZoneRail';
+export { PlaymatView, TacticalRow } from './board/PlaymatView';
+export { OpponentHandView } from './board/hand/OpponentHandView';
+export * from './board/hand/handLayout';
+export * from './board/hand/handGestureArbiter';
+export { OverlaySurface } from './board/resolution/OverlaySurface';
+export { ResolutionActionBar } from './board/resolution/ResolutionActionBar';
+export { ResolutionButton } from './board/resolution/ResolutionButton';
