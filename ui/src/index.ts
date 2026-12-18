@@ -1,6 +1,6 @@
 export * from './components/ui';
 export { ActionRail } from './components/actionRail/ActionRail';
-export type { ActionRailProps } from './components/actionRail/ActionRail';
+export type { ActionRailContext, ActionRailProps } from './components/actionRail/ActionRail';
 export { BoardSurface } from './board/BoardSurface';
 export { BoardShell } from './board/BoardShell';
 export { MainFieldContainer } from './board/MainFieldContainer';
@@ -20,3 +20,7 @@ export * from './board/hand/handGestureArbiter';
 export { OverlaySurface } from './board/resolution/OverlaySurface';
 export { ResolutionActionBar } from './board/resolution/ResolutionActionBar';
 export { ResolutionButton } from './board/resolution/ResolutionButton';
+export { OverflowText } from './components/ui/OverflowText';
+export { actionToneClasses } from './components/field/actionDescriptor';
+export type { ActionDescriptor, ActionTone } from './components/field/actionDescriptor';
+export * from './board/presentation/timing';
