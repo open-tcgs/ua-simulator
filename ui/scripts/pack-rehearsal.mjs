@@ -1,0 +1,45 @@
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const ui = fileURLToPath(new URL('../', import.meta.url));
+const source = (object) => execFileSync('git', ['show', object], { cwd: ui });
+const out = process.argv[2] && resolve(process.argv[2]);
+if (!out || !out.endsWith('.tgz')) throw new Error('Pass a new absolute or relative .tgz output path');
+const git = (...args) => execFileSync('git', args, { cwd: ui, encoding: 'utf8' }).trim();
+if (git('status', '--porcelain', '--', '.')) throw new Error('Pack a clean, committed UI directory');
+const uiSourceCommit = git('rev-parse', 'HEAD');
+const node = (...args) => execFileSync(process.execPath, args, { cwd: ui, stdio: 'inherit' });
+node('node_modules/vite/bin/vite.js', 'build', '--config', 'vite.package.config.ts');
+node('node_modules/typescript/bin/tsc', '-p', 'tsconfig.package.json');
+
+const temp = resolve(tmpdir());
+const stage = mkdtempSync(join(temp, 'open-tcgs-ui-pack-'));
+const stageEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+const archiveGit = (...args) => execFileSync('git', args, { cwd: stage, env: stageEnv });
+
+try {
+  const tracked = JSON.parse(source(uiSourceCommit + ':ui/package.json').toString('utf8'));
+  const { name, private: unpublished, version, type, license, exports, engines, dependencies, peerDependencies } = tracked;
+  const manifest = { name, private: unpublished, version: version + '-preview.' + uiSourceCommit.slice(0, 12), type, license, exports, engines, dependencies, peerDependencies, uiSourceCommit };
+  writeFileSync(join(stage, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
+  for (const name of ['README.md', 'LICENSE']) {
+    writeFileSync(join(stage, name), source(uiSourceCommit + ':ui/' + name));
+  }
+  cpSync(join(ui, 'dist-lib'), join(stage, 'dist-lib'), { recursive: true });
+  archiveGit('init', '--quiet');
+  archiveGit('-c', 'core.autocrlf=false', '-c', 'core.filemode=false', 'add', '--', 'package.json', 'dist-lib', 'README.md', 'LICENSE');
+  const tree = archiveGit('write-tree').toString('utf8').trim();
+  const tar = archiveGit('archive', '--format=tar', '--prefix=package/', '--mtime=2000-01-01T00:00:00Z', tree);
+  const archive = gzipSync(tar, { level: 9 });
+  writeFileSync(out, archive, { flag: 'wx' });
+  console.log(JSON.stringify({ uiSourceCommit, archive: basename(out), sha256: createHash('sha256').update(archive).digest('hex') }));
+} finally {
+  if (dirname(stage) === temp && basename(stage).startsWith('open-tcgs-ui-pack-')) {
+    rmSync(stage, { recursive: true, force: true });
+  }
+}
