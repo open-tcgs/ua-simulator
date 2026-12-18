@@ -81,6 +81,7 @@ describe('MainFieldContainer field allocation', () => {
       screen.getByTestId('board-field-layout'),
     );
     expect(screen.getByTestId('table-flip-overlay')).toBeInTheDocument();
+    expect(screen.getByTestId('table-flip-overlay')).toHaveTextContent("┻━┻ ︵ヽ(`Д´)ﾉ︵ ┻━┻");
   });
 
   it('assigns deterministic flight vectors to cards during the flip', () => {

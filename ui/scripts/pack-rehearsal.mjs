@@ -1,15 +1,25 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const ui = fileURLToPath(new URL('../', import.meta.url));
 const source = (object) => execFileSync('git', ['show', object], { cwd: ui });
-const out = process.argv[2] && resolve(process.argv[2]);
-if (!out || !out.endsWith('.tgz')) throw new Error('Pass a new absolute or relative .tgz output path');
+const requested = process.argv[2] && resolve(process.argv[2]);
+if (!requested || !requested.endsWith('.tgz')) throw new Error('Pass a new absolute or relative .tgz output path');
+const out = join(realpathSync(dirname(requested)), basename(requested));
+const cleaned = join(realpathSync(ui), 'dist-lib');
+const physicalCleaned = existsSync(cleaned) ? realpathSync(cleaned) : cleaned;
+for (const directory of new Set([cleaned, physicalCleaned])) {
+  const position = relative(directory, out);
+  if (!isAbsolute(position) && position !== '..' && !position.startsWith('..' + sep)) {
+    throw new Error('Choose a .tgz output path outside the cleaned dist-lib directory');
+  }
+}
+if (existsSync(out)) throw new Error('Output archive already exists: ' + out);
 const git = (...args) => execFileSync('git', args, { cwd: ui, encoding: 'utf8' }).trim();
 if (git('status', '--porcelain', '--', '.')) throw new Error('Pack a clean, committed UI directory');
 const uiSourceCommit = git('rev-parse', 'HEAD');

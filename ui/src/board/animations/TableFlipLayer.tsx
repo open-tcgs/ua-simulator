@@ -188,7 +188,7 @@ export function TableFlipLayer({ trigger, children }: TableFlipLayerProps) {
               }}
             >
               <span aria-hidden="true" className={styles.gesture}>
-                Γö╗ΓöüΓö╗ ∩╕╡πâ╜(`╨ö┬┤)∩╛ë∩╕╡ Γö╗ΓöüΓö╗
+                ┻━┻ ︵ヽ(`Д´)ﾉ︵ ┻━┻
               </span>
               <span className={styles.label}>Table flipped</span>
             </motion.div>
