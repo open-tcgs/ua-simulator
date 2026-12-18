@@ -27,3 +27,7 @@ export * from './board/presentation/timing';
 export { CardFrameView } from './board/card/CardFrameView';
 export type { CardFrameViewProps } from './board/card/CardFrameView';
 export type { CardFrameMode, CardFramePresentation } from './board/card/cardFramePresentation';
+export { HandCardSlotView, HAND_SPREAD_GAP_PX } from './board/hand/HandCardSlotView';
+export type { HandCardSlotViewProps } from './board/hand/HandCardSlotView';
+export { CardLineView } from './board/field/CardLineView';
+export type { CardLineViewProps } from './board/field/CardLineView';
