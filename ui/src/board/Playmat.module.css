@@ -1,0 +1,150 @@
+.playmat {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: auto max-content auto;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  column-gap: 2rem;
+  row-gap: 1.5rem;
+  padding-inline: 1.5rem;
+  border-right: 1px solid;
+  border-left: 1px solid;
+  border-radius: 3rem;
+}
+
+.playmat[data-owner='player'] {
+  padding-top: 1.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid;
+  border-color: rgb(59 130 246 / 0.2);
+  border-bottom-right-radius: 3rem;
+  border-bottom-left-radius: 3rem;
+  background: linear-gradient(to top, rgb(37 99 235 / 0.15), rgb(23 37 84 / 0.05), transparent);
+  box-shadow: 0 20px 100px rgb(59 130 246 / 0.1);
+}
+
+.playmat[data-owner='opponent'] {
+  padding-top: calc(0.5rem + var(--opponent-top-inset, 0px));
+  padding-bottom: 1.5rem;
+  border-top: 2px solid rgb(239 68 68 / 0.2);
+  border-color: rgb(239 68 68 / 0.2);
+  background: linear-gradient(to bottom, rgb(220 38 38 / 0.15), rgb(69 10 10 / 0.05), transparent);
+  box-shadow: 0 -20px 100px rgb(239 68 68 / 0.1);
+  border-top-right-radius: 3rem;
+  border-top-left-radius: 3rem;
+}
+
+.tacticalCore {
+  display: contents;
+}
+
+.tacticalRow {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  grid-column: 2;
+}
+
+.tacticalRow:first-child {
+  grid-row: 1;
+}
+
+.tacticalRow:last-child {
+  grid-row: 2;
+}
+
+@media (min-width: 640px) {
+  .playmat[data-owner] {
+    column-gap: var(--playmat-column-gap);
+    row-gap: var(--playmat-row-gap);
+    padding: var(--playmat-block-padding) var(--playmat-inline-padding);
+  }
+
+  .playmat[data-owner='opponent'] .tacticalRow:first-child {
+    align-items: start;
+  }
+}
+
+@media (max-width: 639px) {
+  .playmat {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    column-gap: 2px;
+    row-gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .tacticalCore {
+    position: relative;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  /* .playmat[data-owner='player'] .tacticalCore {
+    border-bottom: 0;
+    border-color: rgb(59 130 246 / 0.2);
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+    background: linear-gradient(
+      to top,
+      rgb(37 99 235 / 0.15),
+      rgb(23 37 84 / 0.05),
+      transparent
+    );
+    box-shadow: 0 20px 100px rgb(59 130 246 / 0.1);
+  }
+
+  .playmat[data-owner='opponent'] .tacticalCore {
+    border-top: 2px solid rgb(239 68 68 / 0.2);
+    border-color: rgb(239 68 68 / 0.2);
+    background: linear-gradient(
+      to bottom,
+      rgb(220 38 38 / 0.15),
+      rgb(69 10 10 / 0.05),
+      transparent
+    );
+    box-shadow: 0 -20px 100px rgb(239 68 68 / 0.1);
+  } */
+
+  .tacticalRow {
+    grid-column: 1;
+    translate: none;
+  }
+
+  .tacticalRow:first-child {
+    translate: 0 -0.25rem;
+  }
+
+  .playmat[data-owner='player'] .tacticalRow:last-child {
+    translate: 0 -0.5rem;
+  }
+
+  /* Keep the combat-facing rows close to the command seam instead of
+   * centering surplus vertical space between the two fields. */
+  .playmat[data-owner='opponent'] .tacticalRow:last-child {
+    translate: 0 clamp(0.75rem, 2.5dvh, 1.125rem);
+  }
+
+  .playmat[data-owner='player'] .tacticalRow:first-child {
+    translate: 0 clamp(-1.125rem, -2.5dvh, -0.75rem);
+  }
+
+  :global([data-testid='board-shell']:has([data-life-targeting-active='true'])) .tacticalCore {
+    pointer-events: none;
+  }
+}

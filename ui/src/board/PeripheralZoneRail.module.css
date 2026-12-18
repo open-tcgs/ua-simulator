@@ -1,0 +1,755 @@
+.publicRail,
+.resourceRail {
+  position: static;
+  z-index: 20;
+  min-height: 0;
+  grid-row: 1 / span 2;
+  pointer-events: auto;
+  transform: none;
+}
+
+.publicRail {
+  container-type: size;
+  width: 124px;
+  min-width: 124px;
+  grid-column: 3;
+}
+
+.resourceRail {
+  container-type: size;
+  width: calc(5rem + 0.5rem + var(--card-width));
+  min-width: calc(5rem + 0.5rem + var(--card-width));
+  grid-column: 1;
+}
+
+.publicGrid {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: repeat(3, auto);
+  align-content: center;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.publicGrid > .zoneAnchor {
+  height: 6rem;
+}
+
+.publicRail[data-owner='opponent'] .publicGrid {
+  translate: 0 -0.625rem;
+}
+
+.publicRail[data-owner='player'] .publicGrid {
+  translate: 0 -0.25rem;
+}
+
+.resourceGrid {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: 5rem var(--card-width);
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 0.5rem;
+}
+
+.zoneAnchor {
+  container-type: size;
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+
+.railVisual {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.resourceVisual [data-ap-zone] {
+  width: 5rem;
+  height: auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block: 0;
+}
+
+.resourceVisual [data-ap-card-item] {
+  --ap-card-width: 5rem;
+  --ap-card-height: 7rem;
+  flex: 0 0 7rem;
+}
+
+.resourceRail[data-owner='opponent'] .resourceVisual [data-ap-zone] {
+  bottom: 0;
+}
+
+.resourceRail[data-owner='player'] .resourceVisual [data-ap-zone] {
+  top: 0;
+}
+
+.resourceVisual [data-life-zone],
+.resourceVisual [data-life-zone-frame],
+.resourceVisual [data-life-stage] {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.resourceVisual [data-life-zone] {
+  gap: 0;
+}
+
+.resourceVisual :global(.life-rail-count),
+.resourceVisual :global(.life-pending-tray) {
+  display: none;
+}
+
+.resourceVisual [data-life-stage] {
+  position: absolute;
+  left: 0;
+  display: flex;
+  width: var(--card-width);
+  height: var(--card-height);
+  justify-content: center;
+  scale: 0.8;
+  transform: none;
+}
+
+.resourceVisual [data-life-stage][data-life-owner] > :global(.life-zone-item) {
+  position: absolute !important;
+  width: var(--card-width);
+  height: var(--card-height);
+}
+
+.resourceRail[data-owner='opponent'] .resourceVisual [data-life-stage] {
+  bottom: 0;
+  transform-origin: center bottom;
+}
+
+.resourceRail[data-owner='player'] .resourceVisual [data-life-stage] {
+  top: 0;
+  transform-origin: center top;
+}
+
+.resourceVisual [data-life-stage][data-life-owner='player'] > :global(.life-zone-item) {
+  top: calc(var(--life-index) * 51px) !important;
+}
+
+.resourceVisual [data-life-stage][data-life-owner='opponent'] > :global(.life-zone-item) {
+  top: calc((var(--life-index) - (var(--life-count) - 1)) * 51px) !important;
+}
+
+.resourceRail :global([data-testid='player-ap-count']) {
+  display: none;
+}
+
+.publicVisual > [data-zone-root] {
+  display: grid;
+  width: 7.375rem;
+  height: auto;
+  min-height: 0;
+  grid-template-rows: 5.5rem auto;
+  align-items: stretch;
+  gap: 0;
+}
+
+.publicVisual > [data-zone-root] > span {
+  text-align: center;
+}
+
+.publicVisual [data-zone-frame-shell] {
+  display: flex;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.publicVisual [data-zone-frame] {
+  container-type: size;
+  width: auto;
+  height: 100%;
+  max-width: 124px;
+  max-height: 88px;
+  aspect-ratio: 31 / 22;
+}
+
+.publicVisual [data-zone-card-visual] {
+  width: 100cqh;
+  height: 100cqw;
+}
+
+@media (min-width: 640px) {
+  .resourceVisual [data-life-stage] {
+    --life-rail-inset: 0.75rem;
+    --life-rail-scale: 0.74;
+    /* The stage scales the card and its offsets together. Fit seven cards
+     * between the rail insets, preserving the spacing as life is lost. */
+    --life-rail-step: max(
+      0px,
+      calc(
+        ((100cqh - 2 * var(--life-rail-inset)) / var(--life-rail-scale) - var(--card-height)) /
+          max(6, var(--life-count) - 1)
+      )
+    );
+    scale: var(--life-rail-scale);
+  }
+
+  .resourceRail[data-owner='player'] .resourceVisual [data-life-stage] {
+    top: var(--life-rail-inset);
+  }
+
+  .resourceRail[data-owner='opponent'] .resourceVisual [data-life-stage] {
+    bottom: var(--life-rail-inset);
+  }
+
+  .resourceVisual [data-life-stage][data-life-owner='player'] > :global(.life-zone-item) {
+    top: calc(var(--life-index) * var(--life-rail-step)) !important;
+  }
+
+  .resourceVisual [data-life-stage][data-life-owner='opponent'] > :global(.life-zone-item) {
+    top: calc((var(--life-index) - (var(--life-count) - 1)) * var(--life-rail-step)) !important;
+  }
+
+  .publicGrid > .zoneAnchor[data-zone-kind='deck'] [data-zone-frame] {
+    border-bottom-color: rgb(var(--zone-deck-rgb) / 0.78);
+  }
+
+  .publicGrid > .zoneAnchor[data-zone-kind='sideline'] [data-zone-frame] {
+    border-bottom-color: rgb(var(--zone-sideline-rgb) / 0.72);
+  }
+
+  .publicGrid > .zoneAnchor[data-zone-kind='removal'] [data-zone-frame] {
+    border-bottom-color: rgb(var(--zone-removal-rgb) / 0.72);
+  }
+
+  .publicVisual > [data-zone-root] > span {
+    color: rgb(203 213 225);
+    font-size: 11px;
+    line-height: 15px;
+  }
+
+  .publicVisual [data-zone-frame] > :global(.bottom-1.right-1) {
+    background-color: rgb(2 6 23 / 0.92);
+    color: rgb(248 250 252);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .publicRail {
+    width: var(--field-public-width);
+    min-width: var(--field-public-width);
+  }
+
+  .resourceRail {
+    width: calc(var(--field-ap-width) + var(--field-ap-gap) + var(--card-width));
+    min-width: calc(var(--field-ap-width) + var(--field-ap-gap) + var(--card-width));
+  }
+
+  .resourceGrid {
+    grid-template-columns: var(--field-ap-width) var(--card-width);
+    gap: var(--field-ap-gap);
+  }
+
+  .resourceVisual [data-ap-zone] {
+    width: var(--field-ap-width);
+    gap: 2px;
+  }
+
+  .resourceVisual [data-ap-card-item] {
+    --ap-card-width: var(--field-ap-width);
+    --ap-card-height: calc(var(--field-ap-width) / 0.72);
+    flex-basis: var(--ap-card-height);
+  }
+
+  .publicRail .publicGrid {
+    --public-row-gap: 0.375rem;
+    grid-template-rows: repeat(3, min(6rem, calc((100cqh - 2 * var(--public-row-gap)) / 3)));
+    gap: var(--public-row-gap);
+    translate: none;
+  }
+
+  .publicRail .publicGrid > .zoneAnchor {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .publicVisual > [data-zone-root] {
+    width: 100%;
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .publicVisual [data-zone-frame-shell] {
+    min-width: 0;
+    align-items: end;
+  }
+
+  .publicVisual [data-zone-frame] {
+    height: min(100%, calc(100cqw * 22 / 31));
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  /* Keep each AP card full size and overlap the stack when the rail is shallow. */
+  .resourceVisual
+    [data-ap-zone]:has(> [data-ap-card-item]:nth-child(3))
+    > [data-ap-card-item]
+    + [data-ap-card-item] {
+    margin-block-start: min(0px, calc((100cqh - 3 * var(--ap-card-height) - 4px) / 2));
+  }
+}
+
+@media (max-width: 639px) {
+  .publicRail,
+  .resourceRail {
+    position: static;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    grid-row: 1 / -1;
+    margin: 0;
+    aspect-ratio: auto;
+    transform: none;
+    translate: none;
+  }
+
+  .publicRail {
+    grid-column: 3;
+    margin-block: 8px;
+    overflow: visible;
+  }
+
+  .resourceRail {
+    grid-column: 1;
+  }
+
+  .resourceRail:has([data-life-targeting-active='true']) {
+    z-index: 90;
+  }
+
+  .publicGrid {
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: repeat(3, minmax(44px, 1fr));
+    gap: 0.25rem;
+    overflow: visible;
+    translate: none;
+  }
+
+  .resourceGrid {
+    position: relative;
+    display: block;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .resourceGrid > .zoneAnchor[data-zone-kind='life'] {
+    position: absolute;
+    inset: 6px 0;
+    width: 44px;
+    height: auto;
+  }
+
+  .resourceRail[data-owner='opponent'] .resourceGrid > .zoneAnchor[data-zone-kind='life'] {
+    top: 4rem;
+  }
+
+  .resourceGrid > .zoneAnchor[data-zone-kind='life'] > .resourceVisual {
+    position: absolute;
+    inset: 0;
+    width: 44px;
+    overflow: visible;
+  }
+
+  :global(.life-placeholder-shield) {
+    display: none;
+  }
+
+  .publicGrid > .zoneAnchor {
+    position: relative;
+    height: auto;
+    min-width: 44px;
+    min-height: 44px;
+    overflow: visible;
+  }
+
+  .publicGrid > .zoneAnchor::before {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    left: 0;
+    width: 3px;
+    height: min(2.25rem, calc(100% - 0.5rem));
+    border-radius: 999px;
+    background: rgb(148 163 184 / 0.68);
+    content: '';
+    pointer-events: none;
+    transform: translateY(-50%);
+  }
+
+  .publicGrid > .zoneAnchor[data-zone-kind='deck']::before {
+    background: rgb(var(--zone-deck-rgb) / 0.9);
+  }
+
+  .publicGrid > .zoneAnchor[data-zone-kind='sideline']::before {
+    background: rgb(var(--zone-sideline-rgb) / 0.9);
+  }
+
+  .publicGrid > .zoneAnchor[data-zone-kind='removal']::before {
+    background: rgb(var(--zone-removal-rgb) / 0.9);
+  }
+
+  .publicVisual {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100%;
+    max-height: none;
+    align-items: center;
+    justify-content: flex-start;
+    overflow: visible;
+  }
+
+  .publicVisual > [data-zone-root] {
+    position: relative;
+    display: flex;
+    width: 78px;
+    height: min(3.75rem, calc(100cqh - 0.25rem));
+    min-height: 2.5rem;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .publicVisual [data-zone-frame-shell] {
+    position: relative;
+    display: flex;
+    width: 78px;
+    height: 100%;
+    min-height: 0;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .publicVisual [data-zone-frame] {
+    width: 78px;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border-width: 1px;
+    border-left-width: 2px;
+    border-radius: 0.65rem 0 0 0.65rem;
+    background-color: rgb(15 23 42 / 0.92);
+    box-shadow:
+      -5px 0 14px rgb(2 6 23 / 0.6),
+      inset 0 0 18px rgb(148 163 184 / 0.08);
+  }
+
+  .publicGrid > .zoneAnchor[data-zone-kind='deck'] [data-zone-frame] {
+    border-left-color: rgb(var(--zone-deck-rgb) / 0.78);
+  }
+
+  .publicGrid > .zoneAnchor[data-zone-kind='sideline'] [data-zone-frame] {
+    border-left-color: rgb(var(--zone-sideline-rgb) / 0.72);
+  }
+
+  .publicGrid > .zoneAnchor[data-zone-kind='removal'] [data-zone-frame] {
+    border-left-color: rgb(var(--zone-removal-rgb) / 0.72);
+  }
+
+  .publicVisual [data-zone-card-visual] {
+    width: 100cqh;
+    height: 100cqw;
+    opacity: 0.56;
+  }
+
+  .publicVisual [data-zone-root] > span {
+    position: absolute;
+    z-index: 4;
+    top: 0.28rem;
+    left: 0.4rem;
+    width: 2.25rem;
+    color: rgb(248 250 252 / 0.9);
+    font-size: 0.43rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.045em;
+    text-align: left;
+    text-shadow: 0 1px 2px rgb(2 6 23);
+  }
+
+  .publicVisual [data-zone-frame] > :global(.bottom-1.right-1) {
+    right: auto;
+    bottom: 50%;
+    left: 0.4rem;
+    min-width: 1.8rem;
+    border-color: rgb(255 255 255 / 0.2);
+    background: rgb(2 6 23 / 0.88);
+    padding: 0.12rem 0.3rem;
+    color: rgb(248 250 252);
+    font-size: 0.7rem;
+    line-height: 1;
+    text-align: center;
+    transform: translateY(50%);
+  }
+
+  .publicGrid
+    > .zoneAnchor[data-zone-kind='deck']
+    .publicVisual
+    [data-zone-frame]
+    > :global(.bottom-1.right-1) {
+    min-width: 2rem;
+    border-color: rgb(var(--zone-deck-rgb) / 0.48);
+    color: rgb(254 240 138);
+    font-size: 0.9rem;
+    font-weight: 950;
+  }
+
+  .publicGrid
+    > .zoneAnchor[data-zone-kind='sideline']
+    [data-zone-root]:global(.cursor-pointer)
+    [data-zone-frame-shell]::after,
+  .publicGrid
+    > .zoneAnchor[data-zone-kind='removal']
+    [data-zone-root]:global(.cursor-pointer)
+    [data-zone-frame-shell]::after {
+    position: absolute;
+    z-index: 4;
+    bottom: 0.25rem;
+    left: 0.4rem;
+    color: rgb(226 232 240 / 0.68);
+    content: 'VIEW';
+    font-size: 0.38rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.12em;
+    pointer-events: none;
+  }
+
+  .publicGrid > .zoneAnchor[data-zone-kind='sideline'] [data-zone-root]:global(.cursor-pointer),
+  .publicGrid > .zoneAnchor[data-zone-kind='removal'] [data-zone-root]:global(.cursor-pointer) {
+    touch-action: manipulation;
+  }
+
+  .resourceVisual [data-life-zone] {
+    --compact-rail-card-inline-size: 78px;
+    --compact-rail-card-block-size: clamp(44px, 7dvh, 60px);
+    --life-target-card-inline-size: clamp(44px, calc((100vw - 40px) / 7), 50px);
+    --life-target-card-block-size: calc(var(--life-target-card-inline-size) * 7 / 5);
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 100% !important;
+    min-height: 0;
+    gap: 0;
+  }
+
+  .resourceVisual [data-life-zone-frame] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+  }
+
+  .resourceRail[data-owner] .resourceVisual [data-life-stage] {
+    --life-card-inline-size: var(--compact-rail-card-block-size);
+    --life-card-block-size: var(--compact-rail-card-inline-size);
+    --life-rest-card-span: var(--compact-rail-card-block-size);
+    --life-rest-step: clamp(18px, 3dvh, 26px);
+    container-type: size;
+    position: absolute;
+    left: calc(44px - var(--compact-rail-card-inline-size) - 15px);
+    display: block;
+    width: var(--compact-rail-card-inline-size);
+    height: var(--life-card-inline-size);
+    max-height: none;
+    overflow: visible;
+    scale: 1;
+    transform: none;
+  }
+
+  .resourceRail[data-owner='opponent'] .resourceVisual [data-life-stage] {
+    top: auto;
+    bottom: calc((var(--life-card-block-size) - var(--life-card-inline-size)) / 2);
+  }
+
+  .resourceRail[data-owner='player'] .resourceVisual [data-life-stage] {
+    top: calc((var(--life-card-inline-size) - var(--life-card-block-size)) / 2);
+    bottom: auto;
+  }
+
+  .resourceVisual :global(.life-zone-item) {
+    position: absolute !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: calc(
+      (var(--compact-rail-card-inline-size) - var(--life-card-inline-size)) / 2
+    ) !important;
+    display: block;
+    width: var(--life-card-inline-size) !important;
+    height: var(--life-card-block-size) !important;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0.55rem;
+    rotate: 90deg;
+    box-shadow:
+      0 8px 16px rgb(2 6 23 / 0.48),
+      1px 0 0 rgb(255 255 255 / 0.14);
+  }
+
+  .resourceRail[data-owner='player'] .resourceVisual [data-life-stage] > :global(.life-zone-item) {
+    top: calc(var(--life-index) * var(--life-rest-step)) !important;
+  }
+
+  .resourceRail[data-owner='opponent']
+    .resourceVisual
+    [data-life-stage]
+    > :global(.life-zone-item) {
+    top: calc((var(--life-index) - (var(--life-count) - 1)) * var(--life-rest-step)) !important;
+  }
+
+  .resourceVisual :global(.life-zone-item) > div:first-child,
+  .resourceVisual :global(.life-zone-item) > div:first-child > div {
+    width: 100%;
+    height: 100%;
+  }
+
+  .resourceVisual :global(.life-rail-count) {
+    display: none;
+  }
+
+  .resourceVisual
+    [data-life-stage]:not([data-life-targeting-active='true'])
+    :global(.life-ordinal-badge) {
+    display: none;
+  }
+
+  .resourceRail[data-owner] .resourceVisual [data-life-stage][data-life-targeting-active='true'] {
+    position: fixed;
+    top: clamp(5.5rem, 18dvh, 8rem);
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    z-index: 80;
+    display: flex;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    flex-direction: row;
+    align-items: center;
+    align-content: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px;
+    overflow: visible;
+    border: 1px solid rgb(251 113 133 / 0.38);
+    border-radius: 1rem;
+    background: rgb(2 6 23 / 0.9);
+    box-shadow:
+      0 18px 45px rgb(2 6 23 / 0.7),
+      inset 0 0 24px rgb(244 63 94 / 0.08);
+    transform: translate(-50%, -50%);
+  }
+
+  .resourceRail[data-owner]
+    .resourceVisual
+    [data-life-stage][data-life-targeting-active='true']
+    > :global(.life-zone-item) {
+    position: relative !important;
+    inset: auto !important;
+    order: var(--life-index);
+    display: flex;
+    width: var(--life-target-card-inline-size);
+    height: var(--life-target-card-block-size);
+    min-width: var(--life-target-card-inline-size);
+    min-height: var(--life-target-card-block-size);
+    overflow: visible;
+    border-radius: 0.65rem;
+    rotate: none;
+  }
+
+  .resourceVisual
+    [data-life-stage][data-life-targeting-active='true']
+    :global(.life-zone-item-selected),
+  .resourceVisual [data-life-stage][data-life-mode='pending'] :global(.life-zone-item-selected),
+  .resourceVisual [data-life-stage][data-life-mode='settling'] :global(.life-zone-item-selected) {
+    display: none;
+  }
+
+  .resourceVisual :global(.life-pending-tray) {
+    left: calc(50vw + 2.8rem);
+    display: block;
+    width: calc(var(--life-target-card-inline-size) + 28px);
+    height: var(--life-target-card-block-size);
+  }
+
+  .resourceVisual :global(.life-pending-tray)[data-life-owner='opponent'] {
+    position: fixed;
+    top: calc((100dvh - var(--hand-shelf-height)) / 2 - 20px);
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+
+  .resourceVisual :global(.life-pending-tray)[data-life-owner='player'] {
+    top: calc(0px - var(--life-target-card-block-size) - 30px);
+  }
+
+  .resourceVisual :global(.life-pending-card) {
+    left: calc(var(--life-pending-order) * 18px);
+    width: var(--life-target-card-inline-size);
+    height: var(--life-target-card-block-size);
+    --card-width: 100%;
+    --card-height: 100%;
+  }
+
+  @media (max-width: 380px) {
+    .resourceVisual [data-life-zone] {
+      --life-target-card-inline-size: 46px;
+    }
+
+    .resourceVisual :global(.life-pending-tray) {
+      left: calc(50vw + 2.7rem);
+    }
+
+    .resourceVisual :global(.life-pending-tray)[data-life-owner='opponent'] {
+      top: calc((100dvh - var(--hand-shelf-height)) / 2 - 52px);
+    }
+  }
+
+  :global([data-testid='board-shell']:has([data-life-targeting-active='true'])) .publicRail,
+  :global([data-testid='board-shell']:has([data-life-targeting-active='true']))
+    .zoneAnchor[data-zone-kind='ap'] {
+    pointer-events: none;
+  }
+
+  @container (max-height: 155px) {
+    .publicGrid {
+      align-content: center;
+      grid-template-rows: repeat(3, 44px);
+      gap: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .resourceVisual :global(.life-zone-item),
+    .resourceVisual :global(.life-target-control) {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

@@ -1,0 +1,171 @@
+.surface {
+  --hand-shelf-height: clamp(4.5rem, 13.5dvh, 8rem);
+  --hand-card-bottom-inset: 0.75rem;
+  --opponent-hand-rest-depth: 4.75rem;
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+  background: radial-gradient(circle at center, rgb(17 24 39 / 0.5), #030712), #030712;
+  color: var(--color-white);
+}
+
+.header {
+  position: relative;
+  z-index: 30;
+  flex: none;
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.controls {
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-inline: auto;
+  padding: 0.375rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 0.75rem;
+  background: rgb(15 23 42 / 0.8);
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+  backdrop-filter: blur(24px);
+}
+
+.opponentHand {
+  position: relative;
+  z-index: 20;
+  height: var(--opponent-hand-rest-depth);
+  flex: none;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(3 7 18 / 0.92), rgb(3 7 18 / 0.36) 65%, transparent);
+}
+
+.opponentHand > div {
+  pointer-events: auto;
+}
+
+.scrollRegion {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.viewport {
+  composes: viewport from '../MainFieldContainer.module.css';
+  container-type: size;
+  perspective: 2000px;
+}
+
+.field {
+  composes: layout from '../MainFieldContainer.module.css';
+}
+
+/* Override the live field's center row, which is reserved for its command bar. */
+.viewport .field {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  row-gap: clamp(1rem, 4dvh, 2.5rem);
+}
+
+.hand {
+  position: relative;
+  z-index: 350;
+  isolation: isolate;
+  height: var(--hand-shelf-height);
+  flex: none;
+}
+
+@media (min-width: 640px) {
+  .controls {
+    gap: 1rem;
+    padding: 0.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .viewport .field {
+    --tactical-card-height: min(var(--card-height), calc(23cqh - 0.625rem));
+    --tactical-card-width: calc(var(--tactical-card-height) * 0.72);
+    padding-block: 0.5rem;
+  }
+
+  .surface [data-rail-kind='resource'] {
+    --replay-ap-height: clamp(2.75rem, calc(11.5dvh - 2rem), 6rem);
+  }
+
+  .surface [data-rail-kind='resource'] [data-rail-visual] [data-ap-card-item] {
+    --ap-card-height: var(--replay-ap-height);
+    --ap-card-width: calc(var(--ap-card-height) * 5 / 7);
+    flex-basis: var(--ap-card-height);
+  }
+
+  .surface [data-rail-kind='public'] > div {
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+
+  .surface [data-rail-kind='public'] [data-zone-kind] {
+    height: 100%;
+  }
+
+  .surface [data-rail-kind='public'] [data-rail-visual] > [data-zone-root] {
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 639px) {
+  .surface {
+    --opponent-hand-rest-depth: 4.5rem;
+  }
+
+  .opponentHand {
+    overflow: hidden;
+  }
+
+  .surface [data-rail-kind='resource'] [data-rail-visual] [data-ap-zone] {
+    width: 44px;
+    flex-direction: row;
+    gap: 2px;
+  }
+
+  .surface [data-rail-kind='resource'] [data-zone-kind='ap'] {
+    height: 2.375rem;
+    min-height: 0;
+  }
+
+  .surface [data-rail-kind='resource'] [data-rail-visual] [data-ap-card-item] {
+    --ap-card-width: 12px;
+    --ap-card-height: 17px;
+    flex: 0 0 12px;
+  }
+
+  .surface [data-rail-kind='resource'][data-owner] [data-zone-kind='life'] {
+    top: 44px;
+  }
+
+  .surface [data-rail-kind='resource'] [data-rail-visual] [data-life-zone] {
+    --compact-rail-card-inline-size: 44px;
+    --compact-rail-card-block-size: 31px;
+  }
+
+  .surface [data-rail-kind='resource'][data-owner] [data-rail-visual] [data-life-stage] {
+    left: 0;
+    --life-rest-step: clamp(12px, 2.1dvh, 18px);
+  }
+
+  .surface
+    [data-rail-kind='public']
+    [data-rail-visual]
+    :is([data-zone-root], [data-zone-frame-shell], [data-zone-frame]) {
+    width: 44px;
+  }
+}

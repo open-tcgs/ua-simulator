@@ -1,0 +1,174 @@
+.shell {
+  height: var(--match-board-height, 100vh);
+  --opponent-hand-rest-depth: min(
+    clamp(2.25rem, calc(20dvh - 8.75rem), 4.75rem),
+    max(2.25rem, calc(7vw - 2.8125rem))
+  );
+}
+
+/* Test the dynamic unit before it can override the legacy height through var(). */
+@supports (height: 100dvh) {
+  .shell {
+    height: var(--match-board-height, 100dvh);
+  }
+}
+
+.shell,
+.peripheralPortal {
+  --hand-shelf-height: clamp(4.5rem, calc(22dvh - 2.75rem), 12rem);
+}
+
+.peripheralPortal {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 350;
+}
+
+.resolutionFrame {
+  position: absolute;
+  inset: 0;
+}
+
+.resolutionOutlet {
+  display: none;
+}
+
+.handPortal {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--hand-shelf-height);
+}
+
+.peripheralPortal:has([data-testid='resolution-overlay-surface']) {
+  --hand-shelf-height: clamp(7.75rem, 20dvh, 10.5rem);
+  z-index: 400;
+  padding: max(env(safe-area-inset-top), 0.5rem) max(env(safe-area-inset-right), 0.5rem)
+    max(env(safe-area-inset-bottom), 0.5rem) max(env(safe-area-inset-left), 0.5rem);
+}
+
+.peripheralPortal:has([data-testid='resolution-overlay-surface']) .resolutionFrame {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--hand-shelf-height);
+  width: min(100%, 72rem);
+  height: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: clamp(1rem, 2vw, 2rem);
+  background: #020617;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.5);
+}
+
+.peripheralPortal:has([data-testid='resolution-overlay-surface']) .resolutionOutlet {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.peripheralPortal:has([data-testid='resolution-overlay-surface']) .handPortal {
+  position: relative;
+  inset: auto;
+  min-height: 0;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  background: #030712;
+}
+
+.opponentHandRest {
+  position: var(--match-opponent-hand-position, fixed);
+  z-index: 20;
+  height: var(--opponent-hand-rest-depth);
+  overflow: hidden;
+  padding-inline: max(0.125rem, env(safe-area-inset-left, 0px))
+    max(0.125rem, env(safe-area-inset-right, 0px));
+  background: linear-gradient(to bottom, rgb(3 7 18 / 0.92), rgb(3 7 18 / 0.36) 65%, transparent);
+}
+
+.opponentHandRest [data-testid='opponent-hand'] {
+  transform: translateY(calc(-100% + var(--opponent-hand-rest-depth) + 0.5rem));
+}
+
+.opponentHandTray {
+  /* Allow space outside the card for a two-digit count. */
+  --opponent-hand-count-space: 1.5rem;
+  --opponent-hand-count-overlap: 1.125rem;
+
+  position: relative;
+  box-sizing: content-box;
+  width: max-content;
+  max-width: calc(100% - var(--opponent-hand-count-space));
+  padding-inline-end: var(--opponent-hand-count-space);
+  height: 100%;
+  margin-inline: auto;
+  /* In local play, shift a short fan clear of the seat selector. */
+  transform: translateX(max(0px, calc(var(--local-opponent-hand-clearance, 0px) - 50%)));
+}
+
+.opponentHandCount {
+  position: absolute;
+  z-index: 1;
+  /* Center on the portion of the card that the hand strip exposes. */
+  inset-block-start: max(50%, calc(100% - 2rem));
+  inset-inline-start: calc(
+    100% - var(--opponent-hand-count-space) - var(--opponent-hand-count-overlap)
+  );
+  transform: translateY(-50%);
+  display: flex;
+  width: max-content;
+  min-height: 1.5rem;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid rgb(148 163 184 / 0.42);
+  border-radius: 999px;
+  background: #111c2d;
+  padding-inline: 0.1875rem;
+  color: #f8fafc;
+  font-size: 0.875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.opponentHandCount > svg {
+  flex: none;
+  color: #b9cee8;
+}
+
+.handRow {
+  isolation: isolate;
+  height: var(--hand-shelf-height);
+}
+
+.fieldRegion {
+  min-height: 0;
+  padding-top: max(calc(var(--opponent-hand-rest-depth) - 4px), env(safe-area-inset-top));
+}
+
+@media (max-width: 639px) {
+  .shell,
+  .peripheralPortal,
+  .peripheralPortal:has([data-testid='resolution-overlay-surface']) {
+    --hand-shelf-height: clamp(7.75rem, 22dvh, 8.5rem);
+    /* Leave enough of the opponent's card backs on-screen to read as a hand. */
+    --opponent-hand-rest-depth: 2.25rem;
+  }
+
+  .handRow {
+    /* Let the hand overlap the playmat's lower padding instead of leaving a gap. */
+    height: calc(var(--hand-shelf-height) - 2.5rem);
+  }
+
+  :global([data-testid='board-shell']:has([data-life-targeting-active='true'])) .handRow {
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 639px) and (pointer: fine) {
+  .opponentHandRest {
+    padding-inline-end: calc(3.5rem + env(safe-area-inset-right, 0px));
+  }
+}
