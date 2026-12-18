@@ -24,3 +24,6 @@ export { OverflowText } from './components/ui/OverflowText';
 export { actionToneClasses } from './components/field/actionDescriptor';
 export type { ActionDescriptor, ActionTone } from './components/field/actionDescriptor';
 export * from './board/presentation/timing';
+export { CardFrameView } from './board/card/CardFrameView';
+export type { CardFrameViewProps } from './board/card/CardFrameView';
+export type { CardFrameMode, CardFramePresentation } from './board/card/cardFramePresentation';
