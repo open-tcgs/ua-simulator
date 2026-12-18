@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode } from 'react';
 
 export interface SegmentedControlOption<T extends string> {
   value: T;
@@ -18,12 +18,10 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
-  className = "",
+  className = '',
 }: SegmentedControlProps<T>) {
   return (
-    <div
-      className={`flex bg-slate-950 rounded-xl p-1 border border-white/10 ${className}`}
-    >
+    <div className={`flex bg-slate-950 rounded-xl p-1 border border-white/10 ${className}`}>
       {options.map((option) => {
         const isActive = option.value === value;
         return (
@@ -34,9 +32,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             title={option.title || option.label}
             className={`flex items-center gap-1.5 p-2 rounded-lg transition-all cursor-pointer text-xs font-bold ${
-              isActive
-                ? "bg-primary text-white shadow-sm"
-                : "text-white/40 hover:text-white"
+              isActive ? 'bg-primary text-white shadow-sm' : 'text-white/40 hover:text-white'
             }`}
           >
             {option.icon}
