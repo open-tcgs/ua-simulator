@@ -6,6 +6,9 @@ description: Build the private engine, use its public imports and verify the Nod
 
 # Union Arena engine
 
+Use the [standalone MCP server](mcp/README.md) to look up mechanics, validate
+card definitions, and run isolated games with synthetic cards.
+
 ## Engine capabilities
 
 [The digest](docs/ENGINE_DIGEST.md) explains the supported mechanics.
