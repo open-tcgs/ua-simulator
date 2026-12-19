@@ -37,9 +37,11 @@ locally. If your application consumes the private GitHub Packages release,
 use **`@open-tcgs/engine`** in place of `@ua/engine` in every import below.
 Both packages expose the same subpaths.
 
-`createGame` returns a boardgame.io game definition. Give it a factory for
-each player so every game starts with fresh card instances. For example,
-an application that already has two 50-card decks can clone them on setup.
+`createGame` returns a boardgame.io game definition. The example below takes
+two independently instantiated 50-card decks. **Each card must have a unique
+`gameCardId` across both decks.** If both players use the same deck list,
+instantiate it twice. The factories use `structuredClone` to copy each deck
+for a new game, which preserves the existing IDs.
 
 ```ts
 import { createGame } from '@ua/engine';
