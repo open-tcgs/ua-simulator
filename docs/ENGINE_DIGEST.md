@@ -1360,6 +1360,7 @@ keyword, baseValue: 0, perCount: 1 }` to copy the current `damage+` or `impact+`
   results, or a card that has left the field contributes zero.
 - Set `firstAttackThisTurn: true` for a fixed `impact` or `snipe` grant that applies only to the chosen character's first attack that turn. Omit `duration` and `conditionalValue`. Snipe is offered at declaration, and the grant expires when that attack or turn ends.
 - Supported unblockable keywords include `cantBeBlockedBpMax`, `cantBeBlockedBpMin`, and `cantBeBlockedEnergyMin`.
+- `forceBlock` requires any eligible blocker if one exists. Both Skip and blocker selection use `getRequiredBlockerIdsForCurrentAttack`, which checks the current attacker's live keyword after attack effects. A paired blocker, mandatory defender or narrower BP requirement keeps its priority. With no legal blocker the attack can proceed unblocked. The combat state's `forceBlockActive` records declaration time only.
 - `mustBlockIfAble` is a defender-side keyword for printed text like "This character must block your opponent's attacks if able." Do not confuse it with `forceBlock` / `forceBlockPair`: those represent attacker-side or paired effects that constrain which attacker a blocker must block.
 - `mustAttackIfAble` is an attacker-side keyword for printed text like "This character must attack if able." It prevents ending combat/end turn while the controller has an able attacker with this keyword.
 - Grant `attackFromEnergyLine` in a continuous ability for permission that

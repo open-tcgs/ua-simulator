@@ -301,21 +301,14 @@ function preferGrantedKeywordValue(
 
 export function getAttackKeywordRules(card: CardInstance, G: GameState, turnPlayerId?: string) {
   const live = getLivePassiveKeywords(card, G, turnPlayerId, [
-    'forceBlock',
     'cantBeBlockedBpMax',
     'cantBeBlockedBpMin',
     'cantBeBlockedEnergyMin',
   ]);
   const preferred = (keyword: Keyword) =>
     preferGrantedKeywordValue(card, keyword, getMaxMatchingKeywordValue(live, keyword), G);
-  const forceBlock =
-    getEffectivePrintedKeywordValue(card, 'forceBlock', G) +
-    Math.max(
-      getStoredKeywordEntry(card, 'forceBlock', G)?.value ?? 0,
-      getMaxMatchingKeywordValue(live, 'forceBlock'),
-    );
   return {
-    forceBlockActive: forceBlock > 0,
+    forceBlockActive: hasForceBlock(card, G, turnPlayerId),
     cantBeBlockedBpLessEqual: preferred('cantBeBlockedBpMax'),
     cantBeBlockedBpGreaterEqual: preferred('cantBeBlockedBpMin'),
     cantBeBlockedEnergyGreaterEqual: preferred('cantBeBlockedEnergyMin'),

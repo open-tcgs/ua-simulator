@@ -3,7 +3,7 @@ import type { CardInstance } from '../../../types/card/publicTypes';
 import type { GameState } from '../../../types/gameState/state';
 import { getPlayerField } from './getPlayerField';
 import { isLegalBlocker } from './isLegalBlocker';
-import { hasMustBlockIfAble } from './cardKeywords';
+import { hasForceBlock, hasMustBlockIfAble } from './cardKeywords';
 import { isResting } from '../../selectors/cardRuntime';
 import { getAttacker } from './getAttacker';
 import { getPower } from './getPower';
@@ -11,49 +11,48 @@ import { liveEffectAbilities } from './liveEffectProviders';
 import { resolvedFieldEffects } from '../resolvedFieldEffects';
 
 export function canSkipBlock(G: GameState, playerId: string): boolean {
-  if (getRequiredBlockerIdsForCurrentAttack(G, playerId).length > 0) {
-    return false;
-  }
-
-  if (!G.combatState?.forceBlockActive) {
-    return true;
-  }
-
-  const field = getPlayerField(G, playerId);
-  const hasLegalBlocker = field.frontLine.some(
-    (card) => !isResting(card) && isLegalBlocker(G, card, playerId, G.combatState),
-  );
-
-  return !hasLegalBlocker;
+  return getRequiredBlockerIdsForCurrentAttack(G, playerId).length === 0;
 }
 
 export function getRequiredBlockerIdsForCurrentAttack(G: GameState, playerId: string): string[] {
-  const attackerCardId = getCurrentAttackerCardId(G);
-  if (!attackerCardId) return [];
+  const attacker = getAttacker(G);
+  if (!attacker?.gameCardId) return [];
+  const turnPlayerId = G.combatState.attackerId ?? playerId;
 
   const field = getPlayerField(G, playerId);
   const eligibleBlockers = field.frontLine.filter(
     (card): card is NonNullable<typeof card> =>
       !!card && !isResting(card) && isLegalBlocker(G, card, playerId, G.combatState),
   );
-  const { allowedBlockers, hasRequiredBp } = getAllowedBlockers(G, playerId, eligibleBlockers);
+  const { allowedBlockers, hasRequiredBp } = getAllowedBlockers(
+    G,
+    playerId,
+    attacker,
+    eligibleBlockers,
+  );
   const allowedIds = new Set(allowedBlockers.map((card) => card.gameCardId));
 
   const pairedIds = [...resolvedFieldEffects(G, 'forceBlockPair')]
-    .filter((effect) => effect.attackerCardId === attackerCardId)
+    .filter((effect) => effect.attackerCardId === attacker.gameCardId)
     .map((effect) => effect.blockerCardId)
     .filter((blockerCardId) => allowedIds.has(blockerCardId));
   const mandatoryIds = pairedIds.concat(
-    getMustBlockIfAbleIds(G, playerId).filter((cardId) => allowedIds.has(cardId)),
+    allowedBlockers
+      .filter((card) => hasMustBlockIfAble(card, G, turnPlayerId))
+      .map((card) => card.gameCardId),
   );
   if (mandatoryIds.length > 0) return [...new Set(mandatoryIds)];
 
-  return hasRequiredBp ? allowedBlockers.map((card) => card.gameCardId) : [];
+  // A generic obligation never widens a more specific blocker requirement.
+  return hasRequiredBp || hasForceBlock(attacker, G, turnPlayerId) ? [...allowedIds] : [];
 }
 
-function getAllowedBlockers(G: GameState, playerId: string, eligibleBlockers: CardInstance[]) {
-  const attacker = getAttacker(G);
-  if (!attacker?.gameCardId) return { allowedBlockers: eligibleBlockers, hasRequiredBp: false };
+function getAllowedBlockers(
+  G: GameState,
+  playerId: string,
+  attacker: CardInstance,
+  eligibleBlockers: CardInstance[],
+) {
   const turnPlayerId = G.combatState?.attackerId ?? playerId;
   const requirements = Array.from(
     liveEffectAbilities(
@@ -99,17 +98,4 @@ function getBpRequiredBlockers(
     if (capped.length > 0) required = capped;
   }
   return required;
-}
-
-function getMustBlockIfAbleIds(G: GameState, playerId: string): string[] {
-  const field = getPlayerField(G, playerId);
-  const turnPlayerId = G.combatState?.attackerId ?? playerId;
-  return field.frontLine
-    .filter((card) => !!card && hasMustBlockIfAble(card, G, turnPlayerId))
-    .filter((card) => !isResting(card) && isLegalBlocker(G, card, playerId, G.combatState))
-    .map((card) => card!.gameCardId);
-}
-
-function getCurrentAttackerCardId(G: GameState): string | undefined {
-  return getAttacker(G)?.gameCardId;
 }

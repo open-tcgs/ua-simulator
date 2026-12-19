@@ -32,6 +32,7 @@ export function getAttackerCard(
 function initializeCombatState(G: GameState, attacker: CardInstance, playerId: string) {
   G.combatState.attackerId = playerId;
   G.combatState.attackerCardId = attacker.gameCardId;
+  // Preserve the declaration snapshot for existing consumers. Block legality uses live rules.
   Object.assign(G.combatState, getAttackKeywordRules(attacker, G, playerId));
 
   // Damage X is a live combat value: active keyword removal and temporary

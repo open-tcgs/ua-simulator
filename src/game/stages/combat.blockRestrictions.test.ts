@@ -23,6 +23,18 @@ function setupCombatTest() {
 }
 
 describe('Combat Block Restrictions', () => {
+  it('rejects Skip when an attack ability grants forceBlock after declaration', () => {
+    const { G, ctx, events } = setupCombatTest();
+    const attacker = createTestCard({ gameCardId: 'attacker' });
+    G.playerField.frontLine = [attacker];
+    G.playerTwoField.frontLine = [createTestCard({ restForDuration: 0 })];
+    G.combatState = createTestCombatState({ forceBlockActive: false });
+    attacker.tempKeywords.forceBlock = { name: 'forceBlock', value: 1 };
+    expect((blockStage.moves!.skipBlock as TestMoveFn)({ G, ctx, events, playerID: '1' })).toBe(
+      'INVALID_MOVE',
+    );
+  });
+
   it('should force a block if Force Block is active and defender has units', () => {
     const { G, ctx, events } = setupCombatTest();
 
