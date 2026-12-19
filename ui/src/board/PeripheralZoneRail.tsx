@@ -73,7 +73,6 @@ export const ResourceZoneRail: FC<ResourceZoneRailProps> = ({
           data-testid={`${owner}-ap-zone-anchor`}
           data-zone-kind="ap"
           data-active-ap-anchor={isActivePlayer ? 'true' : 'false'}
-          aria-hidden={!isActivePlayer}
           className={`${styles.zoneAnchor} min-h-11 min-w-11`}
         >
           <div data-rail-visual className={`${styles.railVisual} ${styles.resourceVisual}`}>

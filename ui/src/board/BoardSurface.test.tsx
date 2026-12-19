@@ -37,6 +37,7 @@ describe('standalone board surface', () => {
     expect(screen.getByTestId('command-bar-layer')).toHaveTextContent('Bar command');
     const hand = screen.getByRole('button', { name: 'My hand' });
     expect(screen.getByTestId('board-hand-portal')).toContainElement(hand);
+    expect(hand.parentElement).toHaveClass('pointer-events-auto');
     expect(container).not.toContainElement(hand);
     expect(screen.getByTestId('resolution-overlay-root')).toHaveTextContent('Choose a card');
   });

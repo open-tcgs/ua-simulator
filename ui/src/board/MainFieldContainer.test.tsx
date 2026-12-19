@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MainFieldContainer } from './MainFieldContainer';
 
@@ -82,6 +82,24 @@ describe('MainFieldContainer field allocation', () => {
     );
     expect(screen.getByTestId('table-flip-overlay')).toBeInTheDocument();
     expect(screen.getByTestId('table-flip-overlay')).toHaveTextContent("┻━┻ ︵ヽ(`Д´)ﾉ︵ ┻━┻");
+  });
+
+  it('retains the same surface and uncontrolled input across a flip', () => {
+    const field = (token: number) => (
+      <MainFieldContainer tableFlipToken={token}><input aria-label="Choice" defaultValue="initial" /></MainFieldContainer>
+    );
+    const view = render(field(0));
+    const surface = screen.getByTestId('table-flip-surface');
+    const input = screen.getByRole('textbox', { name: 'Choice' });
+    fireEvent.change(input, { target: { value: 'selected' } });
+    view.rerender(field(1));
+    expect(screen.getByTestId('table-flip-surface')).toBe(surface);
+    expect(screen.getByRole('textbox', { name: 'Choice' })).toBe(input);
+    fireEvent.animationEnd(surface);
+    expect(surface).not.toHaveAttribute('data-table-flipping');
+    expect(surface.style.transform).toBe('');
+    expect(surface.style.getPropertyValue('--table-flip-duration')).toBe('');
+    expect(input).toHaveValue('selected');
   });
 
   it('assigns deterministic flight vectors to cards during the flip', () => {

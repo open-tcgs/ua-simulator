@@ -50,6 +50,7 @@ describe("view-only local card slots", () => {
         card={<button>Inspect</button>}
         layout="spread"
         focused
+        reducedMotion
         playable
         drawnThisTurn
         onHover={onHover}
@@ -60,7 +61,9 @@ describe("view-only local card slots", () => {
     );
     const slot = screen.getByTestId("hand-entry-test-card");
     expect(slot).toHaveStyle({ marginLeft: "6px", zIndex: "100" });
-    expect(screen.getByLabelText("Playable")).toBeInTheDocument();
+    expect(slot).not.toHaveClass("transition-transform");
+    expect(screen.getByTestId("hand-focus-visual-test-card")).not.toHaveClass("transition-transform");
+    expect(screen.getByRole("img", { name: "Playable" })).toBeInTheDocument();
     expect(screen.getByLabelText("Drawn this turn")).toBeInTheDocument();
     fireEvent.mouseEnter(slot);
     fireEvent.mouseLeave(slot);

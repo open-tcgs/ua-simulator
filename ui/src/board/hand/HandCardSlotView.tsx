@@ -76,7 +76,7 @@ export function HandCardSlotView({
       data-hand-card-id={cardId}
       data-focused={focused ? "true" : "false"}
       className={`relative flex-none origin-bottom [transform:var(--hand-card-transform)] [--card-height:calc(var(--hand-shelf-height)-1rem)] [--card-width:calc(var(--card-height)*var(--hand-card-width-ratio))]${
-        reflowSuppressed ? "" : " transition-transform duration-200 ease-out"
+        reflowSuppressed || reducedMotion ? "" : " transition-transform duration-200 ease-out"
       }`}
       style={
         {
@@ -111,7 +111,7 @@ export function HandCardSlotView({
     >
       <div
         data-testid={"hand-focus-visual-" + cardId}
-        className={`relative origin-bottom transition-transform duration-200 ease-out ${
+        className={`relative origin-bottom ${reducedMotion ? "" : "transition-transform duration-200 ease-out"} ${
           spread && focused
             ? "-translate-y-7 scale-[1.04] rounded-md ring-2 ring-cyan-300 ring-offset-2 ring-offset-slate-950 drop-shadow-[0_0_12px_rgba(103,232,249,0.95)]"
             : ""
@@ -122,6 +122,7 @@ export function HandCardSlotView({
       {playable && (
         <motion.span
           data-testid={"hand-playable-marker-" + cardId}
+          role="img"
           aria-label="Playable"
           className="pointer-events-none absolute left-1 top-1 z-[60] h-3 w-3 rounded-full border-2 border-white bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.9)]"
           initial={{ opacity: 0, scale: reducedMotion ? 1 : 0.5 }}

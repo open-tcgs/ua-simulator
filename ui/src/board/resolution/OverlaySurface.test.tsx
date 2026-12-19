@@ -2,9 +2,10 @@
  * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { OverlaySurface } from './OverlaySurface';
+import { BoardSurface } from '../BoardSurface';
 import {
   ResolutionPortalProvider,
   useResolutionOverlayOutletRegistration,
@@ -85,6 +86,36 @@ describe('OverlaySurface', () => {
       screen.getByTestId('resolution-overlay-surface'),
     );
     expect(screen.getByText('Portalled resolution')).toBeInTheDocument();
+  });
+
+  it('contains focus in the modal and its hand, then restores focus on minimize', () => {
+    const board = (isMinimized: boolean) => (
+      <BoardSurface opponentHandLength={0} opponentHand={null} hand={<button>Hand choice</button>}>
+        <button>Open resolution</button>
+        <OverlaySurface isMinimized={isMinimized} header={<span>Select card</span>}>
+          <button>Confirm</button>
+        </OverlaySurface>
+      </BoardSurface>
+    );
+    const view = render(board(true));
+    const trigger = screen.getByRole('button', { name: 'Open resolution' });
+    trigger.focus();
+    view.rerender(board(false));
+    const dialog = screen.getByRole('dialog', { name: 'Select card' });
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    const hand = screen.getByRole('button', { name: 'Hand choice' });
+    expect(dialog).toContainElement(hand);
+    expect(confirm).toHaveFocus();
+    expect(trigger.closest('[inert]')).toBeTruthy();
+    fireEvent.keyDown(confirm, { key: 'Tab' });
+    expect(hand).toHaveFocus();
+    fireEvent.keyDown(hand, { key: 'Tab' });
+    expect(confirm).toHaveFocus();
+    trigger.focus();
+    expect(confirm).toHaveFocus();
+    view.rerender(board(true));
+    expect(trigger).toHaveFocus();
+    expect(trigger.closest('[inert]')).toBeNull();
   });
 
   it('does not render while minimized', () => {

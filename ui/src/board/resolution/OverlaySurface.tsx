@@ -1,4 +1,4 @@
-import { useState, ReactNode, FC, HTMLAttributes } from 'react';
+import { useId, useLayoutEffect, useRef, useState, ReactNode, FC, HTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import {
@@ -33,10 +33,76 @@ export const OverlaySurface: FC<OverlaySurfaceProps> = ({
   const overlayOutlet = useResolutionOverlayOutlet();
   const [actionOutlet, setActionOutlet] = useState<HTMLElement | null>(null);
 
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const headerId = useId();
+  const label = presentationProps?.['aria-label'] ?? (header ? undefined : 'Resolve ability');
+  const labelledBy = presentationProps?.['aria-labelledby'] ?? (label ? undefined : headerId);
+
+  useLayoutEffect(() => {
+    if (isMinimized || !surfaceRef.current) return;
+    const dialog = surfaceRef.current.closest<HTMLElement>('[data-resolution-dialog-frame]') ?? surfaceRef.current;
+    const previousFocus = dialog.ownerDocument.activeElement;
+    const document = dialog.ownerDocument;
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('tabindex', '-1');
+    if (label) dialog.setAttribute('aria-label', label);
+    if (labelledBy) dialog.setAttribute('aria-labelledby', labelledBy);
+
+    // Keep the overlay and its sibling hand in the same interactive boundary.
+    const inertSiblings: HTMLElement[] = [];
+    for (let current: HTMLElement | null = dialog; current?.parentElement; current = current.parentElement) {
+      for (const sibling of current.parentElement.children) {
+        if (sibling !== current && sibling instanceof HTMLElement && !sibling.hasAttribute('inert')) {
+          sibling.setAttribute('inert', '');
+          inertSiblings.push(sibling);
+        }
+      }
+      if (current.parentElement === document.body) break;
+    }
+
+    function focusableElements() {
+      return Array.from(dialog.querySelectorAll<HTMLElement>('a[href], area[href], button, input, select, textarea, iframe, [contenteditable="true"], [tabindex]'))
+        .filter((element) => element.tabIndex >= 0 && !element.matches(':disabled, input[type="hidden"]') && !element.closest('[hidden], [inert]'))
+        .filter((element) => {
+          for (let current: HTMLElement | null = element; current && current !== dialog; current = current.parentElement) {
+            const style = document.defaultView?.getComputedStyle(current);
+            if (style?.display === 'none' || style?.visibility === 'hidden') return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
+    }
+    const focusFirst = () => (focusableElements()[0] ?? dialog).focus();
+    const onFocus = (event: FocusEvent) => {
+      if (event.target instanceof Node && !dialog.contains(event.target)) focusFirst();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const elements = focusableElements();
+      const index = elements.indexOf(document.activeElement as HTMLElement);
+      const next = event.shiftKey
+        ? (index <= 0 ? elements.at(-1) : elements[index - 1])
+        : (elements[index + 1] ?? elements[0]);
+      event.preventDefault();
+      (next ?? dialog).focus();
+    };
+    document.addEventListener('focusin', onFocus);
+    document.addEventListener('keydown', onKeyDown, true);
+    focusFirst();
+    return () => {
+      document.removeEventListener('focusin', onFocus);
+      document.removeEventListener('keydown', onKeyDown, true);
+      for (const sibling of inertSiblings) sibling.removeAttribute('inert');
+      for (const attribute of ['role', 'aria-modal', 'tabindex', 'aria-label', 'aria-labelledby']) dialog.removeAttribute(attribute);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, [isMinimized, overlayOutlet, label, labelledBy]);
+
   if (isMinimized) return null;
 
   const headerContent = header && (
-    <header data-testid="resolution-header" className="shrink-0">
+    <header id={headerId} data-testid="resolution-header" className="shrink-0">
       {header}
     </header>
   );
@@ -44,6 +110,12 @@ export const OverlaySurface: FC<OverlaySurfaceProps> = ({
     <ResolutionActionOutletContext.Provider value={actionOutlet}>
       <div
         {...presentationProps}
+        role={undefined}
+        aria-modal={undefined}
+        aria-label={undefined}
+        aria-labelledby={undefined}
+        tabIndex={undefined}
+        ref={surfaceRef}
         data-testid="resolution-overlay-surface"
         style={{ zIndex, ...presentationProps?.style }}
         className={`${

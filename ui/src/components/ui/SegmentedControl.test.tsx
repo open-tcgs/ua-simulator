@@ -22,3 +22,8 @@ it('reports the selected segment and preserves native button callbacks', () => {
   fireEvent.click(stats);
   expect(onChange).toHaveBeenCalledWith('stats');
 });
+
+it('names icon-only options from their required title', () => {
+  render(<SegmentedControl value="cards" options={[{ value: 'cards', title: 'Cards', icon: <span aria-hidden>★</span> }]} onChange={() => undefined} />);
+  expect(screen.getByRole('button', { name: 'Cards' })).toHaveAttribute('aria-pressed', 'true');
+});
