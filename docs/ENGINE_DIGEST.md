@@ -2283,6 +2283,7 @@ as an unconditional block prohibition for `hasActionRestriction`.
 - Purpose: Restrict which targets a specific Snipe attacker may choose.
 - Properties: `target?`, `targetCardIds?`, `duration?`, `restrictions?`.
 - Store Snipe restrictions on the attacking/source card. Do not model high-BP targets as globally protected from Snipe.
+- Evaluate current-BP restrictions using the attacker's turn, including when checking Snipe availability before an attack has been declared. The same turn context applies to granted and continuous Snipe restrictions.
 
 ```json
 [

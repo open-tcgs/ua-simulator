@@ -35,6 +35,7 @@ export function isLegalSnipeTarget(
   const context = {
     G,
     playerId: attackerPlayerId,
+    turnPlayerId: attackerPlayerId,
     sourceCardId: getGameCardId(attacker),
     skipProtectionCheck: true,
   };
