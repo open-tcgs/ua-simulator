@@ -308,6 +308,7 @@ export function getAttackKeywordRules(card: CardInstance, G: GameState, turnPlay
   const preferred = (keyword: Keyword) =>
     preferGrantedKeywordValue(card, keyword, getMaxMatchingKeywordValue(live, keyword), G);
   return {
+    forceBlockActive: hasForceBlock(card, G, turnPlayerId),
     cantBeBlockedBpLessEqual: preferred('cantBeBlockedBpMax'),
     cantBeBlockedBpGreaterEqual: preferred('cantBeBlockedBpMin'),
     cantBeBlockedEnergyGreaterEqual: preferred('cantBeBlockedEnergyMin'),

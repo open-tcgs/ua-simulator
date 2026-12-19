@@ -2,11 +2,7 @@ import { CardInstance, GameState } from '@core-types';
 // eslint-disable-next-line no-restricted-imports -- Import the owning Zod type without re-exporting it.
 import type { FieldLineZone } from '../../../../types/primitives/concepts';
 import { getDamageValue, getOpponentField, getPlayerField } from '../../queries';
-import {
-  getAttackKeywordRules,
-  hasForceBlock,
-  hasGrantedKeyword,
-} from '../../queries/cardKeywords';
+import { getAttackKeywordRules, hasGrantedKeyword } from '../../queries/cardKeywords';
 import { hasTemporaryCannotAttackEffect, isLegalAttacker } from './queries';
 import { getEffectiveCardName } from '../../queries/getEffectiveCardName';
 import { getPlayerAttackCount } from '../../queries/getPlayerAttackCount';
@@ -37,7 +33,6 @@ function initializeCombatState(G: GameState, attacker: CardInstance, playerId: s
   G.combatState.attackerId = playerId;
   G.combatState.attackerCardId = attacker.gameCardId;
   // Preserve the declaration snapshot for existing consumers. Block legality uses live rules.
-  G.combatState.forceBlockActive = hasForceBlock(attacker, G, playerId);
   Object.assign(G.combatState, getAttackKeywordRules(attacker, G, playerId));
 
   // Damage X is a live combat value: active keyword removal and temporary
