@@ -30,7 +30,14 @@ describe('canSkipBlock', () => {
     return createTestGameState({
       playerId: '0',
       playerTwoId: '1',
-      playerField: createTestField(),
+      playerField: createTestField({
+        frontLine: [
+          createTestCard({
+            gameCardId: 'attacker',
+            keywords: forceBlock ? { forceBlock: { name: 'forceBlock', value: 1 } } : {},
+          }),
+        ],
+      }),
       playerTwoField: createTestField({
         frontLine,
       }),
@@ -48,30 +55,30 @@ describe('canSkipBlock', () => {
     });
   };
 
-  it('should allow skipping if forceBlockActive is false', () => {
+  it('should allow skipping without forceBlock', () => {
     const G = createMockState(false, [createTestCard({ power: 3000, restForDuration: 0 })]);
     // Player 2 is the defender
     expect(canSkipBlock(G, '1')).toBe(true);
   });
 
-  it('should NOT allow skipping if forceBlockActive is true and there is a legal blocker', () => {
+  it('should NOT allow skipping if the attacker has forceBlock and there is a legal blocker', () => {
     const G = createMockState(true, [createTestCard({ power: 3000, restForDuration: 0 })]);
     expect(canSkipBlock(G, '1')).toBe(false);
   });
 
-  it('should allow skipping if forceBlockActive is true but no units in front line', () => {
+  it('should allow skipping if the attacker has forceBlock but no units in front line', () => {
     const G = createMockState(true, []);
     expect(canSkipBlock(G, '1')).toBe(true);
   });
 
-  it('should allow skipping if forceBlockActive is true but all units are resting', () => {
+  it('should allow skipping if the attacker has forceBlock but all units are resting', () => {
     const restingCard = createTestCard({ power: 3000 });
     restingCard.restForDuration = 1;
     const G = createMockState(true, [restingCard]);
     expect(canSkipBlock(G, '1')).toBe(true);
   });
 
-  it('should allow skipping if forceBlockActive is true but units are not legal blockers', () => {
+  it('should allow skipping if the attacker has forceBlock but units are not legal blockers', () => {
     const weakCard = createTestCard({ power: 2000, restForDuration: 0 });
     const G = createMockState(true, [weakCard]);
     G.combatState!.cantBeBlockedBpLessEqual = 3000;
@@ -85,6 +92,40 @@ describe('canSkipBlock', () => {
 
     const G = createMockState(true, [restingCard, legalCard]);
     expect(canSkipBlock(G, '1')).toBe(false);
+  });
+
+  it('uses the current attacker after a grant and ignores resting or ineligible defenders', () => {
+    const G = createMockState(false, [
+      createTestCard({ gameCardId: 'weak', power: 2000, restForDuration: 0 }),
+      createTestCard({ gameCardId: 'resting', power: 5000, restForDuration: 1 }),
+      createTestCard({ gameCardId: 'legal', power: 4000, restForDuration: 0 }),
+    ]);
+    G.combatState!.cantBeBlockedBpLessEqual = 3000;
+    expect(canSkipBlock(G, '1')).toBe(true);
+    G.playerField.frontLine[0]!.tempKeywords.forceBlock = { name: 'forceBlock', value: 1 };
+    expect(canSkipBlock(G, '1')).toBe(false);
+    expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual(['legal']);
+    G.playerTwoField.frontLine[2]!.restForDuration = 1;
+    expect(canSkipBlock(G, '1')).toBe(true);
+  });
+
+  it('allows Skip after forceBlock is lost despite the declaration snapshot', () => {
+    const G = createMockState(true, [createTestCard({ restForDuration: 0 })]);
+    expect(canSkipBlock(G, '1')).toBe(false);
+    delete G.playerField.frontLine[0]!.keywords.forceBlock;
+    expect(canSkipBlock(G, '1')).toBe(true);
+  });
+
+  it('keeps a mandatory defender ahead of a generic forceBlock grant', () => {
+    const G = createMockState(true, [
+      createTestCard({ gameCardId: 'ordinary', restForDuration: 0 }),
+      createTestCard({
+        gameCardId: 'mandatory',
+        restForDuration: 0,
+        keywords: { mustBlockIfAble: { name: 'mustBlockIfAble', value: 1 } },
+      }),
+    ]);
+    expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual(['mandatory']);
   });
 
   it('requires only blockers strictly higher than an Iris attacker when any exist', () => {
@@ -336,9 +377,12 @@ describe('canSkipBlock', () => {
     const G = createMockState(true, [
       createTestCard({ gameCardId: 'equal', power: 4000, restForDuration: 0 }),
     ]);
-    setAttacker(G, createIrisAttacker());
+    setAttacker(
+      G,
+      createIrisAttacker({ keywords: { forceBlock: { name: 'forceBlock', value: 1 } } }),
+    );
 
-    expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual([]);
+    expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual(['equal']);
     expect(canSkipBlock(G, '1')).toBe(false);
   });
 
