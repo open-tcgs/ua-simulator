@@ -2128,6 +2128,7 @@ damage and subsequent attacks still resolve.
 - Purpose: Deal direct damage by removing life and triggering any revealed trigger cards.
 - Properties: `target?`, `count?`.
 - Omit `target` to damage the opponent. Use `target: "self"` only for self-damage. Use `count`; `amount` and `target: "opponent"` are not valid.
+- Opponent damage dealt by an ability opens a mandatory face-down Life selection for the ability's controller when more Life cards remain than the damage count. Resolve any damage replacement first, then select exactly the resulting damage count. If all remaining Life cards must be revealed, selection is automatic.
 
 ```json
 { "type": "dealDamage", "count": 1 }

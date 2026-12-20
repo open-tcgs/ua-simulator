@@ -5,8 +5,33 @@ import { createTestCard, createTestField, createTestGameState } from '../../test
 import { resolveDirectDamagePacketChoice } from './damagePacket';
 import { resolvePendingAbilityQueue } from './pendingAbility/resolvePendingAbilityQueue';
 import { executeActions } from '../execute';
+import { executeActionStep } from './confirmAbilityTargets/executeActionStep';
 
 describe('resolveEffect', () => {
+  it('waits for exactly the selected opposing Life cards before resolving multi-damage', () => {
+    const G = createTestGameState({
+      playerField: createTestField({
+        life: ['a', 'b', 'c', 'd'].map((gameCardId) => createTestCard({ gameCardId })),
+      }),
+    });
+    const ability: CardAbility = {
+      id: 'damage-two',
+      timing: 'onPlayed',
+      actions: [{ type: 'dealDamage', count: 2 }],
+    };
+    expect(resolveEffect(G, ability, 'source', '1')).toBe(true);
+    expect(G.activeResolution?.validTargets).toEqual(['a', 'b', 'c', 'd']);
+    const pending = G.pendingAbilities[0];
+    for (const targets of [[], ['b'], ['b', 'b'], ['b', 'missing'], ['a', 'b', 'c']]) {
+      G.activeResolution!.targets = targets;
+      expect(executeActionStep(G, pending)).toEqual({ status: 'INVALID' });
+      expect(G.playerField.life.map((card) => card.gameCardId)).toEqual(['a', 'b', 'c', 'd']);
+    }
+    G.activeResolution!.targets = ['d', 'b'];
+    expect(executeActionStep(G, pending)).toMatchObject({ status: 'CONTINUE', initialCount: 2 });
+    expect(G.playerField.life.map((card) => card.gameCardId)).toEqual(['a', 'c']);
+  });
+
   const createInitialState = (): GameState =>
     createTestGameState({
       turnHistory: {
@@ -89,8 +114,18 @@ describe('resolveEffect', () => {
       ).toEqual({
         initialCount: 0,
       });
-      resolvePendingAbilityQueue(G, '0');
+      expect(resolvePendingAbilityQueue(G, '0')).toMatchObject({
+        status: 'WAITING_FOR_INPUT',
+        stage: 'pickAbilityTarget',
+        playerId: '0',
+      });
+      const pending = G.pendingAbilities[0];
+      expect(executeActionStep(G, pending)).toEqual({ status: 'INVALID' });
+      G.activeResolution!.targets = ['life-2'];
+      expect(executeActionStep(G, pending)).toMatchObject({ status: 'CONTINUE', initialCount: 1 });
+      resolvePendingAbilityQueue(G, '0', 1);
       expect(G.playerTwoField.life).toHaveLength(1);
+      expect(G.playerTwoField.life[0].gameCardId).toBe('life-1');
       expect(G.playerField.hand.map((card) => card.gameCardId)).toEqual(['follow-up-draw']);
       expect(G.pendingAbilities).toEqual([]);
     },

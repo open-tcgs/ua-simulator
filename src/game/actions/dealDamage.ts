@@ -1,5 +1,5 @@
 import { DealDamageAction, GameState } from '@core-types';
-import { stageLifeDamage } from '../movement/life';
+import { selectLifeDamage, stageLifeDamage } from '../movement/life';
 import { getFieldCharacterDamageDealer } from '../effectResolver/queries/getFieldCharacterDamageDealer';
 import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
 import { getOpponentField, getPlayerField } from '../effectResolver/queries';
@@ -9,6 +9,11 @@ import {
   beginDirectDamagePacket,
 } from '../effectResolver/logic/damagePacket';
 import { markAbilityUsed } from '../effectResolver/mutators/markAbilityUsed';
+import { reviseResolutionDecision } from '../effectResolver/logic/resolutionDecision';
+import {
+  getDamageLifeCards,
+  getDamageLifeSelectionCount,
+} from '../effectResolver/queries/damageLifeSelection';
 
 export const dealDamageHandler = (
   G: GameState,
@@ -22,7 +27,7 @@ export const dealDamageHandler = (
   const field =
     action.target === 'self' ? getPlayerField(G, playerId) : getOpponentField(G, playerId);
   const damagedPlayerId = action.target === 'self' ? playerId : playerId === '0' ? '1' : '0';
-  const resumed = resumeDirectDamagePacket(G, _sourceCardId, playerId);
+  const resumed = resumeDirectDamagePacket(G, action, _sourceCardId, playerId);
   if (resumed !== undefined) return resumed;
   const packetResult = beginDirectDamagePacket(G, damagedPlayerId, count, {
     kind: 'ability',
@@ -32,11 +37,13 @@ export const dealDamageHandler = (
     context: ctx?.triggerContext,
   });
   if (typeof packetResult !== 'number') return packetResult;
+  const selection = promptForDamageLife(G, action, playerId);
+  if (selection) return selection;
   const dealer = getFieldCharacterDamageDealer(G, playerId, _sourceCardId);
   const revealed = stageLifeDamage(
     G,
     field,
-    { kind: 'count', count },
+    selectLifeDamage(field, count, action.chosenTargets),
     damagedPlayerId,
     'ability',
     dealer,
@@ -55,12 +62,34 @@ export const dealDamageHandler = (
   return revealed.length;
 };
 
+function promptForDamageLife(
+  G: GameState,
+  action: DealDamageAction,
+  playerId: string,
+): ResolutionResult | undefined {
+  const active = G.activeResolution;
+  if (
+    action.target === 'self' ||
+    !active?.ability ||
+    !G.pendingAbilities.length ||
+    action.chosenTargets
+  )
+    return;
+  const life = getDamageLifeCards(G, action, playerId);
+  if (life.length <= getDamageLifeSelectionCount(G, action, playerId)) return;
+  active.validTargets = life.map((card) => card.gameCardId);
+  active.targets = [];
+  active.resolutionDecision = reviseResolutionDecision(active.resolutionDecision);
+  return { status: 'WAITING_FOR_INPUT', stage: 'pickAbilityTarget', playerId };
+}
+
 // eslint-disable-next-line complexity
 function resumeDirectDamagePacket(
   G: GameState,
+  action: DealDamageAction,
   sourceCardId: string,
   playerId: string,
-): number | undefined {
+): number | ResolutionResult | undefined {
   const packet = G.activeResolution?.pendingDamagePacket;
   if (
     !packet ||
@@ -71,7 +100,9 @@ function resumeDirectDamagePacket(
     packet.caller.playerId !== playerId
   )
     return undefined;
-  const removed = applyDirectDamagePacket(G, packet);
+  const selection = promptForDamageLife(G, action, playerId);
+  if (selection) return selection;
+  const removed = applyDirectDamagePacket(G, packet, action.chosenTargets);
   if (removed > 0 && packet.reservedProvider?.ability) {
     markAbilityUsed(G, packet.reservedProvider.ability, packet.recipientPlayerId);
   }

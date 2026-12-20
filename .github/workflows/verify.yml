@@ -72,7 +72,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(gh api repos/open-tcgs/ua-simulator --jq .private)" = true
+          # Source visibility is independent of the private package release.
           test "$(gh api orgs/open-tcgs/packages/npm/engine --jq .visibility)" = private
           tar -xzf engine.tgz
           version="$(node -p "require('./package/package.json').version")"

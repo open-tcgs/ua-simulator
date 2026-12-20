@@ -2,7 +2,7 @@ import { INVALID_MOVE, matchesActiveResolutionDecisionToken } from '@core-types'
 import type { CardInstance } from '../../atoms/runtimeCard';
 import type { GameState } from '../../../types/gameState/state';
 import type { ResolutionDecisionToken } from '../../../types/gameState/resolution/resolutionDecision';
-import { stageLifeDamage } from '../../movement/life';
+import { selectLifeDamage, stageLifeDamage } from '../../movement/life';
 import { getFieldCharacterDamageDealer } from '../queries/getFieldCharacterDamageDealer';
 import { triggerAbilities } from './triggerAbility';
 import { filterSuppressedLifeDamageTriggers } from './combat/lifeDamageTriggers';
@@ -222,7 +222,11 @@ function validatePacketChoice(
   return { packet, provider, useId };
 }
 
-export function applyDirectDamagePacket(G: GameState, packet: PendingDamagePacket): number {
+export function applyDirectDamagePacket(
+  G: GameState,
+  packet: PendingDamagePacket,
+  chosenTargets?: string[],
+): number {
   const field = getPlayerField(G, packet.recipientPlayerId);
   const dealer =
     packet.caller.kind === 'ability'
@@ -231,7 +235,7 @@ export function applyDirectDamagePacket(G: GameState, packet: PendingDamagePacke
   const revealed = stageLifeDamage(
     G,
     field,
-    { kind: 'count', count: packet.currentCount },
+    selectLifeDamage(field, packet.currentCount, chosenTargets),
     packet.recipientPlayerId,
     'ability',
     dealer,

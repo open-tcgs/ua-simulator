@@ -199,6 +199,7 @@ function canResolveAfterZeroTargets(action: EffectAction): boolean {
 export function canSkipPendingAbility(G: GameState): boolean {
   return (
     G.pendingAbilities.length > 0 &&
+    !isDamageLifeSelection(G) &&
     !hasCommittedAbilityContinuation(G) &&
     !hasMandatoryRaidCompletion(G) &&
     !hasCommittedOptionalCost(G) &&
@@ -206,6 +207,16 @@ export function canSkipPendingAbility(G: GameState): boolean {
     !hasNonSkippableResolutionInput(G) &&
     !hasRequiredAbilitySelection(G) &&
     !hasMandatoryHandMovement(G)
+  );
+}
+
+function isDamageLifeSelection(G: GameState): boolean {
+  const active = G.activeResolution;
+  return (
+    G.stage === 'pickAbilityTarget' &&
+    !!active &&
+    active.ability?.actions[active.actionIndex ?? 0]?.type === 'dealDamage' &&
+    !active.isPayingCost
   );
 }
 
@@ -427,7 +438,10 @@ function addTargetWithLimit(
     return INVALID_MOVE;
   }
 
-  if (active.validTargets && !hasActionField(currentAction, 'target')) {
+  if (
+    active.validTargets &&
+    (currentAction.type === 'dealDamage' || !hasActionField(currentAction, 'target'))
+  ) {
     return addActionTarget(
       targets,
       targetId,
