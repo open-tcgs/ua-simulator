@@ -21,7 +21,7 @@ describe('hasRaidTargets', () => {
 
     expect(hasRaidTargets(G.playerField, raidCard, { G, playerId: '0' })).toEqual([]);
 
-    G.playerField.energyLine.push(createTestCard({ gameCardId: 'nia', name: 'SampleDO' }));
+    G.playerField.energyLine.push(createTestCard({ gameCardId: 'fixtureDC', name: 'SampleDO' }));
     expect(hasRaidTargets(G.playerField, raidCard, { G, playerId: '0' })).toHaveLength(1);
   });
 });

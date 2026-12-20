@@ -45,7 +45,7 @@ describe('resolveStartAttack', () => {
     G.fieldEffects.push({
       type: 'attackingRestriction',
       targetCardIds: ['restricted-attacker'],
-      sourceCardId: 'nanami',
+      sourceCardId: 'fixtureEJ',
       playerId: '0',
       duration: 'untilStartOfNextTurn',
     });

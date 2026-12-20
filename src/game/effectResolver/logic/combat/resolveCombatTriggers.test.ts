@@ -90,9 +90,9 @@ describe('resolveCombatTriggers', () => {
       triggerBuffer: [
         {
           playerId: '0',
-          sourceCardId: 'mari-057',
+          sourceCardId: 'fixtureCR-057',
           ability: {
-            id: 'mari-057-on-attack',
+            id: 'fixtureCR-057-on-attack',
             timing: 'onAttack',
             optional: true,
             cost: { placeFromHandToSideline: true },
@@ -123,7 +123,7 @@ describe('resolveCombatTriggers', () => {
         ],
         sidelined: [
           createTestCard({
-            gameCardId: 'shinji-sideline',
+            gameCardId: 'fixtureET-sideline',
             type: 'character',
             name: 'Pilot One',
             color: 'purple',

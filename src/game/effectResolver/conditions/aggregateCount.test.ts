@@ -15,7 +15,7 @@ function aggregateCondition(value = 2): AggregateCountCondition {
         source: 'fieldCount',
         targetField: 'self',
         zones: ['frontLine', 'energyLine'],
-        restrictions: { affinity: 'Nen Beast' },
+        restrictions: { affinity: 'Spirit Beast' },
       },
       {
         source: 'underCardAggregate',
@@ -36,7 +36,7 @@ describe('Condition: aggregateCount', () => {
         frontLine: [
           createTestCard({
             gameCardId: 'nen-beast',
-            affinities: 'Nen Beast',
+            affinities: 'Spirit Beast',
             cardsUnder: [createTestCard({ gameCardId: 'hidden-under', visibility: 'private' })],
           }),
         ],
@@ -50,7 +50,7 @@ describe('Condition: aggregateCount', () => {
     const G = createTestGameState({
       playerId: '0',
       playerField: createTestField({
-        frontLine: [createTestCard({ gameCardId: 'nen-beast', affinities: 'Nen Beast' })],
+        frontLine: [createTestCard({ gameCardId: 'nen-beast', affinities: 'Spirit Beast' })],
       }),
     });
 
@@ -70,7 +70,7 @@ describe('Condition: aggregateCount', () => {
       }),
       playerTwoField: createTestField({
         frontLine: [
-          createTestCard({ gameCardId: 'opponent-nen-beast', affinities: 'Nen Beast' }),
+          createTestCard({ gameCardId: 'opponent-nen-beast', affinities: 'Spirit Beast' }),
           createTestCard({
             gameCardId: 'opponent-parent',
             cardsUnder: [createTestCard({ gameCardId: 'opponent-under', visibility: 'private' })],

@@ -195,12 +195,12 @@ describe('resolveDynamicBp Unit Tests', () => {
 
   it('should correctly resolve highestFieldBp excluding source', () => {
     const allyStrong = createTestCard({ power: 4500, gameCardId: 'ally-strong' });
-    const kuwabara = createTestCard({ gameCardId: 'kuwabara-instance' });
+    const fixtureBV = createTestCard({ gameCardId: 'fixtureBV-instance' });
 
     const G = createTestGameState();
     G.playerId = '0';
     G.playerField = createTestField({
-      frontLine: [allyStrong, kuwabara],
+      frontLine: [allyStrong, fixtureBV],
     });
 
     const config: NonNullable<CardRestrictions['dynamicBpMax']> = {
@@ -210,25 +210,25 @@ describe('resolveDynamicBp Unit Tests', () => {
       restrictions: { excludeSource: true },
     };
 
-    const result = resolveDynamicBp(G, '0', config, 'kuwabara-instance');
+    const result = resolveDynamicBp(G, '0', config, 'fixtureBV-instance');
     expect(result).toBe(4500);
   });
 
   it('should add multiple dynamic BP sources', () => {
     const aloFront = createTestCard({
       power: 2000,
-      gameCardId: 'alo-front',
-      affinities: 'ALO',
+      gameCardId: 'world-a-front',
+      affinities: 'WORLDA',
     });
     const aloEnergy = createTestCard({
       power: 2000,
-      gameCardId: 'alo-energy',
-      affinities: 'ALO',
+      gameCardId: 'world-a-energy',
+      affinities: 'WORLDA',
     });
     const nonAlo = createTestCard({
       power: 2000,
-      gameCardId: 'non-alo',
-      affinities: 'SAO',
+      gameCardId: 'non-world-a',
+      affinities: 'WORLDB',
     });
 
     const G = createTestGameState();
@@ -245,7 +245,7 @@ describe('resolveDynamicBp Unit Tests', () => {
         {
           source: 'fieldCount',
           perCount: 500,
-          restrictions: { affinity: 'ALO' },
+          restrictions: { affinity: 'WORLDA' },
         },
         {
           source: 'handCount',
@@ -261,7 +261,7 @@ describe('resolveDynamicBp Unit Tests', () => {
   it('should add field count and under-card aggregate dynamic BP sources', () => {
     const nenBeast = createTestCard({
       gameCardId: 'nen-beast',
-      affinities: 'Nen Beast',
+      affinities: 'Spirit Beast',
       cardsUnder: [createTestCard({ gameCardId: 'hidden-under-1', visibility: 'private' })],
     });
     const parent = createTestCard({
@@ -286,7 +286,7 @@ describe('resolveDynamicBp Unit Tests', () => {
           perCount: 1000,
           targetField: 'self',
           zones: ['frontLine', 'energyLine'],
-          restrictions: { affinity: 'Nen Beast' },
+          restrictions: { affinity: 'Spirit Beast' },
         },
         {
           source: 'underCardAggregate',

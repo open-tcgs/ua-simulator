@@ -131,7 +131,7 @@ describe('handleCheckCost', () => {
     const G = createTestGameState();
     G.activeResolution = { phase: 'CHECKING_COST' };
     G.playerField.frontLine = [
-      createTestCard({ gameCardId: 'match', affinities: 'Kurotsuchi Corpse Unit' }),
+      createTestCard({ gameCardId: 'match', affinities: 'Research Unit' }),
       createTestCard({ gameCardId: 'other', affinities: 'Other' }),
     ];
     const pending: PendingAbility = {
@@ -140,7 +140,7 @@ describe('handleCheckCost', () => {
       ability: {
         id: 'sideline-field-cost',
         timing: 'activateMain',
-        cost: { sidelineTarget: { restrictions: { affinity: 'Kurotsuchi Corpse Unit' } } },
+        cost: { sidelineTarget: { restrictions: { affinity: 'Research Unit' } } },
         actions: [],
       },
     };
@@ -274,7 +274,7 @@ describe('handleCheckCost', () => {
     G.activeResolution = { phase: 'CHECKING_COST' };
     G.playerField.frontLine = [
       createTestCard({ gameCardId: 'source-1' }),
-      createTestCard({ gameCardId: 'silverfang-1', name: 'SampleEJ', restForDuration: 0 }),
+      createTestCard({ gameCardId: 'fixtureDV-1', name: 'SampleEJ', restForDuration: 0 }),
       createTestCard({ gameCardId: 'bomb-1', name: 'Bomb', restForDuration: 0 }),
     ];
 
@@ -303,7 +303,7 @@ describe('handleCheckCost', () => {
       stage: 'pickAbilityTarget',
       playerId: '0',
     });
-    expect(G.activeResolution.validTargets).toEqual(['silverfang-1']);
+    expect(G.activeResolution.validTargets).toEqual(['fixtureDV-1']);
     expect(G.activeResolution.costTargetGroupIndex).toBe(0);
     expect(G.activeResolution.costTargetGroupLabel).toBe('SampleEJ');
   });

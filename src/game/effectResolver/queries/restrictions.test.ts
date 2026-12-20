@@ -161,7 +161,7 @@ describe('Restriction Queries', () => {
           {
             source: 'fieldCount' as const,
             perCount: 500,
-            restrictions: { affinity: 'ALO' },
+            restrictions: { affinity: 'WORLDA' },
           },
           {
             source: 'handCount' as const,
@@ -174,13 +174,13 @@ describe('Restriction Queries', () => {
     const G = createTestGameState({
       playerId: '0',
       playerField: createTestField({
-        frontLine: [createTestCard({ affinities: 'ALO' }), createTestCard({ affinities: 'SAO' })],
-        energyLine: [createTestCard({ affinities: 'ALO' })],
+        frontLine: [createTestCard({ affinities: 'WORLDA' }), createTestCard({ affinities: 'WORLDB' })],
+        energyLine: [createTestCard({ affinities: 'WORLDA' })],
         hand: [createTestCard(), createTestCard()],
       }),
     });
 
-    // base 1000 + 2 ALO field cards * 500 + 2 hand cards * 500 = 3000
+    // base 1000 + 2 WORLDA field cards * 500 + 2 hand cards * 500 = 3000
     expect(matchesRestrictions(targetCard, restrictions, { G, playerId: '0' })).toBe(true);
     expect(
       matchesRestrictions(createTestCard({ power: 3500 }), restrictions, { G, playerId: '0' }),
@@ -197,7 +197,7 @@ describe('Restriction Queries', () => {
             perCount: 1000,
             targetField: 'self' as const,
             zones: ['frontLine' as const],
-            restrictions: { affinity: 'Nen Beast' },
+            restrictions: { affinity: 'Spirit Beast' },
           },
           {
             source: 'underCardAggregate' as const,
@@ -216,7 +216,7 @@ describe('Restriction Queries', () => {
       playerField: createTestField({
         frontLine: [
           createTestCard({
-            affinities: 'Nen Beast',
+            affinities: 'Spirit Beast',
             cardsUnder: [createTestCard({ visibility: 'private' })],
           }),
         ],
@@ -235,15 +235,15 @@ describe('Restriction Queries', () => {
     it('should match if any one entry in anyOf matches (Name match)', () => {
       const card = createTestCard({ name: 'SampleCZ SampleDA' });
       const restrictions = {
-        anyOf: [{ name: 'SampleCZ SampleDA' }, { affinity: 'Ten Swords' }],
+        anyOf: [{ name: 'SampleCZ SampleDA' }, { affinity: 'Ten Weapons' }],
       };
       expect(matchesRestrictions(card, restrictions)).toBe(true);
     });
 
     it('should match if any one entry in anyOf matches (Affinity match)', () => {
-      const card = createTestCard({ affinities: 'Ten Swords' });
+      const card = createTestCard({ affinities: 'Ten Weapons' });
       const restrictions = {
-        anyOf: [{ name: 'SampleCZ SampleDA' }, { affinity: 'Ten Swords' }],
+        anyOf: [{ name: 'SampleCZ SampleDA' }, { affinity: 'Ten Weapons' }],
       };
       expect(matchesRestrictions(card, restrictions)).toBe(true);
     });
@@ -251,7 +251,7 @@ describe('Restriction Queries', () => {
     it('should fail if no entries in anyOf match', () => {
       const card = createTestCard({ name: 'Random', affinities: 'None' });
       const restrictions = {
-        anyOf: [{ name: 'SampleCZ SampleDA' }, { affinity: 'Ten Swords' }],
+        anyOf: [{ name: 'SampleCZ SampleDA' }, { affinity: 'Ten Weapons' }],
       };
       expect(matchesRestrictions(card, restrictions)).toBe(false);
     });
@@ -278,13 +278,13 @@ describe('Restriction Queries', () => {
 
     it('should require all fields in an anyOf entry to match (AND logic within entry)', () => {
       const restrictions = {
-        anyOf: [{ name: 'SampleCZ SampleDA', affinity: 'Ten Swords' }],
+        anyOf: [{ name: 'SampleCZ SampleDA', affinity: 'Ten Weapons' }],
       };
 
-      const cardMatch = createTestCard({ name: 'SampleCZ SampleDA', affinities: 'Ten Swords' });
+      const cardMatch = createTestCard({ name: 'SampleCZ SampleDA', affinities: 'Ten Weapons' });
       expect(matchesRestrictions(cardMatch, restrictions)).toBe(true);
 
-      const cardFailName = createTestCard({ name: 'SampleBG SampleBH', affinities: 'Ten Swords' });
+      const cardFailName = createTestCard({ name: 'SampleBG SampleBH', affinities: 'Ten Weapons' });
       expect(matchesRestrictions(cardFailName, restrictions)).toBe(false);
 
       const cardFailAffinity = createTestCard({ name: 'SampleCZ SampleDA', affinities: 'None' });
@@ -636,12 +636,12 @@ describe('Restriction Queries', () => {
 
   describe('hasAnyAffinity restrictions', () => {
     it('should match if card has affinity and hasAnyAffinity is true', () => {
-      const card = createTestCard({ affinities: '[Ten Swords]' });
+      const card = createTestCard({ affinities: '[Ten Weapons]' });
       expect(matchesRestrictions(card, { hasAnyAffinity: true })).toBe(true);
     });
 
     it('should fail if card has affinity and hasAnyAffinity is false', () => {
-      const card = createTestCard({ affinities: '[Ten Swords]' });
+      const card = createTestCard({ affinities: '[Ten Weapons]' });
       expect(matchesRestrictions(card, { hasAnyAffinity: false })).toBe(false);
     });
 
@@ -672,21 +672,21 @@ describe('Restriction Queries', () => {
 
   describe('notAffinity restrictions', () => {
     it('should reject cards with the excluded affinity', () => {
-      const fourthOnly = createTestCard({ affinities: 'Fourth Jeju Island Raid' });
+      const fourthOnly = createTestCard({ affinities: 'Fourth Island Expedition' });
       const dualAffinity = createTestCard({
-        affinities: 'Japanese HuntersÃƒÂ¯Ã‚Â¼Ã‚ÂFourth Jeju Island Raid',
+        affinities: 'Regional RangersÃƒÂ¯Ã‚Â¼Ã‚ÂFourth Island Expedition',
       });
 
       expect(
         matchesRestrictions(fourthOnly, {
-          affinity: 'Fourth Jeju Island Raid',
-          notAffinity: 'Japanese Hunters',
+          affinity: 'Fourth Island Expedition',
+          notAffinity: 'Regional Rangers',
         }),
       ).toBe(true);
       expect(
         matchesRestrictions(dualAffinity, {
-          affinity: 'Fourth Jeju Island Raid',
-          notAffinity: 'Japanese Hunters',
+          affinity: 'Fourth Island Expedition',
+          notAffinity: 'Regional Rangers',
         }),
       ).toBe(false);
     });

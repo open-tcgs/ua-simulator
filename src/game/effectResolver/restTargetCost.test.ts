@@ -306,8 +306,8 @@ describe('restTarget cost', () => {
     it('should require ordered distinct targetGroups before paying a restTarget cost', () => {
       const G = createState();
       const source = createTestCard({ gameCardId: 'source-1', restForDuration: 0 });
-      const silverfang = createTestCard({
-        gameCardId: 'silverfang-1',
+      const fixtureDV = createTestCard({
+        gameCardId: 'fixtureDV-1',
         name: 'SampleEJ',
         restForDuration: 0,
       });
@@ -316,7 +316,7 @@ describe('restTarget cost', () => {
         name: 'Bomb',
         restForDuration: 0,
       });
-      G.playerField.frontLine = [source, silverfang, bomb];
+      G.playerField.frontLine = [source, fixtureDV, bomb];
 
       const cost = {
         restTarget: {
@@ -327,8 +327,8 @@ describe('restTarget cost', () => {
         },
       };
 
-      expect(payCost(G, cost, 'source-1', '0', ['silverfang-1', 'bomb-1'])).toBe(true);
-      expect(silverfang.restForDuration).toBe(1);
+      expect(payCost(G, cost, 'source-1', '0', ['fixtureDV-1', 'bomb-1'])).toBe(true);
+      expect(fixtureDV.restForDuration).toBe(1);
       expect(bomb.restForDuration).toBe(1);
       expect(G.turnHistory.events.filter((event) => event.type === 'cardRested')).toHaveLength(2);
     });
@@ -336,8 +336,8 @@ describe('restTarget cost', () => {
     it('should reject wrong order, duplicate, missing, and already-resting targetGroups atomically', () => {
       const createCostState = () => {
         const G = createState();
-        const silverfang = createTestCard({
-          gameCardId: 'silverfang-1',
+        const fixtureDV = createTestCard({
+          gameCardId: 'fixtureDV-1',
           name: 'SampleEJ',
           restForDuration: 0,
         });
@@ -348,10 +348,10 @@ describe('restTarget cost', () => {
         });
         G.playerField.frontLine = [
           createTestCard({ gameCardId: 'source-1', restForDuration: 0 }),
-          silverfang,
+          fixtureDV,
           bomb,
         ];
-        return { G, silverfang, bomb };
+        return { G, fixtureDV, bomb };
       };
       const cost = {
         restTarget: {
@@ -363,28 +363,28 @@ describe('restTarget cost', () => {
       };
 
       const wrongOrder = createCostState();
-      expect(payCost(wrongOrder.G, cost, 'source-1', '0', ['bomb-1', 'silverfang-1'])).toBe(false);
-      expect(wrongOrder.silverfang.restForDuration).toBe(0);
+      expect(payCost(wrongOrder.G, cost, 'source-1', '0', ['bomb-1', 'fixtureDV-1'])).toBe(false);
+      expect(wrongOrder.fixtureDV.restForDuration).toBe(0);
       expect(wrongOrder.bomb.restForDuration).toBe(0);
 
       const duplicate = createCostState();
-      expect(payCost(duplicate.G, cost, 'source-1', '0', ['silverfang-1', 'silverfang-1'])).toBe(
+      expect(payCost(duplicate.G, cost, 'source-1', '0', ['fixtureDV-1', 'fixtureDV-1'])).toBe(
         false,
       );
-      expect(duplicate.silverfang.restForDuration).toBe(0);
+      expect(duplicate.fixtureDV.restForDuration).toBe(0);
       expect(duplicate.bomb.restForDuration).toBe(0);
 
       const missing = createCostState();
       missing.G.playerField.frontLine = missing.G.playerField.frontLine.filter(
         (card) => card.name !== 'Bomb',
       );
-      expect(payCost(missing.G, cost, 'source-1', '0', ['silverfang-1', 'bomb-1'])).toBe(false);
-      expect(missing.silverfang.restForDuration).toBe(0);
+      expect(payCost(missing.G, cost, 'source-1', '0', ['fixtureDV-1', 'bomb-1'])).toBe(false);
+      expect(missing.fixtureDV.restForDuration).toBe(0);
 
       const resting = createCostState();
       resting.bomb.restForDuration = 1;
-      expect(payCost(resting.G, cost, 'source-1', '0', ['silverfang-1', 'bomb-1'])).toBe(false);
-      expect(resting.silverfang.restForDuration).toBe(0);
+      expect(payCost(resting.G, cost, 'source-1', '0', ['fixtureDV-1', 'bomb-1'])).toBe(false);
+      expect(resting.fixtureDV.restForDuration).toBe(0);
       expect(resting.bomb.restForDuration).toBe(1);
     });
   });

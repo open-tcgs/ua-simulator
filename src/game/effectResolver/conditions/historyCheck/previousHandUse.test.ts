@@ -18,17 +18,17 @@ function play(cardId: string, handUse: Play['handUse'], playerId = '0'): Play {
   };
 }
 
-const vodka = { name: 'SampleEY', requiredEnergy: 3 };
+const fixtureEH = { name: 'SampleEY', requiredEnergy: 3 };
 const daiwa = { name: 'SampleAO', requiredEnergy: 3 };
 
 describe('previous hand use', () => {
   it('anchors the same physical card to its exact play, even after later play records', () => {
     const G = createTestGameState();
     G.turnHistory.events = [
-      play('vodka', vodka),
+      play('fixtureEH', fixtureEH),
       play('same-daiwa', daiwa),
       play('same-daiwa', daiwa),
-      play('later-vodka', vodka),
+      play('later-fixtureEH', fixtureEH),
     ];
     const condition = {
       type: 'historyCheck',
@@ -53,7 +53,7 @@ describe('previous hand use', () => {
   it('skips other players and known placements but stops at an ambiguous old play', () => {
     const G = createTestGameState();
     G.turnHistory.events = [
-      play('vodka', vodka),
+      play('fixtureEH', fixtureEH),
       play('placement', false),
       play('other', daiwa, '1'),
     ];
@@ -105,7 +105,7 @@ describe('previous hand use', () => {
   it('uses a placement as the anchor and requires its exact card and controller', () => {
     const G = createTestGameState();
     G.turnHistory.events = [
-      play('vodka', vodka),
+      play('fixtureEH', fixtureEH),
       play('placed-daiwa', false),
       play('placed-daiwa', false, '1'),
     ];

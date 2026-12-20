@@ -14,12 +14,12 @@ describe('Raid and departure identity restrictions', () => {
       isRaided: true,
       raidedCard: 'base',
       cardsUnder: [
-        createTestCard({ gameCardId: 'hidden', name: 'Viral', visibility: 'private' }),
+        createTestCard({ gameCardId: 'hidden', name: 'FixtureFU', visibility: 'private' }),
         createTestCard({ gameCardId: 'base', name: 'SampleEK', visibility: 'public' }),
       ],
     });
     expect(checkCardMatch(top, CardRestrictionsSchema.parse({ raidBaseName: 'SampleEK' }))).toBe(true);
-    expect(checkCardMatch(top, { raidBaseName: 'Viral' })).toBe(false);
+    expect(checkCardMatch(top, { raidBaseName: 'FixtureFU' })).toBe(false);
     expect(checkCardMatch({ ...top, isRaided: false }, { raidBaseName: 'SampleEK' })).toBe(false);
   });
 
@@ -138,7 +138,7 @@ describe('Raid and departure identity restrictions', () => {
 
   it('binds attachment to the trigger host and fails closed when that host has left', () => {
     const G = createTestGameState();
-    const source = createTestCard({ gameCardId: 'pilot', name: 'Viral' });
+    const source = createTestCard({ gameCardId: 'pilot', name: 'FixtureFU' });
     const host = createTestCard({ gameCardId: 'host', name: 'SampleBE SampleBF' });
     const other = createTestCard({ gameCardId: 'other', name: 'SampleBE SampleBF' });
     G.playerField.hand = [source];

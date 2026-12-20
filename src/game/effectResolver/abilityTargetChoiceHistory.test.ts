@@ -45,10 +45,10 @@ describe('ability target-choice history', () => {
     const G = createTestGameState();
     const source = createTestCard({
       gameCardId: 'nichirin-source',
-      affinities: 'Nichirin Sword',
+      affinities: 'Sample Blade',
     });
     const target = createTestCard({
-      gameCardId: 'tanjiro-target',
+      gameCardId: 'fixtureFN-target',
       abilities: [
         {
           id: 'chosen-by-nichirin',
@@ -56,7 +56,7 @@ describe('ability target-choice history', () => {
           conditions: [
             {
               type: 'causeRestriction',
-              causeRestriction: { affinity: 'Nichirin Sword', targetField: 'self' },
+              causeRestriction: { affinity: 'Sample Blade', targetField: 'self' },
             },
           ],
           actions: [{ type: 'modifyBP', target: 'self', amount: 500, duration: 'turn' }],
@@ -88,10 +88,10 @@ describe('ability target-choice history', () => {
     const G = createTestGameState();
     const source = createTestCard({
       gameCardId: 'ordinary-source',
-      affinities: 'Hashira',
+      affinities: 'GuardRank',
     });
     const target = createTestCard({
-      gameCardId: 'tanjiro-target',
+      gameCardId: 'fixtureFN-target',
       abilities: [
         {
           id: 'chosen-by-nichirin',
@@ -99,7 +99,7 @@ describe('ability target-choice history', () => {
           conditions: [
             {
               type: 'causeRestriction',
-              causeRestriction: { affinity: 'Nichirin Sword', targetField: 'self' },
+              causeRestriction: { affinity: 'Sample Blade', targetField: 'self' },
             },
           ],
           actions: [{ type: 'modifyBP', target: 'self', amount: 500, duration: 'turn' }],
@@ -123,7 +123,7 @@ describe('ability target-choice history', () => {
     const G = createTestGameState();
     const nichirin = createTestCard({
       gameCardId: 'nichirin-source',
-      affinities: 'Nichirin Sword',
+      affinities: 'Sample Blade',
     });
     const target = createTestCard({ gameCardId: 'muichiro-target' });
     const gatedAbility: CardAbility = {
@@ -133,7 +133,7 @@ describe('ability target-choice history', () => {
         {
           type: 'historyCheck',
           value: 'chosenByAbilityThisTurn',
-          sourceRestrictions: { affinity: 'Nichirin Sword', targetField: 'self' },
+          sourceRestrictions: { affinity: 'Sample Blade', targetField: 'self' },
         },
       ],
       actions: [{ type: 'modifyBP', target: 'self', amount: 1000, duration: 'turn' }],
@@ -159,11 +159,11 @@ describe('ability target-choice history', () => {
     const G = createTestGameState();
     const nichirin = createTestCard({
       gameCardId: 'nichirin-source',
-      affinities: 'Nichirin Sword',
+      affinities: 'Sample Blade',
     });
     const ordinary = createTestCard({
       gameCardId: 'ordinary-source',
-      affinities: 'Hashira',
+      affinities: 'GuardRank',
     });
     const chosenByNichirin = createTestCard({ gameCardId: 'chosen-by-nichirin' });
     const chosenByOrdinary = createTestCard({ gameCardId: 'chosen-by-ordinary' });
@@ -187,7 +187,7 @@ describe('ability target-choice history', () => {
     const lockRestriction: CardRestrictions = {
       chosenByAbilityThisTurn: {
         expected: false,
-        sourceRestrictions: { affinity: 'Nichirin Sword', targetField: 'self' },
+        sourceRestrictions: { affinity: 'Sample Blade', targetField: 'self' },
       },
     };
 

@@ -11,12 +11,12 @@ import { EffectResolver } from './effectResolver';
 describe('Validation: Once Per Turn enforcement', () => {
   const playerId = '0';
 
-  const muzanCard = createTestCard({
-    gameCardId: 'muzan-1',
+  const fixtureCWCard = createTestCard({
+    gameCardId: 'fixtureCW-1',
     name: 'SampleDI SampleDJ (Geisha Form)',
     abilities: [
       createTestAbility({
-        id: 'muzan-activate',
+        id: 'fixtureCW-activate',
         timing: 'activateMain',
         oncePerTurn: true,
         actions: [
@@ -49,7 +49,7 @@ describe('Validation: Once Per Turn enforcement', () => {
     const G = createTestGameState({
       playerId,
       playerField: createTestField({
-        frontLine: [muzanCard, otherCard],
+        frontLine: [fixtureCWCard, otherCard],
         energyLine: [],
         hand: [],
         deck: [createTestCard({ gameCardId: 'deck-1' })],
@@ -63,7 +63,7 @@ describe('Validation: Once Per Turn enforcement', () => {
     });
 
     // 1. First activation
-    const result1 = moves.activateMainAbility(G, playerId, 'muzan-1');
+    const result1 = moves.activateMainAbility(G, playerId, 'fixtureCW-1');
     expect(result1).not.toBe('INVALID_MOVE');
     expect(G.pendingAbilities.length).toBe(1);
 
@@ -88,10 +88,10 @@ describe('Validation: Once Per Turn enforcement', () => {
     expect(G.activeResolution).toBeUndefined();
 
     // 3. Verify it was added to usedAbilities
-    expect(G.turnHistory.usedAbilities).toContain('muzan-activate');
+    expect(G.turnHistory.usedAbilities).toContain('fixtureCW-activate');
 
     // 4. Second activation attempt
-    const result2 = moves.activateMainAbility(G, playerId, 'muzan-1');
+    const result2 = moves.activateMainAbility(G, playerId, 'fixtureCW-1');
     expect(result2).toBe('INVALID_MOVE');
   });
 });

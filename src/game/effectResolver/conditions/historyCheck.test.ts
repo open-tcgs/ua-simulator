@@ -525,7 +525,7 @@ describe('historyCheckHandler', () => {
     } as const;
     const handUse = { name: 'SampleCX SampleCY', requiredEnergy: 4 };
     G.turnHistory.events.push(
-      { ...base, cardId: 'madoka', provenance: { category: 'rule' } },
+      { ...base, cardId: 'fixtureCL', provenance: { category: 'rule' } },
       { ...base, cardId: 'placed-character', handUse: false, provenance: { category: 'ability' } },
       { ...base, cardId: 'ambiguous-legacy', provenance: { category: 'ability' } },
       {
@@ -536,7 +536,7 @@ describe('historyCheckHandler', () => {
         provenance: { category: 'ability' },
       },
       { ...base, cardId: 'opponent-use', playerId: '1', handUse },
-      { ...base, cardId: 'madoka', originalSourceZone: 'removal', isRaid: true, handUse: false },
+      { ...base, cardId: 'fixtureCL', originalSourceZone: 'removal', isRaid: true, handUse: false },
       { ...base, cardId: 'later-hand-use', handUse },
     );
     const condition: CardCondition = {
@@ -546,20 +546,20 @@ describe('historyCheckHandler', () => {
       count: 3,
       operator: '==',
     };
-    expect(historyCheckHandler(G, condition, 'madoka', '0')).toBe(true);
+    expect(historyCheckHandler(G, condition, 'fixtureCL', '0')).toBe(true);
     const beforeSource = { ...condition, countMode: 'handUsesBeforeSourcePlay', count: 2 } as const;
     const context = { playerId: '0', playedCardOccurrence: 5 };
-    expect(historyCheckHandler(G, beforeSource, 'madoka', '0', context)).toBe(true);
-    expect(historyCheckHandler(G, { ...beforeSource, count: 3 }, 'madoka', '0', context)).toBe(
+    expect(historyCheckHandler(G, beforeSource, 'fixtureCL', '0', context)).toBe(true);
+    expect(historyCheckHandler(G, { ...beforeSource, count: 3 }, 'fixtureCL', '0', context)).toBe(
       false,
     );
     expect(historyCheckHandler(G, beforeSource, 'other', '0', context)).toBe(false);
-    expect(historyCheckHandler(G, beforeSource, 'madoka', '0')).toBe(false);
+    expect(historyCheckHandler(G, beforeSource, 'fixtureCL', '0')).toBe(false);
   });
 
   it('filters playedThisTurn by apCostPaid: 0', () => {
     const G = createTestGameState();
-    const cardId = 'renji-card';
+    const cardId = 'fixtureDJ-card';
     const card = createTestCard({ gameCardId: cardId, type: 'character', name: 'SampleDW SampleDX' });
     G.playerField.frontLine.push(card);
     const condition: CardCondition = {
@@ -597,7 +597,7 @@ describe('historyCheckHandler', () => {
 
   it('filters playedThisTurn by recorded play provenance when a cause is specified', () => {
     const G = createTestGameState();
-    const cardId = 'renji-card';
+    const cardId = 'fixtureDJ-card';
     G.playerField.frontLine.push(createTestCard({ gameCardId: cardId }));
     const condition: CardCondition = {
       type: 'historyCheck',
@@ -625,7 +625,7 @@ describe('historyCheckHandler', () => {
 
   it('filters playedThisTurn by apCostPaid: 1 and treats undefined as 1', () => {
     const G = createTestGameState();
-    const cardId = 'renji-card';
+    const cardId = 'fixtureDJ-card';
     const card = createTestCard({ gameCardId: cardId, type: 'character', name: 'SampleDW SampleDX' });
     G.playerField.frontLine.push(card);
     const condition: CardCondition = {
@@ -662,17 +662,17 @@ describe('historyCheckHandler', () => {
 
   it('supports anti-loop pattern: count: 0, operator ==, apCostPaid: 0, excludeSource: true', () => {
     const G = createTestGameState();
-    const renji1 = createTestCard({
-      gameCardId: 'renji-1',
+    const fixtureDJ1 = createTestCard({
+      gameCardId: 'fixtureDJ-1',
       type: 'character',
       name: 'SampleDW SampleDX',
     });
-    const renji2 = createTestCard({
-      gameCardId: 'renji-2',
+    const fixtureDJ2 = createTestCard({
+      gameCardId: 'fixtureDJ-2',
       type: 'character',
       name: 'SampleDW SampleDX',
     });
-    G.playerField.frontLine.push(renji1, renji2);
+    G.playerField.frontLine.push(fixtureDJ1, fixtureDJ2);
 
     const antiLoopCondition: CardCondition = {
       type: 'historyCheck',
@@ -688,31 +688,31 @@ describe('historyCheckHandler', () => {
     };
 
     // No plays yet -> count is 0 -> true (ability retains effect)
-    expect(historyCheckHandler(G, antiLoopCondition, renji2.gameCardId, '0')).toBe(true);
+    expect(historyCheckHandler(G, antiLoopCondition, fixtureDJ2.gameCardId, '0')).toBe(true);
 
-    // renji2 itself was played for 0 AP -> excluded by excludeSource -> still count 0 -> true
+    // fixtureDJ2 itself was played for 0 AP -> excluded by excludeSource -> still count 0 -> true
     G.turnHistory.events.push({
       type: 'playedCard',
-      cardId: renji2.gameCardId,
+      cardId: fixtureDJ2.gameCardId,
       playerId: '0',
       zone: 'frontLine',
       cardType: 'character',
       originalSourceZone: 'hand',
       apCostPaid: 0,
     });
-    expect(historyCheckHandler(G, antiLoopCondition, renji2.gameCardId, '0')).toBe(true);
+    expect(historyCheckHandler(G, antiLoopCondition, fixtureDJ2.gameCardId, '0')).toBe(true);
 
-    // Another renji (renji1) was played for 0 AP -> NOT excluded -> count is 1 -> false (ability loses effect!)
+    // Another fixtureDJ (fixtureDJ1) was played for 0 AP -> NOT excluded -> count is 1 -> false (ability loses effect!)
     G.turnHistory.events.push({
       type: 'playedCard',
-      cardId: renji1.gameCardId,
+      cardId: fixtureDJ1.gameCardId,
       playerId: '0',
       zone: 'frontLine',
       cardType: 'character',
       originalSourceZone: 'hand',
       apCostPaid: 0,
     });
-    expect(historyCheckHandler(G, antiLoopCondition, renji2.gameCardId, '0')).toBe(false);
+    expect(historyCheckHandler(G, antiLoopCondition, fixtureDJ2.gameCardId, '0')).toBe(false);
   });
 
   it('should scope restedThisTurn by ability provenance and recorded source owner', () => {
@@ -1492,10 +1492,10 @@ describe('historyCheckHandler', () => {
     eventSource.type = 'event';
     G.playerField.sidelined.push(eventSource);
 
-    const kyojuroSource = createTestCard({ color: 'red' });
-    kyojuroSource.gameCardId = 'kyojuro-source';
-    kyojuroSource.name = 'SampleCP SampleCQ';
-    G.playerField.frontLine.push(kyojuroSource);
+    const fixtureCDSource = createTestCard({ color: 'red' });
+    fixtureCDSource.gameCardId = 'fixtureCD-source';
+    fixtureCDSource.name = 'SampleCP SampleCQ';
+    G.playerField.frontLine.push(fixtureCDSource);
 
     const unrelatedSource = createTestCard({ color: 'red' });
     unrelatedSource.gameCardId = 'unrelated-source';
@@ -1532,14 +1532,14 @@ describe('historyCheckHandler', () => {
       },
       {
         type: 'movedToZone',
-        cardId: 'kyojuro-moved-card',
+        cardId: 'fixtureCD-moved-card',
         playerId: '0',
         from: 'hand',
         to: 'sidelined',
         phase: 'main',
         zoneChangeCause: {
           category: 'ability',
-          sourceCardId: 'kyojuro-source',
+          sourceCardId: 'fixtureCD-source',
         },
       },
       {

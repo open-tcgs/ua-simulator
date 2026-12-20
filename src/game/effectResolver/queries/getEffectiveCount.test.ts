@@ -4,10 +4,10 @@ import { createTestGameState, createTestCard, createTestField } from '../../test
 
 describe('getEffectiveCount', () => {
   type TestAction = Parameters<typeof getEffectiveCount>[1];
-  const alice = createTestCard({ name: 'Alice', gameCardId: 'alice' });
+  const fixtureFW = createTestCard({ name: 'FixtureFW', gameCardId: 'fixtureFW' });
   const G = createTestGameState({
     playerField: createTestField({
-      frontLine: [alice],
+      frontLine: [fixtureFW],
     }),
   });
 
@@ -30,7 +30,7 @@ describe('getEffectiveCount', () => {
       count: 1,
       conditionalCount: [
         {
-          conditions: [{ type: 'cardExists', targetCardName: 'Alice' }],
+          conditions: [{ type: 'cardExists', targetCardName: 'FixtureFW' }],
           count: 3,
         },
       ],
@@ -44,7 +44,7 @@ describe('getEffectiveCount', () => {
       count: 1,
       conditionalCount: [
         {
-          conditions: [{ type: 'cardExists', targetCardName: 'Alice' }],
+          conditions: [{ type: 'cardExists', targetCardName: 'FixtureFW' }],
           count: 'all',
         },
       ],
@@ -58,11 +58,11 @@ describe('getEffectiveCount', () => {
       count: 1,
       conditionalCount: [
         {
-          conditions: [{ type: 'cardExists', targetCardName: 'Alice' }],
+          conditions: [{ type: 'cardExists', targetCardName: 'FixtureFW' }],
           count: 2,
         },
         {
-          conditions: [{ type: 'cardExists', targetCardName: 'Alice' }],
+          conditions: [{ type: 'cardExists', targetCardName: 'FixtureFW' }],
           count: 3,
         },
       ],
@@ -91,10 +91,10 @@ describe('getEffectiveCount', () => {
         baseValue: 1,
         perCount: 1,
         source: 'fieldCount',
-        restrictions: { name: 'Alice' },
+        restrictions: { name: 'FixtureFW' },
       },
     };
-    // G has 1 Alice
+    // G has 1 FixtureFW
     expect(getEffectiveCount(G, action, sourceCardId, playerId)).toBe(2);
   });
 
@@ -130,17 +130,17 @@ describe('getEffectiveCount', () => {
       count: 1,
       conditionalCount: [
         {
-          conditions: [{ type: 'cardExists', targetCardName: 'Alice' }],
+          conditions: [{ type: 'cardExists', targetCardName: 'FixtureFW' }],
           count: {
             baseValue: 1,
             perCount: 2,
             source: 'fieldCount',
-            restrictions: { name: 'Alice' },
+            restrictions: { name: 'FixtureFW' },
           },
         },
       ],
     };
-    // G has 1 Alice -> 1 + 1*2 = 3
+    // G has 1 FixtureFW -> 1 + 1*2 = 3
     expect(getEffectiveCount(G, action, sourceCardId, playerId)).toBe(3);
   });
 
@@ -155,7 +155,7 @@ describe('getEffectiveCount', () => {
     });
     const state = createTestGameState({
       playerField: createTestField({
-        frontLine: [alice, sourceCard],
+        frontLine: [fixtureFW, sourceCard],
       }),
     });
     const action: TestAction = {
@@ -163,7 +163,7 @@ describe('getEffectiveCount', () => {
       count: 1,
       conditionalCount: [
         {
-          conditions: [{ type: 'cardExists', targetCardName: 'Alice' }],
+          conditions: [{ type: 'cardExists', targetCardName: 'FixtureFW' }],
           count: {
             baseValue: 0,
             perCount: 1,

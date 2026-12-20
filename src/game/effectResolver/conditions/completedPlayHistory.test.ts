@@ -42,7 +42,7 @@ describe('completed play and Raid history', () => {
     operator: '>=',
     count: 3,
     restrictions: {
-      affinity: 'Team Mikazuki Villa',
+      affinity: 'Team Hilltop Lodge',
       uniqueProperty: 'name',
     },
   };
@@ -51,30 +51,30 @@ describe('completed play and Raid history', () => {
     const G = createTestGameState();
     G.turnHistory.events = [
       played({
-        cardId: 'iroha-1',
+        cardId: 'fixtureBM-1',
         cardSnapshot: {
           cardNumber: 'QAO-027',
           name: 'SampleBT SampleBU',
           type: 'character',
-          affinities: 'Team Mikazuki Villa',
+          affinities: 'Team Hilltop Lodge',
         },
       }),
       played({
-        cardId: 'iroha-2',
+        cardId: 'fixtureBM-2',
         cardSnapshot: {
           cardNumber: 'QAO-028',
           name: 'SampleBT SampleBU',
           type: 'character',
-          affinities: 'Team Mikazuki Villa',
+          affinities: 'Team Hilltop Lodge',
         },
       }),
       played({
-        cardId: 'yachiyo',
+        cardId: 'fixtureEI',
         cardSnapshot: {
           cardNumber: 'QAO-032',
           name: 'SampleEZ SampleFA',
           type: 'character',
-          affinities: 'Team Mikazuki Villa',
+          affinities: 'Team Hilltop Lodge',
         },
       }),
     ];
@@ -91,7 +91,7 @@ describe('completed play and Raid history', () => {
           cardNumber: `MMM-${index}`,
           name,
           type: 'character',
-          affinities: 'Team Mikazuki Villa',
+          affinities: 'Team Hilltop Lodge',
         },
       }),
     );
@@ -106,7 +106,7 @@ describe('completed play and Raid history', () => {
         createTestCard({
           gameCardId: cardId,
           name: 'SampleBT SampleBU',
-          affinities: 'Team Mikazuki Villa',
+          affinities: 'Team Hilltop Lodge',
         }),
       );
     }
@@ -117,7 +117,7 @@ describe('completed play and Raid history', () => {
           cardNumber: 'QAO-027',
           name: 'SampleBT SampleBU',
           type: 'character',
-          affinities: 'Team Mikazuki Villa',
+          affinities: 'Team Hilltop Lodge',
         },
       }),
       played({
@@ -126,7 +126,7 @@ describe('completed play and Raid history', () => {
           cardNumber: 'QAO-028',
           name: 'SampleBT SampleBU',
           type: 'character',
-          affinities: 'Team Mikazuki Villa',
+          affinities: 'Team Hilltop Lodge',
         },
       }),
       played({
@@ -135,7 +135,7 @@ describe('completed play and Raid history', () => {
           cardNumber: 'QAO-029',
           name: 'SampleBT SampleBU',
           type: 'character',
-          affinities: 'Team Mikazuki Villa',
+          affinities: 'Team Hilltop Lodge',
         },
       }),
     ];
@@ -143,7 +143,7 @@ describe('completed play and Raid history', () => {
     expect(
       historyCheckHandler(
         G,
-        { ...distinctMikazukiCondition, restrictions: { affinity: 'Team Mikazuki Villa' } },
+        { ...distinctMikazukiCondition, restrictions: { affinity: 'Team Hilltop Lodge' } },
         'observer',
         '0',
       ),

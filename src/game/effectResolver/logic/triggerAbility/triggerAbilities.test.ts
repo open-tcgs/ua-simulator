@@ -312,14 +312,14 @@ describe('triggerAbilities', () => {
   describe('delayedTrigger field effects', () => {
     it('queues and consumes a one-shot observer when a future matching card is played', () => {
       const G = createInitialState();
-      const yui = createTestCard({ gameCardId: 'yui', name: 'SampleFB' });
-      const kirito = createTestCard({
-        gameCardId: 'kirito',
+      const fixtureEK = createTestCard({ gameCardId: 'fixtureEK', name: 'SampleFB' });
+      const fixtureEX = createTestCard({
+        gameCardId: 'fixtureEX',
         name: 'Duelist',
-        affinities: '[ALO]',
+        affinities: '[WORLDA]',
       });
 
-      G.playerField.frontLine = [yui, kirito];
+      G.playerField.frontLine = [fixtureEK, fixtureEX];
 
       executeActions(
         G,
@@ -329,19 +329,19 @@ describe('triggerAbilities', () => {
             abilityTiming: 'onPlayed',
             triggerRestrictions: {
               name: 'Duelist',
-              affinity: 'ALO',
+              affinity: 'WORLDA',
               targetField: 'self',
               type: 'character',
             },
             delayedAbility: {
-              id: 'yui-delayed-draw',
+              id: 'fixtureEK-delayed-draw',
               timing: 'onPlayed',
               optional: true,
               actions: [{ type: 'draw', count: 1 }],
             },
           },
         ],
-        yui.gameCardId,
+        fixtureEK.gameCardId,
         '0',
       );
 
@@ -349,13 +349,13 @@ describe('triggerAbilities', () => {
 
       triggerAbilities(G, 'onPlayed', {
         playerId: '0',
-        sourceCardId: kirito.gameCardId,
+        sourceCardId: fixtureEX.gameCardId,
       });
 
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(0);
       expect(G.pendingAbilities).toHaveLength(1);
-      expect(G.pendingAbilities[0].ability.id).toBe('yui-delayed-draw');
-      expect(G.pendingAbilities[0].sourceCardId).toBe(yui.gameCardId);
+      expect(G.pendingAbilities[0].ability.id).toBe('fixtureEK-delayed-draw');
+      expect(G.pendingAbilities[0].sourceCardId).toBe(fixtureEK.gameCardId);
 
       G.pendingAbilities = [];
       executeActions(
@@ -364,25 +364,25 @@ describe('triggerAbilities', () => {
           {
             type: 'delayedTrigger',
             abilityTiming: 'onPlayed',
-            triggerRestrictions: { name: 'Duelist', affinity: 'ALO', targetField: 'self' },
+            triggerRestrictions: { name: 'Duelist', affinity: 'WORLDA', targetField: 'self' },
             delayedAbility: {
-              id: 'yui-delayed-draw',
+              id: 'fixtureEK-delayed-draw',
               timing: 'onPlayed',
               optional: true,
               actions: [{ type: 'draw', count: 1 }],
             },
           },
         ],
-        yui.gameCardId,
+        fixtureEK.gameCardId,
         '0',
       );
 
-      const asuna = createTestCard({ gameCardId: 'asuna', name: 'Swordswoman', affinities: '[ALO]' });
-      G.playerField.frontLine.push(asuna);
+      const fixtureEY = createTestCard({ gameCardId: 'fixtureEY', name: 'Swordswoman', affinities: '[WORLDA]' });
+      G.playerField.frontLine.push(fixtureEY);
 
       triggerAbilities(G, 'onPlayed', {
         playerId: '0',
-        sourceCardId: asuna.gameCardId,
+        sourceCardId: fixtureEY.gameCardId,
       });
 
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(1);
@@ -392,18 +392,18 @@ describe('triggerAbilities', () => {
     it('registers continuous delayedTrigger observers for the current activateMain event', () => {
       const G = createInitialState();
       const observer = createTestCard({
-        gameCardId: 'observer-megumi',
+        gameCardId: 'observer-fixtureCU',
         name: 'SampleDG SampleDH',
         abilities: [
           {
-            id: 'megumi-continuous-chimera-buff',
+            id: 'fixtureCU-continuous-chimera-buff',
             timing: 'continuous',
             oncePerTurn: true,
             actions: [
               {
                 type: 'delayedTrigger',
                 abilityTiming: 'activateMain',
-                abilityId: 'megumi-continuous-chimera-buff',
+                abilityId: 'fixtureCU-continuous-chimera-buff',
                 duration: 'turn',
                 useLimit: 1,
                 triggerRestrictions: {
@@ -412,7 +412,7 @@ describe('triggerAbilities', () => {
                   zones: ['frontLine', 'energyLine'],
                 },
                 delayedAbility: {
-                  id: 'megumi-delayed-chimera-buff',
+                  id: 'fixtureCU-delayed-chimera-buff',
                   timing: 'activateMain',
                   actions: [
                     {
@@ -434,10 +434,10 @@ describe('triggerAbilities', () => {
           },
         ],
       });
-      const allyMegumi = createTestCard({ gameCardId: 'ally-megumi', name: 'SampleDG SampleDH' });
-      const allyYuji = createTestCard({ gameCardId: 'ally-yuji', name: 'SampleFC SampleFD' });
-      const opponentMegumi = createTestCard({
-        gameCardId: 'opponent-megumi',
+      const allyFixtureCU = createTestCard({ gameCardId: 'ally-fixtureCU', name: 'SampleDG SampleDH' });
+      const allyFixtureEL = createTestCard({ gameCardId: 'ally-fixtureEL', name: 'SampleFC SampleFD' });
+      const opponentFixtureCU = createTestCard({
+        gameCardId: 'opponent-fixtureCU',
         name: 'SampleDG SampleDH',
       });
       const chimera = createTestCard({
@@ -453,9 +453,9 @@ describe('triggerAbilities', () => {
         ],
       });
 
-      G.playerField.frontLine = [observer, allyMegumi, allyYuji];
+      G.playerField.frontLine = [observer, allyFixtureCU, allyFixtureEL];
       G.playerField.energyLine = [chimera];
-      G.playerTwoField.frontLine = [opponentMegumi];
+      G.playerTwoField.frontLine = [opponentFixtureCU];
 
       triggerAbilities(
         G,
@@ -465,10 +465,10 @@ describe('triggerAbilities', () => {
       );
 
       expect(resolvedBpDelta(G, observer)).toBe(1000);
-      expect(resolvedBpDelta(G, allyMegumi)).toBe(1000);
-      expect(resolvedBpDelta(G, allyYuji)).toBe(0);
-      expect(resolvedBpDelta(G, opponentMegumi)).toBe(0);
-      expect(G.turnHistory.usedAbilities).toContain('megumi-continuous-chimera-buff');
+      expect(resolvedBpDelta(G, allyFixtureCU)).toBe(1000);
+      expect(resolvedBpDelta(G, allyFixtureEL)).toBe(0);
+      expect(resolvedBpDelta(G, opponentFixtureCU)).toBe(0);
+      expect(G.turnHistory.usedAbilities).toContain('fixtureCU-continuous-chimera-buff');
 
       triggerAbilities(
         G,
@@ -478,7 +478,7 @@ describe('triggerAbilities', () => {
       );
 
       expect(resolvedBpDelta(G, observer)).toBe(1000);
-      expect(resolvedBpDelta(G, allyMegumi)).toBe(1000);
+      expect(resolvedBpDelta(G, allyFixtureCU)).toBe(1000);
 
       G.turnHistory.usedAbilities = [];
 
@@ -490,7 +490,7 @@ describe('triggerAbilities', () => {
       );
 
       expect(resolvedBpDelta(G, observer)).toBe(2000);
-      expect(resolvedBpDelta(G, allyMegumi)).toBe(2000);
+      expect(resolvedBpDelta(G, allyFixtureCU)).toBe(2000);
     });
 
     it('does not evaluate conditions for continuous abilities without a direct delayedTrigger action', () => {
@@ -590,18 +590,18 @@ describe('triggerAbilities', () => {
     it('registers a continuous onSidelined observer for an opponent front-line character moved to sideline', () => {
       const G = createInitialState();
       const observer = createTestCard({
-        gameCardId: 'observer-genya',
+        gameCardId: 'observer-fixtureAV',
         name: 'SampleBB SampleBC',
         abilities: [
           {
-            id: 'genya-continuous-sideline-observer',
+            id: 'fixtureAV-continuous-sideline-observer',
             timing: 'continuous',
             oncePerTurn: true,
             actions: [
               {
                 type: 'delayedTrigger',
                 abilityTiming: 'onSidelined',
-                abilityId: 'genya-continuous-sideline-observer',
+                abilityId: 'fixtureAV-continuous-sideline-observer',
                 duration: 'turn',
                 useLimit: 1,
                 triggerRestrictions: { type: 'character' },
@@ -616,7 +616,7 @@ describe('triggerAbilities', () => {
                   },
                 ],
                 delayedAbility: {
-                  id: 'genya-delayed-draw',
+                  id: 'fixtureAV-delayed-draw',
                   timing: 'onSidelined',
                   optional: true,
                   actions: [{ type: 'draw', count: 1 }],
@@ -653,7 +653,7 @@ describe('triggerAbilities', () => {
       });
 
       expect(G.pendingAbilities.map((pending) => pending.ability.id)).toContain(
-        'genya-delayed-draw',
+        'fixtureAV-delayed-draw',
       );
       expect(G.pendingAbilities[0].sourceCardId).toBe(observer.gameCardId);
     });
@@ -864,10 +864,10 @@ describe('triggerAbilities', () => {
 
     it('still fires one-shot delayedTrigger actions when the source is no longer on field', () => {
       const G = createInitialState();
-      const yui = createTestCard({ gameCardId: 'yui', name: 'SampleFB' });
-      const kirito = createTestCard({ gameCardId: 'kirito', name: 'Duelist' });
+      const fixtureEK = createTestCard({ gameCardId: 'fixtureEK', name: 'SampleFB' });
+      const fixtureEX = createTestCard({ gameCardId: 'fixtureEX', name: 'Duelist' });
 
-      G.playerField.frontLine = [yui, kirito];
+      G.playerField.frontLine = [fixtureEK, fixtureEX];
 
       executeActions(
         G,
@@ -877,25 +877,25 @@ describe('triggerAbilities', () => {
             abilityTiming: 'onPlayed',
             triggerRestrictions: { name: 'Duelist', targetField: 'self' },
             delayedAbility: {
-              id: 'yui-one-shot-draw',
+              id: 'fixtureEK-one-shot-draw',
               timing: 'onPlayed',
               optional: true,
               actions: [{ type: 'draw', count: 1 }],
             },
           },
         ],
-        yui.gameCardId,
+        fixtureEK.gameCardId,
         '0',
       );
 
-      G.playerField.frontLine = [kirito];
-      G.playerField.sidelined = [yui];
+      G.playerField.frontLine = [fixtureEX];
+      G.playerField.sidelined = [fixtureEK];
 
-      triggerAbilities(G, 'onPlayed', { playerId: '0', sourceCardId: kirito.gameCardId });
+      triggerAbilities(G, 'onPlayed', { playerId: '0', sourceCardId: fixtureEX.gameCardId });
 
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(0);
       expect(G.pendingAbilities).toHaveLength(1);
-      expect(G.pendingAbilities[0].ability.id).toBe('yui-one-shot-draw');
+      expect(G.pendingAbilities[0].ability.id).toBe('fixtureEK-one-shot-draw');
     });
   });
 

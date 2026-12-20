@@ -240,7 +240,7 @@ function getBattleLossReplacementCandidate(
 
   // Provisional ruling: an eligible loser-owned self replacement overrides a
   // winner-owned battle-loss destination. Revisit this precedence when the
-  // official GAVV ruling is confirmed.
+  // official ruling for this case is confirmed.
   return eligibleLoserSelfCandidate ?? winnerCandidate;
 }
 

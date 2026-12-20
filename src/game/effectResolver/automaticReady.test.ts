@@ -374,7 +374,7 @@ describe('automatic ready restrictions', () => {
 
   it('keeps a fixed target-owned lock through source removal and target movement to the energy line', () => {
     const G = createTestGameState();
-    const source = createTestCard({ gameCardId: 'toshiro-source' });
+    const source = createTestCard({ gameCardId: 'fixtureFQ-source' });
     const target = createTestCard({ gameCardId: 'locked-energy-target', restForDuration: 1 });
     G.playerField.sidelined = [source];
     G.playerTwoField.energyLine = [target];

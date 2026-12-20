@@ -35,13 +35,13 @@ function createInitialState(): GameState {
   });
 }
 
-function createRapiAttacker(overrides: Partial<ReturnType<typeof createTestCard>> = {}) {
+function createFixtureDHAttacker(overrides: Partial<ReturnType<typeof createTestCard>> = {}) {
   const underCard = createTestCard({
     gameCardId: 'under-hidden',
     visibility: 'private',
   });
   return createTestCard({
-    gameCardId: 'rapi-attacker',
+    gameCardId: 'fixtureDH-attacker',
     name: 'SampleDU',
     isRaided: false,
     cardsUnder: [underCard as unknown as ReturnType<typeof createTestCard>],
@@ -79,7 +79,7 @@ function create005Ability() {
 
 function create005InHand() {
   return createTestCard({
-    gameCardId: 'rapi-red-hood-005',
+    gameCardId: 'fixtureDH-red-hood-005',
     name: 'SampleDU: SampleDV',
     requiredEnergy: 4,
     abilities: [create005Ability() as unknown as ReturnType<typeof createTestCard>['abilities'][number]],
@@ -89,7 +89,7 @@ function create005InHand() {
 describe('onAttackEnd with triggerZones: hand observer (PC02BT/NIK-2-005)', () => {
   it('queues 005 from hand when own non-raided SampleDU with hidden under attacks and energy gate met', () => {
     const G = createInitialState();
-    const attacker = createRapiAttacker();
+    const attacker = createFixtureDHAttacker();
     G.playerField.frontLine = [attacker];
     G.playerField.hand = [create005InHand()];
     G.playerField.energyAvailable = 4;
@@ -102,13 +102,13 @@ describe('onAttackEnd with triggerZones: hand observer (PC02BT/NIK-2-005)', () =
     });
 
     expect(G.pendingAbilities).toHaveLength(1);
-    expect(G.pendingAbilities[0].sourceCardId).toBe('rapi-red-hood-005');
+    expect(G.pendingAbilities[0].sourceCardId).toBe('fixtureDH-red-hood-005');
     expect(G.pendingAbilities[0].ability.id).toBe('PC02BT/NIK-2-005-onAttackEnd-raidFromHand');
   });
 
   it('does NOT queue when attacker is raided', () => {
     const G = createInitialState();
-    const attacker = createRapiAttacker({ isRaided: true, raidedCard: 'some-base' });
+    const attacker = createFixtureDHAttacker({ isRaided: true, raidedCard: 'some-base' });
     G.playerField.frontLine = [attacker];
     G.playerField.hand = [create005InHand()];
     G.playerField.energyAvailable = 4;
@@ -126,7 +126,7 @@ describe('onAttackEnd with triggerZones: hand observer (PC02BT/NIK-2-005)', () =
   it('does NOT queue when attacker has no hidden under-card', () => {
     const G = createInitialState();
     const attacker = createTestCard({
-      gameCardId: 'rapi-attacker',
+      gameCardId: 'fixtureDH-attacker',
       name: 'SampleDU',
       isRaided: false,
       cardsUnder: [],
@@ -147,7 +147,7 @@ describe('onAttackEnd with triggerZones: hand observer (PC02BT/NIK-2-005)', () =
 
   it('does NOT queue when energy gate not met', () => {
     const G = createInitialState();
-    const attacker = createRapiAttacker();
+    const attacker = createFixtureDHAttacker();
     G.playerField.frontLine = [attacker];
     G.playerField.hand = [create005InHand()];
     G.playerField.energyAvailable = 0;
@@ -191,9 +191,9 @@ describe('onAttackEnd with triggerZones: hand observer (PC02BT/NIK-2-005)', () =
 
   it('does NOT queue a field copy of a hand-only triggerZones observer', () => {
     const G = createInitialState();
-    const attacker = createRapiAttacker();
+    const attacker = createFixtureDHAttacker();
     const fieldCopy = createTestCard({
-      gameCardId: 'rapi-red-hood-on-field',
+      gameCardId: 'fixtureDH-red-hood-on-field',
       name: 'SampleDU: SampleDV',
       requiredEnergy: 4,
       abilities: [create005Ability() as unknown as ReturnType<typeof createTestCard>['abilities'][number]],
@@ -213,7 +213,7 @@ describe('onAttackEnd with triggerZones: hand observer (PC02BT/NIK-2-005)', () =
 
   it('does NOT queue opponent hand onAttackEnd raid with triggerZones on your attack (player scoping)', () => {
     const G = createInitialState();
-    const attacker = createRapiAttacker();
+    const attacker = createFixtureDHAttacker();
     G.playerField.frontLine = [attacker];
     G.playerTwoField.hand = [create005InHand()];
     G.playerField.energyAvailable = 4;

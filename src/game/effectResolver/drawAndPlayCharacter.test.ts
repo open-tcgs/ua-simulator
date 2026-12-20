@@ -2,7 +2,7 @@ import { Card, GameState, getActiveResolutionDecisionToken } from '@core-types';
 import { createTestCard } from '../test/factories';
 import { describe, it, expect } from 'vitest';
 import { triggerAbilities } from '../effectResolver';
-import { createSpearOfGaiusOnPlayedAbility, createSpearOfGaiusActivateAbility } from '../abilities';
+import { createDrawAndPlayCharacterAbility, createSidelineAndTriggerOnPlayedAbility } from '../abilities';
 import { handleResolutionResult } from '../stages/ability.utils';
 import { resolvePendingAbilityQueue, getPlayerField } from '../effectResolver';
 import { pickTargetMoves } from '../stages/ability';
@@ -27,8 +27,8 @@ describe('SampleEM - Multi-Step Resolution', () => {
       gameCardId: spearId,
       name: 'SampleEM',
       abilities: [
-        createSpearOfGaiusOnPlayedAbility(spearId),
-        createSpearOfGaiusActivateAbility(spearId),
+        createDrawAndPlayCharacterAbility(spearId),
+        createSidelineAndTriggerOnPlayedAbility(spearId),
       ],
     };
 
@@ -72,7 +72,7 @@ describe('SampleEM - Multi-Step Resolution', () => {
     triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: spearId });
 
     expect(G.pendingAbilities.length).toBe(1);
-    expect(G.pendingAbilities[0].ability.id).toContain('spear-gaius-activate');
+    expect(G.pendingAbilities[0].ability.id).toContain('sideline-and-trigger-played');
 
     // Start resolution
     const res = resolvePendingAbilityQueue(G, ctx.currentPlayer);
@@ -111,7 +111,7 @@ describe('SampleEM - Multi-Step Resolution', () => {
 
     // Spear's When Played should be at the front of pendingAbilities now.
     expect(G.pendingAbilities.length).toBe(1);
-    expect(G.pendingAbilities[0].ability.id).toContain('spear-gaius-played');
+    expect(G.pendingAbilities[0].ability.id).toContain('draw-and-play-character');
     expect(G.activeResolution?.actionIndex).toBe(1); // Second action (playCard) is pending
 
     // --- STEP 3: Select Nested Played Trigger Card to play ---

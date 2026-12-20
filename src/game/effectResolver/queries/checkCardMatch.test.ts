@@ -18,7 +18,7 @@ describe('checkCardMatch', () => {
       createTestCard({ gameCardId: `sideline-${index}` }),
     );
     const card = createTestCard({
-      gameCardId: 'opponent-hidden-talulah',
+      gameCardId: 'opponent-hidden-fixtureEB',
       name: 'Fighter SampleER',
       abilities: [
         {
@@ -53,10 +53,10 @@ describe('checkCardMatch', () => {
       createTestCard({ gameCardId: `sideline-${index}` }),
     );
     G.playerField.frontLine = [
-      createTestCard({ gameCardId: 'field-talulah', name: 'SampleER, the SampleES' }),
+      createTestCard({ gameCardId: 'field-fixtureEB', name: 'SampleER, the SampleES' }),
     ];
     const candidate = createTestCard({
-      gameCardId: 'unknown-transient-talulah',
+      gameCardId: 'unknown-transient-fixtureEB',
       name: 'Fighter SampleER',
       abilities: [
         {
@@ -192,7 +192,7 @@ describe('checkCardMatch', () => {
     it('matches or excludes effective names on the evaluating player field', () => {
       const G = createTestGameState({ playerId: '0' });
       const front = createTestCard({ name: 'Front Name' });
-      const energy = createTestCard({ name: 'Jean', aliases: ['Soldier'] });
+      const energy = createTestCard({ name: 'FixtureFV', aliases: ['Soldier'] });
       G.playerField.frontLine = [front];
       G.playerField.energyLine = [energy];
 
@@ -614,7 +614,7 @@ describe('checkCardMatch', () => {
     it('should match affinities', () => {
       const card = createTestCard({ affinities: 'Team SampleFH' });
       expect(checkCardMatch(card, { affinity: 'Team SampleFH' })).toBe(true);
-      expect(checkCardMatch(card, { affinity: 'Team Toguro' })).toBe(false);
+      expect(checkCardMatch(card, { affinity: 'Team Granite' })).toBe(false);
     });
 
     it('should match affinities with HTML-encoded entities', () => {

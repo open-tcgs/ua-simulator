@@ -252,7 +252,7 @@ one native activation/decline decision **before** payment. Once accepted, its
 payment and required follow-up must complete; do not offer an ability-wide
 Cancel/Skip during payment, placement, or field replacement.
 
-DST/1-045 Kohaku uses `optional: true`, empty top-level `actions`, and one
+DST/1-045 uses `optional: true`, empty top-level `actions`, and one
 `choices` branch containing the hand `cost` and required self-play action. The
 resolver offers its native optional confirmation, then automatically selects
 that single paid branch without a second branch menu. Keep the printed energy
@@ -303,10 +303,10 @@ ability, including "you may draw N" and "draw up to N" (引いてもよい / ま
 is ability-level `optional: true` (the engine Use/Skip prompt) with plain
 `{ "type": "draw", "count": N }` actions. This applies even when the free draw is
 the only optional part. Use draws automatically and then runs the follow-ups
-(for example, a follow-up hand discard); Skip does
+(e.g. "If you do, place one card from your hand into your sideline"); Skip does
 nothing. Use this default unless a card-specific exception is documented here.
 
-For `UA25BT/AND-1-062` (Juiz), preserve the controller's choice of zero, one,
+For `UA25BT/AND-1-062`, preserve the controller's choice of zero, one,
 or two cards when the opponent does not sideline a character. Use
 `drawChoice: { "min": 0 }` on the conditional draw.
 
@@ -317,9 +317,9 @@ conditional draw. Apply the same range to the controller's conditional draw
 on `UA58BT/DGM-1-038` after the controller's own character returns to hand.
 These decisions preserve the movement that has already resolved.
 
-For a conditional upgrade, use the Raid Sango pattern described under
+For a conditional upgrade, use the conditional Raid play pattern described under
 `conditionalCount`: draw one normally, draw two automatically when Miroku is on
-your field, then discard exactly one. The current Sango registry entry still
+your field, then discard exactly one. The corresponding registry entry still
 contains a legacy one/two choice menu; that menu is a normalization finding,
 not the authoring pattern to copy.
 
@@ -600,11 +600,11 @@ This is a read-time contribution, not an action or a global zone-size change.
 ```json
 {
   "timing": "continuous",
-  "description": "Count this sample character twice when evaluating your matching affinity.",
+  "description": "When counting [SampleGroup] affinity cards with one of your abilities, you may treat this character as if it were two cards.",
   "actions": [],
   "countContribution": {
     "amount": 1,
-    "restrictions": { "affinity": "Sample Group" }
+    "restrictions": { "affinity": "SampleGroup" }
   }
 }
 ```
@@ -631,7 +631,7 @@ the event effect itself in the normal `onPlayed` ability and target
 "prePlayTargetSelection": {
   "restrictions": {
     "type": "character",
-    "affinity": "Chinese Federation",
+    "affinity": "Eastern Federation",
     "zones": ["frontLine"],
     "targetField": "self"
   },
@@ -709,14 +709,14 @@ If a card has `raidTargets` or `raidTargetRestrictions` defined:
 
 Use `raidTargets` for exact card names, card numbers, and simple energy-range
 Raid clauses. Use `raidTargetRestrictions` when a Raid clause is naturally a
-restriction object, such as "Raid on a character with [Four Holy Swords]
+restriction object, such as "Raid on a character with [Four Sample Weapons]
 affinity." `raidTargets` and `raidTargetRestrictions` are OR'd together, so a
 card may use both for mixed named and affinity-based Raid clauses.
 
 ```json
-"raidTargets": ["Kyoshiro Tohdoh"],
+"raidTargets": ["FixtureCG FixtureCH"],
 "raidTargetRestrictions": [
-  { "type": "character", "affinity": "Four Holy Swords" }
+  { "type": "character", "affinity": "Four Sample Weapons" }
 ]
 ```
 
@@ -728,7 +728,7 @@ below.
 ### Temporary Raid Target Permission
 
 Some card text grants a character permission to be used as a Raid target, such as:
-A friendly character with Raid can use this character as its base.
+"Your character cards with Raid can perform Raid on this character."
 
 Model this as a granted continuous ability on the chosen target. The granted
 ability must contain a `replacementEffect` action with `effectType: "raidTarget"`.
@@ -751,7 +751,7 @@ not already Raided.
   "grantedAbility": {
     "id": "<cardNumber>-granted-raidTarget",
     "timing": "continuous",
-    "description": "Friendly Raid characters may use this character as their base.",
+    "description": "Your character cards with [Raid] can perform Raid on this character.",
     "actions": [{ "type": "replacementEffect", "effectType": "raidTarget" }]
   }
 }
@@ -761,15 +761,15 @@ not already Raided.
 
 **Stepped Raid (`steppedRaidTargets`)**
 
-When a card specifies it can raid on top of an already-raided character (for example, by turning the existing Raid top face-down beneath its base), specify `steppedRaidTargets` on the top level and in `keywords.raid`.
+When a card specifies it can raid on top of an already-raided character (e.g. "You can raid this card onto the raid source of a <FixtureAZ> or <FixtureAY> in Raid State by placing the top card of that character face-down under its raid source card"), specify `steppedRaidTargets` on the top level and in `keywords.raid`.
 
 ```json
-"steppedRaidTargets": ["Sample Unit A", "Sample Unit B"],
+"steppedRaidTargets": ["FixtureAZ", "FixtureAY"],
 "keywords": {
   "raid": {
     "name": "raid",
     "value": 1,
-    "steppedRaidTargets": ["Sample Unit A", "Sample Unit B"]
+    "steppedRaidTargets": ["FixtureAZ", "FixtureAY"]
   }
 }
 ```
@@ -778,18 +778,18 @@ When a stepped raid occurs, the existing top card of the target character is tuc
 
 **Raid Prerequisites (`raidPrerequisites`)**
 
-When a card specifies prerequisites that must be met before raiding (for example, requiring one or two named sample characters on the controller’s field), define `raidPrerequisites` on `keywords.raid` as an array of `CardCondition` objects.
+When a card specifies prerequisites that must be met before raiding (e.g. "This card can only raid if there is a <FixtureDC> on your area" or "This card can only raid if there are <FixtureDW> and <FixtureBQ> on your area"), define `raidPrerequisites` on `keywords.raid` as an array of `CardCondition` objects.
 
 ```json
 "keywords": {
   "raid": {
     "name": "raid",
     "value": 1,
-    "steppedRaidTargets": ["Sample Unit A", "Sample Unit B"],
+    "steppedRaidTargets": ["FixtureAZ", "FixtureAY"],
     "raidPrerequisites": [
       {
         "type": "cardExists",
-        "targetCardName": "Sample Unit C",
+        "targetCardName": "FixtureDC",
         "restrictions": { "zones": ["frontLine", "energyLine"] }
       }
     ]
@@ -826,7 +826,7 @@ Put the initial `choices` menu on `CardAbility`. For a pay-then-choose branch, p
   to ask whether to convert each matching modal ability when it resolves. Declining
   leaves the field effect available; accepting consumes one `useLimit`. Use
   `useLimit: 1`, `abilityTiming: "onPlayed"`, `duration: "turn"`, and purple
-  restrictions for Answer (UE20BT/TSK-2-057). The unused effect expires at turn
+  restrictions for UE20BT/TSK-2-057. The unused effect expires at turn
   end. Omitting `optionalOnUse` preserves automatic conversion; omitting
   `useLimit` preserves unlimited uses during the duration. This optionality
   belongs to the later conversion, not to the ability that installs the effect
@@ -936,8 +936,7 @@ sideline” response when the wording applies to any origin. It triggers once
 after the committed entry, including life cleanup and cards released from
 a Raid stack or face-down attachments. It does not trigger on departure from
 the sideline or reordering within it. Field suppression at departure prevents
-the response. Ordinary `onSidelined` keeps its existing origin rules. Doctor
-(EX11BT/ARK-2-053) is the all-origin example.
+the response. Ordinary `onSidelined` keeps its existing origin rules. EX11BT/ARK-2-053 is the all-origin example.
 
 | Timing           | Scanning Scope  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | :--------------- | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -981,13 +980,13 @@ Complex triggers like **"When an opponent's character [attacks/is played/is side
 
 Combine `onAttack` with `isNotSource` and `duringOpponentsTurn`.
 
-**JSON Example (Iori Samura)**:
+**JSON Example (FixtureBK FixtureBL)**:
 
 ```json
 {
   "id": "UE16BT-KGR-1-006-onAttack-peek",
   "timing": "onAttack",
-  "description": "Optional response to an opponent attack",
+  "description": "When one of your opponent's characters attacks, you may...",
   "optional": true,
   "conditions": [
     { "type": "isNotSource" },
@@ -1267,7 +1266,7 @@ actions apply to the card that successfully entered play.
   it persists while the target remains in either field line, survives source movement or
   removal, and expires after that target owner's next attack-phase-end callback queue
   fully drains. Use it only for genuinely durational printings ("until the end of ...
-  next attack phase", e.g. Roxy MST-1-054, Toshiro BLC-1-085). Do not use it for the
+  next attack phase", e.g. MST-1-054, BLC-1-085). Do not use it for the
   one-shot "cannot be set to active the next 1 time" wording — that is a freeze effect
   (see `switchState` above); do not substitute `untilStartOfNextTurn` for it either.
 - `duration: "turn"` is a target-owned rest lock that applies while the exact target
@@ -1653,7 +1652,7 @@ readiness are unchanged. Subsequent actions still resolve.
 
 **`selfChoosesIf` on an opponent-controlled menu**
 
-For a choice that lets the opponent choose first and the controller substitute a different option (GMR/1-036),
+For “whichever your opponent chooses … whichever you choose instead” (GMR/1-036),
 set `choicePlayer: "opponent"` on every branch (at least two). Put the nonempty
 array of `cardExists` checks in `selfChoosesIf.conditions` on the ability. If all
 pass when the menu opens, the controller chooses. Use one saved target before the
@@ -1813,7 +1812,7 @@ There is no second target prompt and no fallback if the outcome is prevented.
   "grantedAbility": {
     "id": "example-onAttack-buff",
     "timing": "onAttack",
-    "description": "On attack, this sample gains 1000 BP for the turn.",
+    "description": "When this card attacks, it gets +1000 BP during this turn.",
     "actions": [{ "type": "modifyBP", "target": "self", "amount": 1000, "duration": "turn" }]
   }
 }
@@ -1865,7 +1864,7 @@ There is no second target prompt and no fallback if the outcome is prevented.
 - Required properties: `effectiveType`, `restrictions`, and explicit `targetZones`.
 - For a static `continuous` ability, omit `duration`: the treatment is read from the active source at query time.
 - For a resolving ability, set `duration` to `"turn"` or `"permanent"`; this creates an owner-scoped field effect that expires with the normal field-effect lifecycle.
-- Restrictions are evaluated against printed properties, so use `excludeName: "Makima"` for "other than Makima." Include every affected zone explicitly; the full card-area list is `frontLine`, `energyLine`, `hand`, `deck`, `sidelined`, `removal`, `life`, and `under`.
+- Restrictions are evaluated against printed properties, so use `excludeName: "FixtureFG"` for "other than FixtureFG." Include every affected zone explicitly; the full card-area list is `frontLine`, `energyLine`, `hand`, `deck`, `sidelined`, `removal`, `life`, and `under`.
 
 ```json
 {
@@ -1898,7 +1897,7 @@ Preserve the Raid gate on printed clauses after a Raid icon.
 
 **`setPlayEntryState`**
 
-- `{ "type": "setPlayEntryState", "affinity": "Onegai! Cinderella", "state": "active", "duration": "turn", "uses": 1 }` makes the controller’s next matching card played onto the field enter active. Use `"uses": "all"` for every matching play this turn.
+- `{ "type": "setPlayEntryState", "affinity": "Example Opening", "state": "active", "duration": "turn", "uses": 1 }` makes the controller’s next matching card played onto the field enter active. Use `"uses": "all"` for every matching play this turn.
 - Ordinary plays, effect plays and Raids count at placement, including cards already entering active. Events and moves between lines do not count. Author any independent next hand-use discount separately with `reducePlayCost`.
 
 **`reducePlayCost`**
@@ -1920,7 +1919,7 @@ Preserve the Raid gate on printed clauses after a Raid icon.
   source can itself consume the paired transient effect.
 
 ```json
-{ "type": "reducePlayCost", "reduction": { "ap": 1 }, "restrictions": { "name": "Taro Sakamoto" } }
+{ "type": "reducePlayCost", "reduction": { "ap": 1 }, "restrictions": { "name": "Taro FixtureFP" } }
 ```
 
 **`winGame`**
@@ -2026,7 +2025,7 @@ Preserve the Raid gate on printed clauses after a Raid icon.
 }
 ```
 
-- For **costs** (for example, remove three cards from the sideline):
+- For **costs** (e.g. "Place three cards from your sideline into your removal area"):
 
 ```json
 {
@@ -2202,7 +2201,7 @@ damage and subsequent attacks still resolve.
 - Use `scope: "targetTurnLineMovement"` with `duration: "untilStartOfNextTurn"` for an opponent's character that cannot change lines during its controller's next turn. It covers manual and effect-driven line changes. Raiding over the selected character clears its restriction.
 - For an unqualified “this character cannot move” grant, use `gainKeyword` with `keyword: "immobile"`. It blocks both manual and ability-driven line changes. A Raid over the affected character clears the grant.
 - Frostleaf (ARK-1-079) pairs the default manual-movement restriction with `grantTargetingProtection` rules for `moveToZone` to each field line and `sourceOwner: "self"`, so abilities controlled by the affected character’s controller cannot move it.
-- For TOA Shionne's restriction, use `scope: "ownAbility"`, `target: "self"`, `sourceZone: "life"`, `destinationZone: "sidelined"`, and `duration: "turn"`. Block the controller's own life-to-sideline movement through abilities and their costs. Preserve any independent actions before the blocked move, including Alphen's opponent sideline and Damage (2) grant. Normal damage and the opponent's effects are outside this scope.
+- For a self-life movement restriction, use `scope: "ownAbility"`, `target: "self"`, `sourceZone: "life"`, `destinationZone: "sidelined"`, and `duration: "turn"`. Block the controller's own life-to-sideline movement through abilities and their costs. Preserve any independent actions before the blocked move, including the opponent sideline and Damage (2) grant. Normal damage and the opponent's effects are outside this scope.
 - With `target: "lastChosen"`, the restriction is scoped to the exact cards selected by the preceding action. Use this for "those characters cannot move"; do not model it as a broad player/zone lock.
 - `sourceZone` and `destinationZone` are optional filters. Omit both when the text says a card simply cannot move.
 
@@ -2319,17 +2318,17 @@ as an unconditional block prohibition for `hasActionRestriction`.
 {
   "type": "delayedTrigger",
   "abilityTiming": "onPlayed",
-  "abilityId": "example-delayed-kirito-draw",
+  "abilityId": "example-delayed-fixtureEX-draw",
   "duration": "turn",
   "useLimit": 1,
   "triggerRestrictions": {
     "targetField": "self",
     "type": "character",
-    "name": "Kirito",
-    "affinity": "ALO"
+    "name": "FixtureEX",
+    "affinity": "WORLDA"
   },
   "delayedAbility": {
-    "id": "example-delayed-kirito-draw",
+    "id": "example-delayed-fixtureEX-draw",
     "timing": "onPlayed",
     "optional": true,
     "actions": [{ "type": "draw", "count": 1 }]
@@ -2574,7 +2573,7 @@ conditional effect, so `executeIfCount` reads the saved hand-selection count.
     "destination": "hand",
     "selectionMin": 0,
     "selectionMax": 1,
-    "restrictions": { "affinity": "Mado Squad" }
+    "restrictions": { "affinity": "Sample Patrol" }
   },
   {
     "type": "placeRemainingLookedCards",
@@ -2703,7 +2702,7 @@ can refer to the exact revealed cards through the saved result.
       {
         "type": "savedResultCardMatch",
         "resultKey": "under-reveal",
-        "restrictions": { "affinity": "Tou" }
+        "restrictions": { "affinity": "SampleClan" }
       }
     ]
   }
@@ -2752,7 +2751,7 @@ Lets an action use different counts when specific conditions match. The count
 is resolved automatically, not presented as an amount menu. The base `count`
 applies when no override matches; the last matching entry overrides it.
 
-**Raid Sango reference — `UE23BT/IYS-1-059`:** preserve its on-play `isRaided`
+**Conditional Raid play reference — `UE23BT/IYS-1-059`:** preserve its on-play `isRaided`
 gate, draw one by default or two when your field has Miroku, then sideline
 exactly one hand card. The normalized action sequence is:
 
@@ -2791,7 +2790,7 @@ exactly one hand card. The normalized action sequence is:
 There is one automatic draw and one genuine discard-selection decision. Do not
 replace this with `draw-one` / `draw-two` branches or a `drawChoice`. This is the
 normalized target shape; the current registry/test branch menu is not evidence
-that Sango has already been converted.
+that the corresponding card has already been converted.
 
 ### `dynamicValue`
 
@@ -2929,8 +2928,8 @@ choose a target or apply targeting protection.
   `targetField`, recursive `anyOf`. Zod rejects other fields/restrictions.
   Unfiltered legacy predicates preserve their global boolean behavior; filtered
   identity queries do not infer missing snapshots from a card's current state.
-  For an own-field GOCHIZO departure, specify `targetField: "self"` and
-  `restrictions: { name: "GOCHIZO", zones: ["frontLine", "energyLine"] }`.
+  For an own-field FixtureAX departure, specify `targetField: "self"` and
+  `restrictions: { name: "FixtureAX", zones: ["frontLine", "energyLine"] }`.
 
 - `historyCheck` / `abilityPlayedOrRaidedCharacterThisTurn`: a successful character
   play or Raid caused by an ability controlled by the evaluating player during
@@ -2941,7 +2940,7 @@ choose a target or apply targeting protection.
   aliases) and `type` against the completion snapshot; other restriction keys
   fail closed. This remains true after the Raided card leaves play. Example:
   `{ "type": "historyCheck", "value": "completedRaidThisTurn",
-"sourceRestrictions": { "name": ["Rudeus", "Roxy"] } }`.
+"sourceRestrictions": { "name": ["FixtureFC", "FixtureFD"] } }`.
   A Raid trigger activation, declined Raid, failed Raid, or Get fallback is not
   a completed Raid.
 
@@ -3110,7 +3109,7 @@ depends on the properties of the revealed card.
 {
   "type": "savedResultCardMatch",
   "resultKey": "under-reveal",
-  "restrictions": { "affinity": "Tou" }
+  "restrictions": { "affinity": "SampleClan" }
 }
 ```
 
@@ -3138,7 +3137,7 @@ to the supplying deck window's look ID. Only the current window's captured
 reveal events supply effective values. A saved card without a captured value
 uses its printed requirement. The default mode uses printed requirements.
 
-For Simon (UA56BT/TTG-1-012), use `sideline.saveResultAs` on the hand discard,
+For UA56BT/TTG-1-012, use `sideline.saveResultAs` on the hand discard,
 then gate the retirement branch with this condition. Set
 `resolveActionsBeforeChoice: true` so the discard completes before branch selection.
 The discard must allow one or more cards (a 50-card selection bound covers the
@@ -3343,7 +3342,7 @@ For additive thresholds, use `sources`. The final max is `baseValue` plus each s
         {
           "source": "fieldCount",
           "perCount": 500,
-          "restrictions": { "affinity": "ALO", "targetField": "self" }
+          "restrictions": { "affinity": "WORLDA", "targetField": "self" }
         },
         {
           "source": "handCount",
@@ -3409,7 +3408,7 @@ Must be fully afforded to cast an ability.
   "restTarget": {
     "targetGroups": [
       { "count": 1, "restrictions": { "name": "Shinobu Kocho" } },
-      { "count": 1, "restrictions": { "affinity": "Demon Slayer Corps" } }
+      { "count": 1, "restrictions": { "affinity": "Sample Corps" } }
     ]
   }
 }
@@ -3427,7 +3426,7 @@ Must be fully afforded to cast an ability.
 {
   "sidelineTarget": {
     "count": 1,
-    "restrictions": { "affinity": "Kurotsuchi Corpse Unit" }
+    "restrictions": { "affinity": "Research Unit" }
   }
 }
 ```
@@ -3443,7 +3442,7 @@ Must be fully afforded to cast an ability.
 - **`returnToHand`**: Costs a bounce.
 
 ```json
-{ "returnToHand": { "restrictions": { "affinity": "Ten Swords" }, "fallbackSelf": true } }
+{ "returnToHand": { "restrictions": { "affinity": "Ten Weapons" }, "fallbackSelf": true } }
 ```
 
 - **`detachFromUnder`**: Costs a raid card detachment.
@@ -3460,7 +3459,7 @@ Card JSON can enforce play/state constraints directly without abilities.
 
 Set `appliesToEffectMovement: true` on a hard `playRestrictions` entry when
 the printed condition also restricts ability-driven moves and swaps between
-field lines. For Muzan, use `zone: "frontLine"` with a `sidelineCount` condition
+field lines. For FixtureCW, use `zone: "frontLine"` with a `sidelineCount` condition
 of at least 20. Play-only restrictions can omit the flag.
 
 **Alternative Play Cost (Bypass AP/Energy)**:
@@ -3474,7 +3473,7 @@ of at least 20. Play-only restrictions can omit the flag.
       "condition": { "type": "always" },
       "cost": {
         "placeFromHandToSideline": true,
-        "discardRestrictions": { "name": "Makoto Shishio" }
+        "discardRestrictions": { "name": "FixtureCN FixtureCO" }
       },
       "overrideBaseCost": true
     }
@@ -3550,7 +3549,7 @@ Dynamic hand counts and other payment resources remain unsupported.
 
 ### Example: Protection against Opponent Effects that reduce BP
 
-An opposing effect cannot lower the protected character’s BP.
+"This card cannot have its BP reduced by your opponent's card effects."
 
 ```json
 {
@@ -3591,7 +3590,7 @@ An opposing effect cannot lower the protected character’s BP.
 - **Field**: `CardAbility.triggerZones?: Zone[]` (`Zod z.array(ZonesSchema).optional()`) in `src/types/actions/abilitySchema.ts`.
 - **Semantics**: If `triggerZones` is present on an ability, that ability may trigger **only** from the declared zones; otherwise the engine falls back to `ZONES_BY_TIMING[timing]` (`src/game/effectResolver/logic/zoneScanConfig.ts`). The check is enforced in both `collectTriggerCandidates` (scoped supplement scanning `hand/sidelined/deck` for `abilities`/`tempAbilities` that declare the zone) and `isCardInValidZoneForAbility` (zone validity).
 - **Why not global**: `ZONES_BY_TIMING['onAttackEnd'] = BASE_ZONES` (`frontLine`+`energyLine`) is intentionally narrow. Expanding it globally to `[...BASE_ZONES,'hand']` for one card's `hand` observer would leak to all 100 field `onAttackEnd` cards (future `onAttackEnd: draw/+BP` would silently fire from `hand`). `triggerZones` keeps the global table narrow and makes zone scoping a per-ability primitive, future-proof for any `hand/sidelined/deck` observer without new `AbilityTiming` values.
-- **Example — PC02BT/NIK-2-005 Rapi: Red Hood (hand `onAttackEnd` Raid)**:
+- **Example — PC02BT/NIK-2-005 FixtureDH: FixtureDI (hand `onAttackEnd` Raid)**:
 
 ```json
 {
@@ -3605,7 +3604,7 @@ An opposing effect cannot lower the protected character’s BP.
     {
       "type": "triggeringCardMatch",
       "restrictions": {
-        "name": "Rapi",
+        "name": "FixtureDH",
         "isRaided": false,
         "cardsUnderCount": { "operator": ">=", "value": 1, "visibility": "hidden" },
         "targetField": "self"
@@ -3617,7 +3616,7 @@ An opposing effect cannot lower the protected character’s BP.
     {
       "type": "raid",
       "target": "choice",
-      "restrictions": { "name": "Rapi", "targetField": "self" }
+      "restrictions": { "name": "FixtureDH", "targetField": "self" }
     }
   ]
 }
@@ -3641,7 +3640,7 @@ reductions or alternate play profiles and apply to field selection too.
 
 ### MMM continuous and reveal support
 
-- `virtualZoneCountBonus: { targetZone: "sidelined", countedType: "event", amount: 1, stackingKey: "Mami Tomoe" }` on a continuous field ability supplies a read-time bonus to ordinary controller-owned Outside Event counts. Same-key bonuses use their maximum. It does not create selectable cards or alter raw/distinct counts.
+- `virtualZoneCountBonus: { targetZone: "sidelined", countedType: "event", amount: 1, stackingKey: "FixtureCP FixtureCQ" }` on a continuous field ability supplies a read-time bonus to ordinary controller-owned Outside Event counts. Same-key bonuses use their maximum. It does not create selectable cards or alter raw/distinct counts.
 - `playPermission: { originZone: "removal", restrictions: ... }` on a live continuous field ability admits matching own Remove Area cards through normal main-phase play. Costs, restrictions and pre-play confirmation still apply; authorization is rechecked before payment. Use `excludeRaid` with exclusions for printed Raid cards.
 - `zoneCheck` with `checkProperty: "previousZone"` honors `==` and `!=`; use complementary event self-move branches for origin-dependent destinations. Explicitly moved onPlayed Events are preserved by pending cleanup.
 - `historyCheck: playedThisTurn` plus `restrictions.uniqueProperty: "name"` counts distinct play-time names from snapshots, including affinity, even after those cards leave current lookup. Without uniqueness, raw event counting remains.
@@ -3734,15 +3733,15 @@ For a non-interactive follow-up filtered to successful entries in a current
 zone, use `target: "all"` with both `restrictions.zones` and
 `restrictions.savedResultKey`. Whole-line targets such as `energyLine` are
 shortcuts for every card on that line; they do not apply the saved-result
-identity filter. Texas UA30BT/ARK-1-076 uses the filtered `all` shape so only
+identity filter. UA30BT/ARK-1-076 uses the filtered `all` shape so only
 its actual Energy Line entry becomes active and unrelated resting cards stay
 resting. Do not replace this identity/zone intersection with an aggregate count.
 
-For Beta UA52BT/KJN-1-074, save the optional hand/sideline play and use the key on
+For UA52BT/KJN-1-074, save the optional hand/sideline play and use the key on
 the subsequent bottom-deck choice. Keep `executeIfCount >= 1` and evaluate the
-unique-name field count after placement. Do not add `excludeSource`: Beta itself
+unique-name field count after placement. Do not add `excludeSource`: the source character itself
 is a legal return. This is an exact instance exclusion, not a name/card-number
-filter or turn-history rule. Another Beta resolution in the same turn has its
+filter or turn-history rule. Another resolution of that ability in the same turn has its
 own saved result and may return previously played cards.
 
 Use `playCard.saveResultAs` for ordinary effect plays, forced Raid entry
@@ -3809,7 +3808,7 @@ A mandatory Activate Main menu becomes unavailable when every choice has reached
   Declining leaves the deck intact. Acceptance commits the hand selection.
 - A cost-free optional `onAttackEnd` ability can also set
   `confirmOptionalBeforeActions: true` to ask before any action executes.
-  Declining preserves its named or per-card once-per-turn use. For Gamera,
+  Declining preserves its named or per-card once-per-turn use. For FixtureAU,
   de-Raid to the deck bottom, save the promoted base, then gate the optional
   hand `playOrRaid` on that result. Use `paySelectedCardCost: true` with
   `ignoreAp: true` when the entry must meet its energy requirement.

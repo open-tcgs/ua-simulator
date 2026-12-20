@@ -638,7 +638,7 @@ describe('placeUnder action', () => {
 
   it('places selected hand cards under a stored dynamic destination', () => {
     const G = createTestGameState();
-    const destination = createTestCard({ gameCardId: 'chosen-target', affinities: 'Tetra Line' });
+    const destination = createTestCard({ gameCardId: 'chosen-target', affinities: 'Sample Line' });
     const source = createTestCard({ gameCardId: 'hand-card' });
 
     G.playerField.frontLine = [destination];
@@ -656,7 +656,7 @@ describe('placeUnder action', () => {
       chosenTargets: ['hand-card'],
       sourceRestrictions: { zones: ['hand'] },
       destinationRestrictions: {
-        affinity: 'Tetra Line',
+        affinity: 'Sample Line',
         zones: ['frontLine', 'energyLine'],
       },
       destinationTarget: 'lastChosen',

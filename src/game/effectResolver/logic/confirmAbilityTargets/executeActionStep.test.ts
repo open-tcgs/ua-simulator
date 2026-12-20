@@ -640,11 +640,11 @@ describe('executeActionStep', () => {
     });
     const G = createTestGameState({
       playerField: createTestField({
-        frontLine: [createTestCard({ gameCardId: 'aizetsu', name: 'SampleAA', type: 'character' })],
+        frontLine: [createTestCard({ gameCardId: 'fixtureAA', name: 'SampleAA', type: 'character' })],
       }),
       activeResolution: {
         ability: createTestAbility({ actions: [action] }),
-        targets: ['aizetsu', 'aizetsu'],
+        targets: ['fixtureAA', 'fixtureAA'],
         actionIndex: 0,
       },
       pendingAbilities: [

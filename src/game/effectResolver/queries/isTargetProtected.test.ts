@@ -785,12 +785,12 @@ describe('isTargetProtected', () => {
 
     it('should support cross-card passive grantTargetingProtection during the opponent turn', () => {
       const G = createTestGameState();
-      const seichi = createTestCard({
-        gameCardId: 'seichi',
+      const fixtureDR = createTestCard({
+        gameCardId: 'fixtureDR',
         name: 'SampleEF SampleBS',
         abilities: [
           {
-            id: 'seichi-protection',
+            id: 'fixtureDR-protection',
             timing: 'duringOpponentsTurn',
             passive: true,
             actions: [
@@ -816,7 +816,7 @@ describe('isTargetProtected', () => {
       });
 
       G.turnPlayerId = '1';
-      G.playerField.frontLine = [seichi, target];
+      G.playerField.frontLine = [fixtureDR, target];
       G.playerTwoField.frontLine = [source];
 
       expect(isTargetProtected(G, target, 'source', '1')).toBe(true);
@@ -825,12 +825,12 @@ describe('isTargetProtected', () => {
 
     it('should not apply SampleEF-style passive protection during the owner turn', () => {
       const G = createTestGameState();
-      const seichi = createTestCard({
-        gameCardId: 'seichi',
+      const fixtureDR = createTestCard({
+        gameCardId: 'fixtureDR',
         name: 'SampleEF SampleBS',
         abilities: [
           {
-            id: 'seichi-protection',
+            id: 'fixtureDR-protection',
             timing: 'duringOpponentsTurn',
             passive: true,
             actions: [
@@ -856,7 +856,7 @@ describe('isTargetProtected', () => {
       });
 
       G.turnPlayerId = '0';
-      G.playerField.frontLine = [seichi, target];
+      G.playerField.frontLine = [fixtureDR, target];
       G.playerTwoField.frontLine = [source];
 
       expect(isTargetProtected(G, target, 'source', '1')).toBe(false);

@@ -330,7 +330,7 @@ describe('reveal action', () => {
   it('reveals the source card itself from hand when target is self and other cards follow it', () => {
     const G = createTestGameState();
     G.playerField.hand = [
-      createTestCard({ gameCardId: 'ricardo', name: 'SampleDY SampleDZ', power: 3000 }),
+      createTestCard({ gameCardId: 'fixtureDL', name: 'SampleDY SampleDZ', power: 3000 }),
       createTestCard({ gameCardId: 'trailing-event', type: 'event', power: 0 }),
     ];
 
@@ -341,15 +341,15 @@ describe('reveal action', () => {
       isPublic: true,
     };
 
-    const result = revealHandler(G, action, 'ricardo', '0', 0, context);
+    const result = revealHandler(G, action, 'fixtureDL', '0', 0, context);
 
     expect(result).toBe(1);
     expect(G.playerField.hand.map((card) => card.gameCardId)).toEqual([
-      'ricardo',
+      'fixtureDL',
       'trailing-event',
     ]);
-    expect(G.activeResolution?.lastMovedCardId).toBe('ricardo');
-    expect(G.publicReveals.map((reveal) => reveal.cardId)).toEqual(['ricardo']);
+    expect(G.activeResolution?.lastMovedCardId).toBe('fixtureDL');
+    expect(G.publicReveals.map((reveal) => reveal.cardId)).toEqual(['fixtureDL']);
   });
 
   it('reveals the last chosen card from hand when target is lastChosen', () => {

@@ -980,7 +980,7 @@ describe('executeSelectAndPlayCard', () => {
           ],
         }),
         playerId: '0',
-        sourceCardId: 'subaru-source',
+        sourceCardId: 'fixtureDY-source',
         correlationId: 'corr-1',
         actionIndex: 0,
       },
@@ -997,7 +997,7 @@ describe('executeSelectAndPlayCard', () => {
               },
             ],
           }),
-          sourceCardId: 'subaru-source',
+          sourceCardId: 'fixtureDY-source',
           playerId: '0',
         },
       ],
@@ -1005,7 +1005,7 @@ describe('executeSelectAndPlayCard', () => {
 
     const savedResultOwner = {
       correlationId: 'corr-1',
-      sourceCardId: 'subaru-source',
+      sourceCardId: 'fixtureDY-source',
       abilityId: 'EX17BT/REZ-2-039-onPlayed-play-ready',
     };
     const waiting = {

@@ -86,7 +86,7 @@ describe('resolveDynamicBp', () => {
   });
 
   it('should scale with field count and restrictions', () => {
-    const matchingCard = createTestCard({ affinities: 'Ten Swords' });
+    const matchingCard = createTestCard({ affinities: 'Ten Weapons' });
     const nonMatchingCard = createTestCard({ affinities: 'Other' });
     const G = createTestGameState({
       playerField: createTestField({
@@ -98,7 +98,7 @@ describe('resolveDynamicBp', () => {
       baseValue: 0,
       perCount: 1000,
       source: 'fieldCount' as const,
-      restrictions: { affinity: 'Ten Swords' },
+      restrictions: { affinity: 'Ten Weapons' },
     };
     // 1 in front + 2 in energy = 3 matching cards. 0 + 3 * 1000 = 3000
     expect(resolveDynamicBp(G, '0', config)).toBe(3000);

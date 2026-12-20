@@ -426,7 +426,7 @@ describe('canActivateAbility query', () => {
   it('should return true if activateMain has a mandatory choice action with legal targets', () => {
     const G = createTestGameState();
     const card = createTestCard({ gameCardId: sourceCardId });
-    const target = createTestCard({ gameCardId: 'kazuma-1', name: 'SampleCG SampleCH' });
+    const target = createTestCard({ gameCardId: 'fixtureBU-1', name: 'SampleCG SampleCH' });
     G.playerField.frontLine = [card, target];
 
     const ability = createTestAbility({

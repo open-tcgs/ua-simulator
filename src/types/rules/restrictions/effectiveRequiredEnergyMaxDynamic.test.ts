@@ -8,7 +8,7 @@ const currentRegistryOccurrences = [
   { baseValue: 0, perCount: 1, source: 'fieldCount', restrictions: { targetField: 'self', zones: ['frontLine', 'energyLine'], hasAnyTrigger: false } },
   { source: 'energyCount', baseValue: 0, perCount: 1 },
   { source: 'energyCount', baseValue: 0, perCount: 1 },
-  { baseValue: 0, perCount: 1, source: 'zoneAggregate', zone: 'removal', mode: 'distinct', distinctBy: 'name', restrictions: { affinity: 'Squad Zero' } },
+  { baseValue: 0, perCount: 1, source: 'zoneAggregate', zone: 'removal', mode: 'distinct', distinctBy: 'name', restrictions: { affinity: 'Squad Alpha' } },
   { baseValue: 0, source: 'removalCount', perCount: 1 },
   { baseValue: 0, sources: [{ source: 'underCardAggregate', perCount: 1, targetField: 'self', parentZones: ['frontLine', 'energyLine'], underCardRestrictions: { visibility: 'hidden' } }] },
 ] as const;

@@ -63,10 +63,10 @@ describe('canAffordCost query', () => {
   });
 
   test('sidelineTarget cost requires a matching allied field card', () => {
-    const cost = { sidelineTarget: { restrictions: { affinity: 'Kurotsuchi Corpse Unit' } } };
+    const cost = { sidelineTarget: { restrictions: { affinity: 'Research Unit' } } };
     G.playerField.frontLine = [
-      createTestCard({ gameCardId: 'match', affinities: 'Kurotsuchi Corpse Unit' }),
-      createTestCard({ gameCardId: 'other', affinities: 'Thirteen Court Guard Squads' }),
+      createTestCard({ gameCardId: 'match', affinities: 'Research Unit' }),
+      createTestCard({ gameCardId: 'other', affinities: 'Thirteen Guard Teams' }),
     ];
 
     expect(canAffordCost(G, cost, sourceCardId, playerId)).toBe(true);

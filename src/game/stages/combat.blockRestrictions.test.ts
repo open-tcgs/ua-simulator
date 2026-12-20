@@ -233,14 +233,14 @@ describe('Combat Block Restrictions', () => {
   it('should prevent skipBlock when a targeted must-block pair can be satisfied', () => {
     const { G, ctx, events } = setupCombatTest();
 
-    G.playerField.frontLine = [{ ...createTestCard(), gameCardId: 'hiyuki', restForDuration: 0 }];
+    G.playerField.frontLine = [{ ...createTestCard(), gameCardId: 'fixtureBF', restForDuration: 0 }];
     G.playerTwoField.frontLine = [
       { ...createTestCard(), gameCardId: 'forced-blocker', restForDuration: 0 },
     ];
     G.fieldEffects.push({
       type: 'forceBlockPair',
       blockerCardId: 'forced-blocker',
-      attackerCardId: 'hiyuki',
+      attackerCardId: 'fixtureBF',
       sourceCardId: 'tafuku',
       playerId: '0',
       duration: 'turn',
@@ -262,7 +262,7 @@ describe('Combat Block Restrictions', () => {
   it('should reject a different blocker while the targeted must-block blocker is able', () => {
     const { G, ctx, events } = setupCombatTest();
 
-    G.playerField.frontLine = [{ ...createTestCard(), gameCardId: 'hiyuki', restForDuration: 0 }];
+    G.playerField.frontLine = [{ ...createTestCard(), gameCardId: 'fixtureBF', restForDuration: 0 }];
     G.playerTwoField.frontLine = [
       { ...createTestCard(), gameCardId: 'other-blocker', restForDuration: 0 },
       { ...createTestCard(), gameCardId: 'forced-blocker', restForDuration: 0 },
@@ -270,7 +270,7 @@ describe('Combat Block Restrictions', () => {
     G.fieldEffects.push({
       type: 'forceBlockPair',
       blockerCardId: 'forced-blocker',
-      attackerCardId: 'hiyuki',
+      attackerCardId: 'fixtureBF',
       sourceCardId: 'tafuku',
       playerId: '0',
       duration: 'turn',
@@ -295,14 +295,14 @@ describe('Combat Block Restrictions', () => {
   it('should allow skipBlock when the targeted must-block blocker is unable to block', () => {
     const { G, ctx, events } = setupCombatTest();
 
-    G.playerField.frontLine = [{ ...createTestCard(), gameCardId: 'hiyuki', restForDuration: 0 }];
+    G.playerField.frontLine = [{ ...createTestCard(), gameCardId: 'fixtureBF', restForDuration: 0 }];
     G.playerTwoField.frontLine = [
       { ...createTestCard(), gameCardId: 'forced-blocker', restForDuration: 1 },
     ];
     G.fieldEffects.push({
       type: 'forceBlockPair',
       blockerCardId: 'forced-blocker',
-      attackerCardId: 'hiyuki',
+      attackerCardId: 'fixtureBF',
       sourceCardId: 'tafuku',
       playerId: '0',
       duration: 'turn',

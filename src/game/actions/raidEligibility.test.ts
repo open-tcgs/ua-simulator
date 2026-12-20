@@ -6,7 +6,7 @@ import { playCardHandler } from './playCard';
 import { playLookedCardsHandler } from './playLookedCards';
 import { orchestrateRaidTarget } from '../effectResolver/logic/abilityMoves/raid/orchestrateRaidTarget';
 
-function setup(hasNia: boolean) {
+function setup(hasFixtureDC: boolean) {
   const G = createTestGameState();
   const card = createTestCard({
     gameCardId: 'raid-card',
@@ -20,17 +20,17 @@ function setup(hasNia: boolean) {
     },
   });
   G.playerField.frontLine = [createTestCard({ gameCardId: 'base', name: 'SampleEK' })];
-  if (hasNia) G.playerField.frontLine.push(createTestCard({ name: 'SampleDO' }));
+  if (hasFixtureDC) G.playerField.frontLine.push(createTestCard({ name: 'SampleDO' }));
   G.playerField.sidelined = [card];
   return { G, card };
 }
 
 describe('effect Raid prerequisites before target prompts', () => {
-  for (const hasNia of [false, true]) {
-    it(`queues direct Raid only when its prerequisite is met (${hasNia})`, () => {
-      const { G, card } = setup(hasNia);
+  for (const hasFixtureDC of [false, true]) {
+    it(`queues direct Raid only when its prerequisite is met (${hasFixtureDC})`, () => {
+      const { G, card } = setup(hasFixtureDC);
       const result = raidHandler(G, { type: 'raid' }, card.gameCardId, '0');
-      if (hasNia) {
+      if (hasFixtureDC) {
         expect(result).toMatchObject({ status: 'WAITING_FOR_INPUT', stage: 'pickRaidTarget' });
         expect(G.pendingPlayCard?.isRaid).toBe(true);
         expect(G.pendingPlayCard?.zoneChangeCause).toEqual({
@@ -45,8 +45,8 @@ describe('effect Raid prerequisites before target prompts', () => {
       expect(G.playerField.sidelined).toContain(card);
     });
 
-    it(`preserves ordinary effect play when Raid is unavailable (${hasNia})`, () => {
-      const { G, card } = setup(hasNia);
+    it(`preserves ordinary effect play when Raid is unavailable (${hasFixtureDC})`, () => {
+      const { G, card } = setup(hasFixtureDC);
       playCardHandler(
         G,
         {
@@ -61,11 +61,11 @@ describe('effect Raid prerequisites before target prompts', () => {
         0,
       );
       expect(G.pendingPlayCard?.cardId).toBe(card.gameCardId);
-      expect(!!G.pendingPlayCard?.isRaid).toBe(hasNia);
+      expect(!!G.pendingPlayCard?.isRaid).toBe(hasFixtureDC);
     });
 
-    it(`preserves ordinary deck-window play when Raid is unavailable (${hasNia})`, () => {
-      const { G, card } = setup(hasNia);
+    it(`preserves ordinary deck-window play when Raid is unavailable (${hasFixtureDC})`, () => {
+      const { G, card } = setup(hasFixtureDC);
       G.playerField.sidelined = [];
       const action: PlayLookedCardsAction = {
         type: 'playLookedCards',
@@ -99,7 +99,7 @@ describe('effect Raid prerequisites before target prompts', () => {
       expect(playLookedCardsHandler(G, '0', active, action, [card.gameCardId])).toEqual({
         selectionCount: 1,
       });
-      expect(!!G.pendingPlayCard?.isRaid).toBe(hasNia);
+      expect(!!G.pendingPlayCard?.isRaid).toBe(hasFixtureDC);
     });
   }
 

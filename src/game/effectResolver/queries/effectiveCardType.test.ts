@@ -165,15 +165,15 @@ describe('effective card type matching', () => {
 
   it('matches qualifying purple printed characters as events only in the listed zones', () => {
     const source = commander024();
-    const denji = purpleCharacter('denji');
-    const G = stateWith(source, denji, 'sidelined');
+    const fixtureAO = purpleCharacter('fixtureAO');
+    const G = stateWith(source, fixtureAO, 'sidelined');
 
-    expect(matchesRestrictions(denji, { type: 'event' }, { G, playerId: '0' })).toBe(true);
-    expect(denji.type).toBe('character');
+    expect(matchesRestrictions(fixtureAO, { type: 'event' }, { G, playerId: '0' })).toBe(true);
+    expect(fixtureAO.type).toBe('character');
 
     G.playerField.sidelined = [];
-    G.playerField.frontLine.push(denji);
-    expect(matchesRestrictions(denji, { type: 'event' }, { G, playerId: '0' })).toBe(false);
+    G.playerField.frontLine.push(fixtureAO);
+    expect(matchesRestrictions(fixtureAO, { type: 'event' }, { G, playerId: '0' })).toBe(false);
   });
 
   it('applies in hand, sideline, and removal, but not deck or life', () => {
@@ -247,8 +247,8 @@ describe('effective card type matching', () => {
 
   it('uses the original hand zone when consuming a matching next-play discount after normal character placement', () => {
     const source = commander024();
-    const denji = purpleCharacter('denji');
-    const G = stateWith(source, denji, 'frontLine');
+    const fixtureAO = purpleCharacter('fixtureAO');
+    const G = stateWith(source, fixtureAO, 'frontLine');
     const effect = {
       type: 'playCostReduction' as const,
       reduction: { ap: 1 },
@@ -264,8 +264,8 @@ describe('effective card type matching', () => {
       appliesTo: ['play' as const],
     };
 
-    expect(matchesRestrictions(denji, { type: 'event' }, { G, playerId: '0' })).toBe(false);
-    expect(matchesPlayCostReduction(G, denji, effect, '0', 'hand')).toBe(true);
+    expect(matchesRestrictions(fixtureAO, { type: 'event' }, { G, playerId: '0' })).toBe(false);
+    expect(matchesPlayCostReduction(G, fixtureAO, effect, '0', 'hand')).toBe(true);
   });
   it('applies a turn-scoped effective-type field effect only to its controller and listed zones', () => {
     const target = purpleCharacter('temporary-target');

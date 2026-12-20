@@ -13,11 +13,11 @@ describe('isRaidTargetMatch', () => {
   it('matches by structured affinity restriction', () => {
     const raidCard = createTestCard({
       raidTargets: [],
-      raidTargetRestrictions: [{ type: 'character', affinity: 'Four Holy Swords' }],
+      raidTargetRestrictions: [{ type: 'character', affinity: 'Four Sample Weapons' }],
     });
     const targetCard = createTestCard({
       type: 'character',
-      affinities: 'Order of the Black Knights/Four Holy Swords',
+      affinities: 'Order of the Silver Guard/Four Sample Weapons',
       raidTargets: [],
     });
 
@@ -27,16 +27,16 @@ describe('isRaidTargetMatch', () => {
   it('supports mixed name and affinity raid target clauses', () => {
     const raidCard = createTestCard({
       raidTargets: ['SampleCS SampleCT'],
-      raidTargetRestrictions: [{ type: 'character', affinity: 'Four Holy Swords' }],
+      raidTargetRestrictions: [{ type: 'character', affinity: 'Four Sample Weapons' }],
     });
     const namedTarget = createTestCard({ name: 'SampleCS SampleCT', raidTargets: [] });
     const affinityTarget = createTestCard({
-      affinities: 'Order of the Black Knights/Four Holy Swords',
+      affinities: 'Order of the Silver Guard/Four Sample Weapons',
       raidTargets: [],
     });
     const unrelatedTarget = createTestCard({
       name: 'Unrelated',
-      affinities: 'KMF',
+      affinities: 'MECH',
       raidTargets: [],
     });
 
@@ -48,12 +48,12 @@ describe('isRaidTargetMatch', () => {
   it('rejects structured affinity targets when the target card has Raid of its own', () => {
     const raidCard = createTestCard({
       raidTargets: [],
-      raidTargetRestrictions: [{ type: 'character', affinity: 'Four Holy Swords' }],
+      raidTargetRestrictions: [{ type: 'character', affinity: 'Four Sample Weapons' }],
     });
     const targetCard = createTestCard({
-      affinities: 'Four Holy Swords',
+      affinities: 'Four Sample Weapons',
       raidTargets: [],
-      raidTargetRestrictions: [{ type: 'character', affinity: 'Order of the Black Knights' }],
+      raidTargetRestrictions: [{ type: 'character', affinity: 'Order of the Silver Guard' }],
     });
 
     expect(isRaidTargetMatch(raidCard, targetCard)).toBe(false);
@@ -130,12 +130,12 @@ describe('isRaidTargetMatch', () => {
         },
       },
     });
-    const target = createTestCard({ name: 'SampleBF', gameCardId: 'lagann', isRaided: true });
+    const target = createTestCard({ name: 'SampleBF', gameCardId: 'fixtureAZ', isRaided: true });
     const G = createTestGameState();
     expect(isRaidTargetMatch(raidCard, target, { G, playerId: '0' })).toBe(true);
     G.turnHistory.events.push({
       type: 'playedCard',
-      cardId: 'lagann',
+      cardId: 'fixtureAZ',
       zone: 'frontLine',
       playerId: '0',
       cardType: 'character',
@@ -240,7 +240,7 @@ describe('isRaidTargetMatch', () => {
       raidTargets: [],
       abilities: [
         {
-          id: 'rossiu-raid-target',
+          id: 'fixtureDN-raid-target',
           timing: 'continuous',
           description: 'SampleBE and SampleBE SampleBF can raid onto this card.',
           actions: [
@@ -264,12 +264,12 @@ describe('isRaidTargetMatch', () => {
   it('evaluates conditions when context is provided', () => {
     const raidCard = createTestCard({ name: 'SampleBE', raidTargets: ['SampleCC'] });
     const targetCard = createTestCard({
-      gameCardId: 'rossiu-1',
+      gameCardId: 'fixtureDN-1',
       name: 'SampleEB',
       raidTargets: [],
       abilities: [
         {
-          id: 'rossiu-raid-target',
+          id: 'fixtureDN-raid-target',
           timing: 'continuous',
           description: 'If no SampleCC on field, SampleBE can raid.',
           conditions: [
@@ -307,8 +307,8 @@ describe('isRaidTargetMatch', () => {
     expect(isRaidTargetMatch(raidCard, targetCard, { G, playerId: '0' })).toBe(true);
 
     // With context, SampleCC on field -> fails
-    const kamina = createTestCard({ name: 'SampleCC', gameCardId: 'kamina-1' });
-    G.playerField.frontLine.push(kamina);
+    const fixtureBQ = createTestCard({ name: 'SampleCC', gameCardId: 'fixtureBQ-1' });
+    G.playerField.frontLine.push(fixtureBQ);
     expect(isRaidTargetMatch(raidCard, targetCard, { G, playerId: '0' })).toBe(false);
   });
 
@@ -339,11 +339,11 @@ describe('isRaidTargetMatch', () => {
   });
 
   it('allows matching Raid cards to raid onto a target with raidTarget replacement and restrictions', () => {
-    const liebe = createTestCard({
+    const fixtureCJ = createTestCard({
       name: 'SampleCV',
       abilities: [
         {
-          id: 'liebe-raid-target',
+          id: 'fixtureCJ-raid-target',
           timing: 'continuous',
           description: 'Your <MageOne> cards with [Raid] can perform Raid on this character.',
           actions: [
@@ -375,9 +375,9 @@ describe('isRaidTargetMatch', () => {
       keywords: { raid: { name: 'raid', value: 1 } },
     });
 
-    expect(isRaidTargetMatch(astaRaid, liebe)).toBe(true);
-    expect(isRaidTargetMatch(astaNoRaid, liebe)).toBe(false);
-    expect(isRaidTargetMatch(yunoRaid, liebe)).toBe(false);
+    expect(isRaidTargetMatch(astaRaid, fixtureCJ)).toBe(true);
+    expect(isRaidTargetMatch(astaNoRaid, fixtureCJ)).toBe(false);
+    expect(isRaidTargetMatch(yunoRaid, fixtureCJ)).toBe(false);
   });
 
   it('supports raidTarget replacement wrapped in self-targeted gainAbility', () => {
@@ -430,7 +430,7 @@ describe('isRaidTargetMatch', () => {
       name: 'SampleDM',
       abilities: [
         {
-          id: 'nagumo-trigger-only-raid-target',
+          id: 'fixtureDA-trigger-only-raid-target',
           timing: 'continuous',
           description:
             'Your character cards with [Raid] can perform Raid on this character with their trigger abilities.',
@@ -452,7 +452,7 @@ describe('isRaidTargetMatch', () => {
       raidTargets: ['Shopkeeper'],
       keywords: { raid: { name: 'raid', value: 1 } },
     });
-    const nagumoRaid = createTestCard({
+    const fixtureDARaid = createTestCard({
       name: 'SampleDM',
       raidTargets: ['SampleDM'],
       keywords: { raid: { name: 'raid', value: 1 } },
@@ -461,6 +461,6 @@ describe('isRaidTargetMatch', () => {
     expect(isRaidTargetMatch(taroRaid, triggerOnlyTarget)).toBe(false);
     expect(isRaidTargetMatch(taroRaid, triggerOnlyTarget, { timing: 'activateMain' })).toBe(false);
     expect(isRaidTargetMatch(taroRaid, triggerOnlyTarget, { timing: 'onTrigger' })).toBe(true);
-    expect(isRaidTargetMatch(nagumoRaid, triggerOnlyTarget)).toBe(true);
+    expect(isRaidTargetMatch(fixtureDARaid, triggerOnlyTarget)).toBe(true);
   });
 });

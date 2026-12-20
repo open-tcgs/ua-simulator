@@ -208,7 +208,7 @@ describe('playCardLogic', () => {
       const event = createTestCard({
         gameCardId: 'ability-event',
         type: 'event',
-        affinities: 'Team Mikazuki Villa',
+        affinities: 'Team Hilltop Lodge',
       });
       G.playerField.hand = [event];
       const zoneChangeCause = {
@@ -228,7 +228,7 @@ describe('playCardLogic', () => {
         cardType: 'event',
         isRaid: false,
         provenance: zoneChangeCause,
-        cardSnapshot: { affinities: 'Team Mikazuki Villa' },
+        cardSnapshot: { affinities: 'Team Hilltop Lodge' },
       });
       expect(G.playerField.sidelined.some((card) => card.gameCardId === event.gameCardId)).toBe(
         true,
@@ -241,7 +241,7 @@ describe('playCardLogic', () => {
     const event = createTestCard({
       gameCardId: 'normal-event',
       type: 'event',
-      affinities: 'Team Mikazuki Villa',
+      affinities: 'Team Hilltop Lodge',
     });
     G.playerField.hand = [event];
     playCardLogic(G, '0', event.gameCardId, 'frontLine', 'hand', { playMode: 'normal' });
@@ -260,7 +260,7 @@ describe('playCardLogic', () => {
       cardId: event.gameCardId,
       isRaid: false,
       provenance: { category: 'rule', sourcePlayerId: '0', sourceCardId: event.gameCardId },
-      cardSnapshot: { affinities: 'Team Mikazuki Villa' },
+      cardSnapshot: { affinities: 'Team Hilltop Lodge' },
     });
   });
 
@@ -808,7 +808,7 @@ describe('playCardLogic', () => {
 
   describe('apCostPaid tracking', () => {
     it('records explicit apCostPaid for normal character play', () => {
-      const card = createTestCard({ gameCardId: 'renji-0', name: 'SampleDW SampleDX' });
+      const card = createTestCard({ gameCardId: 'fixtureDJ-0', name: 'SampleDW SampleDX' });
       const G = createTestGameState({
         playerField: { ...createTestGameState().playerField, hand: [card] },
       });

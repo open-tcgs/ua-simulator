@@ -10,31 +10,31 @@ describe('removalCountHandler', () => {
     const G = createTestGameState();
     G.playerField.removal = [
       createTestCard({
-        gameCardId: 'zero-ichibe-a',
+        gameCardId: 'zero-fixtureBI-a',
         name: 'SampleBP SampleBQ',
-        affinities: 'Squad Zero',
+        affinities: 'Squad Alpha',
       }),
       createTestCard({
-        gameCardId: 'zero-ichibe-b',
+        gameCardId: 'zero-fixtureBI-b',
         name: 'SampleBP SampleBQ',
-        affinities: 'Squad Zero',
+        affinities: 'Squad Alpha',
       }),
       createTestCard({
         gameCardId: 'zero-ouetsu',
         name: 'SampleDP SampleDQ',
-        affinities: 'Squad Zero',
+        affinities: 'Squad Alpha',
       }),
       createTestCard({
         gameCardId: 'other',
         name: 'Other',
-        affinities: 'Thirteen Court Guard Squads',
+        affinities: 'Thirteen Guard Teams',
       }),
     ];
     const condition: CardCondition = {
       type: 'removalCount',
       operator: '>=',
       value: 2,
-      restrictions: { affinity: 'Squad Zero' },
+      restrictions: { affinity: 'Squad Alpha' },
       distinctBy: 'name',
     };
 
@@ -45,21 +45,21 @@ describe('removalCountHandler', () => {
     const G = createTestGameState();
     G.playerField.removal = [
       createTestCard({
-        gameCardId: 'zero-ichibe-a',
+        gameCardId: 'zero-fixtureBI-a',
         name: 'SampleBP SampleBQ',
-        affinities: 'Squad Zero',
+        affinities: 'Squad Alpha',
       }),
       createTestCard({
-        gameCardId: 'zero-ichibe-b',
+        gameCardId: 'zero-fixtureBI-b',
         name: 'SampleBP SampleBQ',
-        affinities: 'Squad Zero',
+        affinities: 'Squad Alpha',
       }),
     ];
     const condition: CardCondition = {
       type: 'removalCount',
       operator: '>=',
       value: 2,
-      restrictions: { affinity: 'Squad Zero' },
+      restrictions: { affinity: 'Squad Alpha' },
       distinctBy: 'name',
     };
 

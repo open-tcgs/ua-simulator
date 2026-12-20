@@ -365,10 +365,10 @@ describe('getEffectivePlayCost query', () => {
 
   it('should apply self passive AP reduction while the card is in hand', () => {
     const G = createTestGameState();
-    const kisho = createTestCard({ gameCardId: 'kisho', name: 'SampleCM SampleCN' });
+    const fixtureCA = createTestCard({ gameCardId: 'fixtureCA', name: 'SampleCM SampleCN' });
     const eventCard = createTestCard({
       gameCardId: 'reaper',
-      name: "CCG's Reaper",
+      name: "RGS's Reaper",
       type: 'event',
       apCost: 2,
       requiredEnergy: 5,
@@ -386,7 +386,7 @@ describe('getEffectivePlayCost query', () => {
       ],
     });
 
-    G.playerField.frontLine = [kisho];
+    G.playerField.frontLine = [fixtureCA];
     G.playerField.hand = [eventCard];
 
     const res = getEffectivePlayCost(G, eventCard, '0');
@@ -423,7 +423,7 @@ describe('getEffectivePlayCost query', () => {
 
   it('should apply self passive AP reduction only while the card is in hand', () => {
     const G = createTestGameState();
-    const kisho = createTestCard({ gameCardId: 'kisho', name: 'SampleCM SampleCN' });
+    const fixtureCA = createTestCard({ gameCardId: 'fixtureCA', name: 'SampleCM SampleCN' });
     const eventCard = createTestCard({
       gameCardId: 'reaper',
       type: 'event',
@@ -442,7 +442,7 @@ describe('getEffectivePlayCost query', () => {
       ],
     });
 
-    G.playerField.frontLine = [kisho];
+    G.playerField.frontLine = [fixtureCA];
     G.playerField.sidelined = [eventCard];
 
     const res = getEffectivePlayCost(G, eventCard, '0');
@@ -451,7 +451,7 @@ describe('getEffectivePlayCost query', () => {
 
   it('should stack self passive and field-effect AP reductions and clamp at zero', () => {
     const G = createTestGameState();
-    const kisho = createTestCard({ gameCardId: 'kisho', name: 'SampleCM SampleCN' });
+    const fixtureCA = createTestCard({ gameCardId: 'fixtureCA', name: 'SampleCM SampleCN' });
     const eventCard = createTestCard({
       gameCardId: 'reaper',
       type: 'event',
@@ -470,7 +470,7 @@ describe('getEffectivePlayCost query', () => {
       ],
     });
 
-    G.playerField.frontLine = [kisho];
+    G.playerField.frontLine = [fixtureCA];
     G.playerField.hand = [eventCard];
     G.fieldEffects = [
       {

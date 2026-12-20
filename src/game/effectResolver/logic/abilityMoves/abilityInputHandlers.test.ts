@@ -694,7 +694,7 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
   it('should advance ordered restTarget cost groups and exclude prior selections', () => {
     G.playerField.frontLine = [
       createTestCard({ gameCardId: 'source', restForDuration: 0 }),
-      createTestCard({ gameCardId: 'silverfang-1', name: 'SampleEJ', restForDuration: 0 }),
+      createTestCard({ gameCardId: 'fixtureDV-1', name: 'SampleEJ', restForDuration: 0 }),
       createTestCard({ gameCardId: 'bomb-1', name: 'Bomb', restForDuration: 0 }),
     ];
 
@@ -704,7 +704,7 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
       phase: 'CHECKING_COST',
       actionIndex: 0,
       isPayingCost: true,
-      validTargets: ['silverfang-1'],
+      validTargets: ['fixtureDV-1'],
       costTargetGroupIndex: 0,
       costTargetGroupLabel: 'SampleEJ',
       ability: {
@@ -724,15 +724,15 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
       targets: [],
     };
 
-    expect(selectAbilityTarget(G, 'silverfang-1')).not.toBe(INVALID_MOVE);
-    expect(G.activeResolution.targets).toEqual(['silverfang-1']);
+    expect(selectAbilityTarget(G, 'fixtureDV-1')).not.toBe(INVALID_MOVE);
+    expect(G.activeResolution.targets).toEqual(['fixtureDV-1']);
     expect(G.activeResolution.validTargets).toEqual(['bomb-1']);
     expect(G.activeResolution.costTargetGroupIndex).toBe(1);
     expect(G.activeResolution.costTargetGroupLabel).toBe('Bomb');
 
-    expect(selectAbilityTarget(G, 'silverfang-1')).not.toBe(INVALID_MOVE);
+    expect(selectAbilityTarget(G, 'fixtureDV-1')).not.toBe(INVALID_MOVE);
     expect(G.activeResolution.targets).toEqual([]);
-    expect(G.activeResolution.validTargets).toEqual(['silverfang-1']);
+    expect(G.activeResolution.validTargets).toEqual(['fixtureDV-1']);
     expect(G.activeResolution.costTargetGroupIndex).toBe(0);
   });
 
@@ -824,10 +824,10 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
 
   it('should allow unordered optional targetGroups and enforce each group max', () => {
     G.playerField.frontLine = [
-      createTestCard({ gameCardId: 'aizetsu-1', name: 'SampleAA', type: 'character' }),
-      createTestCard({ gameCardId: 'aizetsu-2', name: 'SampleAA', type: 'character' }),
-      createTestCard({ gameCardId: 'urogi-1', name: 'SampleEW', type: 'character' }),
-      createTestCard({ gameCardId: 'karaku-1', name: 'SampleCD', type: 'character' }),
+      createTestCard({ gameCardId: 'fixtureAA-1', name: 'SampleAA', type: 'character' }),
+      createTestCard({ gameCardId: 'fixtureAA-2', name: 'SampleAA', type: 'character' }),
+      createTestCard({ gameCardId: 'fixtureEF-1', name: 'SampleEW', type: 'character' }),
+      createTestCard({ gameCardId: 'fixtureBR-1', name: 'SampleCD', type: 'character' }),
     ];
 
     G.activeResolution = {
@@ -854,11 +854,11 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
       targets: [],
     };
 
-    expect(selectAbilityTarget(G, 'urogi-1')).not.toBe(INVALID_MOVE);
-    expect(selectAbilityTarget(G, 'aizetsu-1')).not.toBe(INVALID_MOVE);
-    expect(selectAbilityTarget(G, 'aizetsu-2')).toBe(INVALID_MOVE);
-    expect(selectAbilityTarget(G, 'karaku-1')).not.toBe(INVALID_MOVE);
-    expect(G.activeResolution?.targets).toEqual(['urogi-1', 'aizetsu-1', 'karaku-1']);
+    expect(selectAbilityTarget(G, 'fixtureEF-1')).not.toBe(INVALID_MOVE);
+    expect(selectAbilityTarget(G, 'fixtureAA-1')).not.toBe(INVALID_MOVE);
+    expect(selectAbilityTarget(G, 'fixtureAA-2')).toBe(INVALID_MOVE);
+    expect(selectAbilityTarget(G, 'fixtureBR-1')).not.toBe(INVALID_MOVE);
+    expect(G.activeResolution?.targets).toEqual(['fixtureEF-1', 'fixtureAA-1', 'fixtureBR-1']);
   });
 
   it('should reject a shared-current-BP target that does not match the existing selection', () => {

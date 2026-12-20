@@ -319,7 +319,7 @@ describe('getValidTargetsForAction - playCard', () => {
       gameCardId: 'discarded-card',
       requiredEnergy: 2,
       power: 3500,
-      affinities: 'Jujutsu Sorcerer',
+      affinities: 'Arcane Guard',
     });
     const energyMatch = createTestCard({
       gameCardId: 'energy-match',
@@ -399,11 +399,11 @@ describe('getValidTargetsForAction - playCard', () => {
     ];
     G.playerTwoField.frontLine = [
       createTestCard({
-        gameCardId: 'seichi',
+        gameCardId: 'fixtureDR',
         name: 'SampleEF SampleBS',
         abilities: [
           {
-            id: 'seichi-protection',
+            id: 'fixtureDR-protection',
             timing: 'duringOpponentsTurn',
             passive: true,
             actions: [
@@ -420,7 +420,7 @@ describe('getValidTargetsForAction - playCard', () => {
         ],
       }),
       createTestCard({
-        gameCardId: 'protected-iori',
+        gameCardId: 'protected-fixtureBK',
         name: 'SampleBR SampleBS',
         type: 'character',
       }),
@@ -443,8 +443,8 @@ describe('getValidTargetsForAction - playCard', () => {
 
     const targets = getValidTargetsForAction(G, action, '0', 'opponent-source');
     expect(targets).toContain('safe-ally');
-    expect(targets).toContain('seichi');
-    expect(targets).not.toContain('protected-iori');
+    expect(targets).toContain('fixtureDR');
+    expect(targets).not.toContain('protected-fixtureBK');
   });
 
   it('should expose opponent life cards for interactive reveal actions', () => {

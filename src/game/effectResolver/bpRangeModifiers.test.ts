@@ -28,7 +28,7 @@ function addBpRangeModifiers(G: GameState, amounts: number[]) {
     G.fieldEffects.push({
       type: 'bpRangeModifier',
       amount,
-      sourceCardId: `armin-${index}`,
+      sourceCardId: `fixtureAD-${index}`,
       playerId: '0',
       duration: 'turn',
       useLimit: 1,

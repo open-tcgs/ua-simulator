@@ -8,7 +8,7 @@ describe('allCardsMatchHandler', () => {
     const G = createTestGameState();
     G.playerField.frontLine = [
       createTestCard({ gameCardId: 'goddess-1', affinities: 'Goddess' }),
-      createTestCard({ gameCardId: 'goddess-2', affinities: 'ALO, Goddess' }),
+      createTestCard({ gameCardId: 'goddess-2', affinities: 'WORLDA, Goddess' }),
     ];
     const condition: CardCondition = {
       type: 'allCardsMatch',
@@ -24,7 +24,7 @@ describe('allCardsMatchHandler', () => {
     const G = createTestGameState();
     G.playerField.frontLine = [
       createTestCard({ gameCardId: 'goddess-1', affinities: 'Goddess' }),
-      createTestCard({ gameCardId: 'non-goddess', affinities: 'ALO' }),
+      createTestCard({ gameCardId: 'non-goddess', affinities: 'WORLDA' }),
     ];
     const condition: CardCondition = {
       type: 'allCardsMatch',

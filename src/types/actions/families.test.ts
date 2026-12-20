@@ -129,7 +129,7 @@ const canonicalSamples: CanonicalEffectAction[] = [
       zone: 'field',
       baseValue: 0,
       perCount: 1,
-      restrictions: { affinity: 'Pure Titan' },
+      restrictions: { affinity: 'Giant Unit' },
     },
   },
   { type: 'raid' },

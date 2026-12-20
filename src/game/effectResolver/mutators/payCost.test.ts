@@ -94,13 +94,13 @@ describe('payCost', () => {
     const G = createInitialState();
     G.playerField.frontLine = [
       createTestCard({ gameCardId: 'source', affinities: 'Other' }),
-      createTestCard({ gameCardId: 'target', affinities: 'Kurotsuchi Corpse Unit' }),
+      createTestCard({ gameCardId: 'target', affinities: 'Research Unit' }),
     ];
 
     expect(
       payCost(
         G,
-        { sidelineTarget: { restrictions: { affinity: 'Kurotsuchi Corpse Unit' } } },
+        { sidelineTarget: { restrictions: { affinity: 'Research Unit' } } },
         'source',
         '0',
         'target',

@@ -91,7 +91,7 @@ describe('Energy Reduction - Aura Logic', () => {
     const wrongAffinityCard: Card = {
       ...createTestCard({ color: 'green' }),
       gameCardId: 'non-ggo',
-      affinities: '[SAO]',
+      affinities: '[WORLDB]',
       requiredEnergy: 6,
       apCost: 1,
     };

@@ -413,9 +413,9 @@ describe('Trigger Ability Replacements', () => {
       gameCardId: 'converter',
       abilities: [
         {
-          id: 'mari-convert-to-get',
+          id: 'fixtureCR-convert-to-get',
           timing: 'duringOpponentsTurn',
-          namedOPT: 'mari-convert-to-get',
+          namedOPT: 'fixtureCR-convert-to-get',
           actions: [
             {
               type: 'replacementEffect',
@@ -755,9 +755,9 @@ describe('Trigger Ability Replacements', () => {
       gameCardId: 'converter',
       abilities: [
         {
-          id: 'mari-convert-to-get',
+          id: 'fixtureCR-convert-to-get',
           timing: 'duringOpponentsTurn',
-          namedOPT: 'mari-convert-to-get',
+          namedOPT: 'fixtureCR-convert-to-get',
           actions: [
             {
               type: 'replacementEffect',
@@ -776,7 +776,7 @@ describe('Trigger Ability Replacements', () => {
     });
     const secondConverter = structuredClone(converter);
     secondConverter.gameCardId = 'second-converter';
-    secondConverter.abilities![0]!.id = 'second-mari-convert-to-get';
+    secondConverter.abilities![0]!.id = 'second-fixtureCR-convert-to-get';
 
     const misato = createTestCard({
       gameCardId: 'misato',
@@ -896,6 +896,6 @@ describe('Trigger Ability Replacements', () => {
       G.activeResolution?.replacementProvenance,
     );
     expect(G.turnHistory.usedNamedAbilities).toContain('0:misato-play-instead');
-    expect(G.turnHistory.usedNamedAbilities).toContain('0:mari-convert-to-get');
+    expect(G.turnHistory.usedNamedAbilities).toContain('0:fixtureCR-convert-to-get');
   });
 });

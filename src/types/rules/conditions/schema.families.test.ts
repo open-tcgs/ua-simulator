@@ -80,7 +80,7 @@ describe('CardCondition family schemas', () => {
         value: 'completedRaidThisTurn',
         phase: 'attack',
         targetField: 'self',
-        sourceRestrictions: { name: 'MASTER MODE', type: 'character' },
+        sourceRestrictions: { name: 'UPGRADED MODE', type: 'character' },
         count: 1,
         operator: '>=',
       }).success,
@@ -102,8 +102,8 @@ describe('CardCondition family schemas', () => {
       }).success,
     ).toBe(false);
     for (const sourceRestrictions of [
-      { anyOf: [{ name: 'MASTER MODE' }] },
-      { name: 'MASTER MODE', uniqueProperty: 'name' },
+      { anyOf: [{ name: 'UPGRADED MODE' }] },
+      { name: 'UPGRADED MODE', uniqueProperty: 'name' },
     ]) {
       expect(
         CardConditionSchema.safeParse({
@@ -185,7 +185,7 @@ describe('CardCondition family schemas', () => {
         type: 'removalCount',
         operator: '>=',
         value: 1,
-        restrictions: { affinity: 'Squad Zero' },
+        restrictions: { affinity: 'Squad Alpha' },
         distinctBy: 'name',
       },
       restCheck: { type: 'restCheck' },
@@ -201,7 +201,7 @@ describe('CardCondition family schemas', () => {
             source: 'fieldCount',
             targetField: 'self',
             zones: ['frontLine', 'energyLine'],
-            restrictions: { affinity: 'Nen Beast' },
+            restrictions: { affinity: 'Spirit Beast' },
           },
           {
             source: 'underCardAggregate',
@@ -237,7 +237,7 @@ describe('CardCondition family schemas', () => {
       savedResultCardMatch: {
         type: 'savedResultCardMatch',
         resultKey: 'revealed-under-card',
-        restrictions: { affinity: 'Tou' },
+        restrictions: { affinity: 'SampleClan' },
       },
       savedResultCount: {
         type: 'savedResultCount',

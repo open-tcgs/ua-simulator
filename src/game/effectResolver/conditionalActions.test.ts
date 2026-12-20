@@ -51,19 +51,19 @@ describe('Conditional Actions', () => {
     G.playerField.hand = [handCard];
 
     const ability: CardAbility = {
-      id: 'conditional-kenshin-fail',
+      id: 'conditional-fixtureBW-fail',
       timing: 'onPlayed',
       description: 'Look at top 2, pick 1 Samurai. If you do, sideline 1 from hand.',
       actions: [
         {
           type: 'lookAtTopDeck',
-          lookId: 'conditional-kenshin-fail-look',
+          lookId: 'conditional-fixtureBW-fail-look',
           count: 2,
           visibility: 'look',
         },
         {
           type: 'moveLookedCards',
-          lookId: 'conditional-kenshin-fail-look',
+          lookId: 'conditional-fixtureBW-fail-look',
           destination: 'hand',
           selectionMin: 0,
           selectionMax: 1,
@@ -71,7 +71,7 @@ describe('Conditional Actions', () => {
         },
         {
           type: 'placeRemainingLookedCards',
-          lookId: 'conditional-kenshin-fail-look',
+          lookId: 'conditional-fixtureBW-fail-look',
           destination: 'top',
           orderMode: 'chooseOrder',
         },

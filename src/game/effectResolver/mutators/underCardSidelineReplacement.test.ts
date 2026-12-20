@@ -114,7 +114,7 @@ describe('underCardSidelineReplacement', () => {
     const card = createTestCard({
       gameCardId: 'gl-host',
       abilities: [ability],
-      cardsUnder: [createTestCard({ gameCardId: 'lagann-under', visibility: 'private' })],
+      cardsUnder: [createTestCard({ gameCardId: 'fixtureAZ-under', visibility: 'private' })],
     });
 
     const G = createTestGameState({
@@ -134,7 +134,7 @@ describe('underCardSidelineReplacement', () => {
 
     expect(replacement).toBeDefined();
     expect(replacement?.effectType).toBe('underCardSidelineInstead');
-    expect(replacement?.validReplacementCardIds).toEqual(['lagann-under']);
+    expect(replacement?.validReplacementCardIds).toEqual(['fixtureAZ-under']);
   });
 
   it('honors closed opponent ability and trigger departure provenance when requested', () => {
@@ -244,8 +244,8 @@ describe('underCardSidelineReplacement', () => {
       gameCardId: 'gl-host',
       abilities: [ability],
       cardsUnder: [
-        createTestCard({ gameCardId: 'lagann-under', visibility: 'private' }),
-        createTestCard({ gameCardId: 'simon-base', visibility: 'public' }),
+        createTestCard({ gameCardId: 'fixtureAZ-under', visibility: 'private' }),
+        createTestCard({ gameCardId: 'fixtureDW-base', visibility: 'public' }),
       ],
     });
 
@@ -275,7 +275,7 @@ describe('underCardSidelineReplacement', () => {
     const acceptResult = acceptMoveReplacement(
       G,
       '0',
-      'lagann-under',
+      'fixtureAZ-under',
       G.activeResolution?.resolutionDecision,
     );
     expect(acceptResult).not.toBe('INVALID_MOVE');
@@ -283,10 +283,10 @@ describe('underCardSidelineReplacement', () => {
     // Host card should still be on frontLine with SampleEK remaining under it
     expect(G.playerField.frontLine.map((c) => c?.gameCardId)).toContain('gl-host');
     const updatedHost = G.playerField.frontLine.find((c) => c?.gameCardId === 'gl-host');
-    expect(updatedHost?.cardsUnder?.map((c) => c.gameCardId)).toEqual(['simon-base']);
+    expect(updatedHost?.cardsUnder?.map((c) => c.gameCardId)).toEqual(['fixtureDW-base']);
 
     // SampleBF should be moved to sidelined
-    expect(G.playerField.sidelined.map((c) => c.gameCardId)).toContain('lagann-under');
+    expect(G.playerField.sidelined.map((c) => c.gameCardId)).toContain('fixtureAZ-under');
   });
 
   it('moves original card when replacement is declined', () => {
@@ -305,7 +305,7 @@ describe('underCardSidelineReplacement', () => {
     const hostCard = createTestCard({
       gameCardId: 'gl-host-decline',
       abilities: [ability],
-      cardsUnder: [createTestCard({ gameCardId: 'lagann-under-2', visibility: 'private' })],
+      cardsUnder: [createTestCard({ gameCardId: 'fixtureAZ-under-2', visibility: 'private' })],
     });
 
     const G = createTestGameState({

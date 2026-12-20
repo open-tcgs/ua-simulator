@@ -66,8 +66,8 @@ describe('applyRaid', () => {
   );
 
   it('keeps every card under the base directly under the raided card', () => {
-    const pochita = createTestCard({
-      gameCardId: 'pochita-under-base',
+    const fixtureDG = createTestCard({
+      gameCardId: 'fixtureDG-under-base',
       name: 'SampleDT',
       visibility: 'private',
     });
@@ -77,9 +77,9 @@ describe('applyRaid', () => {
       visibility: 'private',
     });
     const baseCard = createTestCard({
-      gameCardId: 'denji-base',
+      gameCardId: 'fixtureAO-base',
       name: 'SampleAT',
-      cardsUnder: [pochita, otherUnderCard],
+      cardsUnder: [fixtureDG, otherUnderCard],
     });
     const raidCard = createTestCard({
       gameCardId: 'chainsaw-man-raid',
@@ -89,12 +89,12 @@ describe('applyRaid', () => {
     const raidedCard = applyRaid(raidCard, baseCard);
 
     expect(raidedCard.cardsUnder?.map((card) => card.gameCardId)).toEqual([
-      'denji-base',
-      'pochita-under-base',
+      'fixtureAO-base',
+      'fixtureDG-under-base',
       'other-under-base',
     ]);
     expect(raidedCard.cardsUnder?.[0]).toMatchObject({
-      gameCardId: 'denji-base',
+      gameCardId: 'fixtureAO-base',
       visibility: 'public',
       cardsUnder: [],
     });
@@ -105,62 +105,62 @@ describe('applyRaid', () => {
   });
 
   it('delegates to applySteppedRaid when targetCard is already raided', () => {
-    const simonBase = createTestCard({
-      gameCardId: 'simon-base',
+    const fixtureDWBase = createTestCard({
+      gameCardId: 'fixtureDW-base',
       name: 'SampleEK',
       visibility: 'public',
     });
-    const lagannRaid = createTestCard({
-      gameCardId: 'lagann-raid',
+    const fixtureAZRaid = createTestCard({
+      gameCardId: 'fixtureAZ-raid',
       name: 'SampleBF',
       isRaided: true,
-      raidedCard: 'simon-base',
-      cardsUnder: [simonBase],
+      raidedCard: 'fixtureDW-base',
+      cardsUnder: [fixtureDWBase],
     });
-    const gurrenLagannRaid = createTestCard({
+    const fixtureAYMechRaid = createTestCard({
       gameCardId: 'gl-raid',
       name: 'SampleBE SampleBF',
     });
 
-    const result = applyRaid(gurrenLagannRaid, lagannRaid);
+    const result = applyRaid(fixtureAYMechRaid, fixtureAZRaid);
 
     expect(result.isRaided).toBe(true);
-    expect(result.raidedCard).toBe('simon-base');
-    expect(result.cardsUnder?.map((c) => c.gameCardId)).toEqual(['lagann-raid', 'simon-base']);
+    expect(result.raidedCard).toBe('fixtureDW-base');
+    expect(result.cardsUnder?.map((c) => c.gameCardId)).toEqual(['fixtureAZ-raid', 'fixtureDW-base']);
     // SampleBF becomes face-down (private)
     expect(result.cardsUnder?.[0]).toMatchObject({
-      gameCardId: 'lagann-raid',
+      gameCardId: 'fixtureAZ-raid',
       visibility: 'private',
       cardsUnder: [],
     });
     // SampleEK remains face-up (public)
     expect(result.cardsUnder?.[1]).toMatchObject({
-      gameCardId: 'simon-base',
+      gameCardId: 'fixtureDW-base',
       visibility: 'public',
       cardsUnder: [],
     });
   });
 
   it('applySteppedRaid stacks multiple levels correctly', () => {
-    const simon = createTestCard({ gameCardId: 'simon', name: 'SampleEK', visibility: 'public' });
-    const lagann = createTestCard({ gameCardId: 'lagann', name: 'SampleBF', visibility: 'private' });
-    const gurrenLagann = createTestCard({
+    const fixtureDW = createTestCard({ gameCardId: 'fixtureDW', name: 'SampleEK', visibility: 'public' });
+    const fixtureAZ = createTestCard({ gameCardId: 'fixtureAZ', name: 'SampleBF', visibility: 'private' });
+    const fixtureAYMech = createTestCard({
       gameCardId: 'gl',
       name: 'SampleBE SampleBF',
       isRaided: true,
-      raidedCard: 'simon',
-      cardsUnder: [lagann, simon],
+      raidedCard: 'fixtureDW',
+      cardsUnder: [fixtureAZ, fixtureDW],
     });
-    const arcGurrenLagann = createTestCard({
+    const arcFixtureAYMech = createTestCard({
       gameCardId: 'arc-gl',
       name: 'Arc SampleBE SampleBF',
     });
 
-    const result = applySteppedRaid(arcGurrenLagann, gurrenLagann);
+    const result = applySteppedRaid(arcFixtureAYMech, fixtureAYMech);
 
     expect(result.isRaided).toBe(true);
-    expect(result.raidedCard).toBe('simon');
-    expect(result.cardsUnder?.map((c) => c.gameCardId)).toEqual(['gl', 'lagann', 'simon']);
+    expect(result.raidedCard).toBe('fixtureDW');
+    expect(result.cardsUnder?.map((c) => c.gameCardId)).toEqual(['gl', 'fixtureAZ', 'fixtureDW']);
     expect(result.cardsUnder?.[0].visibility).toBe('private');
     expect(result.cardsUnder?.[1].visibility).toBe('private');
     expect(result.cardsUnder?.[2].visibility).toBe('public');

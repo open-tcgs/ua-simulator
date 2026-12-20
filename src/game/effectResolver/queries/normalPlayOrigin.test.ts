@@ -21,7 +21,7 @@ function scenario() {
         playPermission: {
           originZone: 'removal',
           restrictions: {
-            affinity: 'Mahou Shoujo',
+            affinity: 'Magic Unit',
             excludeName: ['SampleCX Kaname', 'Law of Cycles'],
             excludeRaid: true,
           },
@@ -32,7 +32,7 @@ function scenario() {
   const card = createTestCard({
     gameCardId: 'candidate',
     name: 'SampleDB SampleDC',
-    affinities: 'Mahou Shoujo',
+    affinities: 'Magic Unit',
     requiredEnergy: 0,
     apCost: 1,
   });
