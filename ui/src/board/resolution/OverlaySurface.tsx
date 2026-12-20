@@ -6,6 +6,120 @@ import {
   useResolutionOverlayOutlet,
 } from '../ResolutionPortalContext';
 
+type DialogOwner = {
+  surface: HTMLElement;
+  label?: string;
+  labelledBy?: string;
+  wasInert: boolean;
+};
+
+// The board hand and every active resolution surface share one dialog frame.
+const dialogRegistrations = new WeakMap<HTMLElement, (owner: DialogOwner) => () => void>();
+
+function registerDialogOwner(dialog: HTMLElement, owner: DialogOwner): () => void {
+  const existing = dialogRegistrations.get(dialog);
+  if (existing) return existing(owner);
+
+  const document = dialog.ownerDocument;
+  const previousFocus = document.activeElement;
+  const owners: DialogOwner[] = [];
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('tabindex', '-1');
+
+  // Keep the overlay and its sibling hand in the same interactive boundary.
+  const inertSiblings: HTMLElement[] = [];
+  for (let current: HTMLElement | null = dialog; current?.parentElement; current = current.parentElement) {
+    for (const sibling of current.parentElement.children) {
+      if (sibling !== current && sibling instanceof HTMLElement && !sibling.hasAttribute('inert')) {
+        sibling.setAttribute('inert', '');
+        inertSiblings.push(sibling);
+      }
+    }
+    if (current.parentElement === document.body) break;
+  }
+
+  function focusableElements() {
+    return Array.from(dialog.querySelectorAll<HTMLElement>(
+      'a[href], area[href], button, input, select, textarea, iframe, details > summary:first-of-type, [contenteditable="true"], [tabindex]',
+    ))
+      .filter((element) => element.tabIndex >= 0 && !element.matches(':disabled, input[type="hidden"]') && !element.closest('[hidden], [inert]'))
+      .filter((element) => {
+        for (let current: HTMLElement | null = element; current && current !== dialog; current = current.parentElement) {
+          if (current !== element && current.tagName === 'DETAILS' && !current.hasAttribute('open')) {
+            const summary = Array.from(current.children).find((child) => child.tagName === 'SUMMARY');
+            if (!summary?.contains(element)) return false;
+          }
+          const style = document.defaultView?.getComputedStyle(current);
+          if (style?.display === 'none' || style?.visibility === 'hidden') return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
+  }
+
+  const focusFirst = () => {
+    // A host modal may open above the resolution frame in a separate portal.
+    const otherModal = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'))
+      .some((modal) => modal !== dialog && !dialog.contains(modal) && !modal.closest('[inert], [hidden], [aria-hidden="true"]'));
+    if (!dialog.closest('[inert]') && !otherModal) (focusableElements()[0] ?? dialog).focus();
+  };
+  const onFocus = (event: FocusEvent) => {
+    if (event.target instanceof Node && !dialog.contains(event.target)) focusFirst();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Tab' || !dialog.contains(document.activeElement) || dialog.closest('[inert]')) return;
+    const elements = focusableElements();
+    const index = elements.indexOf(document.activeElement as HTMLElement);
+    const next = event.shiftKey
+      ? (index <= 0 ? elements.at(-1) : elements[index - 1])
+      : (elements[index + 1] ?? elements[0]);
+    event.preventDefault();
+    (next ?? dialog).focus();
+  };
+  document.addEventListener('focusin', onFocus);
+  document.addEventListener('keydown', onKeyDown, true);
+
+  function activateLastOwner() {
+    const active = owners.at(-1)!;
+    for (const entry of owners) {
+      if (entry.surface !== dialog) {
+        entry.surface.toggleAttribute('inert', entry.wasInert || entry !== active);
+      }
+    }
+    dialog.removeAttribute('aria-label');
+    dialog.removeAttribute('aria-labelledby');
+    if (active.label) dialog.setAttribute('aria-label', active.label);
+    if (active.labelledBy) dialog.setAttribute('aria-labelledby', active.labelledBy);
+  }
+
+  function addOwner(entry: DialogOwner): () => void {
+    owners.push(entry);
+    activateLastOwner();
+    focusFirst();
+    return () => {
+      const wasActive = owners.at(-1) === entry;
+      owners.splice(owners.indexOf(entry), 1);
+      if (entry.surface !== dialog && !entry.wasInert) entry.surface.removeAttribute('inert');
+      if (owners.length > 0) {
+        activateLastOwner();
+        if (wasActive) focusFirst();
+        return;
+      }
+
+      document.removeEventListener('focusin', onFocus);
+      document.removeEventListener('keydown', onKeyDown, true);
+      dialogRegistrations.delete(dialog);
+      for (const sibling of inertSiblings) sibling.removeAttribute('inert');
+      for (const attribute of ['role', 'aria-modal', 'tabindex', 'aria-label', 'aria-labelledby']) dialog.removeAttribute(attribute);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }
+
+  dialogRegistrations.set(dialog, addOwner);
+  return addOwner(owner);
+}
+
 interface OverlaySurfaceProps {
   header?: ReactNode;
   scrollHeader?: boolean;
@@ -39,64 +153,10 @@ export const OverlaySurface: FC<OverlaySurfaceProps> = ({
   const labelledBy = presentationProps?.['aria-labelledby'] ?? (label ? undefined : headerId);
 
   useLayoutEffect(() => {
-    if (isMinimized || !surfaceRef.current) return;
-    const dialog = surfaceRef.current.closest<HTMLElement>('[data-resolution-dialog-frame]') ?? surfaceRef.current;
-    const previousFocus = dialog.ownerDocument.activeElement;
-    const document = dialog.ownerDocument;
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-modal', 'true');
-    dialog.setAttribute('tabindex', '-1');
-    if (label) dialog.setAttribute('aria-label', label);
-    if (labelledBy) dialog.setAttribute('aria-labelledby', labelledBy);
-
-    // Keep the overlay and its sibling hand in the same interactive boundary.
-    const inertSiblings: HTMLElement[] = [];
-    for (let current: HTMLElement | null = dialog; current?.parentElement; current = current.parentElement) {
-      for (const sibling of current.parentElement.children) {
-        if (sibling !== current && sibling instanceof HTMLElement && !sibling.hasAttribute('inert')) {
-          sibling.setAttribute('inert', '');
-          inertSiblings.push(sibling);
-        }
-      }
-      if (current.parentElement === document.body) break;
-    }
-
-    function focusableElements() {
-      return Array.from(dialog.querySelectorAll<HTMLElement>('a[href], area[href], button, input, select, textarea, iframe, [contenteditable="true"], [tabindex]'))
-        .filter((element) => element.tabIndex >= 0 && !element.matches(':disabled, input[type="hidden"]') && !element.closest('[hidden], [inert]'))
-        .filter((element) => {
-          for (let current: HTMLElement | null = element; current && current !== dialog; current = current.parentElement) {
-            const style = document.defaultView?.getComputedStyle(current);
-            if (style?.display === 'none' || style?.visibility === 'hidden') return false;
-          }
-          return true;
-        })
-        .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
-    }
-    const focusFirst = () => (focusableElements()[0] ?? dialog).focus();
-    const onFocus = (event: FocusEvent) => {
-      if (event.target instanceof Node && !dialog.contains(event.target)) focusFirst();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab') return;
-      const elements = focusableElements();
-      const index = elements.indexOf(document.activeElement as HTMLElement);
-      const next = event.shiftKey
-        ? (index <= 0 ? elements.at(-1) : elements[index - 1])
-        : (elements[index + 1] ?? elements[0]);
-      event.preventDefault();
-      (next ?? dialog).focus();
-    };
-    document.addEventListener('focusin', onFocus);
-    document.addEventListener('keydown', onKeyDown, true);
-    focusFirst();
-    return () => {
-      document.removeEventListener('focusin', onFocus);
-      document.removeEventListener('keydown', onKeyDown, true);
-      for (const sibling of inertSiblings) sibling.removeAttribute('inert');
-      for (const attribute of ['role', 'aria-modal', 'tabindex', 'aria-label', 'aria-labelledby']) dialog.removeAttribute(attribute);
-      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
-    };
+    const surface = surfaceRef.current;
+    if (isMinimized || !surface) return;
+    const dialog = surface.closest<HTMLElement>('[data-resolution-dialog-frame]') ?? surface;
+    return registerDialogOwner(dialog, { surface, label, labelledBy, wasInert: surface.hasAttribute('inert') });
   }, [isMinimized, overlayOutlet, label, labelledBy]);
 
   if (isMinimized) return null;

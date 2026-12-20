@@ -2,10 +2,11 @@
  * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { OverlaySurface } from './OverlaySurface';
 import { BoardSurface } from '../BoardSurface';
+import { AppDialog } from '../../components/ui/AppDialog';
 import {
   ResolutionPortalProvider,
   useResolutionOverlayOutletRegistration,
@@ -116,6 +117,111 @@ describe('OverlaySurface', () => {
     view.rerender(board(true));
     expect(trigger).toHaveFocus();
     expect(trigger.closest('[inert]')).toBeNull();
+  });
+
+  it('cycles through a native summary and skips collapsed details content', () => {
+    render(
+      <OverlaySurface header={
+        <details>
+          <summary>Ability details</summary>
+          <button>Details action</button>
+        </details>
+      }>
+        <button>Confirm</button>
+      </OverlaySurface>,
+    );
+
+    const summary = screen.getByText('Ability details');
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    expect(summary).toHaveFocus();
+    fireEvent.keyDown(summary, { key: 'Tab' });
+    expect(confirm).toHaveFocus();
+    fireEvent.keyDown(confirm, { key: 'Tab', shiftKey: true });
+    expect(summary).toHaveFocus();
+
+    const details = summary.closest('details')!;
+    details.open = true;
+    fireEvent.keyDown(summary, { key: 'Tab' });
+    expect(screen.getByRole('button', { name: 'Details action' })).toHaveFocus();
+  });
+
+  it('leaves keyboard navigation to an overlapping host dialog', async () => {
+    const board = (open: boolean) => (
+      <>
+        <BoardSurface opponentHandLength={0} opponentHand={null} hand={<button>Hand</button>}>
+          <OverlaySurface header={<span>Resolution</span>}>
+            <button>Resolution choice</button>
+          </OverlaySurface>
+        </BoardSurface>
+        <AppDialog open={open} onClose={() => undefined} title="Host dialog">
+          <button>First host choice</button>
+          <button>Second host choice</button>
+        </AppDialog>
+      </>
+    );
+    const view = render(board(false));
+    expect(screen.getByRole('button', { name: 'Resolution choice' })).toHaveFocus();
+
+    view.rerender(board(true));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Host dialog' })).toBeInTheDocument());
+    const hostChoice = screen.getByRole('button', { name: 'First host choice' });
+    hostChoice.focus();
+    expect(hostChoice).toHaveFocus();
+    expect(fireEvent.keyDown(hostChoice, { key: 'Tab' })).toBe(true);
+    expect(fireEvent.keyDown(hostChoice, { key: 'Tab', shiftKey: true })).toBe(true);
+    expect(hostChoice).toHaveFocus();
+
+    view.rerender(board(false));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Host dialog' })).not.toBeInTheDocument());
+    const resolutionChoice = screen.getByRole('button', { name: 'Resolution choice' });
+    resolutionChoice.focus();
+    fireEvent.keyDown(resolutionChoice, { key: 'Tab' });
+    expect(screen.getByRole('button', { name: 'Hand' })).toHaveFocus();
+  });
+
+  it.each(['first', 'second'] as const)('keeps the %s surface modal when the other unmounts', (survivor) => {
+    const board = (first: boolean, second: boolean) => (
+      <BoardSurface opponentHandLength={0} opponentHand={null} hand={<button>Hand choice</button>}>
+        <button>Open resolution</button>
+        {first && (
+          <OverlaySurface header={<span>first resolution</span>}>
+            <button>first choice</button>
+          </OverlaySurface>
+        )}
+        {second && (
+          <OverlaySurface header={<span>second resolution</span>}>
+            <button>second choice</button>
+          </OverlaySurface>
+        )}
+      </BoardSurface>
+    );
+    const view = render(board(false, false));
+    const trigger = screen.getByRole('button', { name: 'Open resolution' });
+    trigger.focus();
+    view.rerender(board(true, false));
+    const first = screen.getByRole('button', { name: 'first choice' });
+    expect(first).toHaveFocus();
+
+    view.rerender(board(true, true));
+    expect(screen.getByRole('dialog', { name: 'second resolution' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'second choice' })).toHaveFocus();
+    expect(first.closest('[inert]')).toBeTruthy();
+
+    view.rerender(board(survivor === 'first', survivor === 'second'));
+    const dialog = screen.getByRole('dialog', { name: `${survivor} resolution` });
+    const choice = screen.getByRole('button', { name: `${survivor} choice` });
+    const hand = screen.getByRole('button', { name: 'Hand choice' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(trigger.closest('[inert]')).toBeTruthy();
+    expect(choice).toHaveFocus();
+    fireEvent.keyDown(choice, { key: 'Tab' });
+    expect(hand).toHaveFocus();
+    fireEvent.keyDown(hand, { key: 'Tab' });
+    expect(choice).toHaveFocus();
+
+    view.rerender(board(false, false));
+    expect(trigger.closest('[inert]')).toBeNull();
+    expect(trigger).toHaveFocus();
   });
 
   it('does not render while minimized', () => {
