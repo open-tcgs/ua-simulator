@@ -42,6 +42,10 @@ Call `start_scenario` with these arguments to give player zero a card to draw.
    `"1"` to check what the opponent can see.
 4. Call `close_scenario` with the `scenarioId` to stop the scenario client.
 
+The complete `submit_move` input, including the scenario ID, arguments and
+guards, can be at most 8 KiB (8,192 UTF-8 bytes of compact JSON). Larger inputs
+return a tool error before the move runs or consumes a trace entry.
+
 Each scenario owns one local client. A move and its trace update finish together
 before the next request runs. Closing a scenario returns the final trace count
 and rejects subsequent moves and reads. Each scenario records up to 1,000
@@ -58,6 +62,13 @@ Use this server only in a trusted development environment. The `developer`
 view includes hidden information and is the default when starting a scenario.
 Player views are useful for testing redaction. Any client can request either
 seat or the developer view.
+
+Player prompts list the plays the engine can identify from that seat's view.
+For example, an event that targets an opposing hand card with a particular
+affinity may be missing when the opponent's hand is masked. An omitted play
+can still succeed because the engine checks submissions against the full
+state. Use the `developer` view to investigate these cases in tests. Keep its
+results out of player-facing responses.
 
 ## Check a card definition
 

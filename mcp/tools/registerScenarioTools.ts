@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import {
   DecisionRevisionInputSchema,
+  MAX_MOVE_BYTES,
   PlayerSeatSchema,
   ScenarioViewerSchema,
   StartScenarioInputSchema,
@@ -29,7 +30,7 @@ function registerGetDecisionTool(server: McpServer, scenarioManager: ScenarioMan
     {
       title: 'Get Scenario Decision Snapshot',
       description:
-        'Inspect current stage, decisionOwnerId, expectedDecision token, stateId, legal moves/targets/choices/deck-window options, and boardSummary for an active scenario. Enforces player view redaction when viewer is "0" or "1".',
+        'Inspect current stage, decisionOwnerId, expectedDecision token, stateId, legal moves/targets/choices/deck-window options, and boardSummary for an active scenario. Player views ("0" or "1") can omit plays that depend on hidden information. Use the developer view for full inspection.',
       inputSchema: {
         scenarioId: z.string().min(1).describe('Scenario ID returned by start_scenario.'),
         viewer: ScenarioViewerSchema.optional().describe(
@@ -48,7 +49,9 @@ function registerSubmitMoveTool(server: McpServer, scenarioManager: ScenarioMana
     {
       title: 'Submit Scenario Move',
       description:
-        'Execute a public game move on an active scenario as player "0" or "1". Checks expectedStateId and expectedDecision token to reject stale submissions before mutating state. Returns decision and traceEntry redacted for viewer (defaults to acting playerId; pass viewer: "developer" for full inspection).',
+        'The complete move input is limited to ' +
+        MAX_MOVE_BYTES +
+        ' UTF-8 bytes of compact JSON. Execute a public game move on an active scenario as player "0" or "1". Checks expectedStateId and expectedDecision token to reject stale submissions before mutating state. Returns decision and traceEntry redacted for viewer (defaults to acting playerId; pass viewer: "developer" for full inspection).',
       inputSchema: {
         scenarioId: z.string().min(1).describe('Scenario ID returned by start_scenario.'),
         playerId: PlayerSeatSchema.describe('Acting player seat ("0" or "1").'),

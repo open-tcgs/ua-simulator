@@ -116,6 +116,20 @@ describe('Engine MCP Server (stdio JSON-RPC)', () => {
       );
       const stateId = decisionBefore.stateId as number;
 
+      const oversized = await client.callTool({
+        name: 'submit_move',
+        arguments: {
+          scenarioId,
+          playerId: '0',
+          move: 'payApDraw',
+          args: [{ nested: 'x'.repeat(8192) }],
+        },
+      });
+      expect(oversized.isError).toBe(true);
+      expect(oversized.content).toMatchObject([
+        { type: 'text', text: expect.stringContaining('8192') },
+      ]);
+
       const moveRes = parseJsonToolText(
         await client.callTool({
           name: 'submit_move',

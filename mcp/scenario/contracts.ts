@@ -85,14 +85,22 @@ export const DecisionRevisionInputSchema = z
   })
   .strict();
 
-export const SubmitMoveInputSchema = z.object({
-  scenarioId: z.string().min(1),
-  playerId: PlayerSeatSchema,
-  move: z.string().min(1),
-  args: z.array(z.unknown()).optional(),
-  expectedStateId: z.number().int().nonnegative().optional(),
-  expectedDecision: DecisionRevisionInputSchema.optional(),
-  viewer: ScenarioViewerSchema.optional(),
-});
+// Count all caller-controlled fields before even a rejected move can enter the trace.
+export const MAX_MOVE_BYTES = 8 * 1024;
+
+export const SubmitMoveInputSchema = z
+  .object({
+    scenarioId: z.string().min(1),
+    playerId: PlayerSeatSchema,
+    move: z.string().min(1),
+    args: z.array(z.unknown()).optional(),
+    expectedStateId: z.number().int().nonnegative().optional(),
+    expectedDecision: DecisionRevisionInputSchema.optional(),
+    viewer: ScenarioViewerSchema.optional(),
+  })
+  .refine((input) => Buffer.byteLength(JSON.stringify(input), 'utf8') <= MAX_MOVE_BYTES, {
+    message:
+      'Move input exceeds ' + MAX_MOVE_BYTES + ' UTF-8 bytes. No move was submitted or recorded.',
+  });
 
 export type SubmitMoveInput = z.infer<typeof SubmitMoveInputSchema>;

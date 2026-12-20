@@ -1,3 +1,4 @@
+import { MAX_MOVE_BYTES } from './contracts';
 import * as decisions from '../decisions/getDecision';
 import { vi, afterEach, describe, expect, it } from 'vitest';
 import { ScenarioManager } from './scenarioManager';
@@ -217,6 +218,23 @@ describe('ScenarioManager', () => {
         ],
       },
     });
+  });
+
+  it('counts UTF-8 bytes before dispatch or recording a rejection', async () => {
+    const manager = createManager({ maxTraceEntries: 1 });
+    const { scenarioId, decision } = await manager.startScenario();
+    const move = { scenarioId, playerId: '0', move: 'payApDraw' } as const;
+    const empty = { ...move, args: [''] };
+    const padding = 'x'.repeat(MAX_MOVE_BYTES - Buffer.byteLength(JSON.stringify(empty)) - 1);
+    await expect(manager.submitMove({ ...move, args: [padding + '\u00e9'] })).rejects.toThrow(
+      /UTF-8 bytes/,
+    );
+    await expect(
+      manager.submitMove({ ...move, move: 'x'.repeat(MAX_MOVE_BYTES), expectedStateId: 999 }),
+    ).rejects.toThrow(/UTF-8 bytes/);
+    expect((await manager.inspectTrace(scenarioId)).totalEntries).toBe(0);
+    expect((await manager.getDecision(scenarioId)).stateId).toBe(decision.stateId);
+    expect((await manager.submitMove({ ...move, args: [padding + 'x'] })).accepted).toBe(true);
   });
 
   it('limits rejected submissions before a later move can run', async () => {
