@@ -359,8 +359,8 @@ describe('Play and Movement Restrictions', () => {
 
   describe('unified_play_restrictions (never/always)', () => {
     test('should block play to forbidden zone (never condition)', () => {
-      const hiko = createTestCard({
-        gameCardId: 'hiko',
+      const restrictedUnit = createTestCard({
+        gameCardId: 'restrictedUnit',
         playRestrictions: [
           {
             zone: 'frontLine',
@@ -368,24 +368,24 @@ describe('Play and Movement Restrictions', () => {
           },
         ],
       });
-      G.playerField.hand = [hiko];
+      G.playerField.hand = [restrictedUnit];
 
       // 1. Attempt to PLAY to frontLine (should be blocked)
-      const playResult = main.playToLine(G, '0', 'hiko', 'frontLine');
+      const playResult = main.playToLine(G, '0', 'restrictedUnit', 'frontLine');
       expect(playResult).toBe('INVALID_MOVE');
       expect(G.playerField.frontLine).toHaveLength(0);
 
       // 2. Attempt to MOVE (manual) to frontLine (should be blocked)
-      G.playerField.energyLine = [hiko];
+      G.playerField.energyLine = [restrictedUnit];
       G.turnHistory.canMoveCards = true;
-      const moveResult = main.moveBetweenLines(G, '0', 'hiko', 'frontLine');
+      const moveResult = main.moveBetweenLines(G, '0', 'restrictedUnit', 'frontLine');
       expect(moveResult).toBe('INVALID_MOVE');
       expect(G.playerField.frontLine).toHaveLength(0);
 
       // 3. Move via ability (should be ALLOWED)
-      moveCard(G, 'hiko', 'frontLine', undefined, undefined, 'ability');
+      moveCard(G, 'restrictedUnit', 'frontLine', undefined, undefined, 'ability');
       expect(G.playerField.frontLine).toContainEqual(
-        expect.objectContaining({ gameCardId: 'hiko' }),
+        expect.objectContaining({ gameCardId: 'restrictedUnit' }),
       );
     });
   });

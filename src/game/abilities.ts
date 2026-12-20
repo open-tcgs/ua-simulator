@@ -39,9 +39,9 @@ export function createActivateMainDrawSidelineAbility(cardId: string): CardAbili
   };
 }
 
-export function createMuzanImpactAbility(cardId: string): CardAbility {
+export function createSidelineCountImpactAbility(cardId: string): CardAbility {
   return {
-    id: `muzan-impact-${cardId}`,
+    id: `sideline-count-impact-${cardId}`,
     timing: 'duringYourTurn',
     description: 'If you have 15+ in sideline, gain Impact (1)',
     conditions: [{ type: 'sidelineCount', operator: '>=', value: 15 }],
@@ -49,9 +49,9 @@ export function createMuzanImpactAbility(cardId: string): CardAbility {
   };
 }
 
-export function createMuzanOnPlayedAbility(cardId: string): CardAbility {
+export function createSidelineOthersDrawAbility(cardId: string): CardAbility {
   return {
-    id: `muzan-played-${cardId}`,
+    id: `sideline-others-draw-${cardId}`,
     timing: 'onPlayed',
     description: 'You may sideline any number of other characters on your field, draw that many',
     optional: true,
@@ -66,9 +66,9 @@ export function createMuzanOnPlayedAbility(cardId: string): CardAbility {
   };
 }
 
-export function createMuzanActivateAbility(cardId: string): CardAbility {
+export function createConditionalHandPlayAbility(cardId: string): CardAbility {
   return {
-    id: `muzan-activate-${cardId}`,
+    id: `conditional-hand-play-${cardId}`,
     timing: 'activateMain',
     oncePerTurn: true,
     optional: true,
@@ -126,9 +126,9 @@ export function createSidelineAbility(
   };
 }
 
-export function createSpearOfGaiusOnPlayedAbility(cardId: string): CardAbility {
+export function createDrawAndPlayCharacterAbility(cardId: string): CardAbility {
   return {
-    id: `spear-gaius-played-${cardId}`,
+    id: `draw-and-play-character-${cardId}`,
     timing: 'onPlayed',
     description: 'Draw 1, then play 1 purple char (1 AP, no Raid) from hand active',
     actions: [
@@ -150,9 +150,9 @@ export function createSpearOfGaiusOnPlayedAbility(cardId: string): CardAbility {
   };
 }
 
-export function createSpearOfGaiusActivateAbility(cardId: string): CardAbility {
+export function createSidelineAndTriggerOnPlayedAbility(cardId: string): CardAbility {
   return {
-    id: `spear-gaius-activate-${cardId}`,
+    id: `sideline-and-trigger-played-${cardId}`,
     timing: 'activateMain',
     oncePerTurn: true,
     conditions: [{ type: 'zoneCheck', value: 'frontLine' }],

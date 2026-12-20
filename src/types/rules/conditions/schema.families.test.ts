@@ -41,7 +41,7 @@ describe('CardCondition family schemas', () => {
       { count: 1 },
       { phase: 'attack' },
       { restrictions: { zones: ['frontLine'] } },
-      { restrictions: { name: 'Karen Araragi' } },
+      { restrictions: { name: 'SampleCE SampleCF' } },
     ]) {
       expect(CardConditionSchema.safeParse({ ...condition, ...unsupported }).success).toBe(false);
     }
@@ -80,7 +80,7 @@ describe('CardCondition family schemas', () => {
         value: 'completedRaidThisTurn',
         phase: 'attack',
         targetField: 'self',
-        sourceRestrictions: { name: 'MASTER MODE', type: 'character' },
+        sourceRestrictions: { name: 'UPGRADED MODE', type: 'character' },
         count: 1,
         operator: '>=',
       }).success,
@@ -102,8 +102,8 @@ describe('CardCondition family schemas', () => {
       }).success,
     ).toBe(false);
     for (const sourceRestrictions of [
-      { anyOf: [{ name: 'MASTER MODE' }] },
-      { name: 'MASTER MODE', uniqueProperty: 'name' },
+      { anyOf: [{ name: 'UPGRADED MODE' }] },
+      { name: 'UPGRADED MODE', uniqueProperty: 'name' },
     ]) {
       expect(
         CardConditionSchema.safeParse({
@@ -121,11 +121,11 @@ describe('CardCondition family schemas', () => {
         type: 'historyCheck',
         value: 'attackedThisTurn',
         targetField: 'self',
-        targetCardName: 'OOO',
+        targetCardName: 'SampleDR',
         from: 'energyLine',
         count: 1,
         operator: '>=',
-        restrictions: { anyOf: [{ name: 'OOO' }, { type: 'character', uniqueProperty: 'name' }] },
+        restrictions: { anyOf: [{ name: 'SampleDR' }, { type: 'character', uniqueProperty: 'name' }] },
       }).success,
     ).toBe(true);
     expect(
@@ -154,7 +154,7 @@ describe('CardCondition family schemas', () => {
   it('covers every condition type with canonical examples for the conditions[] contract', () => {
     const canonicalExamples = {
       sidelineCount: { type: 'sidelineCount', operator: '>=', value: 1 },
-      cardExists: { type: 'cardExists', restrictions: { name: 'Sinon' } },
+      cardExists: { type: 'cardExists', restrictions: { name: 'Archer' } },
       allCardsMatch: {
         type: 'allCardsMatch',
         zones: ['frontLine'],
@@ -185,7 +185,7 @@ describe('CardCondition family schemas', () => {
         type: 'removalCount',
         operator: '>=',
         value: 1,
-        restrictions: { affinity: 'Squad Zero' },
+        restrictions: { affinity: 'Squad Alpha' },
         distinctBy: 'name',
       },
       restCheck: { type: 'restCheck' },
@@ -201,7 +201,7 @@ describe('CardCondition family schemas', () => {
             source: 'fieldCount',
             targetField: 'self',
             zones: ['frontLine', 'energyLine'],
-            restrictions: { affinity: 'Nen Beast' },
+            restrictions: { affinity: 'Spirit Beast' },
           },
           {
             source: 'underCardAggregate',
@@ -237,7 +237,7 @@ describe('CardCondition family schemas', () => {
       savedResultCardMatch: {
         type: 'savedResultCardMatch',
         resultKey: 'revealed-under-card',
-        restrictions: { affinity: 'Tou' },
+        restrictions: { affinity: 'SampleClan' },
       },
       savedResultCount: {
         type: 'savedResultCount',
@@ -306,7 +306,7 @@ describe('CardCondition family schemas', () => {
   it('accepts representative per-family conditions', () => {
     const conditions = [
       { type: 'sidelineCount', operator: '>=', value: 2 },
-      { type: 'cardExists', restrictions: { name: 'Sinon' } },
+      { type: 'cardExists', restrictions: { name: 'Archer' } },
       { type: 'historyCheck', value: 'playedThisTurn' },
       { type: 'battleResult', value: 'win' },
       { type: 'isSource' },

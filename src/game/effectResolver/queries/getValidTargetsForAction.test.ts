@@ -319,7 +319,7 @@ describe('getValidTargetsForAction - playCard', () => {
       gameCardId: 'discarded-card',
       requiredEnergy: 2,
       power: 3500,
-      affinities: 'Jujutsu Sorcerer',
+      affinities: 'Arcane Guard',
     });
     const energyMatch = createTestCard({
       gameCardId: 'energy-match',
@@ -388,7 +388,7 @@ describe('getValidTargetsForAction - playCard', () => {
     expect(getValidTargetsForAction(G, action, '0', 'source-card')).toEqual(['at-captured-bp']);
   });
 
-  it('should exclude an allied Iori from opponent character targeting while Seichi aura is active', () => {
+  it('should exclude an allied SampleBR from opponent character targeting while SampleEF aura is active', () => {
     const G = createTestGameState();
     G.playerField.frontLine = [
       createTestCard({
@@ -399,18 +399,18 @@ describe('getValidTargetsForAction - playCard', () => {
     ];
     G.playerTwoField.frontLine = [
       createTestCard({
-        gameCardId: 'seichi',
-        name: 'Seichi Samura',
+        gameCardId: 'fixtureDR',
+        name: 'SampleEF SampleBS',
         abilities: [
           {
-            id: 'seichi-protection',
+            id: 'fixtureDR-protection',
             timing: 'duringOpponentsTurn',
             passive: true,
             actions: [
               {
                 type: 'grantTargetingProtection',
                 target: 'all',
-                restrictions: { name: 'Iori Samura' },
+                restrictions: { name: 'SampleBR SampleBS' },
                 protections: [
                   { actions: ['all'], sourceOwner: 'opponent', enforcement: { mode: 'block' } },
                 ],
@@ -420,8 +420,8 @@ describe('getValidTargetsForAction - playCard', () => {
         ],
       }),
       createTestCard({
-        gameCardId: 'protected-iori',
-        name: 'Iori Samura',
+        gameCardId: 'protected-fixtureBK',
+        name: 'SampleBR SampleBS',
         type: 'character',
       }),
       createTestCard({
@@ -443,8 +443,8 @@ describe('getValidTargetsForAction - playCard', () => {
 
     const targets = getValidTargetsForAction(G, action, '0', 'opponent-source');
     expect(targets).toContain('safe-ally');
-    expect(targets).toContain('seichi');
-    expect(targets).not.toContain('protected-iori');
+    expect(targets).toContain('fixtureDR');
+    expect(targets).not.toContain('protected-fixtureBK');
   });
 
   it('should expose opponent life cards for interactive reveal actions', () => {

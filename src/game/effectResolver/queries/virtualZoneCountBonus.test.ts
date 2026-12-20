@@ -5,7 +5,7 @@ import { zoneCountHandler } from '../conditions/zoneCount';
 import { sidelineCountHandler } from '../conditions/sidelineCount';
 import { resolveDynamicCount } from './resolveDynamicCount';
 
-function contributor(id = 'mami', amount = 1, stackingKey = 'Mami Tomoe') {
+function contributor(id = 'fixtureCP', amount = 1, stackingKey = 'SampleDB SampleDC') {
   return createTestCard({
     gameCardId: id,
     abilities: [

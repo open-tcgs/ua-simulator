@@ -137,12 +137,12 @@ describe('cardExistsHandler', () => {
 
   it('should check for affinity', () => {
     const G = createTestGameState();
-    const card = createTestCard({ affinities: 'Saiyan', gameCardId: 'card-1' });
+    const card = createTestCard({ affinities: 'Skyborn', gameCardId: 'card-1' });
     G.playerField.frontLine.push(card);
 
     const condition: CardCondition = {
       type: 'cardExists',
-      targetAffinity: 'Saiyan',
+      targetAffinity: 'Skyborn',
     };
 
     expect(cardExistsHandler(G, condition, sourceCardId, '0')).toBe(true);
@@ -352,9 +352,9 @@ describe('cardExistsHandler', () => {
   it('respects explicit sidelined zone restrictions', () => {
     const G = createTestGameState();
     const sidelinedCard = createTestCard({
-      name: 'Iai White Purity Style',
+      name: 'SampleBO',
       type: 'event',
-      gameCardId: 'iai-event',
+      gameCardId: 'sampleEvent-event',
     });
     G.playerField.sidelined.push(sidelinedCard);
 
@@ -362,7 +362,7 @@ describe('cardExistsHandler', () => {
       type: 'cardExists',
       restrictions: {
         zones: ['sidelined'],
-        name: 'Iai White Purity Style',
+        name: 'SampleBO',
         type: 'event',
       },
     };
@@ -399,22 +399,22 @@ describe('cardExistsHandler', () => {
     const G = createTestGameState();
     G.playerField.sidelined.push(
       createTestCard({
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: 'red',
         requiredEnergy: 2,
-        gameCardId: 'rei-2a',
+        gameCardId: 'fixtureEV-2a',
       }),
       createTestCard({
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: 'red',
         requiredEnergy: 2,
-        gameCardId: 'rei-2b',
+        gameCardId: 'fixtureEV-2b',
       }),
       createTestCard({
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: 'red',
         requiredEnergy: 3,
-        gameCardId: 'rei-3',
+        gameCardId: 'fixtureEV-3',
       }),
     );
 
@@ -424,7 +424,7 @@ describe('cardExistsHandler', () => {
       operator: '>=',
       restrictions: {
         zones: ['sidelined'],
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: ['red'],
         uniqueProperty: 'requiredEnergy',
       },
@@ -477,22 +477,22 @@ describe('cardExistsHandler', () => {
     const G = createTestGameState();
     G.playerField.sidelined.push(
       createTestCard({
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: 'red',
         requiredEnergy: 2,
-        gameCardId: 'rei-red-2',
+        gameCardId: 'fixtureEV-red-2',
       }),
       createTestCard({
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: 'blue',
         requiredEnergy: 3,
-        gameCardId: 'rei-blue-3',
+        gameCardId: 'fixtureEV-blue-3',
       }),
       createTestCard({
-        name: 'Not Rei',
+        name: 'Not FixtureEV',
         color: 'red',
         requiredEnergy: 4,
-        gameCardId: 'not-rei-4',
+        gameCardId: 'not-fixtureEV-4',
       }),
     );
 
@@ -502,7 +502,7 @@ describe('cardExistsHandler', () => {
       operator: '>=',
       restrictions: {
         zones: ['sidelined'],
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: ['red'],
         uniqueProperty: 'requiredEnergy',
       },
@@ -514,8 +514,8 @@ describe('cardExistsHandler', () => {
   it('should combine multiple checks', () => {
     const G = createTestGameState();
     const card = createTestCard({
-      name: 'Goku',
-      affinities: 'Saiyan',
+      name: 'Fighter',
+      affinities: 'Skyborn',
       power: 5000,
       gameCardId: 'card-1',
     });
@@ -523,8 +523,8 @@ describe('cardExistsHandler', () => {
 
     const condition: CardCondition = {
       type: 'cardExists',
-      targetCardName: 'Goku',
-      targetAffinity: 'Saiyan',
+      targetCardName: 'Fighter',
+      targetAffinity: 'Skyborn',
       checkProperty: 'power',
       operator: '>=',
       value: 5000,
@@ -588,11 +588,11 @@ describe('cardExistsHandler', () => {
   it('should match only the source card if isSource is true in restrictions', () => {
     const G = createTestGameState();
     const sourceCard = createTestCard({
-      name: 'Bazz-B',
+      name: 'SampleAG',
       gameCardId: 'source-id',
       requiredEnergy: 5,
     });
-    const otherCard = createTestCard({ name: 'Bazz-B', gameCardId: 'other-id', requiredEnergy: 5 });
+    const otherCard = createTestCard({ name: 'SampleAG', gameCardId: 'other-id', requiredEnergy: 5 });
     G.playerField.frontLine = [sourceCard, otherCard];
 
     const condition: CardCondition = {
@@ -632,37 +632,37 @@ describe('cardExistsHandler', () => {
     expect(cardExistsHandler(G, conditionMismatch, 'source-id', '0')).toBe(false);
   });
 
-  it('distinguishes between boosted and unboosted copies of the same card with isSource: true (Bazz-B multi-copy scenario)', () => {
+  it('distinguishes between boosted and unboosted copies of the same card with isSource: true (SampleAG multi-copy scenario)', () => {
     const G = createTestGameState();
     // Copy 1: boosted to effective required energy 6
-    const boostedBazz = createTestCard({
-      name: 'Bazz-B',
-      gameCardId: 'bazz-boosted',
+    const boostedBoostedUnit = createTestCard({
+      name: 'SampleAG',
+      gameCardId: 'boostedUnit-boosted',
       requiredEnergy: 6,
     });
     // Copy 2: unboosted at base 4
-    const unboostedBazz = createTestCard({
-      name: 'Bazz-B',
-      gameCardId: 'bazz-unboosted',
+    const unboostedBoostedUnit = createTestCard({
+      name: 'SampleAG',
+      gameCardId: 'boostedUnit-unboosted',
       requiredEnergy: 4,
     });
-    G.playerField.frontLine = [boostedBazz, unboostedBazz];
+    G.playerField.frontLine = [boostedBoostedUnit, unboostedBoostedUnit];
 
     const conditionWithIsSource: CardCondition = {
       type: 'cardExists',
       restrictions: {
         isSource: true,
-        name: 'Bazz-B',
+        name: 'SampleAG',
         effectiveRequiredEnergyMin: 5,
         zones: ['energyLine', 'frontLine'],
       },
     };
 
     // The boosted copy satisfies the condition
-    expect(cardExistsHandler(G, conditionWithIsSource, 'bazz-boosted', '0')).toBe(true);
+    expect(cardExistsHandler(G, conditionWithIsSource, 'boostedUnit-boosted', '0')).toBe(true);
 
     // The unboosted copy MUST NOT satisfy the condition
-    expect(cardExistsHandler(G, conditionWithIsSource, 'bazz-unboosted', '0')).toBe(false);
+    expect(cardExistsHandler(G, conditionWithIsSource, 'boostedUnit-unboosted', '0')).toBe(false);
   });
 
   it('evaluates to false when both excludeSource and isSource are true', () => {
@@ -681,18 +681,18 @@ describe('cardExistsHandler', () => {
 
   it('should check G.activeResolution.targets if checkProperty is "lastChosen"', () => {
     const G = createTestGameState();
-    const card = createTestCard({ name: 'Rei Ayanami', gameCardId: 'rei-id' });
+    const card = createTestCard({ name: 'Pilot Two', gameCardId: 'fixtureEV-id' });
     G.playerField.frontLine.push(card);
     G.activeResolution = {
       phase: 'ITERATING_ACTIONS',
-      targets: ['rei-id'],
+      targets: ['fixtureEV-id'],
       actionIndex: 0,
     };
 
     const condition: CardCondition = {
       type: 'cardExists',
       checkProperty: 'lastChosen',
-      targetCardName: 'Rei Ayanami',
+      targetCardName: 'Pilot Two',
     };
 
     expect(cardExistsHandler(G, condition, sourceCardId, '0')).toBe(true);
@@ -700,7 +700,7 @@ describe('cardExistsHandler', () => {
     const failCondition: CardCondition = {
       type: 'cardExists',
       checkProperty: 'lastChosen',
-      targetCardName: 'Shinji Ikari',
+      targetCardName: 'Pilot One',
     };
     expect(cardExistsHandler(G, failCondition, sourceCardId, '0')).toBe(false);
   });
@@ -734,14 +734,14 @@ describe('cardExistsHandler', () => {
 
   it('evaluates checkProperty: "lastChosen" against prior choice when current interactive selection is staged', () => {
     const G = createTestGameState();
-    const renji = createTestCard({ name: 'Renji Abarai', gameCardId: 'renji-id', apCost: 2 });
+    const fixtureDJ = createTestCard({ name: 'SampleDW SampleDX', gameCardId: 'fixtureDJ-id', apCost: 2 });
     const fodder = createTestCard({ name: 'Fodder', gameCardId: 'fodder-id', apCost: 0 });
-    G.playerField.frontLine.push(renji);
+    G.playerField.frontLine.push(fixtureDJ);
     G.playerField.hand.push(fodder);
 
     G.activeResolution = {
       phase: 'ITERATING_ACTIONS',
-      targetHistory: [['renji-id'], ['fodder-id']],
+      targetHistory: [['fixtureDJ-id'], ['fodder-id']],
       targets: ['fodder-id'],
       actionIndex: 1,
     };
@@ -754,11 +754,11 @@ describe('cardExistsHandler', () => {
       },
     };
 
-    // Evaluates against Renji (apCost 2), not fodder (apCost 0)
+    // Evaluates against SampleDW (apCost 2), not fodder (apCost 0)
     expect(
       cardExistsHandler(G, condition, sourceCardId, '0', {
         playerId: '0',
-        lastChosenConditionTargetIds: ['renji-id'],
+        lastChosenConditionTargetIds: ['fixtureDJ-id'],
       }),
     ).toBe(true);
 
@@ -772,19 +772,19 @@ describe('cardExistsHandler', () => {
     expect(
       cardExistsHandler(G, failCondition, sourceCardId, '0', {
         playerId: '0',
-        lastChosenConditionTargetIds: ['renji-id'],
+        lastChosenConditionTargetIds: ['fixtureDJ-id'],
       }),
     ).toBe(false);
   });
 
   it('evaluates checkProperty: "lastChosen" against prior choice when optional follow-up is declined (empty targets)', () => {
     const G = createTestGameState();
-    const renji = createTestCard({ name: 'Renji Abarai', gameCardId: 'renji-id', apCost: 2 });
-    G.playerField.frontLine.push(renji);
+    const fixtureDJ = createTestCard({ name: 'SampleDW SampleDX', gameCardId: 'fixtureDJ-id', apCost: 2 });
+    G.playerField.frontLine.push(fixtureDJ);
 
     G.activeResolution = {
       phase: 'ITERATING_ACTIONS',
-      targetHistory: [['renji-id'], []],
+      targetHistory: [['fixtureDJ-id'], []],
       targets: [],
       actionIndex: 1,
     };
@@ -800,29 +800,29 @@ describe('cardExistsHandler', () => {
     expect(
       cardExistsHandler(G, condition, sourceCardId, '0', {
         playerId: '0',
-        lastChosenConditionTargetIds: ['renji-id'],
+        lastChosenConditionTargetIds: ['fixtureDJ-id'],
       }),
     ).toBe(true);
   });
 
   it('should support restrictions (e.g., color filter)', () => {
     const G = createTestGameState();
-    const yellowShinji = createTestCard({
-      name: 'Shinji Ikari',
+    const yellowPilotOne = createTestCard({
+      name: 'Pilot One',
       color: 'yellow',
-      gameCardId: 'shinji-y',
+      gameCardId: 'fixtureET-y',
     });
-    const greenShinji = createTestCard({
-      name: 'Shinji Ikari',
+    const greenPilotOne = createTestCard({
+      name: 'Pilot One',
       color: 'green',
-      gameCardId: 'shinji-g',
+      gameCardId: 'fixtureET-g',
     });
-    G.playerField.frontLine.push(yellowShinji);
-    G.playerField.energyLine.push(greenShinji);
+    G.playerField.frontLine.push(yellowPilotOne);
+    G.playerField.energyLine.push(greenPilotOne);
 
     const condition: CardCondition = {
       type: 'cardExists',
-      targetCardName: 'Shinji Ikari',
+      targetCardName: 'Pilot One',
       restrictions: {
         color: ['green', 'purple', 'red', 'blue'],
       },
@@ -833,7 +833,7 @@ describe('cardExistsHandler', () => {
 
     const onlyPurple: CardCondition = {
       type: 'cardExists',
-      targetCardName: 'Shinji Ikari',
+      targetCardName: 'Pilot One',
       restrictions: {
         color: ['purple'],
       },
@@ -1128,18 +1128,18 @@ describe('cardExistsHandler', () => {
 
     it('should combine correctly with excludeSource', () => {
       const G = createTestGameState();
-      const sourceCard = createTestCard({ name: 'Bakko', gameCardId: 'source-id' });
-      const otherBakko = createTestCard({ name: 'Bakko', gameCardId: 'other-id' });
-      G.playerField.frontLine = [sourceCard, otherBakko];
+      const sourceCard = createTestCard({ name: 'SampleAF', gameCardId: 'source-id' });
+      const otherFixtureAF = createTestCard({ name: 'SampleAF', gameCardId: 'other-id' });
+      G.playerField.frontLine = [sourceCard, otherFixtureAF];
 
       const condition: CardCondition = {
         type: 'cardExists',
-        targetCardName: 'Bakko',
+        targetCardName: 'SampleAF',
         excludeSource: true,
         restrictions: { sameLine: true },
       };
 
-      // Should find 'other-id' because it's Bakko, same line, and not source
+      // Should find 'other-id' because it's SampleAF, same line, and not source
       expect(cardExistsHandler(G, condition, 'source-id', '0')).toBe(true);
     });
 
@@ -1209,61 +1209,61 @@ describe('cardExistsHandler', () => {
 });
 
 describe('continuous count contributions', () => {
-  function soei(id: string) {
+  function fixtureDX(id: string) {
     return createTestCard({
       gameCardId: id,
-      name: 'Soei',
+      name: 'SampleEL',
       cardNumber: 'UE20BT/TSK-2-008',
-      affinities: 'Kijin',
+      affinities: 'SampleGroup',
       abilities: [
         createTestAbility({
           id: `${id}-count-contribution`,
           timing: 'continuous',
-          countContribution: { amount: 1, restrictions: { affinity: 'Kijin' } },
+          countContribution: { amount: 1, restrictions: { affinity: 'SampleGroup' } },
         }),
       ],
     });
   }
 
-  const kijinCount = (count: number, zones: ('frontLine' | 'energyLine')[] = ['frontLine']) => ({
+  const sampleGroupCount = (count: number, zones: ('frontLine' | 'energyLine')[] = ['frontLine']) => ({
     type: 'cardExists' as const,
     count,
     operator: '>=' as const,
-    restrictions: { affinity: 'Kijin', zones },
+    restrictions: { affinity: 'SampleGroup', zones },
   });
 
-  it('adds one for each eligible Soei already in a controller ability count', () => {
+  it('adds one for each eligible SampleEL already in a controller ability count', () => {
     const G = createTestGameState();
-    G.playerField.frontLine = [soei('soei-a'), soei('soei-b')];
+    G.playerField.frontLine = [fixtureDX('fixtureDX-a'), fixtureDX('fixtureDX-b')];
 
-    expect(cardExistsHandler(G, kijinCount(4), 'hell-flare', '0')).toBe(true);
+    expect(cardExistsHandler(G, sampleGroupCount(4), 'hell-flare', '0')).toBe(true);
   });
 
-  it('does not add Soei when the count excludes it or its queried zone', () => {
+  it('does not add SampleEL when the count excludes it or its queried zone', () => {
     const G = createTestGameState();
-    G.playerField.frontLine = [soei('soei-front')];
-    G.playerField.energyLine = [soei('soei-energy')];
+    G.playerField.frontLine = [fixtureDX('fixtureDX-front')];
+    G.playerField.energyLine = [fixtureDX('fixtureDX-energy')];
 
-    expect(cardExistsHandler(G, { ...kijinCount(2), excludeSource: true }, 'soei-front', '0')).toBe(
+    expect(cardExistsHandler(G, { ...sampleGroupCount(2), excludeSource: true }, 'fixtureDX-front', '0')).toBe(
       false,
     );
-    expect(cardExistsHandler(G, kijinCount(2, ['frontLine']), 'hell-flare', '0')).toBe(true);
-    expect(cardExistsHandler(G, kijinCount(3, ['frontLine']), 'hell-flare', '0')).toBe(false);
+    expect(cardExistsHandler(G, sampleGroupCount(2, ['frontLine']), 'hell-flare', '0')).toBe(true);
+    expect(cardExistsHandler(G, sampleGroupCount(3, ['frontLine']), 'hell-flare', '0')).toBe(false);
   });
 
   it('does not apply a controller contribution to opponent or distinct counts', () => {
     const G = createTestGameState();
-    G.playerTwoField.frontLine = [soei('opponent-soei')];
+    G.playerTwoField.frontLine = [fixtureDX('opponent-fixtureDX')];
 
     expect(
-      cardExistsHandler(G, { ...kijinCount(2), targetField: 'opponent' }, 'opponent-ability', '0'),
+      cardExistsHandler(G, { ...sampleGroupCount(2), targetField: 'opponent' }, 'opponent-ability', '0'),
     ).toBe(false);
     expect(
       cardExistsHandler(
         G,
         {
-          ...kijinCount(2),
-          restrictions: { affinity: 'Kijin', zones: ['frontLine'], uniqueProperty: 'cardNumber' },
+          ...sampleGroupCount(2),
+          restrictions: { affinity: 'SampleGroup', zones: ['frontLine'], uniqueProperty: 'cardNumber' },
         },
         'opponent-ability',
         '1',
@@ -1284,24 +1284,24 @@ describe('distinct affinity tokens', () => {
   it('counts unique school tokens across both lines after filtering eligible cards', () => {
     const G = createTestGameState();
     G.playerField.frontLine = [
-      createTestCard({ gameCardId: 'source', affinities: 'Shinzen High School' }),
-      createTestCard({ gameCardId: 'setter', affinities: 'Karasuno High School | Setter' }),
+      createTestCard({ gameCardId: 'source', affinities: 'Southpoint High School' }),
+      createTestCard({ gameCardId: 'setter', affinities: 'Hillside High School | Setter' }),
       createTestCard({
         gameCardId: 'blocker',
-        affinities: '[KARASUNO HIGH SCHOOL] ｜ Middle Blocker',
+        affinities: '[HILLSIDE HIGH SCHOOL] ｜ Middle Blocker',
       }),
     ];
     G.playerField.energyLine = [
       createTestCard({
         gameCardId: 'site',
         type: 'site',
-        affinities: 'Nekoma High School / Fukurodani Academy High School',
+        affinities: 'Northpoint High School / Westpoint Academy High School',
       }),
       createTestCard({ gameCardId: 'untagged', affinities: '-' }),
     ];
-    G.playerField.hand = [createTestCard({ affinities: 'Aoba Johsai High School' })];
+    G.playerField.hand = [createTestCard({ affinities: 'Fieldside High School' })];
     G.playerTwoField.frontLine = [
-      createTestCard({ affinities: 'Shiratorizawa Academy High School' }),
+      createTestCard({ affinities: 'Eastpoint Academy High School' }),
     ];
 
     expect(cardExistsHandler(G, condition, 'source', '0')).toBe(true);
@@ -1331,7 +1331,7 @@ it('distinguishes the effective-name aggregate from affinity tokens and raw prop
     operator: '==',
     count: 2,
     distinctBy: { property: 'effectiveName' },
-    restrictions: { affinity: 'The 7th Squad' },
+    restrictions: { affinity: 'The Sample Squad' },
   };
   expect(CardExistsConditionSchema.parse(authored)).toEqual(authored);
   expect(

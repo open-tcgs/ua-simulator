@@ -167,7 +167,7 @@ describe('getGameEndState', () => {
     });
     G.activeResolution = {
       playerId: '0',
-      sourceCardId: 'nighteye',
+      sourceCardId: 'gameEndActor',
       deckWindows: {
         'life-look-1': {
           lookId: 'life-look-1',

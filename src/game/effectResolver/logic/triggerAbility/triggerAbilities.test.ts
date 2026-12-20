@@ -60,7 +60,7 @@ describe('triggerAbilities', () => {
               conditions: actionConditions,
               triggerRestrictions: {
                 targetField: 'self',
-                name: 'Chimera Shadow Garden',
+                name: 'SampleAM',
               },
               delayedAbility: {
                 id: 'continuous-delayed-draw',
@@ -312,14 +312,14 @@ describe('triggerAbilities', () => {
   describe('delayedTrigger field effects', () => {
     it('queues and consumes a one-shot observer when a future matching card is played', () => {
       const G = createInitialState();
-      const yui = createTestCard({ gameCardId: 'yui', name: 'Yui' });
-      const kirito = createTestCard({
-        gameCardId: 'kirito',
-        name: 'Kirito',
-        affinities: '[ALO]',
+      const fixtureEK = createTestCard({ gameCardId: 'fixtureEK', name: 'SampleFB' });
+      const fixtureEX = createTestCard({
+        gameCardId: 'fixtureEX',
+        name: 'Duelist',
+        affinities: '[WORLDA]',
       });
 
-      G.playerField.frontLine = [yui, kirito];
+      G.playerField.frontLine = [fixtureEK, fixtureEX];
 
       executeActions(
         G,
@@ -328,20 +328,20 @@ describe('triggerAbilities', () => {
             type: 'delayedTrigger',
             abilityTiming: 'onPlayed',
             triggerRestrictions: {
-              name: 'Kirito',
-              affinity: 'ALO',
+              name: 'Duelist',
+              affinity: 'WORLDA',
               targetField: 'self',
               type: 'character',
             },
             delayedAbility: {
-              id: 'yui-delayed-draw',
+              id: 'fixtureEK-delayed-draw',
               timing: 'onPlayed',
               optional: true,
               actions: [{ type: 'draw', count: 1 }],
             },
           },
         ],
-        yui.gameCardId,
+        fixtureEK.gameCardId,
         '0',
       );
 
@@ -349,13 +349,13 @@ describe('triggerAbilities', () => {
 
       triggerAbilities(G, 'onPlayed', {
         playerId: '0',
-        sourceCardId: kirito.gameCardId,
+        sourceCardId: fixtureEX.gameCardId,
       });
 
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(0);
       expect(G.pendingAbilities).toHaveLength(1);
-      expect(G.pendingAbilities[0].ability.id).toBe('yui-delayed-draw');
-      expect(G.pendingAbilities[0].sourceCardId).toBe(yui.gameCardId);
+      expect(G.pendingAbilities[0].ability.id).toBe('fixtureEK-delayed-draw');
+      expect(G.pendingAbilities[0].sourceCardId).toBe(fixtureEK.gameCardId);
 
       G.pendingAbilities = [];
       executeActions(
@@ -364,25 +364,25 @@ describe('triggerAbilities', () => {
           {
             type: 'delayedTrigger',
             abilityTiming: 'onPlayed',
-            triggerRestrictions: { name: 'Kirito', affinity: 'ALO', targetField: 'self' },
+            triggerRestrictions: { name: 'Duelist', affinity: 'WORLDA', targetField: 'self' },
             delayedAbility: {
-              id: 'yui-delayed-draw',
+              id: 'fixtureEK-delayed-draw',
               timing: 'onPlayed',
               optional: true,
               actions: [{ type: 'draw', count: 1 }],
             },
           },
         ],
-        yui.gameCardId,
+        fixtureEK.gameCardId,
         '0',
       );
 
-      const asuna = createTestCard({ gameCardId: 'asuna', name: 'Asuna', affinities: '[ALO]' });
-      G.playerField.frontLine.push(asuna);
+      const fixtureEY = createTestCard({ gameCardId: 'fixtureEY', name: 'Swordswoman', affinities: '[WORLDA]' });
+      G.playerField.frontLine.push(fixtureEY);
 
       triggerAbilities(G, 'onPlayed', {
         playerId: '0',
-        sourceCardId: asuna.gameCardId,
+        sourceCardId: fixtureEY.gameCardId,
       });
 
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(1);
@@ -392,27 +392,27 @@ describe('triggerAbilities', () => {
     it('registers continuous delayedTrigger observers for the current activateMain event', () => {
       const G = createInitialState();
       const observer = createTestCard({
-        gameCardId: 'observer-megumi',
-        name: 'Megumi Fushiguro',
+        gameCardId: 'observer-fixtureCU',
+        name: 'SampleDG SampleDH',
         abilities: [
           {
-            id: 'megumi-continuous-chimera-buff',
+            id: 'fixtureCU-continuous-sampleField-buff',
             timing: 'continuous',
             oncePerTurn: true,
             actions: [
               {
                 type: 'delayedTrigger',
                 abilityTiming: 'activateMain',
-                abilityId: 'megumi-continuous-chimera-buff',
+                abilityId: 'fixtureCU-continuous-sampleField-buff',
                 duration: 'turn',
                 useLimit: 1,
                 triggerRestrictions: {
                   targetField: 'self',
-                  name: 'Chimera Shadow Garden',
+                  name: 'SampleAM',
                   zones: ['frontLine', 'energyLine'],
                 },
                 delayedAbility: {
-                  id: 'megumi-delayed-chimera-buff',
+                  id: 'fixtureCU-delayed-sampleField-buff',
                   timing: 'activateMain',
                   actions: [
                     {
@@ -421,7 +421,7 @@ describe('triggerAbilities', () => {
                       amount: 1000,
                       duration: 'turn',
                       restrictions: {
-                        name: 'Megumi Fushiguro',
+                        name: 'SampleDG SampleDH',
                         type: 'character',
                         zones: ['frontLine', 'energyLine'],
                         targetField: 'self',
@@ -434,63 +434,63 @@ describe('triggerAbilities', () => {
           },
         ],
       });
-      const allyMegumi = createTestCard({ gameCardId: 'ally-megumi', name: 'Megumi Fushiguro' });
-      const allyYuji = createTestCard({ gameCardId: 'ally-yuji', name: 'Yuji Itadori' });
-      const opponentMegumi = createTestCard({
-        gameCardId: 'opponent-megumi',
-        name: 'Megumi Fushiguro',
+      const allyFixtureCU = createTestCard({ gameCardId: 'ally-fixtureCU', name: 'SampleDG SampleDH' });
+      const allyFixtureEL = createTestCard({ gameCardId: 'ally-fixtureEL', name: 'SampleFC SampleFD' });
+      const opponentFixtureCU = createTestCard({
+        gameCardId: 'opponent-fixtureCU',
+        name: 'SampleDG SampleDH',
       });
-      const chimera = createTestCard({
-        gameCardId: 'chimera',
-        name: 'Chimera Shadow Garden',
+      const sampleField = createTestCard({
+        gameCardId: 'sampleField',
+        name: 'SampleAM',
         type: 'site',
         abilities: [
           {
-            id: 'chimera-activate',
+            id: 'sampleField-activate',
             timing: 'activateMain',
             actions: [],
           },
         ],
       });
 
-      G.playerField.frontLine = [observer, allyMegumi, allyYuji];
-      G.playerField.energyLine = [chimera];
-      G.playerTwoField.frontLine = [opponentMegumi];
+      G.playerField.frontLine = [observer, allyFixtureCU, allyFixtureEL];
+      G.playerField.energyLine = [sampleField];
+      G.playerTwoField.frontLine = [opponentFixtureCU];
 
       triggerAbilities(
         G,
         'activateMain',
-        { playerId: '0', sourceCardId: chimera.gameCardId, specificAbilityId: 'chimera-activate' },
+        { playerId: '0', sourceCardId: sampleField.gameCardId, specificAbilityId: 'sampleField-activate' },
         { executeActions },
       );
 
       expect(resolvedBpDelta(G, observer)).toBe(1000);
-      expect(resolvedBpDelta(G, allyMegumi)).toBe(1000);
-      expect(resolvedBpDelta(G, allyYuji)).toBe(0);
-      expect(resolvedBpDelta(G, opponentMegumi)).toBe(0);
-      expect(G.turnHistory.usedAbilities).toContain('megumi-continuous-chimera-buff');
+      expect(resolvedBpDelta(G, allyFixtureCU)).toBe(1000);
+      expect(resolvedBpDelta(G, allyFixtureEL)).toBe(0);
+      expect(resolvedBpDelta(G, opponentFixtureCU)).toBe(0);
+      expect(G.turnHistory.usedAbilities).toContain('fixtureCU-continuous-sampleField-buff');
 
       triggerAbilities(
         G,
         'activateMain',
-        { playerId: '0', sourceCardId: chimera.gameCardId, specificAbilityId: 'chimera-activate' },
+        { playerId: '0', sourceCardId: sampleField.gameCardId, specificAbilityId: 'sampleField-activate' },
         { executeActions },
       );
 
       expect(resolvedBpDelta(G, observer)).toBe(1000);
-      expect(resolvedBpDelta(G, allyMegumi)).toBe(1000);
+      expect(resolvedBpDelta(G, allyFixtureCU)).toBe(1000);
 
       G.turnHistory.usedAbilities = [];
 
       triggerAbilities(
         G,
         'activateMain',
-        { playerId: '0', sourceCardId: chimera.gameCardId, specificAbilityId: 'chimera-activate' },
+        { playerId: '0', sourceCardId: sampleField.gameCardId, specificAbilityId: 'sampleField-activate' },
         { executeActions },
       );
 
       expect(resolvedBpDelta(G, observer)).toBe(2000);
-      expect(resolvedBpDelta(G, allyMegumi)).toBe(2000);
+      expect(resolvedBpDelta(G, allyFixtureCU)).toBe(2000);
     });
 
     it('does not evaluate conditions for continuous abilities without a direct delayedTrigger action', () => {
@@ -590,18 +590,18 @@ describe('triggerAbilities', () => {
     it('registers a continuous onSidelined observer for an opponent front-line character moved to sideline', () => {
       const G = createInitialState();
       const observer = createTestCard({
-        gameCardId: 'observer-genya',
-        name: 'Genya Shinazugawa',
+        gameCardId: 'observer-fixtureAV',
+        name: 'SampleBB SampleBC',
         abilities: [
           {
-            id: 'genya-continuous-sideline-observer',
+            id: 'fixtureAV-continuous-sideline-observer',
             timing: 'continuous',
             oncePerTurn: true,
             actions: [
               {
                 type: 'delayedTrigger',
                 abilityTiming: 'onSidelined',
-                abilityId: 'genya-continuous-sideline-observer',
+                abilityId: 'fixtureAV-continuous-sideline-observer',
                 duration: 'turn',
                 useLimit: 1,
                 triggerRestrictions: { type: 'character' },
@@ -616,7 +616,7 @@ describe('triggerAbilities', () => {
                   },
                 ],
                 delayedAbility: {
-                  id: 'genya-delayed-draw',
+                  id: 'fixtureAV-delayed-draw',
                   timing: 'onSidelined',
                   optional: true,
                   actions: [{ type: 'draw', count: 1 }],
@@ -653,7 +653,7 @@ describe('triggerAbilities', () => {
       });
 
       expect(G.pendingAbilities.map((pending) => pending.ability.id)).toContain(
-        'genya-delayed-draw',
+        'fixtureAV-delayed-draw',
       );
       expect(G.pendingAbilities[0].sourceCardId).toBe(observer.gameCardId);
     });
@@ -661,11 +661,11 @@ describe('triggerAbilities', () => {
     it('does not fire a continuous delayedTrigger observer after the source leaves field', () => {
       const G = createInitialState();
       const observer = createContinuousDrawObserver();
-      const chimera = createTestCard({ gameCardId: 'chimera', name: 'Chimera Shadow Garden' });
+      const sampleField = createTestCard({ gameCardId: 'sampleField', name: 'SampleAM' });
 
-      G.playerField.frontLine = [observer, chimera];
+      G.playerField.frontLine = [observer, sampleField];
 
-      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: chimera.gameCardId });
+      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: sampleField.gameCardId });
 
       expect(G.pendingAbilities.map((pending) => pending.ability.id)).toContain(
         'continuous-delayed-draw',
@@ -673,7 +673,7 @@ describe('triggerAbilities', () => {
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(0);
 
       G.pendingAbilities = [];
-      G.playerField.frontLine = [chimera];
+      G.playerField.frontLine = [sampleField];
       G.playerField.sidelined = [observer];
       G.fieldEffects.push({
         type: 'delayedTrigger',
@@ -691,7 +691,7 @@ describe('triggerAbilities', () => {
         continuousSourceAbilityId: 'continuous-observer',
       });
 
-      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: chimera.gameCardId });
+      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: sampleField.gameCardId });
 
       expect(G.pendingAbilities).toHaveLength(0);
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(1);
@@ -703,8 +703,8 @@ describe('triggerAbilities', () => {
       const granted = { ...observer.abilities[0]!, id: 'granted-continuous-observer' };
       observer.tempAbilities = [granted];
       observer.suppressionEffects = [{ duration: 'turn', scope: 'base' }];
-      const chimera = createTestCard({ gameCardId: 'chimera', name: 'Chimera Shadow Garden' });
-      G.playerField.frontLine = [observer, chimera];
+      const sampleField = createTestCard({ gameCardId: 'sampleField', name: 'SampleAM' });
+      G.playerField.frontLine = [observer, sampleField];
 
       triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: 'other-event' });
 
@@ -717,11 +717,11 @@ describe('triggerAbilities', () => {
     it('does not fire a stale continuous delayedTrigger observer when source availability changes', () => {
       const G = createInitialState();
       const observer = createContinuousDrawObserver();
-      const chimera = createTestCard({ gameCardId: 'chimera', name: 'Chimera Shadow Garden' });
+      const sampleField = createTestCard({ gameCardId: 'sampleField', name: 'SampleAM' });
 
-      G.playerField.frontLine = [observer, chimera];
+      G.playerField.frontLine = [observer, sampleField];
 
-      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: chimera.gameCardId });
+      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: sampleField.gameCardId });
       G.pendingAbilities = [];
 
       observer.abilitiesSuppressed = true;
@@ -741,7 +741,7 @@ describe('triggerAbilities', () => {
         continuousSourceAbilityId: 'continuous-observer',
       });
 
-      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: chimera.gameCardId });
+      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: sampleField.gameCardId });
 
       expect(G.pendingAbilities).toHaveLength(0);
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(1);
@@ -750,11 +750,11 @@ describe('triggerAbilities', () => {
     it('does not fire a stale continuous delayedTrigger observer after losing the source ability', () => {
       const G = createInitialState();
       const observer = createContinuousDrawObserver();
-      const chimera = createTestCard({ gameCardId: 'chimera', name: 'Chimera Shadow Garden' });
+      const sampleField = createTestCard({ gameCardId: 'sampleField', name: 'SampleAM' });
 
-      G.playerField.frontLine = [observer, chimera];
+      G.playerField.frontLine = [observer, sampleField];
 
-      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: chimera.gameCardId });
+      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: sampleField.gameCardId });
       G.pendingAbilities = [];
 
       observer.abilities = [];
@@ -774,7 +774,7 @@ describe('triggerAbilities', () => {
         continuousSourceAbilityId: 'continuous-observer',
       });
 
-      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: chimera.gameCardId });
+      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: sampleField.gameCardId });
 
       expect(G.pendingAbilities).toHaveLength(0);
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(1);
@@ -785,13 +785,13 @@ describe('triggerAbilities', () => {
       const observer = createContinuousDrawObserver({
         actionConditions: [{ type: 'lifeCount', operator: '>=', value: 1 }],
       });
-      const chimera = createTestCard({ gameCardId: 'chimera', name: 'Chimera Shadow Garden' });
+      const sampleField = createTestCard({ gameCardId: 'sampleField', name: 'SampleAM' });
       const lifeCard = createTestCard({ gameCardId: 'life-card' });
 
-      G.playerField.frontLine = [observer, chimera];
+      G.playerField.frontLine = [observer, sampleField];
       G.playerField.life = [lifeCard];
 
-      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: chimera.gameCardId });
+      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: sampleField.gameCardId });
 
       expect(G.pendingAbilities.map((pending) => pending.ability.id)).toContain(
         'continuous-delayed-draw',
@@ -815,7 +815,7 @@ describe('triggerAbilities', () => {
         continuousSourceAbilityId: 'continuous-observer',
       });
 
-      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: chimera.gameCardId });
+      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: sampleField.gameCardId });
 
       expect(G.pendingAbilities).toHaveLength(0);
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(1);
@@ -826,13 +826,13 @@ describe('triggerAbilities', () => {
       const observer = createContinuousDrawObserver({
         abilityConditions: [{ type: 'lifeCount', operator: '>=', value: 1 }],
       });
-      const chimera = createTestCard({ gameCardId: 'chimera', name: 'Chimera Shadow Garden' });
+      const sampleField = createTestCard({ gameCardId: 'sampleField', name: 'SampleAM' });
       const lifeCard = createTestCard({ gameCardId: 'life-card' });
 
-      G.playerField.frontLine = [observer, chimera];
+      G.playerField.frontLine = [observer, sampleField];
       G.playerField.life = [lifeCard];
 
-      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: chimera.gameCardId });
+      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: sampleField.gameCardId });
 
       expect(G.pendingAbilities.map((pending) => pending.ability.id)).toContain(
         'continuous-delayed-draw',
@@ -856,7 +856,7 @@ describe('triggerAbilities', () => {
         continuousSourceAbilityId: 'continuous-observer',
       });
 
-      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: chimera.gameCardId });
+      triggerAbilities(G, 'activateMain', { playerId: '0', sourceCardId: sampleField.gameCardId });
 
       expect(G.pendingAbilities).toHaveLength(0);
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(1);
@@ -864,10 +864,10 @@ describe('triggerAbilities', () => {
 
     it('still fires one-shot delayedTrigger actions when the source is no longer on field', () => {
       const G = createInitialState();
-      const yui = createTestCard({ gameCardId: 'yui', name: 'Yui' });
-      const kirito = createTestCard({ gameCardId: 'kirito', name: 'Kirito' });
+      const fixtureEK = createTestCard({ gameCardId: 'fixtureEK', name: 'SampleFB' });
+      const fixtureEX = createTestCard({ gameCardId: 'fixtureEX', name: 'Duelist' });
 
-      G.playerField.frontLine = [yui, kirito];
+      G.playerField.frontLine = [fixtureEK, fixtureEX];
 
       executeActions(
         G,
@@ -875,27 +875,27 @@ describe('triggerAbilities', () => {
           {
             type: 'delayedTrigger',
             abilityTiming: 'onPlayed',
-            triggerRestrictions: { name: 'Kirito', targetField: 'self' },
+            triggerRestrictions: { name: 'Duelist', targetField: 'self' },
             delayedAbility: {
-              id: 'yui-one-shot-draw',
+              id: 'fixtureEK-one-shot-draw',
               timing: 'onPlayed',
               optional: true,
               actions: [{ type: 'draw', count: 1 }],
             },
           },
         ],
-        yui.gameCardId,
+        fixtureEK.gameCardId,
         '0',
       );
 
-      G.playerField.frontLine = [kirito];
-      G.playerField.sidelined = [yui];
+      G.playerField.frontLine = [fixtureEX];
+      G.playerField.sidelined = [fixtureEK];
 
-      triggerAbilities(G, 'onPlayed', { playerId: '0', sourceCardId: kirito.gameCardId });
+      triggerAbilities(G, 'onPlayed', { playerId: '0', sourceCardId: fixtureEX.gameCardId });
 
       expect(G.fieldEffects.filter((effect) => effect.type === 'delayedTrigger')).toHaveLength(0);
       expect(G.pendingAbilities).toHaveLength(1);
-      expect(G.pendingAbilities[0].ability.id).toBe('yui-one-shot-draw');
+      expect(G.pendingAbilities[0].ability.id).toBe('fixtureEK-one-shot-draw');
     });
   });
 

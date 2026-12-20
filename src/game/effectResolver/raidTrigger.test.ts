@@ -9,8 +9,8 @@ import { resolvePendingAbilityQueue } from '../effectResolver';
 function setupRaidTriggerTest() {
   const G = createTestGameState();
   const playerCard = createTestCard({ color: 'green' });
-  playerCard.name = 'Sinon';
-  playerCard.gameCardId = 'sinon-target-card';
+  playerCard.name = 'Archer';
+  playerCard.gameCardId = 'archer-target-card';
   G.playerField.frontLine = [playerCard];
 
   const ctx = createTestCtx({ currentPlayer: '0', playOrder: ['0', '1'] });
@@ -24,10 +24,10 @@ describe('Raid Trigger (New System)', () => {
     const { G } = setupRaidTriggerTest();
 
     const raidCard = createTestCard({ color: 'green' });
-    raidCard.name = 'Sinon';
+    raidCard.name = 'Archer';
     raidCard.requiredEnergy = 6;
-    raidCard.gameCardId = 'sinon-raid-card';
-    raidCard.raidTargets = ['Sinon'];
+    raidCard.gameCardId = 'archer-raid-card';
+    raidCard.raidTargets = ['Archer'];
     raidCard.abilities = [createOnTriggerRaidAbility(raidCard.gameCardId)];
 
     G.playerField.life = [];
@@ -51,7 +51,7 @@ describe('Raid Trigger (New System)', () => {
 
     expect(resolvePendingAbilityQueue(G, '0')).toMatchObject({ status: 'COMPLETE' });
     expect(G.pendingAbilities).toEqual([]);
-    expect(G.playerField.hand.map((card) => card.gameCardId)).toEqual(['sinon-raid-card']);
+    expect(G.playerField.hand.map((card) => card.gameCardId)).toEqual(['archer-raid-card']);
     expect(G.resolution).toEqual([]);
   });
 
@@ -59,10 +59,10 @@ describe('Raid Trigger (New System)', () => {
     const { G } = setupRaidTriggerTest();
 
     const raidCard = createTestCard({ color: 'green' });
-    raidCard.name = 'Sinon';
+    raidCard.name = 'Archer';
     raidCard.requiredEnergy = 6;
-    raidCard.gameCardId = 'sinon-raid-card-2';
-    raidCard.raidTargets = ['Sinon'];
+    raidCard.gameCardId = 'archer-raid-card-2';
+    raidCard.raidTargets = ['Archer'];
     raidCard.abilities = [createOnTriggerRaidAbility(raidCard.gameCardId)];
 
     G.playerField.life = [raidCard];

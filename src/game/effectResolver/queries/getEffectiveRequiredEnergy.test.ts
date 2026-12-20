@@ -23,7 +23,7 @@ function reducerCard(overrides: Parameters<typeof createTestCard>[0] = {}) {
               zone: 'field',
               baseValue: 0,
               perCount: 1,
-              restrictions: { affinity: 'Shadow Army' },
+              restrictions: { affinity: 'Sample Army' },
             },
           },
         ],
@@ -38,7 +38,7 @@ function shadowArmy(id: string) {
     gameCardId: id,
     name: id,
     color: 'purple',
-    affinities: 'Shadow Army',
+    affinities: 'Sample Army',
   });
 }
 
@@ -75,7 +75,7 @@ describe('getEffectiveRequiredEnergy required-energy reductions', () => {
                 zone: 'field',
                 baseValue: 0,
                 perCount: 1,
-                restrictions: { affinity: 'Shadow Army' },
+                restrictions: { affinity: 'Sample Army' },
               },
             },
           ],
@@ -218,16 +218,16 @@ describe('getEffectiveRequiredEnergy required-energy reductions', () => {
 });
 
 describe('EX15BT/BLC-4-012 aura pair (targetless field aura)', () => {
-  function jugramAura(overrides: Parameters<typeof createTestCard>[0] = {}) {
+  function fixtureBOAura(overrides: Parameters<typeof createTestCard>[0] = {}) {
     return createTestCard({
-      gameCardId: 'jugram',
-      name: 'Jugram Haschwalth',
+      gameCardId: 'fixtureBO',
+      name: 'SampleBV SampleBW',
       type: 'character',
       color: 'yellow',
       requiredEnergy: 4,
       abilities: [
         {
-          id: 'jugram-aura',
+          id: 'fixtureBO-aura',
           timing: 'continuous',
           passive: true,
           actions: [
@@ -250,23 +250,23 @@ describe('EX15BT/BLC-4-012 aura pair (targetless field aura)', () => {
 
   it('does not apply a targetless excludeSource aura to its own source card', () => {
     const G = createTestGameState();
-    const jugram = jugramAura();
+    const fixtureBO = fixtureBOAura();
     const ally = createTestCard({ gameCardId: 'ally', type: 'character', requiredEnergy: 3 });
-    G.playerField.frontLine = [jugram, ally];
+    G.playerField.frontLine = [fixtureBO, ally];
 
-    expect(getEffectiveRequiredEnergy(G, jugram, '0')).toBe(4);
+    expect(getEffectiveRequiredEnergy(G, fixtureBO, '0')).toBe(4);
     expect(getEffectiveRequiredEnergy(G, ally, '0')).toBe(5);
   });
 
   it('does not leak a field-only aura into hand-card evaluation', () => {
     const G = createTestGameState();
-    const jugram = jugramAura();
+    const fixtureBO = fixtureBOAura();
     const handCard = createTestCard({
       gameCardId: 'hand-card',
       type: 'character',
       requiredEnergy: 2,
     });
-    G.playerField.frontLine = [jugram];
+    G.playerField.frontLine = [fixtureBO];
     G.playerField.hand = [handCard];
 
     expect(getEffectiveRequiredEnergy(G, handCard, '0')).toBe(2);
@@ -274,10 +274,10 @@ describe('EX15BT/BLC-4-012 aura pair (targetless field aura)', () => {
 
   it('applies a duringYourTurn energy aura using the explicit, resolution, or game turn player', () => {
     const G = createTestGameState();
-    const jugram = jugramAura({
+    const fixtureBO = fixtureBOAura({
       abilities: [
         {
-          id: 'jugram-during-your-turn-aura',
+          id: 'fixtureBO-during-your-turn-aura',
           timing: 'duringYourTurn',
           passive: true,
           actions: [
@@ -296,11 +296,11 @@ describe('EX15BT/BLC-4-012 aura pair (targetless field aura)', () => {
       ],
     });
     const ally = createTestCard({ gameCardId: 'ally', type: 'character', requiredEnergy: 3 });
-    G.playerField.frontLine = [jugram, ally];
+    G.playerField.frontLine = [fixtureBO, ally];
 
     // Explicit owner turn: aura applies (+2 required energy -> 5)
     expect(getEffectiveRequiredEnergy(G, ally, '0', '0')).toBe(5);
-    expect(getEffectiveRequiredEnergy(G, jugram, '0', '0')).toBe(4);
+    expect(getEffectiveRequiredEnergy(G, fixtureBO, '0', '0')).toBe(4);
 
     // Explicit opponent turn: aura does NOT apply (-> 3)
     expect(getEffectiveRequiredEnergy(G, ally, '0', '1')).toBe(3);
@@ -316,8 +316,8 @@ describe('EX15BT/BLC-4-012 aura pair (targetless field aura)', () => {
 
     // Active resolution owned by player 0 during player 1's turn: fails closed / uses turnPlayerId '1'
     G.activeResolution = {
-      ability: jugram.abilities![0],
-      sourceCardId: jugram.gameCardId,
+      ability: fixtureBO.abilities![0],
+      sourceCardId: fixtureBO.gameCardId,
       playerId: '0',
       turnPlayerId: '1',
       phase: 'ITERATING_ACTIONS',

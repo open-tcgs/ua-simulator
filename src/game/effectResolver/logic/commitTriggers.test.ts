@@ -125,12 +125,12 @@ describe('commitTriggers', () => {
     G.triggerBuffer = [
       createTestTriggerBuffer({
         playerId: '0',
-        sourceCardId: 'kikoru',
+        sourceCardId: 'sampleScout',
         ability: { id: 'draw-first', optional: true, actions: [], timing: 'onAttack' },
       }),
       createTestTriggerBuffer({
         playerId: '0',
-        sourceCardId: 'kikoru',
+        sourceCardId: 'sampleScout',
         ability: {
           id: 'buff-second',
           actions: [{ type: 'modifyBP', target: 'choice', amount: 500 }],

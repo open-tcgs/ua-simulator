@@ -1,15 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { copyBaseAbilitiesHandler } from '../../../../actions/copyBaseAbilities';
 import { getGrantedAbilities } from '../../../../selectors/cardRuntime';
 import { createTestCard, createTestField, createTestGameState } from '../../../../test/factories';
 import { handleChooseBranch } from './chooseBranch';
 
-function resumeWithCopiedShionAbility(allowChoiceSelectionOverride: boolean | undefined) {
-  const allForOne = createTestCard({ name: 'All For One', color: 'purple' });
-  const shion = createTestCard({ name: 'Shion', color: 'purple' });
-  shion.abilities = [
+vi.mock('./legacyChoiceSelectionOverrideAbilityHashes.json', () => ({
+  default: ['0d4e4ceba0163525406d293bcdb3dbeba812773362bf06907d6fc2c1a1a8bd85'],
+}));
+
+
+function resumeWithCopiedGuardAbility(allowChoiceSelectionOverride: boolean | undefined) {
+  const collector = createTestCard({ name: 'Collector', color: 'purple' });
+  const guard = createTestCard({ name: 'Guard', color: 'purple' });
+  guard.abilities = [
     {
-      id: `UE20BT/TSK-2-051-activateMain-optChoiceDrawAbility-${shion.gameCardId}`,
+      id: `sample-legacy-activateMain-optChoiceDrawAbility-${guard.gameCardId}`,
       timing: 'activateMain',
       allowChoiceSelectionOverride,
       actions: [],
@@ -23,9 +28,9 @@ function resumeWithCopiedShionAbility(allowChoiceSelectionOverride: boolean | un
       ],
     },
   ];
-  const rimuru = createTestCard({ name: 'Rimuru', color: 'purple' });
+  const leader = createTestCard({ name: 'Leader', color: 'purple' });
   const G = createTestGameState({
-    playerField: createTestField({ frontLine: [allForOne, shion, rimuru] }),
+    playerField: createTestField({ frontLine: [collector, guard, leader] }),
     activeResolution: { phase: 'CHOOSING_BRANCH' },
     fieldEffects: [
       {
@@ -33,7 +38,7 @@ function resumeWithCopiedShionAbility(allowChoiceSelectionOverride: boolean | un
         from: 'chooseOne',
         to: 'chooseAll',
         playerId: '0',
-        sourceCardId: rimuru.gameCardId,
+        sourceCardId: leader.gameCardId,
         duration: 'turn',
         restrictions: { color: ['purple'] },
       },
@@ -45,19 +50,19 @@ function resumeWithCopiedShionAbility(allowChoiceSelectionOverride: boolean | un
       type: 'copyBaseAbilities',
       target: 'self',
       source: 'matchingCards',
-      sourceRestrictions: { sameLine: true, excludeName: 'All For One' },
+      sourceRestrictions: { sameLine: true, excludeName: 'Collector' },
       timings: ['activateMain'],
       duration: 'turn',
     },
-    allForOne.gameCardId,
+    collector.gameCardId,
     '0',
     0,
   );
-  const copy = getGrantedAbilities(allForOne, G)?.find((ability) =>
-    ability.id.startsWith(`${allForOne.gameCardId}-copied-${shion.gameCardId}-`),
+  const copy = getGrantedAbilities(collector, G)?.find((ability) =>
+    ability.id.startsWith(`${collector.gameCardId}-copied-${guard.gameCardId}-`),
   );
-  if (!copy) throw new Error('Missing copied Shion ability');
-  const pending = { ability: copy, sourceCardId: allForOne.gameCardId, playerId: '0' };
+  if (!copy) throw new Error('Missing copied Guard ability');
+  const pending = { ability: copy, sourceCardId: collector.gameCardId, playerId: '0' };
   const resumed: { G: typeof G; pending: typeof pending } = JSON.parse(
     JSON.stringify({ G, pending }),
   );
@@ -68,12 +73,12 @@ describe('legacy copied modal abilities', () => {
   it.each(['plain', 'recipient', 'source'])(
     'resumes a donor-granted choice with a %s ID',
     (format) => {
-      const { G, pending } = resumeWithCopiedShionAbility(undefined);
+      const { G, pending } = resumeWithCopiedGuardAbility(undefined);
       const donor = G.playerField.frontLine[1].gameCardId;
       const grant = format === 'plain' ? '' : '-granted-to-' + pending.sourceCardId;
       const grantSource = format === 'source' ? '-by-' + pending.sourceCardId : '';
       pending.ability.id =
-        'UE20BT/TSK-2-051-activateMain-optChoiceDrawAbility-' +
+        'sample-legacy-activateMain-optChoiceDrawAbility-' +
         donor +
         '-copied-from-' +
         donor +
@@ -85,7 +90,7 @@ describe('legacy copied modal abilities', () => {
   );
 
   it('does not grant new offers based on description text or an unknown donor ability', () => {
-    const { G, pending } = resumeWithCopiedShionAbility(undefined);
+    const { G, pending } = resumeWithCopiedGuardAbility(undefined);
     pending.ability.id = 'unlisted-copied-from-donor-granted-to-' + pending.sourceCardId;
     pending.ability.description = '{Choose one} of the following:';
     expect(handleChooseBranch(G, pending, '0', 0)).toMatchObject({ stage: 'pickAbilityChoice' });
@@ -97,7 +102,7 @@ describe('legacy copied modal abilities', () => {
   ])(
     'respects serialized eligibility $allowChoiceSelectionOverride',
     ({ allowChoiceSelectionOverride, converts }) => {
-      const { G, pending, copy } = resumeWithCopiedShionAbility(allowChoiceSelectionOverride);
+      const { G, pending, copy } = resumeWithCopiedGuardAbility(allowChoiceSelectionOverride);
       pending.ability.id += `-granted-to-${pending.sourceCardId}-by-another-source`;
       const result = handleChooseBranch(G, pending, '0', 0);
 

@@ -1,3 +1,8 @@
+---
+type: dependency guide
+title: boardgame.io and Immer compatibility
+description: Runtime adapter for the legacy boardgame.io producer interface.
+---
 # boardgame.io / Immer compatibility
 
 This package provides Immer 11.1.16 through both named exports and the default
@@ -13,4 +18,4 @@ This adapter exports runtime values only. Import any implementation-owned types
 directly from `immer-runtime`; it does not introduce a type barrel.
 
 Dependency upgrades require full engine, deck, observation and browser checks,
-plus matched Beatrice game/feature/training parity and throughput measurements.
+plus matched host game/feature/training parity and throughput measurements.

@@ -231,10 +231,10 @@ describe('combat life trigger window', () => {
       abilities: [drawAbility],
     });
     const provider = createTestCard({
-      gameCardId: 'mari-provider',
+      gameCardId: 'fixtureCR-provider',
       abilities: [
         {
-          id: 'mari-convert',
+          id: 'fixtureCR-convert',
           timing: 'duringOpponentsTurn',
           actions: [
             {
@@ -261,7 +261,7 @@ describe('combat life trigger window', () => {
     const captured = applyAbilityReplacements(G, source, drawAbility, '1', 'onTrigger');
     expect(captured.ability.choices?.map((choice) => choice.id)).toEqual([
       'continue-trigger',
-      'substitute-trigger-mari-provider',
+      'substitute-trigger-fixtureCR-provider',
     ]);
     G.triggerBuffer = [
       {

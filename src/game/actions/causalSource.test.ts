@@ -14,8 +14,8 @@ import {
 describe('causalSource target actions', () => {
   it('forwards explicit trigger context to both gain handlers and treats the cause as an event reference', () => {
     const causalSource = createTestCard({
-      gameCardId: 'causal-ichigo',
-      name: 'Ichigo Kurosaki',
+      gameCardId: 'causal-sampleCaptain',
+      name: 'Sword Captain',
       abilities: [
         {
           id: 'self-protection',
@@ -26,11 +26,11 @@ describe('causalSource target actions', () => {
         },
       ],
     });
-    const otherIchigo = createTestCard({ gameCardId: 'other-ichigo', name: 'Ichigo Kurosaki' });
+    const otherCaptain = createTestCard({ gameCardId: 'other-sampleCaptain', name: 'Sword Captain' });
     const effectSource = createTestCard({ gameCardId: 'effect-source', type: 'event' });
     const G = createTestGameState({
       playerField: createTestField({
-        frontLine: [causalSource, otherIchigo],
+        frontLine: [causalSource, otherCaptain],
         hand: [effectSource],
       }),
       activeResolution: undefined,
@@ -39,7 +39,7 @@ describe('causalSource target actions', () => {
       {
         type: 'gainAbility',
         target: 'causalSource',
-        chosenTargets: [otherIchigo.gameCardId],
+        chosenTargets: [otherCaptain.gameCardId],
         restrictions: { zones: ['frontLine'] },
         grantedAbility: createTestAbility({
           id: 'causal-granted-ability',
@@ -50,7 +50,7 @@ describe('causalSource target actions', () => {
       {
         type: 'gainKeyword',
         target: 'causalSource',
-        chosenTargets: [otherIchigo.gameCardId],
+        chosenTargets: [otherCaptain.gameCardId],
         keyword: 'doubleAttack',
         restrictions: { zones: ['frontLine'] },
       },
@@ -69,7 +69,7 @@ describe('causalSource target actions', () => {
       'causal-granted-ability',
     );
     expect(getEffectiveMergedKeywordValue(causalSource, 'doubleAttack', G, '0')).toBe(1);
-    expect(getGrantedAbilities(otherIchigo, G)).toEqual([]);
-    expect(getEffectiveMergedKeywordValue(otherIchigo, 'doubleAttack', G, '0')).toBe(0);
+    expect(getGrantedAbilities(otherCaptain, G)).toEqual([]);
+    expect(getEffectiveMergedKeywordValue(otherCaptain, 'doubleAttack', G, '0')).toBe(0);
   });
 });

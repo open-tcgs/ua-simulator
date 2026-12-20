@@ -8,11 +8,11 @@ describe('triggeringCardMatchHandler', () => {
   it('matches restrictions against the card that caused the trigger', () => {
     const G = createTestGameState();
     G.playerField.sidelined = [
-      createTestCard({ gameCardId: 'triggering-card', name: 'Char Kyonagi' }),
+      createTestCard({ gameCardId: 'triggering-card', name: 'SampleAJ' }),
     ];
     const condition: CardCondition = {
       type: 'triggeringCardMatch',
-      restrictions: { name: ['Chihiro Rokuhira', 'Char Kyonagi'] },
+      restrictions: { name: ['SampleAK SampleAL', 'SampleAJ'] },
     };
 
     expect(
@@ -27,7 +27,7 @@ describe('triggeringCardMatchHandler', () => {
     const G = createTestGameState();
     const condition: CardCondition = {
       type: 'triggeringCardMatch',
-      restrictions: { name: 'Char Kyonagi' },
+      restrictions: { name: 'SampleAJ' },
     };
 
     expect(triggeringCardMatchHandler(G, condition, 'source-card', '0', { playerId: '0' })).toBe(

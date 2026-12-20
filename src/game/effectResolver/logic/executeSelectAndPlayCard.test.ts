@@ -114,7 +114,7 @@ describe('executeSelectAndPlayCard', () => {
   );
 
   it('admits MST-1-026 only on the energy line, including when that line needs replacement', () => {
-    const rudeus = createTestCard({
+    const apprentice = createTestCard({
       gameCardId: 'UA54BT/MST-1-026',
       cardNumber: 'UA54BT/MST-1-026',
       playRestrictions: [{ zone: 'frontLine', conditions: [{ type: 'never' }] }],
@@ -122,7 +122,7 @@ describe('executeSelectAndPlayCard', () => {
     const G = createTestGameState({
       playerField: {
         ...createTestGameState().playerField,
-        hand: [rudeus],
+        hand: [apprentice],
       },
       activeResolution: {
         ability: createTestAbility(),
@@ -141,12 +141,12 @@ describe('executeSelectAndPlayCard', () => {
       ],
     });
 
-    expect(canSelectAndPlayPlacement(G, '0', rudeus.gameCardId, 'frontLine')).toBe(false);
-    expect(canSelectAndPlayPlacement(G, '0', rudeus.gameCardId, 'energyLine')).toBe(true);
+    expect(canSelectAndPlayPlacement(G, '0', apprentice.gameCardId, 'frontLine')).toBe(false);
+    expect(canSelectAndPlayPlacement(G, '0', apprentice.gameCardId, 'energyLine')).toBe(true);
     G.playerField.energyLine = Array.from({ length: 4 }, (_, index) =>
       createTestCard({ gameCardId: `energy-${index}` }),
     );
-    expect(canSelectAndPlayPlacement(G, '0', rudeus.gameCardId, 'energyLine')).toBe(true);
+    expect(canSelectAndPlayPlacement(G, '0', apprentice.gameCardId, 'energyLine')).toBe(true);
   });
 
   it('rejects site cards on the front line before selection can mutate state', () => {
@@ -185,12 +185,12 @@ describe('executeSelectAndPlayCard', () => {
   });
 
   it('fails closed for an unknown card and does not inherit Raid mode from another pending card', () => {
-    const rudeus = createTestCard({
+    const apprentice = createTestCard({
       gameCardId: 'normal-only-card',
       playRestrictions: [{ zone: 'frontLine', source: 'normal', conditions: [{ type: 'never' }] }],
     });
     const G = createTestGameState({
-      playerField: { ...createTestGameState().playerField, hand: [rudeus] },
+      playerField: { ...createTestGameState().playerField, hand: [apprentice] },
       activeResolution: {
         ability: createTestAbility(),
         playerId: '0',
@@ -215,7 +215,7 @@ describe('executeSelectAndPlayCard', () => {
     });
 
     expect(canSelectAndPlayPlacement(G, '0', 'missing-card', 'frontLine')).toBe(false);
-    expect(canSelectAndPlayPlacement(G, '0', rudeus.gameCardId, 'frontLine')).toBe(false);
+    expect(canSelectAndPlayPlacement(G, '0', apprentice.gameCardId, 'frontLine')).toBe(false);
   });
 
   it('fails closed outside a selectable action or matching pending placement', () => {
@@ -961,7 +961,7 @@ describe('executeSelectAndPlayCard', () => {
   });
 
   it('retains saveResultAs and savedResultOwner when placement overflows into pickFieldReplacement', () => {
-    const sidelinedCard = createTestCard({ gameCardId: 'otto-card', color: 'green', power: 2500 });
+    const sidelinedCard = createTestCard({ gameCardId: 'sampleHelper-card', color: 'green', power: 2500 });
     const G = createTestGameState({
       playerField: {
         ...createTestGameState().playerField,
@@ -980,7 +980,7 @@ describe('executeSelectAndPlayCard', () => {
           ],
         }),
         playerId: '0',
-        sourceCardId: 'subaru-source',
+        sourceCardId: 'fixtureDY-source',
         correlationId: 'corr-1',
         actionIndex: 0,
       },
@@ -997,7 +997,7 @@ describe('executeSelectAndPlayCard', () => {
               },
             ],
           }),
-          sourceCardId: 'subaru-source',
+          sourceCardId: 'fixtureDY-source',
           playerId: '0',
         },
       ],
@@ -1005,7 +1005,7 @@ describe('executeSelectAndPlayCard', () => {
 
     const savedResultOwner = {
       correlationId: 'corr-1',
-      sourceCardId: 'subaru-source',
+      sourceCardId: 'fixtureDY-source',
       abilityId: 'EX17BT/REZ-2-039-onPlayed-play-ready',
     };
     const waiting = {

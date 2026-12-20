@@ -19,7 +19,7 @@ import {
   sourceHasActiveAbility,
 } from './passiveEffects.shared';
 
-// Broad field-aura targets (e.g. Aizawa "all characters on the opponent's
+// Broad field-aura targets (e.g. "all characters on the opponent's
 // field lose ..."). Unlike battleOpponent, these evaluate live against
 // targetRestrictions at query time, so late entrants are covered and the aura
 // ends when the source's conditions (e.g. zoneCheck: frontLine) stop holding.

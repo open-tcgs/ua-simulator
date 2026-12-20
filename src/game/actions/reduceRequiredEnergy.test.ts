@@ -12,7 +12,7 @@ describe('reduceRequiredEnergy action', () => {
       amount: 1,
       duration: 'turn',
       restrictions: {
-        affinity: 'Hanazono Family',
+        affinity: 'Example Family',
         type: 'character',
         zones: ['hand'],
       },
@@ -37,10 +37,10 @@ describe('reduceRequiredEnergy action', () => {
     const G = createTestGameState({
       playerField: createTestField({
         frontLine: [
-          createTestCard({ gameCardId: 'pure-front', affinities: 'Pure Titan' }),
-          createTestCard({ gameCardId: 'non-pure-front', affinities: 'Marleyan Warrior' }),
+          createTestCard({ gameCardId: 'pure-front', affinities: 'Giant Unit' }),
+          createTestCard({ gameCardId: 'non-pure-front', affinities: 'Mountain Warrior' }),
         ],
-        energyLine: [createTestCard({ gameCardId: 'pure-energy', affinities: 'Pure Titan' })],
+        energyLine: [createTestCard({ gameCardId: 'pure-energy', affinities: 'Giant Unit' })],
       }),
     });
     const action: ReduceRequiredEnergyAction = {
@@ -51,7 +51,7 @@ describe('reduceRequiredEnergy action', () => {
         zone: 'field',
         baseValue: 0,
         perCount: 1,
-        restrictions: { affinity: 'Pure Titan' },
+        restrictions: { affinity: 'Giant Unit' },
       },
     };
 

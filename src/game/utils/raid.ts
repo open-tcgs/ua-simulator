@@ -80,7 +80,7 @@ export function getPrintedRaidSnapshot(
 
 /**
  * Checks if a card matches any of the specified raid targets.
- * Supports matching by card number (e.g., "KMY-001") or card name (e.g., "Shinji Ikari").
+ * Supports matching by card number (e.g., "KMY-001") or card name (e.g., "Sample Unit").
  *
  * @param raidSource Raid source card
  * @param targetCard The card to check against

@@ -90,9 +90,9 @@ describe('resolveCombatTriggers', () => {
       triggerBuffer: [
         {
           playerId: '0',
-          sourceCardId: 'mari-057',
+          sourceCardId: 'fixtureCR-057',
           ability: {
-            id: 'mari-057-on-attack',
+            id: 'fixtureCR-057-on-attack',
             timing: 'onAttack',
             optional: true,
             cost: { placeFromHandToSideline: true },
@@ -103,7 +103,7 @@ describe('resolveCombatTriggers', () => {
                 playState: 'resting',
                 zones: ['sidelined'],
                 restrictions: {
-                  name: 'Shinji Ikari',
+                  name: 'Pilot One',
                   color: ['purple'],
                   energyMax: 3,
                   apMax: 1,
@@ -118,14 +118,14 @@ describe('resolveCombatTriggers', () => {
           createTestCard({
             gameCardId: 'hand-cost',
             type: 'character',
-            name: 'Mari Makinami Illustrious',
+            name: 'SampleDD SampleDE SampleDF',
           }),
         ],
         sidelined: [
           createTestCard({
-            gameCardId: 'shinji-sideline',
+            gameCardId: 'fixtureET-sideline',
             type: 'character',
-            name: 'Shinji Ikari',
+            name: 'Pilot One',
             color: 'purple',
             requiredEnergy: 3,
             apCost: 1,

@@ -79,7 +79,7 @@ function evaluatePower(
     { attribute: 'bp', cardId: getGameCardId(card) },
     () => evaluateFieldPower(G, card, ownerId, activeTurnPlayerId, basePower, breakdown),
     // Preserve the reference's re-entry basis for mutually dependent BP
-    // passives. This includes the Byakuya mirror characterized in #881.
+    // passives. This includes the opposing-field mirror characterized in #881.
     () => basePower,
     breakdown &&
       ((path) => {

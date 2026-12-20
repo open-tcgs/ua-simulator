@@ -11,6 +11,10 @@ boardgame.io, shared Zod schemas for card data, and a separate [UI workshop](ui/
 The engine handles game setup, turns, effect resolution, and what each player
 can see. Your application supplies the cards and decks.
 
+This is an independent fan project. It is unaffiliated with and is not endorsed
+by Bandai or the owners of the represented franchises. Union Arena and related
+marks and content belong to their respective owners.
+
 - **Try the rules** with the [game setup test](#run-a-game-setup) using synthetic cards.
 - **Run an isolated scenario** with the [standalone MCP server](mcp/README.md) and synthetic cards.
 - **Explore the board** in the [UI workshop](ui/README.md), which runs independently of the engine.

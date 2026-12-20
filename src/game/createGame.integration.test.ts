@@ -2,7 +2,8 @@ import { Client } from 'boardgame.io/client';
 import { expect, it } from 'vitest';
 import { createGame } from './createGame';
 import { instantiateDeck } from './createInitialState';
-import { createTestCard } from './test/factories';
+import { setupGame } from './setupGame';
+import { createTestApCard, createTestCard } from './test/factories';
 
 function deck() {
   return instantiateDeck(Array.from({ length: 50 }, () => createTestCard()));
@@ -23,6 +24,12 @@ it('runs setup and enters play with only the rules plugins and supplied decks', 
     expect(client.moves.loadDeck).toBeUndefined();
     expect(client.moves.placeDebugUnit).toBeUndefined();
     expect(client.getState()?.G.playerField.hand).toHaveLength(7);
+    expect(client.getState()?.G.playerField.apLine).toMatchObject([
+      { cardNumber: 'AP-1', isAvailable: true, isUsed: false },
+      { cardNumber: 'AP-2', isAvailable: false, isUsed: false },
+      { cardNumber: 'AP-3', isAvailable: false, isUsed: false },
+    ]);
+    expect(client.getState()?.G.playerField.apLine.every((card) => !card.imageSrc)).toBe(true);
     client.moves.submitDeck(deck());
     client.updatePlayerID('1');
     client.moves.submitDeck(deck());
@@ -41,4 +48,11 @@ it('runs setup and enters play with only the rules plugins and supplied decks', 
   } finally {
     client.stop();
   }
+});
+
+it('preserves AP artwork explicitly supplied by the host', () => {
+  const supplied = createTestApCard({ imageSrc: 'https://example.invalid/sample-ap.webp' });
+  const state = setupGame({ playerOne: deck, playerTwo: deck }, { p1ApCards: [supplied] });
+  expect(state.playerField.apLine).toEqual([supplied]);
+  expect(state.playerTwoField.apLine.every((card) => !card.imageSrc)).toBe(true);
 });

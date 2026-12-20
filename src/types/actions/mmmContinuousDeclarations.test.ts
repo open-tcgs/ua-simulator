@@ -56,10 +56,10 @@ describe('MMM continuous ability declarations', () => {
     ).toBe(false);
   });
 
-  it('accepts Iris blocking requirements only on continuous abilities', () => {
+  it('accepts HigherBlockAttacker blocking requirements only on continuous abilities', () => {
     expect(
       CardAbilitySchema.safeParse({
-        id: 'iris-blocking-requirement',
+        id: 'higherBlockAttacker-blocking-requirement',
         timing: 'continuous',
         actions: [],
         blockingRequirement: { bp: 'higherThanAttacker' },
@@ -67,7 +67,7 @@ describe('MMM continuous ability declarations', () => {
     ).toBe(true);
     expect(
       CardAbilitySchema.safeParse({
-        id: 'invalid-iris-blocking-requirement',
+        id: 'invalid-higherBlockAttacker-blocking-requirement',
         timing: 'onPlayed',
         actions: [],
         blockingRequirement: { bp: 'higherThanAttacker' },
@@ -75,7 +75,7 @@ describe('MMM continuous ability declarations', () => {
     ).toBe(false);
     expect(
       CardAbilitySchema.safeParse({
-        id: 'invalid-iris-blocking-requirement-shape',
+        id: 'invalid-higherBlockAttacker-blocking-requirement-shape',
         timing: 'continuous',
         actions: [],
         blockingRequirement: { bp: 'atLeastAsHigh' },
@@ -86,14 +86,14 @@ describe('MMM continuous ability declarations', () => {
   it('enforces continuous timing for granted blocking requirements too', () => {
     expect(
       GrantedAbilityValueSchema.safeParse({
-        id: 'granted-iris-blocking-requirement',
+        id: 'granted-higherBlockAttacker-blocking-requirement',
         timing: 'continuous',
         blockingRequirement: { bp: 'higherThanAttacker' },
       }).success,
     ).toBe(true);
     expect(
       GrantedAbilityValueSchema.safeParse({
-        id: 'invalid-granted-iris-blocking-requirement',
+        id: 'invalid-granted-higherBlockAttacker-blocking-requirement',
         timing: 'passive',
         blockingRequirement: { bp: 'higherThanAttacker' },
       }).success,

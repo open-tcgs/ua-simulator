@@ -172,11 +172,11 @@ describe('Raid Logic Decomposed', () => {
       const raidCard = createTestCard({
         ...mockCard('source-1'),
         raidTargets: [],
-        raidTargetRestrictions: [{ type: 'character', affinity: 'Four Holy Swords' }],
+        raidTargetRestrictions: [{ type: 'character', affinity: 'Four Sample Weapons' }],
       });
       const targetCard = createTestCard({
         ...mockCard('target-1'),
-        affinities: 'Order of the Black Knights/Four Holy Swords',
+        affinities: 'Order of the Silver Guard/Four Sample Weapons',
       });
       const targetInfo = { zone: 'frontLine', playerId: '0' };
 
@@ -271,11 +271,11 @@ describe('Raid Logic Decomposed', () => {
       const source = createTestCard({
         ...mockCard('source-1'),
         raidTargets: [],
-        raidTargetRestrictions: [{ type: 'character', affinity: 'Four Holy Swords' }],
+        raidTargetRestrictions: [{ type: 'character', affinity: 'Four Sample Weapons' }],
       });
       const target = createTestCard({
         ...mockCard('target-1'),
-        affinities: 'Order of the Black Knights/Four Holy Swords',
+        affinities: 'Order of the Silver Guard/Four Sample Weapons',
       });
       G.playerField.sidelined = [source];
       G.playerField.frontLine = [target];

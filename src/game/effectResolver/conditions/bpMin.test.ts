@@ -73,7 +73,7 @@ describe('bpMinHandler', () => {
     const G = createTestGameState({
       activeResolution: {
         savedBpReferences: {
-          'ricardo-revealed-bp': {
+          'fixtureDL-revealed-bp': {
             cardId: 'revealed',
             ownerId: '0',
             originalZone: 'hand',
@@ -91,7 +91,7 @@ describe('bpMinHandler', () => {
     expect(
       bpMinHandler(
         G,
-        { type: 'bpMin', value: 4000, savedBpReferenceKey: 'ricardo-revealed-bp' },
+        { type: 'bpMin', value: 4000, savedBpReferenceKey: 'fixtureDL-revealed-bp' },
         'source',
         '0',
       ),
@@ -103,7 +103,7 @@ describe('bpMinHandler', () => {
     const G = createTestGameState({
       activeResolution: {
         savedBpReferences: {
-          'ricardo-revealed-bp': {
+          'fixtureDL-revealed-bp': {
             cardId: 'revealed',
             ownerId: '0',
             originalZone: 'hand',
@@ -121,7 +121,7 @@ describe('bpMinHandler', () => {
     expect(
       bpMinHandler(
         G,
-        { type: 'bpMin', value: 4000, savedBpReferenceKey: 'ricardo-revealed-bp' },
+        { type: 'bpMin', value: 4000, savedBpReferenceKey: 'fixtureDL-revealed-bp' },
         'source',
         '0',
       ),
