@@ -105,7 +105,7 @@ describe('live keyword grants', () => {
   it('grants Damage (2) only after a character was ability-played from sideline this turn', () => {
     const G = createInitialState();
     const card = createTestCard({
-      gameCardId: 'sesshomaru',
+      gameCardId: 'history-gated-source',
       abilities: [
         {
           id: 'history-gated-damage',
@@ -145,7 +145,7 @@ describe('live keyword grants', () => {
   it('does not grant history-gated Damage (2) for nonmatching movement', () => {
     const G = createInitialState();
     const card = createTestCard({
-      gameCardId: 'sesshomaru',
+      gameCardId: 'history-gated-source',
       abilities: [
         {
           id: 'history-gated-damage',

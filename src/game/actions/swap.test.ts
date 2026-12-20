@@ -92,48 +92,48 @@ describe('swap action', () => {
 
   it('rejects a prohibited field-line swap atomically', () => {
     const G = createTestGameState();
-    const kenpachi = createTestCard({
-      gameCardId: 'kenpachi-front',
+    const swapSource = createTestCard({
+      gameCardId: 'swap-source-front',
       prohibitedFieldEntryZones: ['energyLine'],
     });
     const partner = createTestCard({ gameCardId: 'partner-energy' });
-    G.playerField.frontLine = [kenpachi];
+    G.playerField.frontLine = [swapSource];
     G.playerField.energyLine = [partner];
 
     const result = swapHandler(
       G,
       { type: 'swap', target: 'choice', chosenTargets: [partner.gameCardId] },
-      kenpachi.gameCardId,
+      swapSource.gameCardId,
       '0',
       0,
     );
 
     expect(result).toBe(0);
-    expect(G.playerField.frontLine).toEqual([kenpachi]);
+    expect(G.playerField.frontLine).toEqual([swapSource]);
     expect(G.playerField.energyLine).toEqual([partner]);
     expect(G.turnHistory.events).toEqual([]);
   });
 
   it('allows a swap when the prohibited-entry card moves from Energy to Front', () => {
     const G = createTestGameState();
-    const kenpachi = createTestCard({
-      gameCardId: 'kenpachi-energy',
+    const swapSource = createTestCard({
+      gameCardId: 'swap-source-energy',
       prohibitedFieldEntryZones: ['energyLine'],
     });
     const partner = createTestCard({ gameCardId: 'partner-front' });
-    G.playerField.energyLine = [kenpachi];
+    G.playerField.energyLine = [swapSource];
     G.playerField.frontLine = [partner];
 
     const result = swapHandler(
       G,
       { type: 'swap', target: 'choice', chosenTargets: [partner.gameCardId] },
-      kenpachi.gameCardId,
+      swapSource.gameCardId,
       '0',
       0,
     );
 
     expect(result).toBe(2);
-    expect(G.playerField.frontLine).toEqual([kenpachi]);
+    expect(G.playerField.frontLine).toEqual([swapSource]);
     expect(G.playerField.energyLine).toEqual([partner]);
   });
 

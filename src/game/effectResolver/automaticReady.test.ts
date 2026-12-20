@@ -255,7 +255,7 @@ describe('automatic ready restrictions', () => {
   });
   it('blocks both automatic and ability-driven ready while its source remains on the front line', () => {
     const G = createTestGameState();
-    const source = createTestCard({ gameCardId: 'rukia-source' });
+    const source = createTestCard({ gameCardId: 'ready-source' });
     const target = createTestCard({ gameCardId: 'locked-target', restForDuration: 1 });
     G.playerField.frontLine = [source];
     G.playerTwoField.frontLine = [target];
@@ -309,7 +309,7 @@ describe('automatic ready restrictions', () => {
   });
   it('does not apply a front-line hard lock while its source is on the energy line', () => {
     const G = createTestGameState();
-    const source = createTestCard({ gameCardId: 'rukia-source' });
+    const source = createTestCard({ gameCardId: 'ready-source' });
     const target = createTestCard({ gameCardId: 'locked-target', restForDuration: 1 });
     G.playerField.energyLine = [source];
     G.playerTwoField.frontLine = [target];
@@ -334,7 +334,7 @@ describe('automatic ready restrictions', () => {
 
   it('does not apply a hard lock to a different target', () => {
     const G = createTestGameState();
-    const source = createTestCard({ gameCardId: 'rukia-source' });
+    const source = createTestCard({ gameCardId: 'ready-source' });
     const lockedTarget = createTestCard({ gameCardId: 'locked-target', restForDuration: 1 });
     const otherTarget = createTestCard({ gameCardId: 'other-target', restForDuration: 1 });
     G.playerField.frontLine = [source];

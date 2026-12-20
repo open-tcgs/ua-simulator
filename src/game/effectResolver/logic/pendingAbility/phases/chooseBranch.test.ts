@@ -648,9 +648,9 @@ describe('handleChooseBranch', () => {
         id: 'a1',
         timing: 'onPlayed',
         description:
-          '{Choose one} of the following. If Reiner Braun is present, {Choose both} instead.',
+          '{Choose one} of the following. If Sample Defender is present, {Choose both} instead.',
         actions: [],
-        chooseAllIf: [{ type: 'cardExists', targetCardName: 'Reiner Braun' }],
+        chooseAllIf: [{ type: 'cardExists', targetCardName: 'Sample Defender' }],
         choices: [
           { id: 'c1', description: 'Choice 1', actions: [{ type: 'draw', count: 1 }] },
           {

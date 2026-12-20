@@ -275,9 +275,9 @@ describe('shouldTriggerAbility', () => {
   });
 
   it('does not trigger source-gated onSidelined ability when moving from life or resolution to sideline', () => {
-    const card = mockCard({ gameCardId: 'ksaver-1', name: 'SampleET' });
+    const card = mockCard({ gameCardId: 'damage-trigger-card', name: 'SampleET' });
     const ability = mockAbility({
-      id: 'ksaver-onSidelined',
+      id: 'sample-onSidelined',
       timing: 'onSidelined',
       conditions: [{ type: 'triggeringCardIsSource' }],
     });
@@ -285,7 +285,7 @@ describe('shouldTriggerAbility', () => {
     expect(
       shouldTriggerAbility(card, ability, {
         ...mockContext,
-        triggeringCardId: 'ksaver-1',
+        triggeringCardId: 'damage-trigger-card',
         previousZone: 'life',
         destinationZone: 'sidelined',
       }),
@@ -294,7 +294,7 @@ describe('shouldTriggerAbility', () => {
     expect(
       shouldTriggerAbility(card, ability, {
         ...mockContext,
-        triggeringCardId: 'ksaver-1',
+        triggeringCardId: 'damage-trigger-card',
         previousZone: 'resolution',
         destinationZone: 'sidelined',
       }),
@@ -303,7 +303,7 @@ describe('shouldTriggerAbility', () => {
     expect(
       shouldTriggerAbility(card, ability, {
         ...mockContext,
-        triggeringCardId: 'ksaver-1',
+        triggeringCardId: 'damage-trigger-card',
         previousZone: 'frontLine',
         destinationZone: 'sidelined',
       }),

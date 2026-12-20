@@ -244,7 +244,7 @@ describe('resolveStartAttack', () => {
 
   it('uses history-gated Damage (2) when combat starts', () => {
     const attacker = createTestCard({
-      gameCardId: 'sesshomaru',
+      gameCardId: 'history-gated-attacker',
       restForDuration: 0,
       abilities: [
         {
@@ -286,7 +286,7 @@ describe('resolveStartAttack', () => {
 
   it('uses normal Damage (1) when movement history does not match', () => {
     const attacker = createTestCard({
-      gameCardId: 'sesshomaru',
+      gameCardId: 'history-gated-attacker',
       restForDuration: 0,
       abilities: [
         {
