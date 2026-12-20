@@ -1,5 +1,4 @@
 import { Client } from 'boardgame.io/client';
-import { Local } from 'boardgame.io/multiplayer';
 import { nanoid } from 'nanoid';
 import {
   getActiveResolutionDecisionToken,
@@ -29,7 +28,6 @@ import {
 } from './contracts';
 
 type ScenarioClient = ReturnType<typeof Client<GameState>>;
-type MatchClientState = ReturnType<ScenarioClient['store']['getState']>;
 
 const FORBIDDEN_DEBUG_MOVES = new Set([
   'forcePlayPhase',
@@ -73,21 +71,14 @@ interface TraceRecord {
 
 interface ScenarioSession {
   scenarioId: string;
-  matchId: string;
-  createdAt: string;
   lastAccessedAt: number;
-  clients: Record<ScenarioPlayerId, ScenarioClient>;
-  getAuthoritativeState: () => GameState;
-  overrideMetadata: CandidateOverrideMeta[];
+  client: ScenarioClient;
   trace: TraceRecord[];
-  mutex: Promise<void>;
-  closed: boolean;
 }
 
 export interface ScenarioManagerOptions {
   maxScenarios?: number;
   ttlMs?: number;
-  moveTimeoutMs?: number;
   rootDir?: string;
   cards?: ScenarioCards;
 }
@@ -122,37 +113,6 @@ export interface CloseScenarioResult {
   scenarioId: string;
   closed: boolean;
   totalMovesRecorded: number;
-}
-
-function waitForClientState(
-  client: ScenarioClient,
-  predicate: (state: MatchClientState) => boolean,
-  errorMessage: string,
-  timeoutMs: number,
-): Promise<MatchClientState> {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const unsubscribe = client.store.subscribe(check);
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      unsubscribe();
-      reject(new Error(errorMessage));
-    }, timeoutMs);
-
-    function check() {
-      if (settled) return;
-      const state = client.store.getState();
-      if (predicate(state)) {
-        settled = true;
-        clearTimeout(timer);
-        unsubscribe();
-        resolve(state);
-      }
-    }
-    check();
-  });
 }
 
 function buildMoveArgsWithToken(
@@ -231,57 +191,25 @@ function checkPreMoveGuard(
   return validateExpectedDecision(beforeG, input.expectedDecision);
 }
 
-async function bootLocalClients(
-  game: ReturnType<typeof buildScenarioGame>['game'],
-  matchId: string,
-): Promise<Record<ScenarioPlayerId, ScenarioClient>> {
-  const spec = { game, numPlayers: 2, multiplayer: Local(), matchID: matchId };
-  const clients: Record<ScenarioPlayerId, ScenarioClient> = {
-    '0': Client<GameState>({ ...spec, playerID: '0' }),
-    '1': Client<GameState>({ ...spec, playerID: '1' }),
-  };
-  clients['0'].start();
-  clients['1'].start();
-
-  try {
-    await Promise.all([
-      waitForClientState(
-        clients['0'],
-        (s) => Boolean(s?.G && s?.ctx),
-        'Player 0 init timeout',
-        1000,
-      ),
-      waitForClientState(
-        clients['1'],
-        (s) => Boolean(s?.G && s?.ctx),
-        'Player 1 init timeout',
-        1000,
-      ),
-    ]);
-  } catch (err) {
-    clients['0'].stop();
-    clients['1'].stop();
-    throw err;
-  }
-  return clients;
-}
-
+// One non-networked client owns the authoritative reducer. Dispatch, trace writes
+// and close are synchronous, so no queued callbacks can outlive a session.
 export class ScenarioManager {
   private readonly sessions = new Map<string, ScenarioSession>();
-  private readonly pendingScenarioIds = new Set<string>();
-  private closeAllGeneration = 0;
   private readonly maxScenarios: number;
   private readonly ttlMs: number;
-  private readonly moveTimeoutMs: number;
   private readonly rootDir: string;
-
   private readonly cards?: ScenarioCards;
 
   constructor(options: ScenarioManagerOptions = {}) {
     this.cards = options.cards;
     this.maxScenarios = options.maxScenarios ?? 16;
     this.ttlMs = options.ttlMs ?? 15 * 60 * 1000;
-    this.moveTimeoutMs = options.moveTimeoutMs ?? 150;
+    if (!Number.isSafeInteger(this.maxScenarios) || this.maxScenarios < 1) {
+      throw new RangeError('maxScenarios must be a positive integer.');
+    }
+    if (!Number.isFinite(this.ttlMs) || this.ttlMs < 0) {
+      throw new RangeError('ttlMs must be a finite non-negative number.');
+    }
     this.rootDir = resolveRootDir(options.rootDir);
   }
 
@@ -300,37 +228,31 @@ export class ScenarioManager {
   }
 
   private teardownSession(scenarioId: string, session: ScenarioSession): void {
-    session.closed = true;
-    session.clients['0'].stop();
-    session.clients['1'].stop();
+    session.client.stop();
     this.sessions.delete(scenarioId);
   }
 
   private requireSession(scenarioId: string): ScenarioSession {
     this.sweepExpired();
     const session = this.sessions.get(scenarioId);
-    if (!session || session.closed) {
+    if (!session) {
       throw new Error(`Scenario '${scenarioId}' not found or already closed.`);
     }
     session.lastAccessedAt = Date.now();
     return session;
   }
 
-  private runSerialized<T>(session: ScenarioSession, task: () => Promise<T>): Promise<T> {
-    const result = session.mutex.then(task, task);
-    session.mutex = result.then(
-      () => undefined,
-      () => undefined,
-    );
-    return result;
-  }
-
   private computeDecision(session: ScenarioSession, viewer: ScenarioViewer): GetDecisionResult {
-    const storeSeat: ScenarioPlayerId = viewer === '1' ? '1' : '0';
-    const clientState = session.clients[storeSeat].store.getState();
-    const authoritativeState = session.getAuthoritativeState();
-    const viewerState =
-      viewer === 'developer' ? authoritativeState : (clientState.G ?? authoritativeState);
+    const { client } = session;
+    const clientState = client.store.getState();
+    const authoritativeState = structuredClone(clientState.G);
+    let viewerState = authoritativeState;
+    if (viewer !== 'developer') {
+      client.updatePlayerID(viewer);
+      const view = client.getState();
+      if (!view) throw new Error('Scenario player view unavailable.');
+      viewerState = structuredClone(view.G);
+    }
 
     return getDecisionSnapshot({
       scenarioId: session.scenarioId,
@@ -344,51 +266,44 @@ export class ScenarioManager {
 
   async startScenario(rawInput: StartScenarioInput = {}): Promise<StartScenarioResult> {
     this.sweepExpired();
-    if (this.sessions.size + this.pendingScenarioIds.size >= this.maxScenarios) {
+    if (this.sessions.size >= this.maxScenarios) {
       throw new Error(
         `Maximum concurrent scenarios (${this.maxScenarios}) reached. Close an existing scenario first.`,
       );
     }
 
     const scenarioId = nanoid(12);
-    this.pendingScenarioIds.add(scenarioId);
-    const startGeneration = this.closeAllGeneration;
+    const input = StartScenarioInputSchema.parse(rawInput);
+    const matchId = 'scenario-' + scenarioId;
+    const built = buildScenarioGame(scenarioId, input, this.cards);
+    const client = Client<GameState>({
+      game: built.game,
+      numPlayers: 2,
+      matchID: matchId,
+      playerID: '0',
+      debug: false,
+    });
     try {
-      const input = StartScenarioInputSchema.parse(rawInput);
-      const matchId = `scenario-${scenarioId}`;
-      const built = buildScenarioGame(scenarioId, input, this.cards);
-      const clients = await bootLocalClients(built.game, matchId);
-
-      if (this.closeAllGeneration !== startGeneration) {
-        clients['0'].stop();
-        clients['1'].stop();
-        throw new Error('Scenario manager closed while scenario was starting.');
-      }
-
+      client.start();
       const session: ScenarioSession = {
+        scenarioId,
+        client,
+        lastAccessedAt: Date.now(),
+        trace: [],
+      };
+      const result = {
         scenarioId,
         matchId,
         createdAt: new Date().toISOString(),
-        lastAccessedAt: Date.now(),
-        clients,
-        getAuthoritativeState: built.getAuthoritativeState,
-        overrideMetadata: built.overrideMetadata,
-        trace: [],
-        mutex: Promise.resolve(),
-        closed: false,
-      };
-      this.sessions.set(scenarioId, session);
-
-      return {
-        scenarioId,
-        matchId,
-        createdAt: session.createdAt,
         overrideMetadata: built.overrideMetadata,
         decision: this.computeDecision(session, input.viewer ?? 'developer'),
         version: getEngineVersionInfo(this.rootDir),
       };
-    } finally {
-      this.pendingScenarioIds.delete(scenarioId);
+      this.sessions.set(scenarioId, session);
+      return result;
+    } catch (error) {
+      client.stop();
+      throw error;
     }
   }
 
@@ -397,7 +312,7 @@ export class ScenarioManager {
     viewer: ScenarioViewer = 'developer',
   ): Promise<GetDecisionResult> {
     const session = this.requireSession(scenarioId);
-    return this.runSerialized(session, async () => this.computeDecision(session, viewer));
+    return this.computeDecision(session, viewer);
   }
 
   private pushTraceRecord(
@@ -408,7 +323,7 @@ export class ScenarioManager {
   ): TraceEntry {
     const developer = buildTraceEntry(entryParams);
     const { beforeG, afterG, playerId } = entryParams;
-    const { ctx } = session.clients[playerId].store.getState();
+    const { ctx } = session.client.store.getState();
     const context = {
       beforeG,
       afterG,
@@ -449,9 +364,8 @@ export class ScenarioManager {
       beforeStateId: number;
     },
   ): SubmitMoveResult {
-    const afterG = session.getAuthoritativeState();
-    const afterStateId =
-      session.clients[params.playerId].store.getState()._stateID ?? params.beforeStateId;
+    const afterG = structuredClone(session.client.store.getState().G);
+    const afterStateId = session.client.store.getState()._stateID ?? params.beforeStateId;
     const traceEntry = this.pushTraceRecord(
       session,
       {
@@ -522,7 +436,7 @@ export class ScenarioManager {
         playerId: params.playerId,
         accepted: true,
         beforeG: params.beforeG,
-        afterG: session.getAuthoritativeState(),
+        afterG: structuredClone(session.client.store.getState().G),
         beforeStateId: params.beforeStateId,
         afterStateId: params.afterStateId,
       },
@@ -536,25 +450,26 @@ export class ScenarioManager {
     };
   }
 
-  private async dispatchMove(
+  private dispatchMove(
     session: ScenarioSession,
     input: SubmitMoveInput,
     viewer: ScenarioViewer,
     beforeG: GameState,
     beforeStateId: number,
-  ): Promise<SubmitMoveResult> {
-    const client = session.clients[input.playerId];
+  ): SubmitMoveResult {
+    const client = session.client;
+    client.updatePlayerID(input.playerId);
     const moveFn = (client.moves as Record<string, ((...a: unknown[]) => void) | undefined>)[
       input.move
     ];
-    if (typeof moveFn !== 'function') {
+    if (!Object.hasOwn(client.moves, input.move) || typeof moveFn !== 'function') {
       return this.rejectUnavailableMove(session, input, viewer, beforeG, beforeStateId);
     }
 
     const finalArgs = buildMoveArgsWithToken(input.move, input.args ?? [], input.expectedDecision);
     moveFn(...finalArgs);
-    const nextStateId = await this.awaitNextStateId(client, beforeStateId, input.move);
-    if (nextStateId === null) {
+    const nextStateId = client.store.getState()._stateID;
+    if (nextStateId <= beforeStateId) {
       return this.recordRejection(session, {
         move: input.move,
         args: finalArgs,
@@ -577,47 +492,27 @@ export class ScenarioManager {
     });
   }
 
-  private async awaitNextStateId(
-    client: ScenarioClient,
-    beforeStateId: number,
-    moveName: string,
-  ): Promise<number | null> {
-    try {
-      const nextStore = await waitForClientState(
-        client,
-        (candidate) => (candidate?._stateID ?? -1) > beforeStateId,
-        `Move '${moveName}' did not advance state`,
-        this.moveTimeoutMs,
-      );
-      return nextStore._stateID ?? beforeStateId;
-    } catch {
-      return null;
-    }
-  }
-
   async submitMove(rawInput: SubmitMoveInput): Promise<SubmitMoveResult> {
     const input = SubmitMoveInputSchema.parse(rawInput);
     const session = this.requireSession(input.scenarioId);
     const viewer: ScenarioViewer = input.viewer ?? input.playerId;
 
-    return this.runSerialized(session, async () => {
-      const beforeStateId = session.clients[input.playerId].store.getState()._stateID ?? 0;
-      const beforeG = session.getAuthoritativeState();
-      const guardError = checkPreMoveGuard(input, beforeG, beforeStateId);
-      if (guardError) {
-        return this.recordRejection(session, {
-          move: input.move,
-          args: input.args ?? [],
-          playerId: input.playerId,
-          viewer,
-          rejectedReason: guardError.developerReason,
-          playerRejectedReason: guardError.playerReason,
-          beforeG,
-          beforeStateId,
-        });
-      }
-      return this.dispatchMove(session, input, viewer, beforeG, beforeStateId);
-    });
+    const beforeStateId = session.client.store.getState()._stateID ?? 0;
+    const beforeG = structuredClone(session.client.store.getState().G);
+    const guardError = checkPreMoveGuard(input, beforeG, beforeStateId);
+    if (guardError) {
+      return this.recordRejection(session, {
+        move: input.move,
+        args: input.args ?? [],
+        playerId: input.playerId,
+        viewer,
+        rejectedReason: guardError.developerReason,
+        playerRejectedReason: guardError.playerReason,
+        beforeG,
+        beforeStateId,
+      });
+    }
+    return this.dispatchMove(session, input, viewer, beforeG, beforeStateId);
   }
 
   async inspectTrace(
@@ -627,22 +522,20 @@ export class ScenarioManager {
     viewer: ScenarioViewer = 'developer',
   ): Promise<InspectTraceResult> {
     const session = this.requireSession(scenarioId);
-    return this.runSerialized(session, async () => {
-      const start = Math.max(0, fromStep ?? 0);
-      const end = toStep === undefined ? session.trace.length : Math.max(start, toStep + 1);
-      const entries = session.trace
-        .slice(start, end)
-        .map((record) => (viewer === 'developer' ? record.developer : record.projected[viewer]));
-      return {
-        scenarioId: session.scenarioId,
-        viewer,
-        totalEntries: session.trace.length,
-        returnedCount: entries.length,
-        observabilityNote:
-          'observed captures move submission, stage, TurnHistory.events, reveals, and activeResolution boundaries; diffs contains pre/post state comparisons without modifying the rules engine.',
-        entries,
-      };
-    });
+    const start = Math.max(0, fromStep ?? 0);
+    const end = toStep === undefined ? session.trace.length : Math.max(start, toStep + 1);
+    const entries = session.trace
+      .slice(start, end)
+      .map((record) => (viewer === 'developer' ? record.developer : record.projected[viewer]));
+    return {
+      scenarioId: session.scenarioId,
+      viewer,
+      totalEntries: session.trace.length,
+      returnedCount: entries.length,
+      observabilityNote:
+        'observed captures move submission, stage, TurnHistory.events, reveals, and activeResolution boundaries; diffs contains pre/post state comparisons without modifying the rules engine.',
+      entries,
+    };
   }
 
   async closeScenario(scenarioId: string): Promise<CloseScenarioResult> {
@@ -656,7 +549,6 @@ export class ScenarioManager {
   }
 
   closeAll(): void {
-    this.closeAllGeneration += 1;
     for (const [scenarioId, session] of this.sessions.entries()) {
       this.teardownSession(scenarioId, session);
     }

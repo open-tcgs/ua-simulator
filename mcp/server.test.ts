@@ -145,6 +145,9 @@ describe('Engine MCP Server (stdio JSON-RPC)', () => {
           arguments: { scenarioId, viewer: '1' },
         }),
       );
+      expect(JSON.stringify(oppTraceRes.entries)).not.toContain('drawnCards');
+      expect(JSON.stringify(oppTraceRes.entries)).not.toContain('MCP Secret Deck Card');
+      expect(JSON.stringify(moveRes.traceEntry)).toContain('MCP Secret Deck Card');
       expect(oppTraceRes.viewer).toBe('1');
       expect(JSON.stringify(oppTraceRes.entries)).not.toContain('mcp-secret-deck-card');
 
@@ -154,6 +157,7 @@ describe('Engine MCP Server (stdio JSON-RPC)', () => {
           arguments: { scenarioId, viewer: 'developer' },
         }),
       );
+      expect(JSON.stringify(traceRes.entries)).toContain('MCP Secret Deck Card');
       expect(traceRes.totalEntries).toBe(1);
       expect(JSON.stringify(traceRes.entries)).toContain('mcp-secret-deck-card');
 

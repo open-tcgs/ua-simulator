@@ -56,7 +56,6 @@ export interface BuiltScenarioGame {
   game: Game<GameState>;
   initialState: GameState;
   overrideMetadata: CandidateOverrideMeta[];
-  getAuthoritativeState: () => GameState;
 }
 
 type ScenarioZone = 'frontLine' | 'energyLine' | 'hand' | 'deck' | 'life' | 'sidelined' | 'removal';
@@ -160,6 +159,7 @@ function instantiateUnderCard(
   };
   if (spec.name) result.name = spec.name;
   if (spec.color) result.color = spec.color;
+  if (spec.restForDuration !== undefined) result.restForDuration = spec.restForDuration;
   result.visibility = spec.visibility ?? 'hidden';
   return result;
 }
@@ -338,6 +338,32 @@ export function validateAndIndexCandidateOverrides(
   return { overrideMap, metadata };
 }
 
+function validateInstanceIds(G: GameState): void {
+  const seen = new Set<string>();
+  function visit(card: Card | CardsUnder) {
+    if (typeof card.gameCardId !== 'string' || !card.gameCardId.trim()) {
+      throw new Error('Each scenario card must have a non-empty gameCardId.');
+    }
+    if (seen.has(card.gameCardId))
+      throw new Error('Duplicate scenario gameCardId: ' + card.gameCardId);
+    seen.add(card.gameCardId);
+    card.cardsUnder?.forEach(visit);
+  }
+  for (const field of [G.playerField, G.playerTwoField]) {
+    for (const zone of [
+      'frontLine',
+      'energyLine',
+      'hand',
+      'deck',
+      'life',
+      'sidelined',
+      'removal',
+    ] as const) {
+      field[zone].forEach(visit);
+    }
+  }
+}
+
 function refreshInitialFieldDerivedState(G: GameState): void {
   for (const pid of ['0', '1'] as const) {
     const field = pid === '0' ? G.playerField : G.playerTwoField;
@@ -367,7 +393,10 @@ function createScenarioPhases(
           if (!initialOnBeginHandled) {
             initialOnBeginHandled = true;
             if (!runInitialStartOfTurn) {
-              if (stage && stage !== 'main') hookArgs.events?.setStage?.(stage);
+              // setStage is forbidden in turn.onBegin. Only override the first turn.
+              if (stage && stage !== 'main') {
+                hookArgs.events.setActivePlayers({ currentPlayer: stage, others: 'idle' });
+              }
               return;
             }
           }
@@ -376,29 +405,6 @@ function createScenarioPhases(
       },
     },
   };
-}
-
-function createAuthoritativeScenarioGame(
-  scenarioId: string,
-  initialState: GameState,
-  input: StartScenarioInput,
-  turnPlayer: ScenarioPlayerId,
-  stage: GameState['stage'],
-): { game: Game<GameState>; getAuthoritativeState: () => GameState } {
-  let authoritativeState: GameState = structuredClone(initialState);
-  const game = withoutLocalMoves({
-    ...baseGame,
-    // Unique game name guarantees an isolated boardgame.io LocalMaster instance per scenario.
-    name: `ua-scenario-${scenarioId}`,
-    ...(input.seed !== undefined ? { seed: String(input.seed) } : {}),
-    playerView: ({ G, ctx, playerID }) => {
-      authoritativeState = structuredClone(G);
-      return baseGame.playerView ? baseGame.playerView({ G, ctx, playerID }) : G;
-    },
-    setup: () => structuredClone(initialState),
-    phases: createScenarioPhases(turnPlayer, stage, input.runInitialStartOfTurn ?? false),
-  });
-  return { game, getAuthoritativeState: () => structuredClone(authoritativeState) };
 }
 
 export function buildScenarioGame(
@@ -413,6 +419,9 @@ export function buildScenarioGame(
   const source = { definitions: overrideMap, cards };
   const turnPlayer: ScenarioPlayerId = input.turnPlayer ?? '0';
   const stage = input.stage ?? 'main';
+  if (stage !== 'main' && input.runInitialStartOfTurn) {
+    throw new Error('runInitialStartOfTurn requires the main stage.');
+  }
   const stageDefaults =
     stage === 'main'
       ? { canApDraw: true, canMoveCards: true }
@@ -441,14 +450,15 @@ export function buildScenarioGame(
       ...(input.turnHistory ?? {}),
     },
   };
+  validateInstanceIds(initialState);
   refreshInitialFieldDerivedState(initialState);
 
-  const { game, getAuthoritativeState } = createAuthoritativeScenarioGame(
-    scenarioId,
-    initialState,
-    input,
-    turnPlayer,
-    stage,
-  );
-  return { game, initialState, overrideMetadata: metadata, getAuthoritativeState };
+  const game = withoutLocalMoves({
+    ...baseGame,
+    name: 'ua-scenario-' + scenarioId,
+    ...(input.seed !== undefined ? { seed: String(input.seed) } : {}),
+    setup: () => structuredClone(initialState),
+    phases: createScenarioPhases(turnPlayer, stage, input.runInitialStartOfTurn ?? false),
+  });
+  return { game, initialState, overrideMetadata: metadata };
 }

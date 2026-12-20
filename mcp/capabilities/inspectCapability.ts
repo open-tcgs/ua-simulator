@@ -191,17 +191,7 @@ function resolveSourceLocations(rootDir: string, query: string): string[] {
 }
 
 function buildFreshness(rootDir: string, doc: EngineCapabilitiesDocument): CapabilityFreshness {
-  const child = rootDir;
-  // Git would otherwise walk up to the app repository for unpacked releases.
-  const version: EngineVersionInfo = fs.existsSync(path.join(child, '.git'))
-    ? getEngineVersionInfo(child)
-    : {
-        gitSha: null,
-        shortSha: null,
-        dirty: null,
-        changedFileCount: null,
-        unavailableReason: 'Engine Git metadata unavailable',
-      };
+  const version = getEngineVersionInfo(rootDir);
   const sourceCommit = doc.sourceCommit ?? null;
   const matchesHeadCommit =
     sourceCommit && version.shortSha ? version.shortSha.startsWith(sourceCommit) : null;
@@ -282,6 +272,7 @@ function buildCapabilityIndexResult(
   live: ReturnType<typeof loadEngineCapabilities>,
   doc: EngineCapabilitiesDocument,
 ): InspectCapabilityResult {
+  const include = (kind: string) => category === 'all' || category === kind;
   return {
     found: true,
     supportStatus: 'registered',
@@ -295,11 +286,15 @@ function buildCapabilityIndexResult(
       totalConditionTypes: live.conditionTypes.size,
     },
     indexSummary: {
-      actionTypes: (doc.actionTypes ?? []).map((item) => item.type),
-      conditionTypes: (doc.conditionTypes ?? []).map((item) => item.type),
-      executionPatterns: (doc.executionPatterns ?? []).map((item) => item.name),
-      enums: Object.keys(doc.enums ?? {}),
-      invariantCount: (doc.invariants ?? []).length,
+      actionTypes: include('action') ? (doc.actionTypes ?? []).map((item) => item.type) : [],
+      conditionTypes: include('condition')
+        ? (doc.conditionTypes ?? []).map((item) => item.type)
+        : [],
+      executionPatterns: include('pattern')
+        ? (doc.executionPatterns ?? []).map((item) => item.name)
+        : [],
+      enums: include('enum') ? Object.keys(doc.enums ?? {}) : [],
+      invariantCount: include('invariant') ? (doc.invariants ?? []).length : 0,
     },
   };
 }
@@ -412,7 +407,9 @@ function buildFoundCapabilityResult(params: {
     actionRegistered,
     conditionRegistered,
   } = params;
-  const isRegistered = classification.supportStatus === 'registered';
+  const canonical = [...live.actionTypes, ...live.conditionTypes].find(
+    (name) => name.toLowerCase() === query.toLowerCase(),
+  );
   return {
     found: true,
     supportStatus: classification.supportStatus,
@@ -427,7 +424,10 @@ function buildFoundCapabilityResult(params: {
     },
     match: {
       ...matched,
-      sourceLocations: isRegistered ? resolveSourceLocations(rootDir, query) : [],
+      sourceLocations:
+        classification.supportStatus === 'registered' && canonical
+          ? resolveSourceLocations(rootDir, canonical)
+          : [],
       digestSections: classification.scopedDigestSections,
     },
   };

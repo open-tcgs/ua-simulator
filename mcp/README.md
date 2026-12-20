@@ -40,7 +40,16 @@ Call `start_scenario` with these arguments to give player zero a card to draw.
    token as `expectedDecision`.
 3. Call `inspect_trace` with the same `scenarioId` and `viewer` set to
    `"1"` to check what the opponent can see.
-4. Call `close_scenario` with the `scenarioId` to release both local clients.
+4. Call `close_scenario` with the `scenarioId` to stop the scenario client.
+
+Each scenario owns one local client. A move and its trace update finish together
+before the next request runs. Closing a scenario returns the final trace count
+and rejects subsequent moves and reads.
+
+Start in `main` (the default), `combat`, or `end`. Use `runInitialStartOfTurn`
+only with `main`. Decision stages require pending game state, so reach them
+through moves. Explicit card IDs must be unique across both seats, including
+cards under other cards.
 
 Use this server only in a trusted development environment. The `developer`
 view includes hidden information and is the default when starting a scenario.

@@ -93,4 +93,156 @@ describe('ScenarioManager', () => {
       'Invalid candidate override',
     );
   });
+  it('dispatches seeded combat for the chosen seat and returns to main next turn', async () => {
+    const manager = createManager();
+    const start = await manager.startScenario({
+      turnPlayer: '1',
+      stage: 'combat',
+      playerOne: { frontLine: [{ id: 'attacker' }] },
+    });
+    expect(start.decision.activePlayers).toEqual({ 0: 'idle', 1: 'combat' });
+    const attack = await manager.submitMove({
+      scenarioId: start.scenarioId,
+      playerId: '1',
+      move: 'startAttack',
+      args: [0],
+    });
+    expect(attack.accepted).toBe(true);
+
+    const end = await manager.startScenario({ stage: 'end' });
+    const next = await manager.submitMove({
+      scenarioId: end.scenarioId,
+      playerId: '0',
+      move: 'endTurn',
+    });
+    expect(next.accepted).toBe(true);
+    expect(next.decision.activePlayers).toEqual({ 0: 'idle', 1: 'main' });
+    expect(next.decision.stage).toBe('main');
+    await expect(
+      manager.startScenario({ stage: 'combat', runInitialStartOfTurn: true }),
+    ).rejects.toThrow(/main/);
+    await expect(manager.startScenario(JSON.parse('{"stage":"block"}'))).rejects.toThrow();
+  });
+
+  it('advertises live energy-line grants, free draws and mandatory attacks', async () => {
+    const manager = createManager();
+    const { decision, scenarioId } = await manager.startScenario({
+      playerZero: {
+        apAvailable: 0,
+        frontLine: [
+          {
+            id: 'source',
+            overrides: {
+              keywords: { mustAttackIfAble: { name: 'mustAttackIfAble', value: 1 } },
+              abilities: [
+                {
+                  id: 'draw',
+                  timing: 'duringYourTurn',
+                  actions: [{ type: 'reduceExtraDrawCost', amount: 1 }],
+                },
+                {
+                  id: 'grant',
+                  timing: 'continuous',
+                  actions: [
+                    {
+                      type: 'gainKeyword',
+                      target: 'all',
+                      keyword: 'attackFromEnergyLine',
+                      count: 1,
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+        energyLine: [{ id: 'back' }],
+      },
+    });
+    expect(decision.prompt.legalMoves).toContain('endMain');
+    expect(decision.prompt.legalMoves).not.toContain('forceEndTurn');
+    expect(decision.prompt.legalMoves).toContain('payApDraw');
+    expect(decision.prompt).toMatchObject({
+      details: {
+        legalAttackers: expect.arrayContaining([expect.objectContaining({ cardId: 'back' })]),
+      },
+    });
+    const draw = await manager.submitMove({ scenarioId, playerId: '0', move: 'payApDraw' });
+    expect(draw.accepted).toBe(true);
+    expect(draw.decision.prompt.legalMoves).not.toContain('payApDraw');
+  });
+
+  it('rejects limits that would silently disable cleanup', () => {
+    expect(() => createManager({ maxScenarios: NaN })).toThrow(/maxScenarios/);
+    expect(() => createManager({ ttlMs: Infinity })).toThrow(/ttlMs/);
+  });
+
+  it('records admitted work before closing and rejects subsequent operations', async () => {
+    const manager = createManager({ maxScenarios: 1 });
+    for (let round = 0; round < 3; round++) {
+      const { scenarioId } = await manager.startScenario();
+      const move = manager.submitMove({ scenarioId, playerId: '0', move: 'payApDraw' });
+      const trace = manager.inspectTrace(scenarioId);
+      const close = manager.closeScenario(scenarioId);
+      expect((await move).accepted).toBe(true);
+      expect((await trace).totalEntries).toBe(1);
+      expect(await close).toEqual({ scenarioId, closed: true, totalMovesRecorded: 1 });
+      await expect(manager.inspectTrace(scenarioId)).rejects.toThrow(/closed/);
+      await expect(
+        manager.submitMove({ scenarioId, playerId: '0', move: 'endMain' }),
+      ).rejects.toThrow(/closed/);
+      expect(manager.activeScenarioCount).toBe(0);
+    }
+  });
+
+  it('frees the slot when computing the first decision throws', async () => {
+    const manager = createManager({ maxScenarios: 1 });
+    await expect(
+      manager.startScenario({
+        playerZero: { hand: [{ overrides: { tempAbilities: {} } }] },
+      }),
+    ).rejects.toThrow();
+    expect(manager.activeScenarioCount).toBe(0);
+    await expect(manager.startScenario()).resolves.toHaveProperty('scenarioId');
+  });
+
+  it('rejects collisions with generated, nested, filler and opposite-seat IDs', () => {
+    for (const id of ['p0-frontLine-0', 'hidden', 'nested', 'p0-life-filler-0']) {
+      expect(() =>
+        buildScenarioGame('duplicates', {
+          playerZero: {
+            frontLine: [
+              {
+                cardsUnder: [
+                  { id: 'hidden', overrides: { cardsUnder: [{ gameCardId: 'nested' }] } },
+                ],
+              },
+            ],
+          },
+          playerOne: { hand: [{ id }] },
+        }),
+      ).toThrow(/Duplicate scenario gameCardId/);
+    }
+  });
+
+  it('applies explicit under-card rest values after instantiating numbered cards', () => {
+    const { visibility: _visibility, ...candidate } = createTestCard({ restForDuration: 1 });
+    const { initialState } = buildScenarioGame('rest', {
+      candidateOverrides: { X: candidate },
+      playerZero: {
+        frontLine: [
+          {
+            cardsUnder: [
+              { cardNumber: 'X', restForDuration: 0 },
+              { cardNumber: 'X', restForDuration: 2 },
+              { cardNumber: 'X' },
+            ],
+          },
+        ],
+      },
+    });
+    expect(initialState.playerField.frontLine[0].cardsUnder?.map((c) => c.restForDuration)).toEqual(
+      [0, 2, 1],
+    );
+  });
 });

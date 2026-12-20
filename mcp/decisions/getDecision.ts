@@ -1,3 +1,4 @@
+import { canPayApDraw } from '../../src/game/moves/shared';
 import { getAllAbilities } from '../../src/game/selectors/cardRuntime';
 import type { Ctx } from 'boardgame.io';
 import type {
@@ -26,16 +27,18 @@ import {
   isLegalBlocker,
   isLegalSnipeTarget,
 } from '../../src/game/effectResolver';
-import { canActivateAbility, hasAttackFromEnergyLine } from '../../src/game/effectResolver/queries';
+import { canActivateAbility } from '../../src/game/effectResolver/queries';
 import { getDeckWindowDecisionOwnerId } from '../../src/game/effectResolver/deckWindow/ownership';
 import { getSelectableTargets } from '../../src/game/effectResolver/deckWindow/selectableTargets';
 import {
-  hasCannotAttackEffect,
+  isLegalAttacker,
   hasTemporaryCannotAttackEffect,
 } from '../../src/game/effectResolver/logic/combat/queries';
-import { isResting } from '../../src/game/selectors/cardRuntime';
 import { canActivateEndOfCombatAbility } from '../../src/game/canActivateEndOfCombatAbility';
-import { canDeclareSnipe } from '../../src/game/effectResolver/queries/cardKeywords';
+import {
+  canDeclareSnipe,
+  hasGrantedKeyword,
+} from '../../src/game/effectResolver/queries/cardKeywords';
 import type { ScenarioPlayerId, ScenarioViewer } from '../scenario/contracts';
 
 export interface UnderCardSummary {
@@ -232,11 +235,10 @@ function isEligibleAttacker(
   playerId: string,
   zone: 'frontLine' | 'energyLine',
 ): boolean {
-  if (card.type !== 'character' || isResting(card)) return false;
-  if (zone === 'energyLine' && !hasAttackFromEnergyLine(card)) return false;
-  return (
-    !hasCannotAttackEffect(G, card, playerId) && !hasTemporaryCannotAttackEffect(G, card, playerId)
-  );
+  if (card.type !== 'character' || !isLegalAttacker(G, card, playerId)) return false;
+  if (zone === 'energyLine' && !hasGrantedKeyword(card, 'attackFromEnergyLine', G, playerId))
+    return false;
+  return !hasTemporaryCannotAttackEffect(G, card, playerId);
 }
 
 function collectZoneAttackers(
@@ -328,14 +330,14 @@ function listLegalActivations(G: GameState, playerId: string) {
 }
 
 function buildMainPrompt(G: GameState, playerId: string): DecisionPrompt {
-  const field = getPlayerField(G, playerId);
   const legalPlays = listLegalPlays(G, playerId);
   const legalActivations = listLegalActivations(G, playerId);
   const legalAttackers = listLegalAttackers(G, playerId);
-  const canPayApDraw = field.apAvailable >= 1 && field.deck.length >= 1 && G.turnHistory.canApDraw;
-  const legalMoves = ['endMain', 'forceEndTurn', 'concede'];
+  const drawAvailable = canPayApDraw(G, playerId);
+  const legalMoves = ['endMain', 'concede'];
+  if (!hasAbleMustAttackIfAbleAttacker(G, playerId)) legalMoves.push('forceEndTurn');
 
-  if (canPayApDraw) legalMoves.push('payApDraw');
+  if (drawAvailable) legalMoves.push('payApDraw');
   if (legalPlays.some((p) => p.canFront)) legalMoves.push('playToFrontLine');
   if (legalPlays.some((p) => p.canEnergy)) legalMoves.push('playToEnergy');
   if (legalPlays.some((p) => p.raidBases.length > 0)) legalMoves.push('raidCard');
@@ -348,7 +350,7 @@ function buildMainPrompt(G: GameState, playerId: string): DecisionPrompt {
     decisionOwnerId: playerId,
     legalMoves,
     details: {
-      canPayApDraw,
+      canPayApDraw: drawAvailable,
       canMoveCards: G.turnHistory.canMoveCards,
       legalPlays,
       legalActivations,
@@ -867,7 +869,14 @@ export function getDecisionSnapshot(input: GetDecisionInput): GetDecisionResult 
   const canSeePrompt = viewer === 'developer' || viewer === decisionOwnerId;
 
   const prompt = resolvePromptForViewer(
-    { G: authoritativeState, ctx, stage, decisionOwnerId, token: activeToken, placementToken },
+    {
+      G: stage === 'orderDeckCards' ? effectiveG : authoritativeState,
+      ctx,
+      stage,
+      decisionOwnerId,
+      token: activeToken,
+      placementToken,
+    },
     canSeePrompt,
   );
 

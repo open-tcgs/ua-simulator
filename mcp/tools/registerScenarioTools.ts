@@ -112,7 +112,7 @@ function registerCloseScenarioTool(server: McpServer, scenarioManager: ScenarioM
     'close_scenario',
     {
       title: 'Close Scenario',
-      description: 'Stop boardgame.io clients and release resources for an isolated scenario.',
+      description: 'Stop the boardgame.io client and release resources for an isolated scenario.',
       inputSchema: {
         scenarioId: z.string().min(1).describe('Scenario ID to close.'),
       },

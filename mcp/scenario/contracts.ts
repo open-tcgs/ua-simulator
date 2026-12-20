@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CardVisibilitySchema, StageSchema } from '@core-types';
+import { CardVisibilitySchema } from '@core-types';
 
 export const PlayerSeatSchema = z.enum(['0', '1']);
 export type ScenarioPlayerId = z.infer<typeof PlayerSeatSchema>;
@@ -67,7 +67,7 @@ export const StartScenarioInputSchema = z.object({
   candidateOverrides: z.record(z.string(), z.unknown()).optional(),
   turnPlayer: PlayerSeatSchema.optional(),
   turn: z.number().int().min(1).optional(),
-  stage: StageSchema.optional(),
+  stage: z.enum(['main', 'combat', 'end']).optional(),
   seed: z.union([z.string(), z.number()]).optional(),
   runInitialStartOfTurn: z.boolean().optional(),
   turnHistory: TurnHistorySeedSchema.optional(),

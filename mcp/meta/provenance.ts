@@ -35,8 +35,11 @@ function runGit(rootDir: string, args: string[]): string | null {
 }
 
 export function getEngineVersionInfo(rootDir: string = ENGINE_ROOT_DIR): EngineVersionInfo {
-  const gitSha = runGit(rootDir, ['rev-parse', 'HEAD']);
-  const statusOutput = runGit(rootDir, ['status', '--porcelain']);
+  // Git walks into parent repositories for unpacked sources. Worktrees and
+  // submodules have a .git file instead of a directory.
+  const hasGit = fs.existsSync(path.join(rootDir, '.git'));
+  const gitSha = hasGit ? runGit(rootDir, ['rev-parse', 'HEAD']) : null;
+  const statusOutput = hasGit ? runGit(rootDir, ['status', '--porcelain']) : null;
 
   if (!gitSha && statusOutput === null) {
     return {

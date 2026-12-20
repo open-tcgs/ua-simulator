@@ -596,6 +596,7 @@ function redactSingleGameEvent(
     abilityId?: string;
     sourceAbilityId?: string;
   };
+  if (cloned.type === 'cardsDrawn' && cloned.playerId !== viewer) delete cloned.drawnCards;
   if (
     event.type === 'movedToZone' &&
     isHiddenEventZone(event.from, event.playerId, viewer) &&

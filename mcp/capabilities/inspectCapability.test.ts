@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { getEngineVersionInfo, ENGINE_ROOT_DIR } from '../meta/provenance';
 import { inspectCapability } from './inspectCapability';
 
 function writeTempFile(filePath: string, content: string): void {
@@ -31,6 +32,30 @@ describe('inspectCapability', () => {
     expect(result.indexSummary?.conditionTypes).toContain('isRaided');
     expect(result.freshness.capabilitiesPath).toBe('capabilities/ENGINE_CAPABILITIES.json');
     expect(result.freshness.digestPath).toBe('docs/ENGINE_DIGEST.md');
+  });
+
+  it('does not report enclosing Git metadata for a source directory', () => {
+    const nested = path.join(ENGINE_ROOT_DIR, 'mcp');
+    expect(getEngineVersionInfo(nested)).toMatchObject({
+      gitSha: null,
+      dirty: null,
+      changedFileCount: null,
+    });
+    expect(inspectCapability({}, nested).freshness.version).toEqual(getEngineVersionInfo(nested));
+  });
+
+  it('scopes the index and uses canonical source paths for mixed-case queries', () => {
+    const index = inspectCapability({ category: 'condition' }).indexSummary;
+    expect(index).toMatchObject({
+      actionTypes: [],
+      executionPatterns: [],
+      enums: [],
+      invariantCount: 0,
+    });
+    expect(index?.conditionTypes).toContain('isRaided');
+    const result = inspectCapability({ query: 'DrAw', category: 'action' });
+    expect(result.query).toBe('DrAw');
+    expect(result.match?.sourceLocations).toContain(path.join('src', 'game', 'actions', 'draw.ts'));
   });
 
   it('finds supported ActionType with digest sections and source paths', () => {
