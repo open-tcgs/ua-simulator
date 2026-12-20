@@ -10,17 +10,17 @@ function setup(hasNia: boolean) {
   const G = createTestGameState();
   const card = createTestCard({
     gameCardId: 'raid-card',
-    raidTargets: ['Simon'],
+    raidTargets: ['SampleEK'],
     keywords: {
       raid: {
         name: 'raid',
         value: 1,
-        raidPrerequisites: [{ type: 'cardExists', targetCardName: 'Nia' }],
+        raidPrerequisites: [{ type: 'cardExists', targetCardName: 'SampleDO' }],
       },
     },
   });
-  G.playerField.frontLine = [createTestCard({ gameCardId: 'base', name: 'Simon' })];
-  if (hasNia) G.playerField.frontLine.push(createTestCard({ name: 'Nia' }));
+  G.playerField.frontLine = [createTestCard({ gameCardId: 'base', name: 'SampleEK' })];
+  if (hasNia) G.playerField.frontLine.push(createTestCard({ name: 'SampleDO' }));
   G.playerField.sidelined = [card];
   return { G, card };
 }

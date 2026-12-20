@@ -670,10 +670,10 @@ describe('playCardLogic', () => {
       expect.objectContaining({ gameCardId: 'active-site', restForDuration: 0 }),
     );
   });
-  it('snapshots a raided Makima effective event type for played-this-turn history', () => {
-    const makima = createTestCard({
-      gameCardId: 'raided-makima',
-      name: 'Makima',
+  it('snapshots a raided Commander effective event type for played-this-turn history', () => {
+    const commander = createTestCard({
+      gameCardId: 'raided-commander',
+      name: 'Commander',
       isRaided: true,
       abilities: [
         createTestAbility({
@@ -684,7 +684,7 @@ describe('playCardLogic', () => {
             {
               type: 'addEffectiveType',
               effectiveType: 'event',
-              restrictions: { color: ['purple'], type: 'character', excludeName: 'Makima' },
+              restrictions: { color: ['purple'], type: 'character', excludeName: 'Commander' },
               targetZones: ['hand'],
             },
           ],
@@ -698,7 +698,7 @@ describe('playCardLogic', () => {
       type: 'character',
     });
     const G = createTestGameState({
-      playerField: { ...createTestGameState().playerField, frontLine: [makima], hand: [target] },
+      playerField: { ...createTestGameState().playerField, frontLine: [commander], hand: [target] },
     });
     vi.mocked(triggerAbilities).mockReturnValue(false);
 
@@ -716,7 +716,7 @@ describe('playCardLogic', () => {
     ).toBe('character');
 
     G.playerField.frontLine = G.playerField.frontLine.filter(
-      (card) => card.gameCardId !== makima.gameCardId,
+      (card) => card.gameCardId !== commander.gameCardId,
     );
     expect(
       historyCheckHandler(
@@ -731,9 +731,9 @@ describe('playCardLogic', () => {
   it.each(['normal', 'effect'] as const)(
     'snapshots a self-matching intrinsic type for a %s play',
     (playMode) => {
-      const puck = createTestCard({
-        gameCardId: 'puck',
-        cardNumber: 'test-puck',
+      const sprite = createTestCard({
+        gameCardId: 'sprite',
+        cardNumber: 'test-sprite',
         type: 'character',
         abilities: [
           createTestAbility({
@@ -751,20 +751,20 @@ describe('playCardLogic', () => {
         ],
       });
       const G = createTestGameState({
-        playerField: { ...createTestGameState().playerField, hand: [puck] },
+        playerField: { ...createTestGameState().playerField, hand: [sprite] },
       });
-      playCardLogic(G, '0', puck.gameCardId, 'frontLine', 'hand', { playMode });
+      playCardLogic(G, '0', sprite.gameCardId, 'frontLine', 'hand', { playMode });
       expect(G.turnHistory.events.find((event) => event.type === 'playedCard')).toMatchObject({
-        cardId: 'puck',
+        cardId: 'sprite',
         playedAsTypes: ['event'],
       });
     },
   );
 
-  it('does not snapshot an event type before Makima is raided', () => {
-    const makima = createTestCard({
-      gameCardId: 'inactive-makima',
-      name: 'Makima',
+  it('does not snapshot an event type before Commander is raided', () => {
+    const commander = createTestCard({
+      gameCardId: 'inactive-commander',
+      name: 'Commander',
       isRaided: false,
       abilities: [
         createTestAbility({
@@ -775,7 +775,7 @@ describe('playCardLogic', () => {
             {
               type: 'addEffectiveType',
               effectiveType: 'event',
-              restrictions: { color: ['purple'], type: 'character', excludeName: 'Makima' },
+              restrictions: { color: ['purple'], type: 'character', excludeName: 'Commander' },
               targetZones: ['hand'],
             },
           ],
@@ -788,7 +788,7 @@ describe('playCardLogic', () => {
       type: 'character',
     });
     const G = createTestGameState({
-      playerField: { ...createTestGameState().playerField, frontLine: [makima], hand: [target] },
+      playerField: { ...createTestGameState().playerField, frontLine: [commander], hand: [target] },
     });
     vi.mocked(triggerAbilities).mockReturnValue(false);
 
@@ -808,7 +808,7 @@ describe('playCardLogic', () => {
 
   describe('apCostPaid tracking', () => {
     it('records explicit apCostPaid for normal character play', () => {
-      const card = createTestCard({ gameCardId: 'renji-0', name: 'Renji Abarai' });
+      const card = createTestCard({ gameCardId: 'renji-0', name: 'SampleDW SampleDX' });
       const G = createTestGameState({
         playerField: { ...createTestGameState().playerField, hand: [card] },
       });
@@ -924,7 +924,7 @@ describe('playCardLogic', () => {
     });
 
     it('preserves apCostPaid onto pendingPlayCard during overflow and applies it on replacement completion', () => {
-      const overflowCard = createTestCard({ gameCardId: 'overflow-unit', name: 'Renji Abarai' });
+      const overflowCard = createTestCard({ gameCardId: 'overflow-unit', name: 'SampleDW SampleDX' });
       const G = createTestGameState({
         playerField: {
           ...createTestGameState().playerField,

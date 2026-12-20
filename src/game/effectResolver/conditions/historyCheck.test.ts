@@ -15,15 +15,15 @@ describe('historyCheckHandler', () => {
       playerId: '0',
       cardSnapshot: {
         cardNumber: 'KMR-1-001',
-        name: 'OOO Tajador',
-        aliases: ['OOO'],
+        name: 'SampleDR SampleDS',
+        aliases: ['SampleDR'],
         type: 'character',
       },
     });
     const condition: CardCondition = {
       type: 'historyCheck',
       value: 'attackedThisTurn',
-      targetCardName: 'OOO',
+      targetCardName: 'SampleDR',
       targetField: 'self',
     };
     expect(historyCheckHandler(G, condition, 'medal', '0')).toBe(true);
@@ -357,13 +357,13 @@ describe('historyCheckHandler', () => {
     );
     const source = createTestCard({
       gameCardId: 'transient-cause',
-      name: 'Fighter Talulah',
+      name: 'Fighter SampleER',
       abilities: [
         {
           id: 'intrinsic-name',
           timing: 'continuous',
           conditions: [{ type: 'sidelineCount', operator: '>=', value: 15 }],
-          nameReplacement: { name: 'Talulah, the Undying Black Snake', intrinsic: true },
+          nameReplacement: { name: 'SampleER, the SampleES', intrinsic: true },
           actions: [],
         },
       ],
@@ -379,13 +379,13 @@ describe('historyCheckHandler', () => {
     const condition: CardCondition = {
       type: 'historyCheck',
       value: 'sidelinedByCardName',
-      targetCardName: 'Talulah, the Undying Black Snake',
+      targetCardName: 'SampleER, the SampleES',
     };
     expect(historyCheckHandler(G, condition, 'moved-card', '0')).toBe(false);
     expect(
       historyCheckHandler(
         G,
-        { ...condition, targetCardName: 'Fighter Talulah' },
+        { ...condition, targetCardName: 'Fighter SampleER' },
         'moved-card',
         '0',
       ),
@@ -523,7 +523,7 @@ describe('historyCheckHandler', () => {
       cardType: 'character',
       originalSourceZone: 'hand',
     } as const;
-    const handUse = { name: 'Madoka Higuchi', requiredEnergy: 4 };
+    const handUse = { name: 'SampleCX SampleCY', requiredEnergy: 4 };
     G.turnHistory.events.push(
       { ...base, cardId: 'madoka', provenance: { category: 'rule' } },
       { ...base, cardId: 'placed-character', handUse: false, provenance: { category: 'ability' } },
@@ -560,14 +560,14 @@ describe('historyCheckHandler', () => {
   it('filters playedThisTurn by apCostPaid: 0', () => {
     const G = createTestGameState();
     const cardId = 'renji-card';
-    const card = createTestCard({ gameCardId: cardId, type: 'character', name: 'Renji Abarai' });
+    const card = createTestCard({ gameCardId: cardId, type: 'character', name: 'SampleDW SampleDX' });
     G.playerField.frontLine.push(card);
     const condition: CardCondition = {
       type: 'historyCheck',
       value: 'playedThisTurn',
       from: 'hand',
       apCostPaid: 0,
-      restrictions: { name: 'Renji Abarai' },
+      restrictions: { name: 'SampleDW SampleDX' },
     };
 
     // Event with apCostPaid: 1 should not match
@@ -626,14 +626,14 @@ describe('historyCheckHandler', () => {
   it('filters playedThisTurn by apCostPaid: 1 and treats undefined as 1', () => {
     const G = createTestGameState();
     const cardId = 'renji-card';
-    const card = createTestCard({ gameCardId: cardId, type: 'character', name: 'Renji Abarai' });
+    const card = createTestCard({ gameCardId: cardId, type: 'character', name: 'SampleDW SampleDX' });
     G.playerField.frontLine.push(card);
     const condition: CardCondition = {
       type: 'historyCheck',
       value: 'playedThisTurn',
       from: 'hand',
       apCostPaid: 1,
-      restrictions: { name: 'Renji Abarai' },
+      restrictions: { name: 'SampleDW SampleDX' },
     };
 
     // Event with apCostPaid: 0 should not match
@@ -665,12 +665,12 @@ describe('historyCheckHandler', () => {
     const renji1 = createTestCard({
       gameCardId: 'renji-1',
       type: 'character',
-      name: 'Renji Abarai',
+      name: 'SampleDW SampleDX',
     });
     const renji2 = createTestCard({
       gameCardId: 'renji-2',
       type: 'character',
-      name: 'Renji Abarai',
+      name: 'SampleDW SampleDX',
     });
     G.playerField.frontLine.push(renji1, renji2);
 
@@ -682,7 +682,7 @@ describe('historyCheckHandler', () => {
       count: 0,
       operator: '==',
       restrictions: {
-        name: 'Renji Abarai',
+        name: 'SampleDW SampleDX',
         excludeSource: true,
       },
     };
@@ -1494,12 +1494,12 @@ describe('historyCheckHandler', () => {
 
     const kyojuroSource = createTestCard({ color: 'red' });
     kyojuroSource.gameCardId = 'kyojuro-source';
-    kyojuroSource.name = 'Kyojuro Rengoku';
+    kyojuroSource.name = 'SampleCP SampleCQ';
     G.playerField.frontLine.push(kyojuroSource);
 
     const unrelatedSource = createTestCard({ color: 'red' });
     unrelatedSource.gameCardId = 'unrelated-source';
-    unrelatedSource.name = 'Tanjiro Kamado';
+    unrelatedSource.name = 'Junior Scout';
     unrelatedSource.type = 'character';
     G.playerField.frontLine.push(unrelatedSource);
 
@@ -1511,7 +1511,7 @@ describe('historyCheckHandler', () => {
       cause: 'ability',
       sourceOwner: 'self',
       sourceRestrictions: {
-        anyOf: [{ type: 'event' }, { name: 'Kyojuro Rengoku' }],
+        anyOf: [{ type: 'event' }, { name: 'SampleCP SampleCQ' }],
       },
       count: 2,
       operator: '==',
@@ -1574,7 +1574,7 @@ describe('historyCheckHandler', () => {
     const G = createTestGameState();
     const unrelatedSource = createTestCard({ color: 'red' });
     unrelatedSource.gameCardId = 'unrelated-source';
-    unrelatedSource.name = 'Tanjiro Kamado';
+    unrelatedSource.name = 'Junior Scout';
     unrelatedSource.type = 'character';
     G.playerField.frontLine.push(unrelatedSource);
 
@@ -1586,7 +1586,7 @@ describe('historyCheckHandler', () => {
       cause: 'ability',
       sourceOwner: 'self',
       sourceRestrictions: {
-        anyOf: [{ type: 'event' }, { name: 'Kyojuro Rengoku' }],
+        anyOf: [{ type: 'event' }, { name: 'SampleCP SampleCQ' }],
       },
     };
 
@@ -1951,7 +1951,7 @@ describe('historyCheckHandler', () => {
         to: 'deck',
         cardSnapshot: {
           cardNumber: 'MMM-2-001',
-          name: 'Homura',
+          name: 'SampleBN',
           baseBp: 4000,
           effectiveBp: 4000,
           baseRequiredEnergy: 5,
@@ -1985,7 +1985,7 @@ describe('historyCheckHandler', () => {
         to: 'deck',
         cardSnapshot: {
           cardNumber: 'MMM-2-002',
-          name: 'Madoka',
+          name: 'SampleCX',
           baseBp: 2000,
           effectiveBp: 2000,
           baseRequiredEnergy: 3,
@@ -2018,7 +2018,7 @@ describe('historyCheckHandler', () => {
         from: 'deck',
         cardSnapshot: {
           cardNumber: 'MMM-2-003',
-          name: 'Sayaka',
+          name: 'SampleEE',
           baseBp: 3500,
           effectiveBp: 3500,
           baseRequiredEnergy: 5,
@@ -2050,7 +2050,7 @@ describe('historyCheckHandler', () => {
         from: 'hand',
         cardSnapshot: {
           cardNumber: 'MMM-2-004',
-          name: 'Kyoko',
+          name: 'SampleCR',
           baseBp: 4000,
           effectiveBp: 4000,
           baseRequiredEnergy: 5,
@@ -2084,7 +2084,7 @@ describe('historyCheckHandler', () => {
         to: 'sidelined',
         cardSnapshot: {
           cardNumber: 'MMM-2-005',
-          name: 'Mami',
+          name: 'SampleDB',
           baseBp: 4000,
           effectiveBp: 4000,
           baseRequiredEnergy: 5,
@@ -2122,7 +2122,7 @@ describe('historyCheckHandler', () => {
         from: 'deck',
         cardSnapshot: {
           cardNumber: 'MMM-2-006',
-          name: 'Nagisa',
+          name: 'SampleDL',
           baseBp: 4000,
           effectiveBp: 4000,
           baseRequiredEnergy: 5,
@@ -2169,7 +2169,7 @@ describe('historyCheckHandler', () => {
         from: 'deck',
         cardSnapshot: {
           cardNumber: 'MMM-2-007',
-          name: 'Kyubey',
+          name: 'SampleCU',
           baseBp: 3000,
           effectiveBp: 4500,
           baseRequiredEnergy: 5,

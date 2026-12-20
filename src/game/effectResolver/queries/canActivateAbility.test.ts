@@ -414,7 +414,7 @@ describe('canActivateAbility query', () => {
           type: 'gainKeyword',
           target: 'choice',
           keyword: 'impact',
-          restrictions: { name: 'Kazuma Kuwabara', targetField: 'self' },
+          restrictions: { name: 'SampleCG SampleCH', targetField: 'self' },
         },
       ],
     });
@@ -426,7 +426,7 @@ describe('canActivateAbility query', () => {
   it('should return true if activateMain has a mandatory choice action with legal targets', () => {
     const G = createTestGameState();
     const card = createTestCard({ gameCardId: sourceCardId });
-    const target = createTestCard({ gameCardId: 'kazuma-1', name: 'Kazuma Kuwabara' });
+    const target = createTestCard({ gameCardId: 'kazuma-1', name: 'SampleCG SampleCH' });
     G.playerField.frontLine = [card, target];
 
     const ability = createTestAbility({
@@ -437,7 +437,7 @@ describe('canActivateAbility query', () => {
           type: 'gainKeyword',
           target: 'choice',
           keyword: 'impact',
-          restrictions: { name: 'Kazuma Kuwabara', targetField: 'self' },
+          restrictions: { name: 'SampleCG SampleCH', targetField: 'self' },
         },
       ],
     });

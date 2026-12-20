@@ -431,7 +431,7 @@ describe('placeUnder action', () => {
   it('uses the ability source as the source card and prompts for a destination', () => {
     const G = createTestGameState();
     const source = createTestCard({ gameCardId: 'source-card' });
-    const destination = createTestCard({ gameCardId: 'chosen-target', name: 'Evangelion 13' });
+    const destination = createTestCard({ gameCardId: 'chosen-target', name: 'Prototype 13' });
 
     G.playerField.frontLine = [source, destination];
     G.activeResolution = {
@@ -444,7 +444,7 @@ describe('placeUnder action', () => {
       sourceTarget: 'self',
       sourceRestrictions: { zones: ['frontLine'] },
       destinationRestrictions: {
-        name: 'Evangelion 13',
+        name: 'Prototype 13',
         zones: ['frontLine', 'energyLine'],
         targetField: 'self',
       },
@@ -462,15 +462,15 @@ describe('placeUnder action', () => {
     expect(G.activeResolution.validTargets).toEqual(['chosen-target']);
   });
 
-  it('keeps the resolving source eligible alongside an EX-AID host', () => {
+  it('keeps the resolving source eligible alongside an SampleBY host', () => {
     const G = createTestGameState();
     const source = createTestCard({
       gameCardId: 'source-card',
-      name: 'KAMEN RIDER PARA-DX PERFECT KNOCK OUT GAMER LEVEL99',
+      name: 'SampleBX SampleCA SampleCB',
     });
     const exAidHost = createTestCard({
       gameCardId: 'ex-aid-host',
-      name: 'KAMEN RIDER EX-AID',
+      name: 'SampleBX SampleBY',
     });
     G.playerField.frontLine = [source, exAidHost];
     G.activeResolution = { sourceCardId: 'source-card', targets: [] };
@@ -484,7 +484,7 @@ describe('placeUnder action', () => {
         targetField: 'self',
         anyOf: [
           { isSource: true },
-          { type: 'character', name: { type: 'regex', value: 'EX-AID' } },
+          { type: 'character', name: { type: 'regex', value: 'SampleBY' } },
         ],
       },
       visibility: 'hidden',
@@ -505,7 +505,7 @@ describe('placeUnder action', () => {
     const source = createTestCard({ gameCardId: 'source-card' });
     const destination = createTestCard({
       gameCardId: 'chosen-target',
-      name: 'Evangelion 13',
+      name: 'Prototype 13',
       abilities: [
         {
           id: 'hidden-card-nullify-impact',
@@ -536,7 +536,7 @@ describe('placeUnder action', () => {
       chosenTargets: ['chosen-target'],
       sourceRestrictions: { zones: ['frontLine'] },
       destinationRestrictions: {
-        name: 'Evangelion 13',
+        name: 'Prototype 13',
         zones: ['frontLine', 'energyLine'],
         targetField: 'self',
       },
@@ -558,8 +558,8 @@ describe('placeUnder action', () => {
     const source = createTestCard({ gameCardId: 'source-card' });
     const destination = createTestCard({
       gameCardId: 'chosen-target',
-      name: 'Edward Elric',
-      raidTargets: ['Edward Elric'],
+      name: 'SampleAU SampleAV',
+      raidTargets: ['SampleAU SampleAV'],
     });
 
     G.playerField.frontLine = [source, destination];
@@ -575,7 +575,7 @@ describe('placeUnder action', () => {
       chosenTargets: ['chosen-target'],
       sourceRestrictions: { zones: ['frontLine'] },
       destinationRestrictions: {
-        name: 'Edward Elric',
+        name: 'SampleAU SampleAV',
         hasRaid: true,
         isRaided: false,
         zones: ['frontLine', 'energyLine'],
@@ -599,8 +599,8 @@ describe('placeUnder action', () => {
     const source = createTestCard({ gameCardId: 'source-card' });
     const destination = createTestCard({
       gameCardId: 'chosen-target',
-      name: 'Daki',
-      raidTargets: ['Daki'],
+      name: 'SampleAP',
+      raidTargets: ['SampleAP'],
     });
 
     G.playerField.frontLine = [source, destination];
@@ -615,7 +615,7 @@ describe('placeUnder action', () => {
       sourceRestrictions: { zones: ['frontLine'] },
       destinationTarget: 'lastChosen',
       destinationRestrictions: {
-        name: 'Daki',
+        name: 'SampleAP',
         hasRaid: true,
         isRaided: false,
         zones: ['frontLine'],

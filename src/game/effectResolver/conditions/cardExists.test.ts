@@ -352,7 +352,7 @@ describe('cardExistsHandler', () => {
   it('respects explicit sidelined zone restrictions', () => {
     const G = createTestGameState();
     const sidelinedCard = createTestCard({
-      name: 'Iai White Purity Style',
+      name: 'SampleBO',
       type: 'event',
       gameCardId: 'iai-event',
     });
@@ -362,7 +362,7 @@ describe('cardExistsHandler', () => {
       type: 'cardExists',
       restrictions: {
         zones: ['sidelined'],
-        name: 'Iai White Purity Style',
+        name: 'SampleBO',
         type: 'event',
       },
     };
@@ -399,19 +399,19 @@ describe('cardExistsHandler', () => {
     const G = createTestGameState();
     G.playerField.sidelined.push(
       createTestCard({
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: 'red',
         requiredEnergy: 2,
         gameCardId: 'rei-2a',
       }),
       createTestCard({
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: 'red',
         requiredEnergy: 2,
         gameCardId: 'rei-2b',
       }),
       createTestCard({
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: 'red',
         requiredEnergy: 3,
         gameCardId: 'rei-3',
@@ -424,7 +424,7 @@ describe('cardExistsHandler', () => {
       operator: '>=',
       restrictions: {
         zones: ['sidelined'],
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: ['red'],
         uniqueProperty: 'requiredEnergy',
       },
@@ -477,13 +477,13 @@ describe('cardExistsHandler', () => {
     const G = createTestGameState();
     G.playerField.sidelined.push(
       createTestCard({
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: 'red',
         requiredEnergy: 2,
         gameCardId: 'rei-red-2',
       }),
       createTestCard({
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: 'blue',
         requiredEnergy: 3,
         gameCardId: 'rei-blue-3',
@@ -502,7 +502,7 @@ describe('cardExistsHandler', () => {
       operator: '>=',
       restrictions: {
         zones: ['sidelined'],
-        name: 'Rei Ayanami',
+        name: 'Pilot Two',
         color: ['red'],
         uniqueProperty: 'requiredEnergy',
       },
@@ -514,7 +514,7 @@ describe('cardExistsHandler', () => {
   it('should combine multiple checks', () => {
     const G = createTestGameState();
     const card = createTestCard({
-      name: 'Goku',
+      name: 'Fighter',
       affinities: 'Saiyan',
       power: 5000,
       gameCardId: 'card-1',
@@ -523,7 +523,7 @@ describe('cardExistsHandler', () => {
 
     const condition: CardCondition = {
       type: 'cardExists',
-      targetCardName: 'Goku',
+      targetCardName: 'Fighter',
       targetAffinity: 'Saiyan',
       checkProperty: 'power',
       operator: '>=',
@@ -588,11 +588,11 @@ describe('cardExistsHandler', () => {
   it('should match only the source card if isSource is true in restrictions', () => {
     const G = createTestGameState();
     const sourceCard = createTestCard({
-      name: 'Bazz-B',
+      name: 'SampleAG',
       gameCardId: 'source-id',
       requiredEnergy: 5,
     });
-    const otherCard = createTestCard({ name: 'Bazz-B', gameCardId: 'other-id', requiredEnergy: 5 });
+    const otherCard = createTestCard({ name: 'SampleAG', gameCardId: 'other-id', requiredEnergy: 5 });
     G.playerField.frontLine = [sourceCard, otherCard];
 
     const condition: CardCondition = {
@@ -632,17 +632,17 @@ describe('cardExistsHandler', () => {
     expect(cardExistsHandler(G, conditionMismatch, 'source-id', '0')).toBe(false);
   });
 
-  it('distinguishes between boosted and unboosted copies of the same card with isSource: true (Bazz-B multi-copy scenario)', () => {
+  it('distinguishes between boosted and unboosted copies of the same card with isSource: true (SampleAG multi-copy scenario)', () => {
     const G = createTestGameState();
     // Copy 1: boosted to effective required energy 6
     const boostedBazz = createTestCard({
-      name: 'Bazz-B',
+      name: 'SampleAG',
       gameCardId: 'bazz-boosted',
       requiredEnergy: 6,
     });
     // Copy 2: unboosted at base 4
     const unboostedBazz = createTestCard({
-      name: 'Bazz-B',
+      name: 'SampleAG',
       gameCardId: 'bazz-unboosted',
       requiredEnergy: 4,
     });
@@ -652,7 +652,7 @@ describe('cardExistsHandler', () => {
       type: 'cardExists',
       restrictions: {
         isSource: true,
-        name: 'Bazz-B',
+        name: 'SampleAG',
         effectiveRequiredEnergyMin: 5,
         zones: ['energyLine', 'frontLine'],
       },
@@ -681,7 +681,7 @@ describe('cardExistsHandler', () => {
 
   it('should check G.activeResolution.targets if checkProperty is "lastChosen"', () => {
     const G = createTestGameState();
-    const card = createTestCard({ name: 'Rei Ayanami', gameCardId: 'rei-id' });
+    const card = createTestCard({ name: 'Pilot Two', gameCardId: 'rei-id' });
     G.playerField.frontLine.push(card);
     G.activeResolution = {
       phase: 'ITERATING_ACTIONS',
@@ -692,7 +692,7 @@ describe('cardExistsHandler', () => {
     const condition: CardCondition = {
       type: 'cardExists',
       checkProperty: 'lastChosen',
-      targetCardName: 'Rei Ayanami',
+      targetCardName: 'Pilot Two',
     };
 
     expect(cardExistsHandler(G, condition, sourceCardId, '0')).toBe(true);
@@ -700,7 +700,7 @@ describe('cardExistsHandler', () => {
     const failCondition: CardCondition = {
       type: 'cardExists',
       checkProperty: 'lastChosen',
-      targetCardName: 'Shinji Ikari',
+      targetCardName: 'Pilot One',
     };
     expect(cardExistsHandler(G, failCondition, sourceCardId, '0')).toBe(false);
   });
@@ -734,7 +734,7 @@ describe('cardExistsHandler', () => {
 
   it('evaluates checkProperty: "lastChosen" against prior choice when current interactive selection is staged', () => {
     const G = createTestGameState();
-    const renji = createTestCard({ name: 'Renji Abarai', gameCardId: 'renji-id', apCost: 2 });
+    const renji = createTestCard({ name: 'SampleDW SampleDX', gameCardId: 'renji-id', apCost: 2 });
     const fodder = createTestCard({ name: 'Fodder', gameCardId: 'fodder-id', apCost: 0 });
     G.playerField.frontLine.push(renji);
     G.playerField.hand.push(fodder);
@@ -754,7 +754,7 @@ describe('cardExistsHandler', () => {
       },
     };
 
-    // Evaluates against Renji (apCost 2), not fodder (apCost 0)
+    // Evaluates against SampleDW (apCost 2), not fodder (apCost 0)
     expect(
       cardExistsHandler(G, condition, sourceCardId, '0', {
         playerId: '0',
@@ -779,7 +779,7 @@ describe('cardExistsHandler', () => {
 
   it('evaluates checkProperty: "lastChosen" against prior choice when optional follow-up is declined (empty targets)', () => {
     const G = createTestGameState();
-    const renji = createTestCard({ name: 'Renji Abarai', gameCardId: 'renji-id', apCost: 2 });
+    const renji = createTestCard({ name: 'SampleDW SampleDX', gameCardId: 'renji-id', apCost: 2 });
     G.playerField.frontLine.push(renji);
 
     G.activeResolution = {
@@ -807,22 +807,22 @@ describe('cardExistsHandler', () => {
 
   it('should support restrictions (e.g., color filter)', () => {
     const G = createTestGameState();
-    const yellowShinji = createTestCard({
-      name: 'Shinji Ikari',
+    const yellowPilotOne = createTestCard({
+      name: 'Pilot One',
       color: 'yellow',
       gameCardId: 'shinji-y',
     });
-    const greenShinji = createTestCard({
-      name: 'Shinji Ikari',
+    const greenPilotOne = createTestCard({
+      name: 'Pilot One',
       color: 'green',
       gameCardId: 'shinji-g',
     });
-    G.playerField.frontLine.push(yellowShinji);
-    G.playerField.energyLine.push(greenShinji);
+    G.playerField.frontLine.push(yellowPilotOne);
+    G.playerField.energyLine.push(greenPilotOne);
 
     const condition: CardCondition = {
       type: 'cardExists',
-      targetCardName: 'Shinji Ikari',
+      targetCardName: 'Pilot One',
       restrictions: {
         color: ['green', 'purple', 'red', 'blue'],
       },
@@ -833,7 +833,7 @@ describe('cardExistsHandler', () => {
 
     const onlyPurple: CardCondition = {
       type: 'cardExists',
-      targetCardName: 'Shinji Ikari',
+      targetCardName: 'Pilot One',
       restrictions: {
         color: ['purple'],
       },
@@ -1128,18 +1128,18 @@ describe('cardExistsHandler', () => {
 
     it('should combine correctly with excludeSource', () => {
       const G = createTestGameState();
-      const sourceCard = createTestCard({ name: 'Bakko', gameCardId: 'source-id' });
-      const otherBakko = createTestCard({ name: 'Bakko', gameCardId: 'other-id' });
+      const sourceCard = createTestCard({ name: 'SampleAF', gameCardId: 'source-id' });
+      const otherBakko = createTestCard({ name: 'SampleAF', gameCardId: 'other-id' });
       G.playerField.frontLine = [sourceCard, otherBakko];
 
       const condition: CardCondition = {
         type: 'cardExists',
-        targetCardName: 'Bakko',
+        targetCardName: 'SampleAF',
         excludeSource: true,
         restrictions: { sameLine: true },
       };
 
-      // Should find 'other-id' because it's Bakko, same line, and not source
+      // Should find 'other-id' because it's SampleAF, same line, and not source
       expect(cardExistsHandler(G, condition, 'source-id', '0')).toBe(true);
     });
 
@@ -1212,7 +1212,7 @@ describe('continuous count contributions', () => {
   function soei(id: string) {
     return createTestCard({
       gameCardId: id,
-      name: 'Soei',
+      name: 'SampleEL',
       cardNumber: 'UE20BT/TSK-2-008',
       affinities: 'Kijin',
       abilities: [
@@ -1232,14 +1232,14 @@ describe('continuous count contributions', () => {
     restrictions: { affinity: 'Kijin', zones },
   });
 
-  it('adds one for each eligible Soei already in a controller ability count', () => {
+  it('adds one for each eligible SampleEL already in a controller ability count', () => {
     const G = createTestGameState();
     G.playerField.frontLine = [soei('soei-a'), soei('soei-b')];
 
     expect(cardExistsHandler(G, kijinCount(4), 'hell-flare', '0')).toBe(true);
   });
 
-  it('does not add Soei when the count excludes it or its queried zone', () => {
+  it('does not add SampleEL when the count excludes it or its queried zone', () => {
     const G = createTestGameState();
     G.playerField.frontLine = [soei('soei-front')];
     G.playerField.energyLine = [soei('soei-energy')];

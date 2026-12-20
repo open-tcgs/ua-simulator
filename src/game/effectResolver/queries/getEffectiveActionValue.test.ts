@@ -48,7 +48,7 @@ describe('getEffectiveActionValue', () => {
 
   it('should evaluate conditionalValue with trigger cause context', () => {
     const G = createTestGameState();
-    const sungJinwoo = createTestCard({ gameCardId: 'sung-jinwoo', name: 'Sung Jinwoo' });
+    const sungJinwoo = createTestCard({ gameCardId: 'sung-jinwoo', name: 'SampleEP' });
     G.playerField.frontLine = [sungJinwoo];
 
     const action: TestAction = {
@@ -61,7 +61,7 @@ describe('getEffectiveActionValue', () => {
           conditions: [
             {
               type: 'causeRestriction',
-              causeRestriction: { name: 'Sung Jinwoo' },
+              causeRestriction: { name: 'SampleEP' },
             },
           ],
         },

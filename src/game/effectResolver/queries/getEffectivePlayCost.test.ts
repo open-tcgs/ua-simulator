@@ -243,12 +243,12 @@ describe('getEffectivePlayCost query', () => {
 
   it('applies a Raid-only reduction to Raid costs but not normal play costs', () => {
     const G = createTestGameState();
-    const card = createTestCard({ apCost: 1, requiredEnergy: 7, name: 'Yusuke Urameshi' });
+    const card = createTestCard({ apCost: 1, requiredEnergy: 7, name: 'SampleFG SampleFH' });
     G.fieldEffects = [
       {
         type: 'playCostReduction',
         reduction: { energy: 1 },
-        restrictions: { name: 'Yusuke Urameshi' },
+        restrictions: { name: 'SampleFG SampleFH' },
         sourceCardId: 'source',
         playerId: '0',
         duration: 'turn',
@@ -365,7 +365,7 @@ describe('getEffectivePlayCost query', () => {
 
   it('should apply self passive AP reduction while the card is in hand', () => {
     const G = createTestGameState();
-    const kisho = createTestCard({ gameCardId: 'kisho', name: 'Kisho Arima' });
+    const kisho = createTestCard({ gameCardId: 'kisho', name: 'SampleCM SampleCN' });
     const eventCard = createTestCard({
       gameCardId: 'reaper',
       name: "CCG's Reaper",
@@ -379,7 +379,7 @@ describe('getEffectivePlayCost query', () => {
           passive: true,
           conditions: [
             { type: 'zoneCheck', value: 'hand' },
-            { type: 'cardExists', targetField: 'self', restrictions: { name: 'Kisho Arima' } },
+            { type: 'cardExists', targetField: 'self', restrictions: { name: 'SampleCM SampleCN' } },
           ],
           actions: [{ type: 'reducePlayCost', target: 'self', reduction: { ap: 1 } }],
         },
@@ -408,7 +408,7 @@ describe('getEffectivePlayCost query', () => {
           passive: true,
           conditions: [
             { type: 'zoneCheck', value: 'hand' },
-            { type: 'cardExists', targetField: 'self', restrictions: { name: 'Kisho Arima' } },
+            { type: 'cardExists', targetField: 'self', restrictions: { name: 'SampleCM SampleCN' } },
           ],
           actions: [{ type: 'reducePlayCost', target: 'self', reduction: { ap: 1 } }],
         },
@@ -423,7 +423,7 @@ describe('getEffectivePlayCost query', () => {
 
   it('should apply self passive AP reduction only while the card is in hand', () => {
     const G = createTestGameState();
-    const kisho = createTestCard({ gameCardId: 'kisho', name: 'Kisho Arima' });
+    const kisho = createTestCard({ gameCardId: 'kisho', name: 'SampleCM SampleCN' });
     const eventCard = createTestCard({
       gameCardId: 'reaper',
       type: 'event',
@@ -435,7 +435,7 @@ describe('getEffectivePlayCost query', () => {
           passive: true,
           conditions: [
             { type: 'zoneCheck', value: 'hand' },
-            { type: 'cardExists', targetField: 'self', restrictions: { name: 'Kisho Arima' } },
+            { type: 'cardExists', targetField: 'self', restrictions: { name: 'SampleCM SampleCN' } },
           ],
           actions: [{ type: 'reducePlayCost', target: 'self', reduction: { ap: 1 } }],
         },
@@ -451,7 +451,7 @@ describe('getEffectivePlayCost query', () => {
 
   it('should stack self passive and field-effect AP reductions and clamp at zero', () => {
     const G = createTestGameState();
-    const kisho = createTestCard({ gameCardId: 'kisho', name: 'Kisho Arima' });
+    const kisho = createTestCard({ gameCardId: 'kisho', name: 'SampleCM SampleCN' });
     const eventCard = createTestCard({
       gameCardId: 'reaper',
       type: 'event',
@@ -463,7 +463,7 @@ describe('getEffectivePlayCost query', () => {
           passive: true,
           conditions: [
             { type: 'zoneCheck', value: 'hand' },
-            { type: 'cardExists', targetField: 'self', restrictions: { name: 'Kisho Arima' } },
+            { type: 'cardExists', targetField: 'self', restrictions: { name: 'SampleCM SampleCN' } },
           ],
           actions: [{ type: 'reducePlayCost', target: 'self', reduction: { ap: 1 } }],
         },

@@ -11,7 +11,6 @@ export const getInitialApLine = (ap2Available: boolean): ApCard[] => [
     effect: 'Gain 1 AP',
     isAvailable: true,
     isUsed: false,
-    imageSrc: 'https://assets.gojosdojo.com/UEX02BT_JJK-3-AP02.webp',
     cardNumber: 'AP-1',
   },
   {
@@ -21,7 +20,6 @@ export const getInitialApLine = (ap2Available: boolean): ApCard[] => [
     effect: 'Gain 2 AP',
     isAvailable: ap2Available,
     isUsed: false,
-    imageSrc: 'https://assets.gojosdojo.com/UEX02BT_JJK-3-AP02.webp',
     cardNumber: 'AP-2',
   },
   {
@@ -31,7 +29,6 @@ export const getInitialApLine = (ap2Available: boolean): ApCard[] => [
     effect: 'Gain 3 AP',
     isAvailable: false,
     isUsed: false,
-    imageSrc: 'https://assets.gojosdojo.com/UEX02BT_JJK-3-AP02.webp',
     cardNumber: 'AP-3',
   },
 ];

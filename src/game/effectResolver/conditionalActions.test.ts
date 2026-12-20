@@ -39,10 +39,10 @@ function setupTest() {
 }
 
 describe('Conditional Actions', () => {
-  it('Should SKIP sideline if Ruroni Kenshin is NOT found', () => {
+  it('Should SKIP sideline if Samurai is NOT found', () => {
     const { G, ctx, events, playerID, log, random } = setupTest();
 
-    // No Kenshin in top 2
+    // No SampleCI in top 2
     const c1 = { ...createTestCard({ color: 'purple' }), gameCardId: 'c1', name: 'Other' };
     const c2 = { ...createTestCard({ color: 'purple' }), gameCardId: 'c2', name: 'Other' };
     const handCard = { ...createTestCard({ color: 'purple' }), gameCardId: 'hand1' };
@@ -53,7 +53,7 @@ describe('Conditional Actions', () => {
     const ability: CardAbility = {
       id: 'conditional-kenshin-fail',
       timing: 'onPlayed',
-      description: 'Look at top 2, pick 1 Ruroni Kenshin. If you do, sideline 1 from hand.',
+      description: 'Look at top 2, pick 1 Samurai. If you do, sideline 1 from hand.',
       actions: [
         {
           type: 'lookAtTopDeck',
@@ -67,7 +67,7 @@ describe('Conditional Actions', () => {
           destination: 'hand',
           selectionMin: 0,
           selectionMax: 1,
-          restrictions: { name: 'Ruroni Kenshin' },
+          restrictions: { name: 'Samurai' },
         },
         {
           type: 'placeRemainingLookedCards',

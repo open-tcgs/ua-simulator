@@ -9,7 +9,7 @@ import { pickTargetMoves } from '../stages/ability';
 import { sharedMoves } from '../stages/sharedMoves';
 import { createTestEvents, createTestCtx, createTestGameState } from '../test/factories';
 
-describe('Spear of Gaius - Multi-Step Resolution', () => {
+describe('SampleEM - Multi-Step Resolution', () => {
   it('should resolve the full sequence: Sideline -> Sidelined Trigger -> Spear Triggered When Played -> Nested Played Trigger', () => {
     const G = createTestGameState();
     const ctx = createTestCtx({ currentPlayer: '0', playOrder: ['0', '1'], activePlayers: {} });
@@ -20,12 +20,12 @@ describe('Spear of Gaius - Multi-Step Resolution', () => {
       },
     });
 
-    // 1. Setup Spear of Gaius
+    // 1. Setup SampleEM
     const spearId = 'spear-1';
     const spear: Card = {
       ...createTestCard({ color: 'purple' }),
       gameCardId: spearId,
-      name: 'Spear of Gaius',
+      name: 'SampleEM',
       abilities: [
         createSpearOfGaiusOnPlayedAbility(spearId),
         createSpearOfGaiusActivateAbility(spearId),

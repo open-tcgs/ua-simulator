@@ -103,7 +103,7 @@ describe('resolveCombatTriggers', () => {
                 playState: 'resting',
                 zones: ['sidelined'],
                 restrictions: {
-                  name: 'Shinji Ikari',
+                  name: 'Pilot One',
                   color: ['purple'],
                   energyMax: 3,
                   apMax: 1,
@@ -118,14 +118,14 @@ describe('resolveCombatTriggers', () => {
           createTestCard({
             gameCardId: 'hand-cost',
             type: 'character',
-            name: 'Mari Makinami Illustrious',
+            name: 'SampleDD SampleDE SampleDF',
           }),
         ],
         sidelined: [
           createTestCard({
             gameCardId: 'shinji-sideline',
             type: 'character',
-            name: 'Shinji Ikari',
+            name: 'Pilot One',
             color: 'purple',
             requiredEnergy: 3,
             apCost: 1,

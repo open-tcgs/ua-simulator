@@ -15,34 +15,34 @@ export function setupEffectTest() {
   return { G, ctx };
 }
 
-describe('Red Shinji Mechanics', () => {
+describe('Red PilotOne Mechanics', () => {
   it('should place cards under parent and find them', () => {
     const { G } = setupEffectTest();
 
     const shinji: Card = {
       ...createTestCard({ color: 'red' }),
       gameCardId: 'shinji-1',
-      name: 'Shinji Ikari',
+      name: 'Pilot One',
       cardsUnder: [],
     };
 
     const rei1: Card = {
       ...createTestCard({ color: 'red' }),
       gameCardId: 'rei-1',
-      name: 'Rei Ayanami',
+      name: 'Pilot Two',
       requiredEnergy: 2,
     };
     const rei2: Card = {
       ...createTestCard({ color: 'red' }),
       gameCardId: 'rei-2',
-      name: 'Rei Ayanami',
+      name: 'Pilot Two',
       requiredEnergy: 3,
     };
 
     G.playerField.frontLine = [shinji];
     G.playerField.sidelined = [rei1, rei2];
 
-    // Move rei1 under Shinji
+    // Move rei1 under PilotOne
     moveCard(G, 'rei-1', 'under', 'shinji-1');
 
     expect(shinji.cardsUnder?.length).toBe(1);

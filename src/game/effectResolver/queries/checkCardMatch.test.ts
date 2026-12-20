@@ -19,13 +19,13 @@ describe('checkCardMatch', () => {
     );
     const card = createTestCard({
       gameCardId: 'opponent-hidden-talulah',
-      name: 'Fighter Talulah',
+      name: 'Fighter SampleER',
       abilities: [
         {
           id: 'intrinsic-name',
           timing: 'continuous',
           conditions: [{ type: 'sidelineCount', operator: '>=', value: 15 }],
-          nameReplacement: { name: 'Talulah, the Undying Black Snake', intrinsic: true },
+          nameReplacement: { name: 'SampleER, the SampleES', intrinsic: true },
           actions: [],
         },
       ],
@@ -35,12 +35,12 @@ describe('checkCardMatch', () => {
     expect(
       checkCardMatch(
         card,
-        { name: 'Talulah, the Undying Black Snake' },
+        { name: 'SampleER, the SampleES' },
         { G, playerId: '0', cardOwnerId: '1' },
       ),
     ).toBe(true);
     expect(
-      checkCardMatch(card, { name: 'Talulah, the Undying Black Snake' }, { G, playerId: '0' }),
+      checkCardMatch(card, { name: 'SampleER, the SampleES' }, { G, playerId: '0' }),
     ).toBe(false);
   });
 
@@ -53,17 +53,17 @@ describe('checkCardMatch', () => {
       createTestCard({ gameCardId: `sideline-${index}` }),
     );
     G.playerField.frontLine = [
-      createTestCard({ gameCardId: 'field-talulah', name: 'Talulah, the Undying Black Snake' }),
+      createTestCard({ gameCardId: 'field-talulah', name: 'SampleER, the SampleES' }),
     ];
     const candidate = createTestCard({
       gameCardId: 'unknown-transient-talulah',
-      name: 'Fighter Talulah',
+      name: 'Fighter SampleER',
       abilities: [
         {
           id: 'intrinsic-name',
           timing: 'continuous',
           conditions: [{ type: 'sidelineCount', operator: '>=', value: 15 }],
-          nameReplacement: { name: 'Talulah, the Undying Black Snake', intrinsic: true },
+          nameReplacement: { name: 'SampleER, the SampleES', intrinsic: true },
           actions: [],
         },
       ],
@@ -128,7 +128,7 @@ describe('checkCardMatch', () => {
   });
 
   it('checks legal Raid candidates for a card restriction', () => {
-    const base = createTestCard({ gameCardId: 'raid-base', name: 'Beatrice' });
+    const base = createTestCard({ gameCardId: 'raid-base', name: 'Researcher' });
     const G = createTestGameState({
       playerId: '0',
       playerField: {
@@ -136,7 +136,7 @@ describe('checkCardMatch', () => {
         frontLine: [base],
       },
     });
-    const raidCard = createTestCard({ raidTargets: ['Beatrice'] });
+    const raidCard = createTestCard({ raidTargets: ['Researcher'] });
 
     expect(checkCardMatch(raidCard, { canRaid: true }, { G, playerId: '0' })).toBe(true);
 
@@ -145,7 +145,7 @@ describe('checkCardMatch', () => {
   });
 
   it('requires Raid candidates to pass play and destination admission', () => {
-    const base = createTestCard({ gameCardId: 'raid-admission-base', name: 'Beatrice' });
+    const base = createTestCard({ gameCardId: 'raid-admission-base', name: 'Researcher' });
     const G = createTestGameState({
       playerId: '0',
       playerField: {
@@ -158,7 +158,7 @@ describe('checkCardMatch', () => {
       canEnterFieldZone(G, raidCard, '0', targetZone);
 
     const prohibitedRaid = createTestCard({
-      raidTargets: ['Beatrice'],
+      raidTargets: ['Researcher'],
       playRestrictions: [
         {
           zone: 'any',
@@ -176,7 +176,7 @@ describe('checkCardMatch', () => {
     ).toBe(false);
 
     const prohibitedZone = createTestCard({
-      raidTargets: ['Beatrice'],
+      raidTargets: ['Researcher'],
       prohibitedFieldEntryZones: ['frontLine'],
     });
     expect(
@@ -244,9 +244,9 @@ describe('checkCardMatch', () => {
     });
 
     it('should match name', () => {
-      const card = createTestCard({ name: 'Yusuke' });
-      expect(checkCardMatch(card, { name: 'Yusuke' })).toBe(true);
-      expect(checkCardMatch(card, { name: 'Kuwabara' })).toBe(false);
+      const card = createTestCard({ name: 'SampleFG' });
+      expect(checkCardMatch(card, { name: 'SampleFG' })).toBe(true);
+      expect(checkCardMatch(card, { name: 'SampleCH' })).toBe(false);
     });
 
     it('should match color', () => {
@@ -612,17 +612,17 @@ describe('checkCardMatch', () => {
 
   describe('Affinity Restrictions', () => {
     it('should match affinities', () => {
-      const card = createTestCard({ affinities: 'Team Urameshi' });
-      expect(checkCardMatch(card, { affinity: 'Team Urameshi' })).toBe(true);
+      const card = createTestCard({ affinities: 'Team SampleFH' });
+      expect(checkCardMatch(card, { affinity: 'Team SampleFH' })).toBe(true);
       expect(checkCardMatch(card, { affinity: 'Team Toguro' })).toBe(false);
     });
 
     it('should match affinities with HTML-encoded entities', () => {
-      const encodedCard = createTestCard({ affinities: 'Sakamoto&#039;s' });
-      expect(checkCardMatch(encodedCard, { affinity: "Sakamoto's" })).toBe(true);
+      const encodedCard = createTestCard({ affinities: 'Shopkeeper&#039;s' });
+      expect(checkCardMatch(encodedCard, { affinity: "Shopkeeper's" })).toBe(true);
 
-      const normalCard = createTestCard({ affinities: "Sakamoto's" });
-      expect(checkCardMatch(normalCard, { affinity: 'Sakamoto&#039;s' })).toBe(true);
+      const normalCard = createTestCard({ affinities: "Shopkeeper's" });
+      expect(checkCardMatch(normalCard, { affinity: 'Shopkeeper&#039;s' })).toBe(true);
     });
   });
 
@@ -827,7 +827,7 @@ describe('checkCardMatch', () => {
 
   describe('isRaided Restriction', () => {
     it('should match cards with Raid when hasRaid is true', () => {
-      const raidCard = createTestCard({ raidTargets: ['Edward Elric'] });
+      const raidCard = createTestCard({ raidTargets: ['SampleAU SampleAV'] });
       const nonRaidCard = createTestCard({ raidTargets: [] });
 
       expect(checkCardMatch(raidCard, { hasRaid: true })).toBe(true);
@@ -835,7 +835,7 @@ describe('checkCardMatch', () => {
     });
 
     it('should match cards without Raid when hasRaid is false', () => {
-      const raidCard = createTestCard({ raidTargets: ['Edward Elric'] });
+      const raidCard = createTestCard({ raidTargets: ['SampleAU SampleAV'] });
       const nonRaidCard = createTestCard({ raidTargets: [] });
 
       expect(checkCardMatch(nonRaidCard, { hasRaid: false })).toBe(true);
@@ -1045,12 +1045,12 @@ describe('checkCardMatch', () => {
       const G = createTestGameState();
       const selected = createTestCard({
         gameCardId: 'prior-top',
-        name: 'Sheryl Nome',
+        name: 'SampleEH SampleEI',
         cardNumber: 'UA36BT/MCR-1-011-ALT1',
       });
       const candidate = createTestCard({
         gameCardId: 'current',
-        name: 'Sheryl Nome',
+        name: 'SampleEH SampleEI',
         cardNumber: 'UA36BT/MCR-1-012',
       });
       const sameNumber = createTestCard({ ...selected, gameCardId: 'copy', cardNumber: 'MCR/1-011' });

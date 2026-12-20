@@ -573,8 +573,8 @@ describe('executeActionStep', () => {
       type: 'sideline',
       target: 'choice',
       targetGroups: [
-        { minCount: 0, maxCount: 1, restrictions: { name: 'Aizetsu', zones: ['frontLine'] } },
-        { minCount: 0, maxCount: 1, restrictions: { name: 'Urogi', zones: ['frontLine'] } },
+        { minCount: 0, maxCount: 1, restrictions: { name: 'SampleAA', zones: ['frontLine'] } },
+        { minCount: 0, maxCount: 1, restrictions: { name: 'SampleEW', zones: ['frontLine'] } },
       ],
     });
     const G = createTestGameState({
@@ -609,12 +609,12 @@ describe('executeActionStep', () => {
       playerField: createTestField({
         frontLine: [
           createTestCard({ gameCardId: 'alpha', name: 'Alpha', type: 'character' }),
-          createTestCard({ gameCardId: 'beta', name: 'Beta', type: 'character' }),
+          createTestCard({ gameCardId: 'agent b', name: 'Agent B', type: 'character' }),
         ],
       }),
       activeResolution: {
         ability: createTestAbility({ actions: [action] }),
-        targets: ['alpha', 'beta'],
+        targets: ['alpha', 'agent b'],
         actionIndex: 0,
       },
       pendingAbilities: [
@@ -635,12 +635,12 @@ describe('executeActionStep', () => {
       type: 'sideline',
       target: 'choice',
       targetGroups: [
-        { minCount: 0, maxCount: 1, restrictions: { name: 'Aizetsu', zones: ['frontLine'] } },
+        { minCount: 0, maxCount: 1, restrictions: { name: 'SampleAA', zones: ['frontLine'] } },
       ],
     });
     const G = createTestGameState({
       playerField: createTestField({
-        frontLine: [createTestCard({ gameCardId: 'aizetsu', name: 'Aizetsu', type: 'character' })],
+        frontLine: [createTestCard({ gameCardId: 'aizetsu', name: 'SampleAA', type: 'character' })],
       }),
       activeResolution: {
         ability: createTestAbility({ actions: [action] }),

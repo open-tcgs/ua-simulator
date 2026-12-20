@@ -221,7 +221,7 @@ describe('EX15BT/BLC-4-012 aura pair (targetless field aura)', () => {
   function jugramAura(overrides: Parameters<typeof createTestCard>[0] = {}) {
     return createTestCard({
       gameCardId: 'jugram',
-      name: 'Jugram Haschwalth',
+      name: 'SampleBV SampleBW',
       type: 'character',
       color: 'yellow',
       requiredEnergy: 4,

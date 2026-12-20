@@ -16,7 +16,7 @@ describe('modifyChoiceSelectionModeHandler', () => {
         duration: 'turn',
         restrictions: { color: ['purple'] },
       },
-      'rimuru',
+      'leader',
       '0',
     );
 
@@ -27,7 +27,7 @@ describe('modifyChoiceSelectionModeHandler', () => {
         from: 'chooseOne',
         to: 'chooseAll',
         restrictions: { color: ['purple'] },
-        sourceCardId: 'rimuru',
+        sourceCardId: 'leader',
         playerId: '0',
         duration: 'turn',
       },
@@ -45,7 +45,7 @@ describe('modifyChoiceSelectionModeHandler', () => {
         from: 'chooseOne',
         to: 'chooseAll',
         restrictions: { color: ['purple'] },
-        sourceCardId: 'rimuru',
+        sourceCardId: 'leader',
         playerId: '0',
         duration: 'turn',
       },

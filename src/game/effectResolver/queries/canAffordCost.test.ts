@@ -300,18 +300,18 @@ describe('canAffordCost query', () => {
         targetField: 'self' as const,
         mode: 'distinct' as const,
         distinctBy: 'name' as const,
-        restrictions: { affinity: "Sakamoto's" },
+        restrictions: { affinity: "Shopkeeper's" },
         baseValue: 6,
         perCount: -1,
       },
     });
 
-    test('partial discount - 3 unique Sakamoto cards reduces cost from 6 to 3', () => {
+    test('partial discount - 3 unique Shopkeeper cards reduces cost from 6 to 3', () => {
       const cost = makeCost();
       G.playerField.frontLine = [
-        createTestCard({ gameCardId: 'sak-1', name: 'Alpha', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-2', name: 'Beta', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-3', name: 'Gamma', affinities: "Sakamoto's" }),
+        createTestCard({ gameCardId: 'sak-1', name: 'Alpha', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-2', name: 'Agent B', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-3', name: 'Gamma', affinities: "Shopkeeper's" }),
       ];
       G.playerField.hand = [
         createTestCard({ gameCardId: 'h-1' }),
@@ -328,34 +328,34 @@ describe('canAffordCost query', () => {
       expect(canAffordCost(G, cost, sourceCardId, playerId)).toBe(false);
     });
 
-    test('full discount to zero - 6 unique Sakamoto cards reduces cost to 0', () => {
+    test('full discount to zero - 6 unique Shopkeeper cards reduces cost to 0', () => {
       const cost = makeCost();
       G.playerField.frontLine = [
-        createTestCard({ gameCardId: 'sak-1', name: 'A', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-2', name: 'B', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-3', name: 'C', affinities: "Sakamoto's" }),
+        createTestCard({ gameCardId: 'sak-1', name: 'A', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-2', name: 'B', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-3', name: 'C', affinities: "Shopkeeper's" }),
       ];
       G.playerField.energyLine = [
-        createTestCard({ gameCardId: 'sak-4', name: 'D', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-5', name: 'E', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-6', name: 'F', affinities: "Sakamoto's" }),
+        createTestCard({ gameCardId: 'sak-4', name: 'D', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-5', name: 'E', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-6', name: 'F', affinities: "Shopkeeper's" }),
       ];
       G.playerField.hand = [];
       expect(canAffordCost(G, cost, sourceCardId, playerId)).toBe(true);
     });
 
-    test('over-discount clamps to zero - 7 unique Sakamoto cards still cost 0', () => {
+    test('over-discount clamps to zero - 7 unique Shopkeeper cards still cost 0', () => {
       const cost = makeCost();
       G.playerField.frontLine = [
-        createTestCard({ gameCardId: 'sak-1', name: 'A', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-2', name: 'B', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-3', name: 'C', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-4', name: 'D', affinities: "Sakamoto's" }),
+        createTestCard({ gameCardId: 'sak-1', name: 'A', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-2', name: 'B', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-3', name: 'C', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-4', name: 'D', affinities: "Shopkeeper's" }),
       ];
       G.playerField.energyLine = [
-        createTestCard({ gameCardId: 'sak-5', name: 'E', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-6', name: 'F', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-7', name: 'G', affinities: "Sakamoto's" }),
+        createTestCard({ gameCardId: 'sak-5', name: 'E', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-6', name: 'F', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-7', name: 'G', affinities: "Shopkeeper's" }),
       ];
       G.playerField.hand = [];
       expect(canAffordCost(G, cost, sourceCardId, playerId)).toBe(true);
@@ -404,15 +404,15 @@ describe('canAffordCost query', () => {
           targetField: 'self' as const,
           mode: 'distinct' as const,
           distinctBy: 'name' as const,
-          restrictions: { affinity: "Sakamoto's" },
+          restrictions: { affinity: "Shopkeeper's" },
           baseValue: 6,
           perCount: -1,
         },
       };
       G.playerField.frontLine = [
-        createTestCard({ gameCardId: 'sak-1', name: 'Alpha', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-2', name: 'Alpha', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-3', name: 'Beta', affinities: "Sakamoto's" }),
+        createTestCard({ gameCardId: 'sak-1', name: 'Alpha', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-2', name: 'Alpha', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-3', name: 'Agent B', affinities: "Shopkeeper's" }),
       ];
       G.playerField.hand = [
         createTestCard({ gameCardId: 'h-1' }),

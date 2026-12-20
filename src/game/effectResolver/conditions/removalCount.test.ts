@@ -11,17 +11,17 @@ describe('removalCountHandler', () => {
     G.playerField.removal = [
       createTestCard({
         gameCardId: 'zero-ichibe-a',
-        name: 'Ichibe Hyosube',
+        name: 'SampleBP SampleBQ',
         affinities: 'Squad Zero',
       }),
       createTestCard({
         gameCardId: 'zero-ichibe-b',
-        name: 'Ichibe Hyosube',
+        name: 'SampleBP SampleBQ',
         affinities: 'Squad Zero',
       }),
       createTestCard({
         gameCardId: 'zero-ouetsu',
-        name: 'Oetsu Nimaiya',
+        name: 'SampleDP SampleDQ',
         affinities: 'Squad Zero',
       }),
       createTestCard({
@@ -46,12 +46,12 @@ describe('removalCountHandler', () => {
     G.playerField.removal = [
       createTestCard({
         gameCardId: 'zero-ichibe-a',
-        name: 'Ichibe Hyosube',
+        name: 'SampleBP SampleBQ',
         affinities: 'Squad Zero',
       }),
       createTestCard({
         gameCardId: 'zero-ichibe-b',
-        name: 'Ichibe Hyosube',
+        name: 'SampleBP SampleBQ',
         affinities: 'Squad Zero',
       }),
     ];

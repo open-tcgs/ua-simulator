@@ -591,7 +591,7 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
             type: 'playCard',
             target: 'choice',
             restrictions: {
-              name: 'Shinji Ikari',
+              name: 'Pilot One',
             },
           },
         ],
@@ -624,7 +624,7 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
             type: 'playCard',
             target: 'choice',
             restrictions: {
-              name: 'Shinji Ikari',
+              name: 'Pilot One',
             },
           },
         ],
@@ -694,7 +694,7 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
   it('should advance ordered restTarget cost groups and exclude prior selections', () => {
     G.playerField.frontLine = [
       createTestCard({ gameCardId: 'source', restForDuration: 0 }),
-      createTestCard({ gameCardId: 'silverfang-1', name: 'Silverfang', restForDuration: 0 }),
+      createTestCard({ gameCardId: 'silverfang-1', name: 'SampleEJ', restForDuration: 0 }),
       createTestCard({ gameCardId: 'bomb-1', name: 'Bomb', restForDuration: 0 }),
     ];
 
@@ -706,7 +706,7 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
       isPayingCost: true,
       validTargets: ['silverfang-1'],
       costTargetGroupIndex: 0,
-      costTargetGroupLabel: 'Silverfang',
+      costTargetGroupLabel: 'SampleEJ',
       ability: {
         id: 'test-ability',
         timing: 'onPlayed',
@@ -714,7 +714,7 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
         cost: {
           restTarget: {
             targetGroups: [
-              { label: 'Silverfang', restrictions: { name: 'Silverfang' } },
+              { label: 'SampleEJ', restrictions: { name: 'SampleEJ' } },
               { label: 'Bomb', restrictions: { name: 'Bomb' } },
             ],
           },
@@ -824,10 +824,10 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
 
   it('should allow unordered optional targetGroups and enforce each group max', () => {
     G.playerField.frontLine = [
-      createTestCard({ gameCardId: 'aizetsu-1', name: 'Aizetsu', type: 'character' }),
-      createTestCard({ gameCardId: 'aizetsu-2', name: 'Aizetsu', type: 'character' }),
-      createTestCard({ gameCardId: 'urogi-1', name: 'Urogi', type: 'character' }),
-      createTestCard({ gameCardId: 'karaku-1', name: 'Karaku', type: 'character' }),
+      createTestCard({ gameCardId: 'aizetsu-1', name: 'SampleAA', type: 'character' }),
+      createTestCard({ gameCardId: 'aizetsu-2', name: 'SampleAA', type: 'character' }),
+      createTestCard({ gameCardId: 'urogi-1', name: 'SampleEW', type: 'character' }),
+      createTestCard({ gameCardId: 'karaku-1', name: 'SampleCD', type: 'character' }),
     ];
 
     G.activeResolution = {
@@ -844,9 +844,9 @@ describe('abilityInputHandlers - selectAbilityTarget', () => {
             type: 'sideline',
             target: 'choice',
             targetGroups: [
-              { minCount: 0, maxCount: 1, restrictions: { name: 'Aizetsu', zones: ['frontLine'] } },
-              { minCount: 0, maxCount: 1, restrictions: { name: 'Urogi', zones: ['frontLine'] } },
-              { minCount: 0, maxCount: 1, restrictions: { name: 'Karaku', zones: ['frontLine'] } },
+              { minCount: 0, maxCount: 1, restrictions: { name: 'SampleAA', zones: ['frontLine'] } },
+              { minCount: 0, maxCount: 1, restrictions: { name: 'SampleEW', zones: ['frontLine'] } },
+              { minCount: 0, maxCount: 1, restrictions: { name: 'SampleCD', zones: ['frontLine'] } },
             ],
           },
         ],

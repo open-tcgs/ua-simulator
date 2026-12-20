@@ -360,7 +360,7 @@ describe('sidelineHandler', () => {
   it('redirects Special trigger sideline of a protected target to the trigger card owner hand', () => {
     const eren = createTestCard({
       gameCardId: 'eren-protected',
-      name: 'Eren Jaeger (Attack Titan)',
+      name: 'SampleAW SampleAX (SampleAY)',
       tempAbilities: [
         createTestAbility({
           id: 'special-redirect',

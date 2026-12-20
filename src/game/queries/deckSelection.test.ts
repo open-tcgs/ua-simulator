@@ -74,7 +74,7 @@ describe('deck selection rules (pure)', () => {
       selectionStatSumMax: { stat: 'currentBp' as const, value: 7500 },
     };
     const values = Object.assign(
-      { a: 'Alpha', b: 'Beta' },
+      { a: 'Alpha', b: 'Agent B' },
       {
         selectionStatValues: { a: 4000, b: 3500 },
       },

@@ -3,8 +3,8 @@ import { createTestCard, createTestGameState } from '../../test/factories';
 import { getEffectiveCardName } from './getEffectiveCardName';
 import { moveCard } from '../mutators/moveCard';
 
-const REPLACED = 'Talulah, the Undying Black Snake';
-const PRINTED = 'Fighter Talulah';
+const REPLACED = 'SampleER, the SampleES';
+const PRINTED = 'Fighter SampleER';
 
 function intrinsicCard(id = 'talulah') {
   return createTestCard({

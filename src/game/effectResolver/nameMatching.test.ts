@@ -9,12 +9,12 @@ describe('Card Name Aliasing ("Treated As")', () => {
       const targetCard = {
         ...createTestCard({ color: 'yellow' }),
         name: 'Dual Wielder',
-        aliases: ['Kirito', 'Eugeo'],
+        aliases: ['Duelist', 'Eugeo'],
       };
 
       const raidCardK = {
         ...createTestCard(),
-        raidTargets: ['Kirito'],
+        raidTargets: ['Duelist'],
       };
 
       const raidCardE = {
@@ -24,7 +24,7 @@ describe('Card Name Aliasing ("Treated As")', () => {
 
       expect(isRaidTargetMatch(raidCardK, targetCard)).toBe(true);
       expect(isRaidTargetMatch(raidCardE, targetCard)).toBe(true);
-      expect(isRaidTargetMatch({ ...createTestCard(), raidTargets: ['Asuna'] }, targetCard)).toBe(
+      expect(isRaidTargetMatch({ ...createTestCard(), raidTargets: ['Swordswoman'] }, targetCard)).toBe(
         false,
       );
     });
@@ -36,14 +36,14 @@ describe('Card Name Aliasing ("Treated As")', () => {
       const aliasedCard = {
         ...createTestCard({ color: 'purple' }),
         name: 'Dual Wielder',
-        aliases: ['Kirito'],
+        aliases: ['Duelist'],
       };
 
       G.playerField.frontLine = [aliasedCard];
 
       const condition = {
         type: 'cardExists' as const,
-        targetCardName: 'Kirito',
+        targetCardName: 'Duelist',
       };
 
       expect(query.checkCondition(G, condition, 'source-id', '0')).toBe(true);
@@ -51,7 +51,7 @@ describe('Card Name Aliasing ("Treated As")', () => {
       condition.targetCardName = 'Dual Wielder';
       expect(query.checkCondition(G, condition, 'source-id', '0')).toBe(true);
 
-      condition.targetCardName = 'Asuna';
+      condition.targetCardName = 'Swordswoman';
       expect(query.checkCondition(G, condition, 'source-id', '0')).toBe(false);
     });
   });
@@ -63,12 +63,12 @@ describe('Card Name Aliasing ("Treated As")', () => {
         ...createTestCard({ color: 'purple' }),
         gameCardId: 'aliased-id',
         name: 'Dual Wielder',
-        aliases: ['Kirito'],
+        aliases: ['Duelist'],
       };
       const normalCard = {
         ...createTestCard({ color: 'purple' }),
         gameCardId: 'normal-id',
-        name: 'Asuna',
+        name: 'Swordswoman',
       };
 
       G.playerField.frontLine = [aliasedCard, normalCard];
@@ -77,13 +77,13 @@ describe('Card Name Aliasing ("Treated As")', () => {
       const ability = {
         id: 'test-ability',
         timing: 'onPlayed' as const,
-        description: 'Target Kirito',
+        description: 'Target Duelist',
         actions: [
           {
             type: 'sideline' as const,
             target: 'choice' as const,
             restrictions: {
-              name: 'Kirito',
+              name: 'Duelist',
             },
           },
         ],
@@ -112,12 +112,12 @@ describe('Card Name Aliasing ("Treated As")', () => {
         ...createTestCard({ color: 'purple' }),
         gameCardId: 'aliased-id',
         name: 'Dual Wielder',
-        aliases: ['Kirito'],
+        aliases: ['Duelist'],
       };
       const normalCard = {
         ...createTestCard({ color: 'purple' }),
         gameCardId: 'normal-id',
-        name: 'Asuna',
+        name: 'Swordswoman',
       };
 
       G.playerField.frontLine = [aliasedCard, normalCard];
@@ -126,13 +126,13 @@ describe('Card Name Aliasing ("Treated As")', () => {
       const ability = {
         id: 'test-ability',
         timing: 'onPlayed' as const,
-        description: 'Target non-Kirito',
+        description: 'Target non-Duelist',
         actions: [
           {
             type: 'sideline' as const,
             target: 'choice' as const,
             restrictions: {
-              excludeName: 'Kirito',
+              excludeName: 'Duelist',
             },
           },
         ],

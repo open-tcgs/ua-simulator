@@ -12,7 +12,7 @@ describe('hasRaidTargets', () => {
         raid: {
           name: 'raid',
           value: 1,
-          raidPrerequisites: [{ type: 'cardExists', targetCardName: 'Nia' }],
+          raidPrerequisites: [{ type: 'cardExists', targetCardName: 'SampleDO' }],
         },
       },
     });
@@ -21,7 +21,7 @@ describe('hasRaidTargets', () => {
 
     expect(hasRaidTargets(G.playerField, raidCard, { G, playerId: '0' })).toEqual([]);
 
-    G.playerField.energyLine.push(createTestCard({ gameCardId: 'nia', name: 'Nia' }));
+    G.playerField.energyLine.push(createTestCard({ gameCardId: 'nia', name: 'SampleDO' }));
     expect(hasRaidTargets(G.playerField, raidCard, { G, playerId: '0' })).toHaveLength(1);
   });
 });

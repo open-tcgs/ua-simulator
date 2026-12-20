@@ -112,7 +112,7 @@ describe('executeAndResolve', () => {
               {
                 type: 'playCard',
                 target: 'choice',
-                restrictions: { name: 'Shinji Ikari', zones: ['sidelined'] },
+                restrictions: { name: 'Pilot One', zones: ['sidelined'] },
               },
             ],
           },

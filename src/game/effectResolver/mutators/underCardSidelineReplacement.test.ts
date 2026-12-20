@@ -280,12 +280,12 @@ describe('underCardSidelineReplacement', () => {
     );
     expect(acceptResult).not.toBe('INVALID_MOVE');
 
-    // Host card should still be on frontLine with Simon remaining under it
+    // Host card should still be on frontLine with SampleEK remaining under it
     expect(G.playerField.frontLine.map((c) => c?.gameCardId)).toContain('gl-host');
     const updatedHost = G.playerField.frontLine.find((c) => c?.gameCardId === 'gl-host');
     expect(updatedHost?.cardsUnder?.map((c) => c.gameCardId)).toEqual(['simon-base']);
 
-    // Lagann should be moved to sidelined
+    // SampleBF should be moved to sidelined
     expect(G.playerField.sidelined.map((c) => c.gameCardId)).toContain('lagann-under');
   });
 

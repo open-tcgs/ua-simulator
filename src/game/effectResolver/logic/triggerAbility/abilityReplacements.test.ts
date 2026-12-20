@@ -85,7 +85,7 @@ function targetReplacementEffect(): Extract<
     activationMatcher: {
       controller: 'self',
       timing: 'activateMain',
-      sourceRestrictions: { name: 'Risky Dice' },
+      sourceRestrictions: { name: 'SampleEA' },
     },
     targetReplacement: {
       replace: riskyDiceAbility().actions[0] as CardAbility['actions'][number] & {
@@ -238,7 +238,7 @@ describe('Trigger Ability Replacements', () => {
     const G = createTestGameState();
     const riskyDice = createTestCard({
       gameCardId: 'risky-dice',
-      name: 'Risky Dice',
+      name: 'SampleEA',
     });
     G.playerField.frontLine = [riskyDice, createTestCard({ gameCardId: 'ally-target' })];
     G.playerTwoField.frontLine = [createTestCard({ gameCardId: 'opponent-target' })];
@@ -268,7 +268,7 @@ describe('Trigger Ability Replacements', () => {
     const G = createTestGameState();
     const notRiskyDice = createTestCard({
       gameCardId: 'not-risky-dice',
-      name: 'Not Risky Dice',
+      name: 'Not SampleEA',
     });
     G.playerField.frontLine = [notRiskyDice, createTestCard({ gameCardId: 'ally-target' })];
     G.fieldEffects = [targetReplacementEffect()];
@@ -282,7 +282,7 @@ describe('Trigger Ability Replacements', () => {
     );
     expect(wrongCardResult.requiresQueue).toBe(false);
 
-    const riskyDice = createTestCard({ gameCardId: 'risky-dice', name: 'Risky Dice' });
+    const riskyDice = createTestCard({ gameCardId: 'risky-dice', name: 'SampleEA' });
     G.playerField.frontLine = [riskyDice, createTestCard({ gameCardId: 'ally-target-2' })];
     G.playerTwoField.frontLine = [];
 
@@ -300,7 +300,7 @@ describe('Trigger Ability Replacements', () => {
     const G = createTestGameState();
     const riskyDice = createTestCard({
       gameCardId: 'risky-dice',
-      name: 'Risky Dice',
+      name: 'SampleEA',
       abilities: [riskyDiceAbility()],
     });
     const allyTarget = createTestCard({ gameCardId: 'ally-target' });
@@ -354,7 +354,7 @@ describe('Trigger Ability Replacements', () => {
     const G = createTestGameState();
     const riskyDice = createTestCard({
       gameCardId: 'risky-dice',
-      name: 'Risky Dice',
+      name: 'SampleEA',
       abilities: [riskyDiceAbility()],
     });
     const allyTarget = createTestCard({ gameCardId: 'ally-target' });

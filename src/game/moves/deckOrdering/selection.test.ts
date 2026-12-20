@@ -228,7 +228,7 @@ describe('moveLookedCards selected hand reveal', () => {
 
   it('places a private looked card under the saved, revalidated destination', () => {
     const looked = createTestCard({ gameCardId: 'looked-under', visibility: 'private' });
-    const destination = createTestCard({ gameCardId: 'naraku-destination', name: 'Naraku' });
+    const destination = createTestCard({ gameCardId: 'naraku-destination', name: 'SampleDN' });
     const { G, active, action } = createPrivateWindowState({ cards: [looked] });
     G.playerField.frontLine = [destination];
     active.savedActionResults = { narakuDestination: [destination.gameCardId] };
@@ -240,7 +240,7 @@ describe('moveLookedCards selected hand reveal', () => {
       selectionMax: 1,
       destinationTarget: { type: 'savedResult' as const, resultKey: 'narakuDestination' },
       destinationRestrictions: {
-        name: 'Naraku',
+        name: 'SampleDN',
         zones: ['frontLine', 'energyLine'],
         targetField: 'self' as const,
       },
@@ -265,8 +265,8 @@ describe('moveLookedCards selected hand reveal', () => {
         gameCardId: `looked-${savedDestination?.join('-') ?? 'missing'}`,
       });
       const { G, active, action } = createPrivateWindowState({ cards: [looked] });
-      const nonNaraku = createTestCard({ gameCardId: 'not-naraku', name: 'Not Naraku' });
-      const consumedNaraku = createTestCard({ gameCardId: 'consumed-naraku', name: 'Naraku' });
+      const nonNaraku = createTestCard({ gameCardId: 'not-naraku', name: 'Not SampleDN' });
+      const consumedNaraku = createTestCard({ gameCardId: 'consumed-naraku', name: 'SampleDN' });
       G.playerField.frontLine = [nonNaraku, consumedNaraku];
       active.savedActionResults = savedDestination
         ? { narakuDestination: [...savedDestination] }
@@ -281,7 +281,7 @@ describe('moveLookedCards selected hand reveal', () => {
         selectionMax: 1,
         destinationTarget: { type: 'savedResult' as const, resultKey: 'narakuDestination' },
         destinationRestrictions: {
-          name: 'Naraku',
+          name: 'SampleDN',
           zones: ['frontLine', 'energyLine'],
           targetField: 'self' as const,
         },
@@ -296,10 +296,10 @@ describe('moveLookedCards selected hand reveal', () => {
     }
   });
 
-  it('rejects a saved destination that no longer matches the Naraku restriction atomically', () => {
+  it('rejects a saved destination that no longer matches the SampleDN restriction atomically', () => {
     const looked = createTestCard({ gameCardId: 'looked-non-naraku' });
     const { G, active, action } = createPrivateWindowState({ cards: [looked] });
-    const nonNaraku = createTestCard({ gameCardId: 'saved-non-naraku', name: 'Not Naraku' });
+    const nonNaraku = createTestCard({ gameCardId: 'saved-non-naraku', name: 'Not SampleDN' });
     G.playerField.frontLine = [nonNaraku];
     active.savedActionResults = { narakuDestination: [nonNaraku.gameCardId] };
     const underAction: MoveLookedCardsAction = {
@@ -309,7 +309,7 @@ describe('moveLookedCards selected hand reveal', () => {
       selectionMax: 1,
       destinationTarget: { type: 'savedResult' as const, resultKey: 'narakuDestination' },
       destinationRestrictions: {
-        name: 'Naraku',
+        name: 'SampleDN',
         zones: ['frontLine', 'energyLine'],
         targetField: 'self' as const,
       },

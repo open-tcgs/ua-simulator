@@ -121,7 +121,7 @@ describe('deck window action schemas', () => {
         destination: 'under',
         destinationTarget: { type: 'savedResult', resultKey: 'narakuDestination' },
         destinationRestrictions: {
-          name: 'Naraku',
+          name: 'SampleDN',
           zones: ['frontLine', 'energyLine'],
           targetField: 'self',
         },
@@ -274,7 +274,7 @@ describe('deck window action schemas', () => {
       lookId: 'look-invalid-saved-target',
       destination: 'under',
       destinationTarget: { type: 'savedResult', resultKey: 'narakuDestination' },
-      destinationRestrictions: { name: 'Naraku', zones: ['frontLine'], targetField: 'self' },
+      destinationRestrictions: { name: 'SampleDN', zones: ['frontLine'], targetField: 'self' },
       selectionMin: 1,
       selectionMax: 1,
     } as const;
@@ -310,7 +310,7 @@ describe('deck window action schemas', () => {
       EffectActionSchema.safeParse({
         type: 'placeUnder',
         sourceRestrictions: { zones: ['hand'] },
-        destinationRestrictions: { name: 'Naraku' },
+        destinationRestrictions: { name: 'SampleDN' },
         destinationTarget: { type: 'savedResult', resultKey: 'narakuDestination' },
       }).success,
     ).toBe(true);

@@ -42,7 +42,7 @@ function createRapiAttacker(overrides: Partial<ReturnType<typeof createTestCard>
   });
   return createTestCard({
     gameCardId: 'rapi-attacker',
-    name: 'Rapi',
+    name: 'SampleDU',
     isRaided: false,
     cardsUnder: [underCard as unknown as ReturnType<typeof createTestCard>],
     ...overrides,
@@ -55,7 +55,7 @@ function create005Ability() {
     timing: 'onAttackEnd' as const,
     triggerZones: ['hand'] as const,
     description:
-      "At the end of the attack of your <Rapi> without [Raid], if there is a face-down card under that character and you fulfill this card's required energy, you may raid this card from your hand onto that <Rapi>.",
+      "At the end of the attack of your <SampleDU> without [Raid], if there is a face-down card under that character and you fulfill this card's required energy, you may raid this card from your hand onto that <SampleDU>.",
     optional: true,
     oncePerTurn: true,
     conditions: [
@@ -63,7 +63,7 @@ function create005Ability() {
       {
         type: 'triggeringCardMatch',
         restrictions: {
-          name: 'Rapi',
+          name: 'SampleDU',
           isRaided: false,
           cardsUnderCount: { operator: '>=', value: 1, visibility: 'hidden' },
           targetField: 'self',
@@ -72,7 +72,7 @@ function create005Ability() {
       { type: 'energyCheck', operator: '>=', value: 4 },
     ],
     actions: [
-      { type: 'raid', target: 'choice', restrictions: { name: 'Rapi', targetField: 'self' } },
+      { type: 'raid', target: 'choice', restrictions: { name: 'SampleDU', targetField: 'self' } },
     ],
   };
 }
@@ -80,14 +80,14 @@ function create005Ability() {
 function create005InHand() {
   return createTestCard({
     gameCardId: 'rapi-red-hood-005',
-    name: 'Rapi: Red Hood',
+    name: 'SampleDU: SampleDV',
     requiredEnergy: 4,
     abilities: [create005Ability() as unknown as ReturnType<typeof createTestCard>['abilities'][number]],
   });
 }
 
 describe('onAttackEnd with triggerZones: hand observer (PC02BT/NIK-2-005)', () => {
-  it('queues 005 from hand when own non-raided Rapi with hidden under attacks and energy gate met', () => {
+  it('queues 005 from hand when own non-raided SampleDU with hidden under attacks and energy gate met', () => {
     const G = createInitialState();
     const attacker = createRapiAttacker();
     G.playerField.frontLine = [attacker];
@@ -127,7 +127,7 @@ describe('onAttackEnd with triggerZones: hand observer (PC02BT/NIK-2-005)', () =
     const G = createInitialState();
     const attacker = createTestCard({
       gameCardId: 'rapi-attacker',
-      name: 'Rapi',
+      name: 'SampleDU',
       isRaided: false,
       cardsUnder: [],
     });
@@ -194,7 +194,7 @@ describe('onAttackEnd with triggerZones: hand observer (PC02BT/NIK-2-005)', () =
     const attacker = createRapiAttacker();
     const fieldCopy = createTestCard({
       gameCardId: 'rapi-red-hood-on-field',
-      name: 'Rapi: Red Hood',
+      name: 'SampleDU: SampleDV',
       requiredEnergy: 4,
       abilities: [create005Ability() as unknown as ReturnType<typeof createTestCard>['abilities'][number]],
     });

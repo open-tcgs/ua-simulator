@@ -255,7 +255,7 @@ describe('passiveFieldEffects', () => {
                 target: 'all',
                 amount: 500,
                 restrictions: {
-                  anyOf: [{ name: 'Yuno' }, { apMin: 1 }],
+                  anyOf: [{ name: 'MageTwo' }, { apMin: 1 }],
                 },
               },
             ],

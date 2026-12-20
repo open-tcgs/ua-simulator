@@ -43,7 +43,7 @@ describe('handleCheckCost', () => {
             lookId: 'revealed-card',
             selectionMin: 0,
             selectionMax: 1,
-            restrictions: { name: 'Beatrice', fulfillsRequiredEnergy: true },
+            restrictions: { name: 'Researcher', fulfillsRequiredEnergy: true },
           },
         ],
       },
@@ -202,8 +202,8 @@ describe('handleCheckCost', () => {
     G.activeResolution = { phase: 'CHECKING_COST' };
     G.playerField.hand = [createTestCard({ gameCardId: 'hand-1' })];
     G.playerField.frontLine = [
-      createTestCard({ gameCardId: 'source-1', name: 'Lu Shaotang', affinities: "Sakamoto's" }),
-      createTestCard({ gameCardId: 'ally-1', name: 'Aoi Sakamoto', affinities: "Sakamoto's" }),
+      createTestCard({ gameCardId: 'source-1', name: 'SampleCW', affinities: "Shopkeeper's" }),
+      createTestCard({ gameCardId: 'ally-1', name: 'SampleFL Shopkeeper', affinities: "Shopkeeper's" }),
     ];
 
     const pending: PendingAbility = {
@@ -220,7 +220,7 @@ describe('handleCheckCost', () => {
             targetField: 'self',
             mode: 'distinct',
             distinctBy: 'name',
-            restrictions: { affinity: "Sakamoto's" },
+            restrictions: { affinity: "Shopkeeper's" },
             baseValue: 2,
             perCount: -1,
           },
@@ -253,7 +253,7 @@ describe('handleCheckCost', () => {
             type: 'playCard',
             target: 'choice',
             restrictions: {
-              name: 'Shinji Ikari',
+              name: 'Pilot One',
               zones: ['sidelined'],
             },
           },
@@ -274,7 +274,7 @@ describe('handleCheckCost', () => {
     G.activeResolution = { phase: 'CHECKING_COST' };
     G.playerField.frontLine = [
       createTestCard({ gameCardId: 'source-1' }),
-      createTestCard({ gameCardId: 'silverfang-1', name: 'Silverfang', restForDuration: 0 }),
+      createTestCard({ gameCardId: 'silverfang-1', name: 'SampleEJ', restForDuration: 0 }),
       createTestCard({ gameCardId: 'bomb-1', name: 'Bomb', restForDuration: 0 }),
     ];
 
@@ -287,7 +287,7 @@ describe('handleCheckCost', () => {
         cost: {
           restTarget: {
             targetGroups: [
-              { label: 'Silverfang', restrictions: { name: 'Silverfang' } },
+              { label: 'SampleEJ', restrictions: { name: 'SampleEJ' } },
               { label: 'Bomb', restrictions: { name: 'Bomb' } },
             ],
           },
@@ -305,6 +305,6 @@ describe('handleCheckCost', () => {
     });
     expect(G.activeResolution.validTargets).toEqual(['silverfang-1']);
     expect(G.activeResolution.costTargetGroupIndex).toBe(0);
-    expect(G.activeResolution.costTargetGroupLabel).toBe('Silverfang');
+    expect(G.activeResolution.costTargetGroupLabel).toBe('SampleEJ');
   });
 });

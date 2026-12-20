@@ -332,12 +332,12 @@ describe('consumePlayCostReductions mutator', () => {
 
   it('does not consume a Raid-only reduction for a normal play, then consumes it for Raid', () => {
     const G = createTestGameState();
-    const card = createTestCard({ name: 'Yusuke Urameshi' });
+    const card = createTestCard({ name: 'SampleFG SampleFH' });
     G.fieldEffects = [
       {
         type: 'playCostReduction',
         reduction: { energy: 1 },
-        restrictions: { name: 'Yusuke Urameshi' },
+        restrictions: { name: 'SampleFG SampleFH' },
         sourceCardId: 'source',
         playerId: '0',
         duration: 'turn',

@@ -12,7 +12,7 @@ function createCard1(color: CardColor = 'purple'): CardInstance {
   });
 }
 
-describe('Kirito Raid Ability', () => {
+describe('Duelist Raid Ability', () => {
   it('should respect excludeSource restriction', () => {
     const G = createTestGameState();
     const sourceCard = createCard1('blue');

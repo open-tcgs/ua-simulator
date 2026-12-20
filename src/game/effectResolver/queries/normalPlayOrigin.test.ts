@@ -22,7 +22,7 @@ function scenario() {
           originZone: 'removal',
           restrictions: {
             affinity: 'Mahou Shoujo',
-            excludeName: ['Madoka Kaname', 'Law of Cycles'],
+            excludeName: ['SampleCX Kaname', 'Law of Cycles'],
             excludeRaid: true,
           },
         },
@@ -31,7 +31,7 @@ function scenario() {
   });
   const card = createTestCard({
     gameCardId: 'candidate',
-    name: 'Mami Tomoe',
+    name: 'SampleDB SampleDC',
     affinities: 'Mahou Shoujo',
     requiredEnergy: 0,
     apCost: 1,
@@ -122,9 +122,9 @@ describe('normal plays from Remove Area', () => {
   it('requires a live own permission and candidate match', () => {
     const { G, source, card } = scenario();
     expect(getNormalPlayOrigin(G, '0', card.gameCardId)).toBe('removal');
-    card.name = 'Madoka Kaname';
+    card.name = 'SampleCX Kaname';
     expect(getNormalPlayOrigin(G, '0', card.gameCardId)).toBeUndefined();
-    card.name = 'Mami Tomoe';
+    card.name = 'SampleDB SampleDC';
     card.keywords.raid = { name: 'raid', value: 1 };
     expect(getNormalPlayOrigin(G, '0', card.gameCardId)).toBeUndefined();
     delete card.keywords.raid;

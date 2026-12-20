@@ -378,7 +378,7 @@ describe('resolveSkipBlock', () => {
     const attacker = createTestCard({ gameCardId: 'attacker' });
     const lifeCard = createTestCard({
       gameCardId: 'ksaver-mock',
-      name: 'Tom Ksaver',
+      name: 'SampleET',
       abilities: [
         {
           id: 'mock-onTrigger-active',

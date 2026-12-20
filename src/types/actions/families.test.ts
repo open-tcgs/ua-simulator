@@ -26,8 +26,8 @@ const canonicalSamples: CanonicalEffectAction[] = [
     target: 'choice',
     saveResultAs: 'zohakuten-sidelined',
     targetGroups: [
-      { minCount: 0, maxCount: 1, restrictions: { name: 'Aizetsu', zones: ['frontLine'] } },
-      { minCount: 0, maxCount: 1, restrictions: { name: 'Urogi', zones: ['energyLine'] } },
+      { minCount: 0, maxCount: 1, restrictions: { name: 'SampleAA', zones: ['frontLine'] } },
+      { minCount: 0, maxCount: 1, restrictions: { name: 'SampleEW', zones: ['energyLine'] } },
     ],
   },
   {
@@ -35,8 +35,8 @@ const canonicalSamples: CanonicalEffectAction[] = [
     target: 'choice',
     resultKey: 'hantengu-selected',
     targetGroups: [
-      { minCount: 0, maxCount: 1, restrictions: { name: 'Aizetsu', zones: ['sidelined'] } },
-      { minCount: 0, maxCount: 1, restrictions: { name: 'Urogi', zones: ['sidelined'] } },
+      { minCount: 0, maxCount: 1, restrictions: { name: 'SampleAA', zones: ['sidelined'] } },
+      { minCount: 0, maxCount: 1, restrictions: { name: 'SampleEW', zones: ['sidelined'] } },
     ],
   },
   { type: 'playCard', target: 'choice', zones: ['hand'] },
@@ -214,7 +214,7 @@ const invalidSamples: Array<{ type: CanonicalEffectAction['type']; payload: unkn
     payload: {
       type: 'sideline',
       target: 'choice',
-      targetGroups: [{ restrictions: { name: 'Aizetsu' } }],
+      targetGroups: [{ restrictions: { name: 'SampleAA' } }],
     },
   },
   {
@@ -222,7 +222,7 @@ const invalidSamples: Array<{ type: CanonicalEffectAction['type']; payload: unkn
     payload: {
       type: 'sideline',
       target: 'choice',
-      targetGroups: [{ count: 1, maxCount: 1, restrictions: { name: 'Aizetsu' } }],
+      targetGroups: [{ count: 1, maxCount: 1, restrictions: { name: 'SampleAA' } }],
     },
   },
   {
@@ -230,7 +230,7 @@ const invalidSamples: Array<{ type: CanonicalEffectAction['type']; payload: unkn
     payload: {
       type: 'sideline',
       target: 'choice',
-      targetGroups: [{ minCount: 2, maxCount: 1, restrictions: { name: 'Aizetsu' } }],
+      targetGroups: [{ minCount: 2, maxCount: 1, restrictions: { name: 'SampleAA' } }],
     },
   },
   { type: 'playCard', payload: { type: 'playCard', target: 'choice', zones: ['hand'], amount: 1 } },

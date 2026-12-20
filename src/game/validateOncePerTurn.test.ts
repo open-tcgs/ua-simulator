@@ -13,7 +13,7 @@ describe('Validation: Once Per Turn enforcement', () => {
 
   const muzanCard = createTestCard({
     gameCardId: 'muzan-1',
-    name: 'Muzan Kibutsuji (Geisha Form)',
+    name: 'SampleDI SampleDJ (Geisha Form)',
     abilities: [
       createTestAbility({
         id: 'muzan-activate',
@@ -45,7 +45,7 @@ describe('Validation: Once Per Turn enforcement', () => {
     name: 'Other Character',
   });
 
-  it('should not allow activating Muzan ability twice in the same turn', () => {
+  it('should not allow activating SampleDI ability twice in the same turn', () => {
     const G = createTestGameState({
       playerId,
       playerField: createTestField({

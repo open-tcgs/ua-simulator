@@ -11,27 +11,27 @@ describe('Restriction Queries', () => {
     expect(true).toBe(true);
   });
   it('matchesRestrictions should filter by name', () => {
-    const card = { gameCardId: 'c1', name: 'Kenshin Himura' } as Card;
+    const card = { gameCardId: 'c1', name: 'SampleCI SampleCJ' } as Card;
 
     // Single name match (backward compatibility)
-    expect(matchesRestrictions(card, { name: 'Kenshin Himura' })).toBe(true);
-    expect(matchesRestrictions(card, { name: 'Hajime Saito' })).toBe(false);
+    expect(matchesRestrictions(card, { name: 'SampleCI SampleCJ' })).toBe(true);
+    expect(matchesRestrictions(card, { name: 'SampleBG SampleBH' })).toBe(false);
 
     // Name list match (new functionality)
-    expect(matchesRestrictions(card, { name: ['Kenshin Himura', 'Hajime Saito'] })).toBe(true);
-    expect(matchesRestrictions(card, { name: ['Hajime Saito', 'Sanosuke Sagara'] })).toBe(false);
+    expect(matchesRestrictions(card, { name: ['SampleCI SampleCJ', 'SampleBG SampleBH'] })).toBe(true);
+    expect(matchesRestrictions(card, { name: ['SampleBG SampleBH', 'SampleEC SampleED'] })).toBe(false);
 
     // Empty list should match nothing
     expect(matchesRestrictions(card, { name: [] })).toBe(false);
   });
 
   it('matchesRestrictions should respect excludeName with name list', () => {
-    const card = { gameCardId: 'c1', name: 'Kenshin Himura' } as Card;
+    const card = { gameCardId: 'c1', name: 'SampleCI SampleCJ' } as Card;
     expect(
-      matchesRestrictions(card, { name: ['Kenshin Himura'], excludeName: 'Hajime Saito' }),
+      matchesRestrictions(card, { name: ['SampleCI SampleCJ'], excludeName: 'SampleBG SampleBH' }),
     ).toBe(true);
     expect(
-      matchesRestrictions(card, { name: ['Kenshin Himura'], excludeName: 'Kenshin Himura' }),
+      matchesRestrictions(card, { name: ['SampleCI SampleCJ'], excludeName: 'SampleCI SampleCJ' }),
     ).toBe(false);
   });
 
@@ -233,9 +233,9 @@ describe('Restriction Queries', () => {
 
   describe('anyOf restrictions', () => {
     it('should match if any one entry in anyOf matches (Name match)', () => {
-      const card = createTestCard({ name: 'Makoto Shishio' });
+      const card = createTestCard({ name: 'SampleCZ SampleDA' });
       const restrictions = {
-        anyOf: [{ name: 'Makoto Shishio' }, { affinity: 'Ten Swords' }],
+        anyOf: [{ name: 'SampleCZ SampleDA' }, { affinity: 'Ten Swords' }],
       };
       expect(matchesRestrictions(card, restrictions)).toBe(true);
     });
@@ -243,7 +243,7 @@ describe('Restriction Queries', () => {
     it('should match if any one entry in anyOf matches (Affinity match)', () => {
       const card = createTestCard({ affinities: 'Ten Swords' });
       const restrictions = {
-        anyOf: [{ name: 'Makoto Shishio' }, { affinity: 'Ten Swords' }],
+        anyOf: [{ name: 'SampleCZ SampleDA' }, { affinity: 'Ten Swords' }],
       };
       expect(matchesRestrictions(card, restrictions)).toBe(true);
     });
@@ -251,7 +251,7 @@ describe('Restriction Queries', () => {
     it('should fail if no entries in anyOf match', () => {
       const card = createTestCard({ name: 'Random', affinities: 'None' });
       const restrictions = {
-        anyOf: [{ name: 'Makoto Shishio' }, { affinity: 'Ten Swords' }],
+        anyOf: [{ name: 'SampleCZ SampleDA' }, { affinity: 'Ten Swords' }],
       };
       expect(matchesRestrictions(card, restrictions)).toBe(false);
     });
@@ -265,29 +265,29 @@ describe('Restriction Queries', () => {
     });
 
     it('should combine anyOf with top-level restrictions (AND logic)', () => {
-      const card = createTestCard({ type: 'character', name: 'Makoto Shishio' });
+      const card = createTestCard({ type: 'character', name: 'SampleCZ SampleDA' });
       const restrictions = {
         type: 'character' as const,
-        anyOf: [{ name: 'Makoto Shishio' }, { name: 'Yumi Komagata' }],
+        anyOf: [{ name: 'SampleCZ SampleDA' }, { name: 'SampleFE SampleFF' }],
       };
       expect(matchesRestrictions(card, restrictions)).toBe(true);
 
-      const card2 = createTestCard({ type: 'event', name: 'Makoto Shishio' });
+      const card2 = createTestCard({ type: 'event', name: 'SampleCZ SampleDA' });
       expect(matchesRestrictions(card2, restrictions)).toBe(false);
     });
 
     it('should require all fields in an anyOf entry to match (AND logic within entry)', () => {
       const restrictions = {
-        anyOf: [{ name: 'Makoto Shishio', affinity: 'Ten Swords' }],
+        anyOf: [{ name: 'SampleCZ SampleDA', affinity: 'Ten Swords' }],
       };
 
-      const cardMatch = createTestCard({ name: 'Makoto Shishio', affinities: 'Ten Swords' });
+      const cardMatch = createTestCard({ name: 'SampleCZ SampleDA', affinities: 'Ten Swords' });
       expect(matchesRestrictions(cardMatch, restrictions)).toBe(true);
 
-      const cardFailName = createTestCard({ name: 'Hajime Saito', affinities: 'Ten Swords' });
+      const cardFailName = createTestCard({ name: 'SampleBG SampleBH', affinities: 'Ten Swords' });
       expect(matchesRestrictions(cardFailName, restrictions)).toBe(false);
 
-      const cardFailAffinity = createTestCard({ name: 'Makoto Shishio', affinities: 'None' });
+      const cardFailAffinity = createTestCard({ name: 'SampleCZ SampleDA', affinities: 'None' });
       expect(matchesRestrictions(cardFailAffinity, restrictions)).toBe(false);
     });
 
@@ -423,15 +423,15 @@ describe('Restriction Queries', () => {
 
     it('should enforce cardNumber restrictions inside an anyOf branch', () => {
       const restrictions = {
-        anyOf: [{ name: 'Evangelion', cardNumber: '01' }],
+        anyOf: [{ name: 'Prototype', cardNumber: '01' }],
       };
 
       const matchingNumber = createTestCard({
-        name: 'Evangelion',
+        name: 'Prototype',
         cardNumber: 'UE15BT/EVA-1-001',
       });
       const wrongNumber = createTestCard({
-        name: 'Evangelion',
+        name: 'Prototype',
         cardNumber: 'UE15BT/EVA-1-095',
       });
 

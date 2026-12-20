@@ -225,14 +225,14 @@ describe('bpRangeModifier field effects', () => {
       anyOf: [
         { bpMax: 2500 },
         { bpMin: 4500 },
-        { name: 'Armin Arlelt' },
+        { name: 'SampleAD SampleAE' },
         { anyOf: [{ bpMax: 2000 }, { color: ['red' as const] }] },
       ],
     };
     const effective = applyBpRangeModifiers(G, restrictions, '0', 'source');
     expect(effective.anyOf?.[0].bpMax).toBe(3500);
     expect(effective.anyOf?.[1].bpMin).toBe(5500);
-    expect(effective.anyOf?.[2]).toEqual({ name: 'Armin Arlelt' });
+    expect(effective.anyOf?.[2]).toEqual({ name: 'SampleAD SampleAE' });
     expect(effective.anyOf?.[3].anyOf?.[0].bpMax).toBe(3000);
     expect(effective.anyOf?.[3].anyOf?.[1]).toEqual({ color: ['red'] });
   });

@@ -42,7 +42,7 @@ describe('restTarget cost', () => {
       const G = createState();
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [
@@ -54,7 +54,7 @@ describe('restTarget cost', () => {
         id: 'rest-target-1',
         cost: {
           restTarget: {
-            restrictions: { name: 'Sanosuke Sagara' },
+            restrictions: { name: 'SampleEC SampleED' },
           },
         },
       });
@@ -70,7 +70,7 @@ describe('restTarget cost', () => {
         id: 'rest-target-2',
         cost: {
           restTarget: {
-            restrictions: { name: 'Sanosuke Sagara' },
+            restrictions: { name: 'SampleEC SampleED' },
           },
         },
       });
@@ -82,7 +82,7 @@ describe('restTarget cost', () => {
       const G = createState();
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 1,
       });
       G.playerField.frontLine = [
@@ -94,7 +94,7 @@ describe('restTarget cost', () => {
         id: 'rest-target-3',
         cost: {
           restTarget: {
-            restrictions: { name: 'Sanosuke Sagara' },
+            restrictions: { name: 'SampleEC SampleED' },
           },
         },
       });
@@ -108,7 +108,7 @@ describe('restTarget cost', () => {
       G.playerField.frontLine = [
         createTestCard({
           gameCardId: sourceCardId,
-          name: 'Sanosuke Sagara',
+          name: 'SampleEC SampleED',
           restForDuration: 0,
         }),
       ];
@@ -117,7 +117,7 @@ describe('restTarget cost', () => {
         id: 'rest-target-4',
         cost: {
           restTarget: {
-            restrictions: { name: 'Sanosuke Sagara' },
+            restrictions: { name: 'SampleEC SampleED' },
           },
         },
       });
@@ -129,12 +129,12 @@ describe('restTarget cost', () => {
       const G = createState();
       const frontTarget = createTestCard({
         gameCardId: 'front-target',
-        name: 'Inuyasha',
+        name: 'Wanderer',
         restForDuration: 0,
       });
       const energyTarget = createTestCard({
         gameCardId: 'energy-target',
-        name: 'Inuyasha',
+        name: 'Wanderer',
         restForDuration: 0,
       });
       G.playerField.frontLine = [
@@ -145,7 +145,7 @@ describe('restTarget cost', () => {
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Inuyasha', zones: ['frontLine' as const] },
+          restrictions: { name: 'Wanderer', zones: ['frontLine' as const] },
         },
       };
 
@@ -161,14 +161,14 @@ describe('restTarget cost', () => {
       const source = createTestCard({ gameCardId: 'source-1', restForDuration: 0 });
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [source, target];
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -181,14 +181,14 @@ describe('restTarget cost', () => {
       const G = createState();
       const source = createTestCard({
         gameCardId: 'source-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [source];
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -200,7 +200,7 @@ describe('restTarget cost', () => {
       const G = createState();
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 1,
       });
       G.playerField.frontLine = [
@@ -210,7 +210,7 @@ describe('restTarget cost', () => {
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -223,14 +223,14 @@ describe('restTarget cost', () => {
       const source = createTestCard({ gameCardId: 'source-1', restForDuration: 0 });
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [source, target];
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -244,14 +244,14 @@ describe('restTarget cost', () => {
       const source = createTestCard({ gameCardId: 'source-1', restForDuration: 0 });
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [source, target];
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -265,7 +265,7 @@ describe('restTarget cost', () => {
       const source = createTestCard({ gameCardId: 'source-1', restForDuration: 0 });
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [source];
@@ -273,7 +273,7 @@ describe('restTarget cost', () => {
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -287,14 +287,14 @@ describe('restTarget cost', () => {
       const source = createTestCard({ gameCardId: 'source-p2', restForDuration: 0 });
       const target = createTestCard({
         gameCardId: 'target-p2',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerTwoField.frontLine = [source, target];
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -308,7 +308,7 @@ describe('restTarget cost', () => {
       const source = createTestCard({ gameCardId: 'source-1', restForDuration: 0 });
       const silverfang = createTestCard({
         gameCardId: 'silverfang-1',
-        name: 'Silverfang',
+        name: 'SampleEJ',
         restForDuration: 0,
       });
       const bomb = createTestCard({
@@ -321,7 +321,7 @@ describe('restTarget cost', () => {
       const cost = {
         restTarget: {
           targetGroups: [
-            { label: 'Silverfang', restrictions: { name: 'Silverfang' } },
+            { label: 'SampleEJ', restrictions: { name: 'SampleEJ' } },
             { label: 'Bomb', restrictions: { name: 'Bomb' } },
           ],
         },
@@ -338,7 +338,7 @@ describe('restTarget cost', () => {
         const G = createState();
         const silverfang = createTestCard({
           gameCardId: 'silverfang-1',
-          name: 'Silverfang',
+          name: 'SampleEJ',
           restForDuration: 0,
         });
         const bomb = createTestCard({
@@ -356,7 +356,7 @@ describe('restTarget cost', () => {
       const cost = {
         restTarget: {
           targetGroups: [
-            { label: 'Silverfang', restrictions: { name: 'Silverfang' } },
+            { label: 'SampleEJ', restrictions: { name: 'SampleEJ' } },
             { label: 'Bomb', restrictions: { name: 'Bomb' } },
           ],
         },

@@ -330,7 +330,7 @@ describe('reveal action', () => {
   it('reveals the source card itself from hand when target is self and other cards follow it', () => {
     const G = createTestGameState();
     G.playerField.hand = [
-      createTestCard({ gameCardId: 'ricardo', name: 'Ricardo Welkin', power: 3000 }),
+      createTestCard({ gameCardId: 'ricardo', name: 'SampleDY SampleDZ', power: 3000 }),
       createTestCard({ gameCardId: 'trailing-event', type: 'event', power: 0 }),
     ];
 

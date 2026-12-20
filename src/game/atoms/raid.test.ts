@@ -68,7 +68,7 @@ describe('applyRaid', () => {
   it('keeps every card under the base directly under the raided card', () => {
     const pochita = createTestCard({
       gameCardId: 'pochita-under-base',
-      name: 'Pochita',
+      name: 'SampleDT',
       visibility: 'private',
     });
     const otherUnderCard = createTestCard({
@@ -78,12 +78,12 @@ describe('applyRaid', () => {
     });
     const baseCard = createTestCard({
       gameCardId: 'denji-base',
-      name: 'Denji',
+      name: 'SampleAT',
       cardsUnder: [pochita, otherUnderCard],
     });
     const raidCard = createTestCard({
       gameCardId: 'chainsaw-man-raid',
-      name: 'Chainsaw Man',
+      name: 'SampleAI',
     });
 
     const raidedCard = applyRaid(raidCard, baseCard);
@@ -107,19 +107,19 @@ describe('applyRaid', () => {
   it('delegates to applySteppedRaid when targetCard is already raided', () => {
     const simonBase = createTestCard({
       gameCardId: 'simon-base',
-      name: 'Simon',
+      name: 'SampleEK',
       visibility: 'public',
     });
     const lagannRaid = createTestCard({
       gameCardId: 'lagann-raid',
-      name: 'Lagann',
+      name: 'SampleBF',
       isRaided: true,
       raidedCard: 'simon-base',
       cardsUnder: [simonBase],
     });
     const gurrenLagannRaid = createTestCard({
       gameCardId: 'gl-raid',
-      name: 'Gurren Lagann',
+      name: 'SampleBE SampleBF',
     });
 
     const result = applyRaid(gurrenLagannRaid, lagannRaid);
@@ -127,13 +127,13 @@ describe('applyRaid', () => {
     expect(result.isRaided).toBe(true);
     expect(result.raidedCard).toBe('simon-base');
     expect(result.cardsUnder?.map((c) => c.gameCardId)).toEqual(['lagann-raid', 'simon-base']);
-    // Lagann becomes face-down (private)
+    // SampleBF becomes face-down (private)
     expect(result.cardsUnder?.[0]).toMatchObject({
       gameCardId: 'lagann-raid',
       visibility: 'private',
       cardsUnder: [],
     });
-    // Simon remains face-up (public)
+    // SampleEK remains face-up (public)
     expect(result.cardsUnder?.[1]).toMatchObject({
       gameCardId: 'simon-base',
       visibility: 'public',
@@ -142,18 +142,18 @@ describe('applyRaid', () => {
   });
 
   it('applySteppedRaid stacks multiple levels correctly', () => {
-    const simon = createTestCard({ gameCardId: 'simon', name: 'Simon', visibility: 'public' });
-    const lagann = createTestCard({ gameCardId: 'lagann', name: 'Lagann', visibility: 'private' });
+    const simon = createTestCard({ gameCardId: 'simon', name: 'SampleEK', visibility: 'public' });
+    const lagann = createTestCard({ gameCardId: 'lagann', name: 'SampleBF', visibility: 'private' });
     const gurrenLagann = createTestCard({
       gameCardId: 'gl',
-      name: 'Gurren Lagann',
+      name: 'SampleBE SampleBF',
       isRaided: true,
       raidedCard: 'simon',
       cardsUnder: [lagann, simon],
     });
     const arcGurrenLagann = createTestCard({
       gameCardId: 'arc-gl',
-      name: 'Arc Gurren Lagann',
+      name: 'Arc SampleBE SampleBF',
     });
 
     const result = applySteppedRaid(arcGurrenLagann, gurrenLagann);

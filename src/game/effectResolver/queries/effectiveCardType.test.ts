@@ -4,10 +4,10 @@ import { lookAtTopDeckHandler } from '../../actions/lookAtTopDeck';
 import { matchesPlayCostReduction } from './matchesPlayCostReduction';
 import { matchesRestrictions } from './matchesRestrictions';
 
-function makima024(gameCardId = 'makima-024') {
+function commander024(gameCardId = 'commander-024') {
   return createTestCard({
     gameCardId,
-    name: 'Makima',
+    name: 'Commander',
     cardNumber: 'UE22BT/CSM-1-024',
     color: 'purple',
     type: 'character',
@@ -24,7 +24,7 @@ function makima024(gameCardId = 'makima-024') {
             restrictions: {
               color: ['purple'],
               type: 'character',
-              excludeName: 'Makima',
+              excludeName: 'Commander',
             },
             targetZones: ['hand', 'sidelined', 'removal'],
           },
@@ -34,7 +34,7 @@ function makima024(gameCardId = 'makima-024') {
   });
 }
 
-function purpleCharacter(gameCardId: string, name = 'Denji') {
+function purpleCharacter(gameCardId: string, name = 'SampleAT') {
   return createTestCard({
     gameCardId,
     name,
@@ -47,10 +47,10 @@ function purpleCharacter(gameCardId: string, name = 'Denji') {
   });
 }
 
-function intrinsicPuck(gameCardId = 'puck-001') {
+function intrinsicSprite(gameCardId = 'sprite-001') {
   return createTestCard({
     gameCardId,
-    name: 'Puck',
+    name: 'Sprite',
     cardNumber: 'UE24BT/REZ-1-001',
     color: 'yellow',
     type: 'character',
@@ -82,7 +82,7 @@ function intrinsicPuck(gameCardId = 'puck-001') {
 }
 
 function stateWith(
-  source: ReturnType<typeof makima024>,
+  source: ReturnType<typeof commander024>,
   target: ReturnType<typeof purpleCharacter>,
   targetZone: 'hand' | 'sidelined' | 'removal' | 'frontLine',
 ) {
@@ -100,7 +100,7 @@ describe('effective card type matching', () => {
   it.each(['deck', 'life'] as const)(
     'keeps intrinsic card type while looking at %s',
     (sourceZone) => {
-      const source = intrinsicPuck();
+      const source = intrinsicSprite();
       const G = createTestGameState({ playerField: createTestField({ [sourceZone]: [source] }) });
       G.activeResolution = { playerId: '0', sourceCardId: 'viewer', actionIndex: 0 };
       lookAtTopDeckHandler(
@@ -128,7 +128,7 @@ describe('effective card type matching', () => {
     ] as const;
 
     for (const zone of zones) {
-      const source = intrinsicPuck(`puck-${zone}`);
+      const source = intrinsicSprite(`sprite-${zone}`);
       const G = createTestGameState({
         playerField: createTestField({
           frontLine: zone === 'frontLine' ? [source] : [],
@@ -146,7 +146,7 @@ describe('effective card type matching', () => {
   });
 
   it('keeps intrinsic self type treatment active for a card under a field card', () => {
-    const source = intrinsicPuck('puck-under');
+    const source = intrinsicSprite('sprite-under');
     const parent = createTestCard({ gameCardId: 'parent', cardsUnder: [source] });
     const G = createTestGameState({ playerField: createTestField({ frontLine: [parent] }) });
 
@@ -154,7 +154,7 @@ describe('effective card type matching', () => {
   });
 
   it('does not activate ordinary continuous type auras from off-field sources', () => {
-    const source = makima024();
+    const source = commander024();
     const target = purpleCharacter('off-field-target');
     const G = createTestGameState({
       playerField: createTestField({ hand: [target], sidelined: [source] }),
@@ -164,7 +164,7 @@ describe('effective card type matching', () => {
   });
 
   it('matches qualifying purple printed characters as events only in the listed zones', () => {
-    const source = makima024();
+    const source = commander024();
     const denji = purpleCharacter('denji');
     const G = stateWith(source, denji, 'sidelined');
 
@@ -177,7 +177,7 @@ describe('effective card type matching', () => {
   });
 
   it('applies in hand, sideline, and removal, but not deck or life', () => {
-    const source = makima024();
+    const source = commander024();
     const target = purpleCharacter('zone-target');
     const G = stateWith(source, target, 'hand');
 
@@ -197,7 +197,7 @@ describe('effective card type matching', () => {
   });
 
   it('stops matching immediately when the continuous source de-Raids, moves, is suppressed, or leaves the field', () => {
-    const source = makima024();
+    const source = commander024();
     const target = purpleCharacter('inactive-source-target');
     const G = stateWith(source, target, 'hand');
     const matchesEvent = () => matchesRestrictions(target, { type: 'event' }, { G, playerId: '0' });
@@ -219,7 +219,7 @@ describe('effective card type matching', () => {
   });
 
   it('suppresses a printed effective type ability while retaining a granted one', () => {
-    const source = makima024();
+    const source = commander024();
     const granted = {
       ...source.abilities[0]!,
       id: 'granted-effective-event-type',
@@ -233,12 +233,12 @@ describe('effective card type matching', () => {
     source.tempAbilities = [];
     expect(matchesRestrictions(target, { type: 'event' }, { G, playerId: '0' })).toBe(false);
   });
-  it('keeps all Makima cards and non-qualifying cards out of the added event match', () => {
-    const source = makima024();
-    const makima = purpleCharacter('other-makima', 'Makima');
-    const G = stateWith(source, makima, 'hand');
+  it('keeps all Commander cards and non-qualifying cards out of the added event match', () => {
+    const source = commander024();
+    const commander = purpleCharacter('other-commander', 'Commander');
+    const G = stateWith(source, commander, 'hand');
 
-    expect(matchesRestrictions(makima, { type: 'event' }, { G, playerId: '0' })).toBe(false);
+    expect(matchesRestrictions(commander, { type: 'event' }, { G, playerId: '0' })).toBe(false);
 
     const blueCharacter = createTestCard({ ...purpleCharacter('blue-character'), color: 'blue' });
     G.playerField.hand = [blueCharacter];
@@ -246,7 +246,7 @@ describe('effective card type matching', () => {
   });
 
   it('uses the original hand zone when consuming a matching next-play discount after normal character placement', () => {
-    const source = makima024();
+    const source = commander024();
     const denji = purpleCharacter('denji');
     const G = stateWith(source, denji, 'frontLine');
     const effect = {
@@ -277,7 +277,7 @@ describe('effective card type matching', () => {
         {
           type: 'effectiveCardType',
           effectiveType: 'event',
-          restrictions: { color: ['purple'], type: 'character', excludeName: 'Makima' },
+          restrictions: { color: ['purple'], type: 'character', excludeName: 'Commander' },
           targetZones: [
             'hand',
             'sidelined',

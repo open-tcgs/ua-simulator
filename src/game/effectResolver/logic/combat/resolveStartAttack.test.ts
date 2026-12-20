@@ -193,7 +193,7 @@ describe('resolveStartAttack', () => {
   it('re-evaluates continuous keyword grants before initializing combat state', () => {
     const attacker = createTestCard({
       gameCardId: 'attacker',
-      name: 'Cha Hae-in',
+      name: 'SampleAH',
       restForDuration: 0,
       abilities: [
         {

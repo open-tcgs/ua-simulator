@@ -6,17 +6,17 @@ import { getNormalPlayOrigin } from './normalPlayOrigin';
 
 function setup(enablerOwner: '0' | '1' = '0') {
   const G = createTestGameState();
-  const enabler = createTestCard({ gameCardId: 'survive', name: 'KAMEN RIDER KNIGHT SURVIVE' });
+  const enabler = createTestCard({ gameCardId: 'survive', name: 'SampleBX SampleBZ' });
   const renamed = createTestCard({
     gameCardId: 'dark-wing',
-    name: 'DARK WING',
-    aliases: ['DARK WING'],
+    name: 'SampleAQ',
+    aliases: ['SampleAQ'],
     abilities: [
       {
         id: 'dark-wing-name',
         timing: 'continuous',
-        conditions: [{ type: 'cardExists', targetCardName: 'KAMEN RIDER KNIGHT SURVIVE' }],
-        nameReplacement: { name: 'DARKRAIDER' },
+        conditions: [{ type: 'cardExists', targetCardName: 'SampleBX SampleBZ' }],
+        nameReplacement: { name: 'SampleAR' },
         actions: [],
       },
     ],
@@ -29,15 +29,15 @@ function setup(enablerOwner: '0' | '1' = '0') {
 describe('effective conditional card names', () => {
   it('replaces only while the own-field enabler exists', () => {
     const { G, enabler, renamed } = setup();
-    expect(getEffectiveCardName(G, renamed, '0')).toBe('DARKRAIDER');
-    expect(matchesRestrictions(renamed, { name: 'DARKRAIDER' }, { G, playerId: '0' })).toBe(true);
-    expect(matchesRestrictions(renamed, { name: 'DARK WING' }, { G, playerId: '0' })).toBe(false);
+    expect(getEffectiveCardName(G, renamed, '0')).toBe('SampleAR');
+    expect(matchesRestrictions(renamed, { name: 'SampleAR' }, { G, playerId: '0' })).toBe(true);
+    expect(matchesRestrictions(renamed, { name: 'SampleAQ' }, { G, playerId: '0' })).toBe(false);
 
     G.playerField.frontLine = G.playerField.frontLine.filter(
       (card) => card.gameCardId !== enabler.gameCardId,
     );
-    expect(getEffectiveCardName(G, renamed, '0')).toBe('DARK WING');
-    expect(matchesRestrictions(renamed, { name: 'DARKRAIDER' }, { G, playerId: '0' })).toBe(false);
+    expect(getEffectiveCardName(G, renamed, '0')).toBe('SampleAQ');
+    expect(matchesRestrictions(renamed, { name: 'SampleAR' }, { G, playerId: '0' })).toBe(false);
   });
 
   it('does not activate from an opposing enabler', () => {
@@ -46,7 +46,7 @@ describe('effective conditional card names', () => {
       (card) => card.gameCardId !== enabler.gameCardId,
     );
     G.playerTwoField.frontLine.push(enabler);
-    expect(getEffectiveCardName(G, renamed, '0')).toBe('DARK WING');
+    expect(getEffectiveCardName(G, renamed, '0')).toBe('SampleAQ');
   });
 
   it('falls back to printed identity only for a recursive self-name check', () => {
@@ -89,7 +89,7 @@ describe('effective conditional card names', () => {
     const readNameConditions = vi.fn(() => nameConditions);
     Object.defineProperty(nameAbility, 'conditions', { get: readNameConditions });
 
-    expect(getEffectiveCardName(G, renamed, '0')).toBe('DARKRAIDER');
+    expect(getEffectiveCardName(G, renamed, '0')).toBe('SampleAR');
     expect(readPermissionConditions).not.toHaveBeenCalled();
     readNameConditions.mockClear();
 
@@ -104,17 +104,17 @@ describe('effective conditional card names', () => {
       {
         id: 'conflicting-name',
         timing: 'continuous',
-        conditions: [{ type: 'cardExists', targetCardName: 'KAMEN RIDER KNIGHT SURVIVE' }],
+        conditions: [{ type: 'cardExists', targetCardName: 'SampleBX SampleBZ' }],
         nameReplacement: { name: 'OTHER NAME' },
         actions: [],
       },
     ];
-    expect(getEffectiveCardName(G, renamed, '0')).toBe('DARK WING');
+    expect(getEffectiveCardName(G, renamed, '0')).toBe('SampleAQ');
   });
 
   it('does not activate a suppressed replacement ability', () => {
     const { G, renamed } = setup();
     renamed.suppressedTimings = ['continuous'];
-    expect(getEffectiveCardName(G, renamed, '0')).toBe('DARK WING');
+    expect(getEffectiveCardName(G, renamed, '0')).toBe('SampleAQ');
   });
 });

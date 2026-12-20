@@ -9,8 +9,8 @@ describe('grantCostReplacementHandler and fieldEffect cost replacement', () => {
   it('records a turn-duration costReplacement fieldEffect for chosen targets and allows activation with 0 AP', () => {
     const source = createTestCard({
       gameCardId: 'akira-1',
-      name: 'Akira Mado',
-      affinities: 'CCG／Mado Squad',
+      name: 'SampleAB SampleAC',
+      affinities: 'CCG／SampleAC Squad',
       type: 'character',
     });
     const targetAbility = {
@@ -21,8 +21,8 @@ describe('grantCostReplacementHandler and fieldEffect cost replacement', () => {
     };
     const target = createTestCard({
       gameCardId: 'target-1',
-      name: 'Toru Mutsuki',
-      affinities: 'CCG／Mado Squad',
+      name: 'SampleEU SampleEV',
+      affinities: 'CCG／SampleAC Squad',
       type: 'character',
       abilities: [targetAbility],
     });

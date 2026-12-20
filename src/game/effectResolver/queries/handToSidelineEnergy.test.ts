@@ -73,7 +73,7 @@ describe('hand-to-sideline required-energy profiles', () => {
     const G = createTestGameState();
     const card = createTestCard({
       gameCardId: 'taka-any-of',
-      name: 'TAKA MEDAL',
+      name: 'SampleEQ',
       requiredEnergy: 0,
       color: 'red',
       handToSidelineRequiredEnergy: { alternate: { requiredEnergy: 3, color: 'blue' } },
@@ -94,7 +94,7 @@ describe('hand-to-sideline required-energy profiles', () => {
         {
           anyOf: [
             { color: ['blue'], name: 'Other Card' },
-            { color: ['red'], name: 'TAKA MEDAL' },
+            { color: ['red'], name: 'SampleEQ' },
           ],
         },
         'source',

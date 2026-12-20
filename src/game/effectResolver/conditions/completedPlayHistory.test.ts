@@ -14,7 +14,7 @@ function played(overrides: Partial<PlayedCardEvent> = {}): PlayedCardEvent {
     cardType: 'character',
     isRaid: false,
     provenance: { category: 'ability', sourceCardId: 'source', sourcePlayerId: '0' },
-    cardSnapshot: { cardNumber: 'TEST-001', name: 'Roxy', type: 'character' },
+    cardSnapshot: { cardNumber: 'TEST-001', name: 'Mentor', type: 'character' },
     ...overrides,
   };
 }
@@ -26,7 +26,7 @@ const abilityPlay = {
 const namedRaid: ConditionBranch<'historyCheck'> = {
   type: 'historyCheck',
   value: 'completedRaidThisTurn',
-  sourceRestrictions: { name: ['Rudeus', 'Roxy'] },
+  sourceRestrictions: { name: ['Apprentice', 'Mentor'] },
 };
 
 const phaseRaid: ConditionBranch<'historyCheck'> = {
@@ -53,8 +53,8 @@ describe('completed play and Raid history', () => {
       played({
         cardId: 'iroha-1',
         cardSnapshot: {
-          cardNumber: 'MMM-027',
-          name: 'Iroha Tamaki',
+          cardNumber: 'QAO-027',
+          name: 'SampleBT SampleBU',
           type: 'character',
           affinities: 'Team Mikazuki Villa',
         },
@@ -62,8 +62,8 @@ describe('completed play and Raid history', () => {
       played({
         cardId: 'iroha-2',
         cardSnapshot: {
-          cardNumber: 'MMM-028',
-          name: 'Iroha Tamaki',
+          cardNumber: 'QAO-028',
+          name: 'SampleBT SampleBU',
           type: 'character',
           affinities: 'Team Mikazuki Villa',
         },
@@ -71,8 +71,8 @@ describe('completed play and Raid history', () => {
       played({
         cardId: 'yachiyo',
         cardSnapshot: {
-          cardNumber: 'MMM-032',
-          name: 'Yachiyo Nanami',
+          cardNumber: 'QAO-032',
+          name: 'SampleEZ SampleFA',
           type: 'character',
           affinities: 'Team Mikazuki Villa',
         },
@@ -84,7 +84,7 @@ describe('completed play and Raid history', () => {
 
   it('uses captured affinity and name after played cards leave live lookup', () => {
     const G = createTestGameState();
-    G.turnHistory.events = ['Iroha Tamaki', 'Yachiyo Nanami', 'Tsuruno Yui'].map((name, index) =>
+    G.turnHistory.events = ['SampleBT SampleBU', 'SampleEZ SampleFA', 'Tsuruno SampleFB'].map((name, index) =>
       played({
         cardId: `played-${index}`,
         cardSnapshot: {
@@ -105,7 +105,7 @@ describe('completed play and Raid history', () => {
       G.playerField.frontLine.push(
         createTestCard({
           gameCardId: cardId,
-          name: 'Iroha Tamaki',
+          name: 'SampleBT SampleBU',
           affinities: 'Team Mikazuki Villa',
         }),
       );
@@ -114,8 +114,8 @@ describe('completed play and Raid history', () => {
       played({
         cardId: 'copy-1',
         cardSnapshot: {
-          cardNumber: 'MMM-027',
-          name: 'Iroha Tamaki',
+          cardNumber: 'QAO-027',
+          name: 'SampleBT SampleBU',
           type: 'character',
           affinities: 'Team Mikazuki Villa',
         },
@@ -123,8 +123,8 @@ describe('completed play and Raid history', () => {
       played({
         cardId: 'copy-2',
         cardSnapshot: {
-          cardNumber: 'MMM-028',
-          name: 'Iroha Tamaki',
+          cardNumber: 'QAO-028',
+          name: 'SampleBT SampleBU',
           type: 'character',
           affinities: 'Team Mikazuki Villa',
         },
@@ -132,8 +132,8 @@ describe('completed play and Raid history', () => {
       played({
         cardId: 'copy-3',
         cardSnapshot: {
-          cardNumber: 'MMM-029',
-          name: 'Iroha Tamaki',
+          cardNumber: 'QAO-029',
+          name: 'SampleBT SampleBU',
           type: 'character',
           affinities: 'Team Mikazuki Villa',
         },
@@ -185,7 +185,7 @@ describe('completed play and Raid history', () => {
     expect(historyCheckHandler(G, abilityPlay, 'observer', '0')).toBe(false);
   });
 
-  it.each(['Rudeus', 'Roxy'])(
+  it.each(['Apprentice', 'Mentor'])(
     'recognizes a completed normal Raid by %s from its snapshot',
     (name) => {
       const G = createTestGameState();
@@ -208,7 +208,7 @@ describe('completed play and Raid history', () => {
         cardSnapshot: {
           cardNumber: 'TEST-001',
           name: 'Other',
-          aliases: ['Roxy'],
+          aliases: ['Mentor'],
           type: 'character',
         },
       }),
@@ -221,7 +221,7 @@ describe('completed play and Raid history', () => {
     for (const event of [
       played({
         isRaid: true,
-        cardSnapshot: { cardNumber: 'TEST-001', name: 'Eris', type: 'character' },
+        cardSnapshot: { cardNumber: 'TEST-001', name: 'SampleAZ', type: 'character' },
       }),
       played(),
       played({ isRaid: true, playerId: '1' }),
@@ -292,7 +292,7 @@ describe('completed play and Raid history', () => {
         G,
         {
           ...namedRaid,
-          sourceRestrictions: { name: 'Roxy', energyMin: 99 },
+          sourceRestrictions: { name: 'Mentor', energyMin: 99 },
         },
         'observer',
         '0',

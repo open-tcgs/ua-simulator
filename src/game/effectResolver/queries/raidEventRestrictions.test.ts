@@ -15,12 +15,12 @@ describe('Raid and departure identity restrictions', () => {
       raidedCard: 'base',
       cardsUnder: [
         createTestCard({ gameCardId: 'hidden', name: 'Viral', visibility: 'private' }),
-        createTestCard({ gameCardId: 'base', name: 'Simon', visibility: 'public' }),
+        createTestCard({ gameCardId: 'base', name: 'SampleEK', visibility: 'public' }),
       ],
     });
-    expect(checkCardMatch(top, CardRestrictionsSchema.parse({ raidBaseName: 'Simon' }))).toBe(true);
+    expect(checkCardMatch(top, CardRestrictionsSchema.parse({ raidBaseName: 'SampleEK' }))).toBe(true);
     expect(checkCardMatch(top, { raidBaseName: 'Viral' })).toBe(false);
-    expect(checkCardMatch({ ...top, isRaided: false }, { raidBaseName: 'Simon' })).toBe(false);
+    expect(checkCardMatch({ ...top, isRaided: false }, { raidBaseName: 'SampleEK' })).toBe(false);
   });
 
   it('limits departed-card choices to the event snapshot, including split stack cards', () => {
@@ -139,8 +139,8 @@ describe('Raid and departure identity restrictions', () => {
   it('binds attachment to the trigger host and fails closed when that host has left', () => {
     const G = createTestGameState();
     const source = createTestCard({ gameCardId: 'pilot', name: 'Viral' });
-    const host = createTestCard({ gameCardId: 'host', name: 'Gurren Lagann' });
-    const other = createTestCard({ gameCardId: 'other', name: 'Gurren Lagann' });
+    const host = createTestCard({ gameCardId: 'host', name: 'SampleBE SampleBF' });
+    const other = createTestCard({ gameCardId: 'other', name: 'SampleBE SampleBF' });
     G.playerField.hand = [source];
     G.playerField.frontLine = [host, other];
     G.activeResolution = {
@@ -152,7 +152,7 @@ describe('Raid and departure identity restrictions', () => {
       target: 'choice',
       chosenTargets: ['pilot'],
       sourceRestrictions: { zones: ['hand'] },
-      destinationRestrictions: { name: 'Gurren Lagann', zones: ['frontLine'] },
+      destinationRestrictions: { name: 'SampleBE SampleBF', zones: ['frontLine'] },
       destinationTarget: 'triggeringCard',
       visibility: 'private',
     });

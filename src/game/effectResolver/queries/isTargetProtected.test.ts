@@ -787,7 +787,7 @@ describe('isTargetProtected', () => {
       const G = createTestGameState();
       const seichi = createTestCard({
         gameCardId: 'seichi',
-        name: 'Seichi Samura',
+        name: 'SampleEF SampleBS',
         abilities: [
           {
             id: 'seichi-protection',
@@ -797,7 +797,7 @@ describe('isTargetProtected', () => {
               {
                 type: 'grantTargetingProtection',
                 target: 'all',
-                restrictions: { name: 'Iori Samura' },
+                restrictions: { name: 'SampleBR SampleBS' },
                 protections: [rule({ sourceOwner: 'opponent' })],
               },
             ],
@@ -806,7 +806,7 @@ describe('isTargetProtected', () => {
       });
       const target = createTestCard({
         gameCardId: 'target',
-        name: 'Iori Samura',
+        name: 'SampleBR SampleBS',
         type: 'character',
       });
       const source = createTestCard({
@@ -823,11 +823,11 @@ describe('isTargetProtected', () => {
       expect(isTargetProtected(G, target, 'source', '1', 'snipe')).toBe(true);
     });
 
-    it('should not apply Seichi-style passive protection during the owner turn', () => {
+    it('should not apply SampleEF-style passive protection during the owner turn', () => {
       const G = createTestGameState();
       const seichi = createTestCard({
         gameCardId: 'seichi',
-        name: 'Seichi Samura',
+        name: 'SampleEF SampleBS',
         abilities: [
           {
             id: 'seichi-protection',
@@ -837,7 +837,7 @@ describe('isTargetProtected', () => {
               {
                 type: 'grantTargetingProtection',
                 target: 'all',
-                restrictions: { name: 'Iori Samura' },
+                restrictions: { name: 'SampleBR SampleBS' },
                 protections: [rule({ sourceOwner: 'opponent' })],
               },
             ],
@@ -846,7 +846,7 @@ describe('isTargetProtected', () => {
       });
       const target = createTestCard({
         gameCardId: 'target',
-        name: 'Iori Samura',
+        name: 'SampleBR SampleBS',
         type: 'character',
       });
       const source = createTestCard({

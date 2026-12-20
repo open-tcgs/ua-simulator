@@ -26,7 +26,7 @@ describe('Explicit optional confirmation', () => {
   });
 });
 
-describe('Schema Validation - Sinon Ability', () => {
+describe('Schema Validation - Archer Ability', () => {
   it('accepts playCard saveResultAs and exact saved-result exclusion keys', () => {
     const result = CardAbilitySchema.safeParse({
       id: 'play-and-exclude-saved-result',
@@ -133,12 +133,12 @@ describe('Schema Validation - Sinon Ability', () => {
     expect(result.success).toBe(true);
   });
 
-  it('should validate the complex Sinon buff ability JSON', () => {
-    const sinonAbility = {
+  it('should validate the complex Archer buff ability JSON', () => {
+    const archerAbility = {
       id: 'ggo-bullshit',
       timing: 'activateMain',
       description:
-        "Choose one character on your field. It gains 2500 BP and 'When this character attacks and wins a battle, draw a card' until the end of the turn. If the chosen character is <Sinon>, it also gains Snipe until the end of the turn.",
+        "Choose one character on your field. It gains 2500 BP and 'When this character attacks and wins a battle, draw a card' until the end of the turn. If the chosen character is <Archer>, it also gains Snipe until the end of the turn.",
       actions: [
         {
           type: 'modifyBP',
@@ -150,7 +150,7 @@ describe('Schema Validation - Sinon Ability', () => {
           keyword: 'snipe',
           target: 'choice',
           restrictions: {
-            name: 'Sinon',
+            name: 'Archer',
           },
         },
         {
@@ -176,7 +176,7 @@ describe('Schema Validation - Sinon Ability', () => {
       ],
     };
 
-    CardAbilitySchema.parse(sinonAbility);
+    CardAbilitySchema.parse(archerAbility);
   });
 
   it('rejects legacy grantTargetingProtection.value payloads', () => {

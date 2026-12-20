@@ -303,7 +303,7 @@ ability, including "you may draw N" and "draw up to N" (引いてもよい / ま
 is ability-level `optional: true` (the engine Use/Skip prompt) with plain
 `{ "type": "draw", "count": N }` actions. This applies even when the free draw is
 the only optional part. Use draws automatically and then runs the follow-ups
-(e.g. "If you do, place one card from your hand into your sideline"); Skip does
+(for example, a follow-up hand discard); Skip does
 nothing. Use this default unless a card-specific exception is documented here.
 
 For `UA25BT/AND-1-062` (Juiz), preserve the controller's choice of zero, one,
@@ -600,11 +600,11 @@ This is a read-time contribution, not an action or a global zone-size change.
 ```json
 {
   "timing": "continuous",
-  "description": "When counting [Kijin] affinity cards with one of your abilities, you may treat this character as if it were two cards.",
+  "description": "Count this sample character twice when evaluating your matching affinity.",
   "actions": [],
   "countContribution": {
     "amount": 1,
-    "restrictions": { "affinity": "Kijin" }
+    "restrictions": { "affinity": "Sample Group" }
   }
 }
 ```
@@ -728,7 +728,7 @@ below.
 ### Temporary Raid Target Permission
 
 Some card text grants a character permission to be used as a Raid target, such as:
-"Your character cards with Raid can perform Raid on this character."
+A friendly character with Raid can use this character as its base.
 
 Model this as a granted continuous ability on the chosen target. The granted
 ability must contain a `replacementEffect` action with `effectType: "raidTarget"`.
@@ -751,7 +751,7 @@ not already Raided.
   "grantedAbility": {
     "id": "<cardNumber>-granted-raidTarget",
     "timing": "continuous",
-    "description": "Your character cards with [Raid] can perform Raid on this character.",
+    "description": "Friendly Raid characters may use this character as their base.",
     "actions": [{ "type": "replacementEffect", "effectType": "raidTarget" }]
   }
 }
@@ -761,15 +761,15 @@ not already Raided.
 
 **Stepped Raid (`steppedRaidTargets`)**
 
-When a card specifies it can raid on top of an already-raided character (e.g. "You can raid this card onto the raid source of a <Lagann> or <Gurren> in Raid State by placing the top card of that character face-down under its raid source card"), specify `steppedRaidTargets` on the top level and in `keywords.raid`.
+When a card specifies it can raid on top of an already-raided character (for example, by turning the existing Raid top face-down beneath its base), specify `steppedRaidTargets` on the top level and in `keywords.raid`.
 
 ```json
-"steppedRaidTargets": ["Lagann", "Gurren"],
+"steppedRaidTargets": ["Sample Unit A", "Sample Unit B"],
 "keywords": {
   "raid": {
     "name": "raid",
     "value": 1,
-    "steppedRaidTargets": ["Lagann", "Gurren"]
+    "steppedRaidTargets": ["Sample Unit A", "Sample Unit B"]
   }
 }
 ```
@@ -778,18 +778,18 @@ When a stepped raid occurs, the existing top card of the target character is tuc
 
 **Raid Prerequisites (`raidPrerequisites`)**
 
-When a card specifies prerequisites that must be met before raiding (e.g. "This card can only raid if there is a <Nia> on your area" or "This card can only raid if there are <Simon> and <Kamina> on your area"), define `raidPrerequisites` on `keywords.raid` as an array of `CardCondition` objects.
+When a card specifies prerequisites that must be met before raiding (for example, requiring one or two named sample characters on the controller’s field), define `raidPrerequisites` on `keywords.raid` as an array of `CardCondition` objects.
 
 ```json
 "keywords": {
   "raid": {
     "name": "raid",
     "value": 1,
-    "steppedRaidTargets": ["Lagann", "Gurren"],
+    "steppedRaidTargets": ["Sample Unit A", "Sample Unit B"],
     "raidPrerequisites": [
       {
         "type": "cardExists",
-        "targetCardName": "Nia",
+        "targetCardName": "Sample Unit C",
         "restrictions": { "zones": ["frontLine", "energyLine"] }
       }
     ]
@@ -987,7 +987,7 @@ Combine `onAttack` with `isNotSource` and `duringOpponentsTurn`.
 {
   "id": "UE16BT-KGR-1-006-onAttack-peek",
   "timing": "onAttack",
-  "description": "When one of your opponent's characters attacks, you may...",
+  "description": "Optional response to an opponent attack",
   "optional": true,
   "conditions": [
     { "type": "isNotSource" },
@@ -1653,7 +1653,7 @@ readiness are unchanged. Subsequent actions still resolve.
 
 **`selfChoosesIf` on an opponent-controlled menu**
 
-For “whichever your opponent chooses … whichever you choose instead” (GMR/1-036),
+For a choice that lets the opponent choose first and the controller substitute a different option (GMR/1-036),
 set `choicePlayer: "opponent"` on every branch (at least two). Put the nonempty
 array of `cardExists` checks in `selfChoosesIf.conditions` on the ability. If all
 pass when the menu opens, the controller chooses. Use one saved target before the
@@ -1813,7 +1813,7 @@ There is no second target prompt and no fallback if the outcome is prevented.
   "grantedAbility": {
     "id": "example-onAttack-buff",
     "timing": "onAttack",
-    "description": "When this card attacks, it gets +1000 BP during this turn.",
+    "description": "On attack, this sample gains 1000 BP for the turn.",
     "actions": [{ "type": "modifyBP", "target": "self", "amount": 1000, "duration": "turn" }]
   }
 }
@@ -2026,7 +2026,7 @@ Preserve the Raid gate on printed clauses after a Raid icon.
 }
 ```
 
-- For **costs** (e.g. "Place three cards from your sideline into your removal area"):
+- For **costs** (for example, remove three cards from the sideline):
 
 ```json
 {
@@ -3550,7 +3550,7 @@ Dynamic hand counts and other payment resources remain unsupported.
 
 ### Example: Protection against Opponent Effects that reduce BP
 
-"This card cannot have its BP reduced by your opponent's card effects."
+An opposing effect cannot lower the protected character’s BP.
 
 ```json
 {

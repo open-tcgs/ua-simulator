@@ -388,7 +388,7 @@ describe('getValidTargetsForAction - playCard', () => {
     expect(getValidTargetsForAction(G, action, '0', 'source-card')).toEqual(['at-captured-bp']);
   });
 
-  it('should exclude an allied Iori from opponent character targeting while Seichi aura is active', () => {
+  it('should exclude an allied SampleBR from opponent character targeting while SampleEF aura is active', () => {
     const G = createTestGameState();
     G.playerField.frontLine = [
       createTestCard({
@@ -400,7 +400,7 @@ describe('getValidTargetsForAction - playCard', () => {
     G.playerTwoField.frontLine = [
       createTestCard({
         gameCardId: 'seichi',
-        name: 'Seichi Samura',
+        name: 'SampleEF SampleBS',
         abilities: [
           {
             id: 'seichi-protection',
@@ -410,7 +410,7 @@ describe('getValidTargetsForAction - playCard', () => {
               {
                 type: 'grantTargetingProtection',
                 target: 'all',
-                restrictions: { name: 'Iori Samura' },
+                restrictions: { name: 'SampleBR SampleBS' },
                 protections: [
                   { actions: ['all'], sourceOwner: 'opponent', enforcement: { mode: 'block' } },
                 ],
@@ -421,7 +421,7 @@ describe('getValidTargetsForAction - playCard', () => {
       }),
       createTestCard({
         gameCardId: 'protected-iori',
-        name: 'Iori Samura',
+        name: 'SampleBR SampleBS',
         type: 'character',
       }),
       createTestCard({

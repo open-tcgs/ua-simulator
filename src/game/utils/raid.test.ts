@@ -4,8 +4,8 @@ import { createTestCard, createTestGameState } from '../test/factories';
 
 describe('isRaidTargetMatch', () => {
   it('matches by name', () => {
-    const raidCard = createTestCard({ raidTargets: ['Shinji Ikari'] });
-    const targetCard = createTestCard({ name: 'Shinji Ikari', raidTargets: [] });
+    const raidCard = createTestCard({ raidTargets: ['Pilot One'] });
+    const targetCard = createTestCard({ name: 'Pilot One', raidTargets: [] });
 
     expect(isRaidTargetMatch(raidCard, targetCard)).toBe(true);
   });
@@ -26,10 +26,10 @@ describe('isRaidTargetMatch', () => {
 
   it('supports mixed name and affinity raid target clauses', () => {
     const raidCard = createTestCard({
-      raidTargets: ['Kyoshiro Tohdoh'],
+      raidTargets: ['SampleCS SampleCT'],
       raidTargetRestrictions: [{ type: 'character', affinity: 'Four Holy Swords' }],
     });
-    const namedTarget = createTestCard({ name: 'Kyoshiro Tohdoh', raidTargets: [] });
+    const namedTarget = createTestCard({ name: 'SampleCS SampleCT', raidTargets: [] });
     const affinityTarget = createTestCard({
       affinities: 'Order of the Black Knights/Four Holy Swords',
       raidTargets: [],
@@ -60,9 +60,9 @@ describe('isRaidTargetMatch', () => {
   });
 
   it('fails when the matching card is already raided without stepped raid targets', () => {
-    const raidCard = createTestCard({ raidTargets: ['Shinji Ikari'] });
+    const raidCard = createTestCard({ raidTargets: ['Pilot One'] });
     const targetCard = createTestCard({
-      name: 'Shinji Ikari',
+      name: 'Pilot One',
       raidTargets: [],
       isRaided: true,
     });
@@ -72,11 +72,11 @@ describe('isRaidTargetMatch', () => {
 
   it('matches when the matching card is already raided and matches steppedRaidTargets', () => {
     const raidCard = createTestCard({
-      raidTargets: ['Simon', 'Kamina'],
-      steppedRaidTargets: ['Lagann', 'Gurren'],
+      raidTargets: ['SampleEK', 'SampleCC'],
+      steppedRaidTargets: ['SampleBF', 'SampleBE'],
     });
     const targetCard = createTestCard({
-      name: 'Lagann',
+      name: 'SampleBF',
       raidTargets: [],
       isRaided: true,
     });
@@ -86,17 +86,17 @@ describe('isRaidTargetMatch', () => {
 
   it('matches when steppedRaidTargets is specified in keywords.raid', () => {
     const raidCard = createTestCard({
-      raidTargets: ['Simon'],
+      raidTargets: ['SampleEK'],
       keywords: {
         raid: {
           name: 'raid',
           value: 1,
-          steppedRaidTargets: ['Lagann'],
+          steppedRaidTargets: ['SampleBF'],
         },
       },
     });
     const targetCard = createTestCard({
-      name: 'Lagann',
+      name: 'SampleBF',
       raidTargets: [],
       isRaided: true,
     });
@@ -106,15 +106,15 @@ describe('isRaidTargetMatch', () => {
 
   it('only permits explicitly stepped Raid sources to target raided cards', () => {
     const raidCard = createTestCard({
-      raidTargets: ['Simon'],
+      raidTargets: ['SampleEK'],
       keywords: {
-        raid: { name: 'raid', value: 1, onlySteppedRaid: true, steppedRaidTargets: ['Lagann'] },
+        raid: { name: 'raid', value: 1, onlySteppedRaid: true, steppedRaidTargets: ['SampleBF'] },
       },
     });
-    expect(isRaidTargetMatch(raidCard, createTestCard({ name: 'Simon', raidTargets: [] }))).toBe(
+    expect(isRaidTargetMatch(raidCard, createTestCard({ name: 'SampleEK', raidTargets: [] }))).toBe(
       false,
     );
-    expect(isRaidTargetMatch(raidCard, createTestCard({ name: 'Lagann' }))).toBe(false);
+    expect(isRaidTargetMatch(raidCard, createTestCard({ name: 'SampleBF' }))).toBe(false);
   });
 
   it('requires the stepped Raid target to have been played this turn when configured', () => {
@@ -125,12 +125,12 @@ describe('isRaidTargetMatch', () => {
           name: 'raid',
           value: 1,
           onlySteppedRaid: true,
-          steppedRaidTargets: ['Lagann'],
+          steppedRaidTargets: ['SampleBF'],
           steppedRaidTargetNotRaidedThisTurn: true,
         },
       },
     });
-    const target = createTestCard({ name: 'Lagann', gameCardId: 'lagann', isRaided: true });
+    const target = createTestCard({ name: 'SampleBF', gameCardId: 'lagann', isRaided: true });
     const G = createTestGameState();
     expect(isRaidTargetMatch(raidCard, target, { G, playerId: '0' })).toBe(true);
     G.turnHistory.events.push({
@@ -145,9 +145,9 @@ describe('isRaidTargetMatch', () => {
 
   it('does not let a granted Raid target bypass onlySteppedRaid', () => {
     const raidCard = createTestCard({
-      raidTargets: ['Simon'],
+      raidTargets: ['SampleEK'],
       keywords: {
-        raid: { name: 'raid', value: 1, onlySteppedRaid: true, steppedRaidTargets: ['Lagann'] },
+        raid: { name: 'raid', value: 1, onlySteppedRaid: true, steppedRaidTargets: ['SampleBF'] },
       },
     });
     const target = createTestCard({
@@ -166,11 +166,11 @@ describe('isRaidTargetMatch', () => {
 
   it('fails when the matching card is already raided and does not match steppedRaidTargets', () => {
     const raidCard = createTestCard({
-      raidTargets: ['Simon'],
-      steppedRaidTargets: ['Lagann'],
+      raidTargets: ['SampleEK'],
+      steppedRaidTargets: ['SampleBF'],
     });
     const targetCard = createTestCard({
-      name: 'Gurren',
+      name: 'SampleBE',
       raidTargets: [],
       isRaided: true,
     });
@@ -179,9 +179,9 @@ describe('isRaidTargetMatch', () => {
   });
 
   it('fails when the matching card has raid targets of its own', () => {
-    const raidCard = createTestCard({ raidTargets: ['Shinji Ikari'] });
+    const raidCard = createTestCard({ raidTargets: ['Pilot One'] });
     const targetCard = createTestCard({
-      name: 'Shinji Ikari',
+      name: 'Pilot One',
       raidTargets: ['SomeName'],
     });
 
@@ -189,8 +189,8 @@ describe('isRaidTargetMatch', () => {
   });
 
   it('fails when the name does not match', () => {
-    const raidCard = createTestCard({ raidTargets: ['Shinji Ikari'] });
-    const targetCard = createTestCard({ name: 'Rei Ayanami', raidTargets: [] });
+    const raidCard = createTestCard({ raidTargets: ['Pilot One'] });
+    const targetCard = createTestCard({ name: 'Pilot Two', raidTargets: [] });
 
     expect(isRaidTargetMatch(raidCard, targetCard)).toBe(false);
   });
@@ -210,7 +210,7 @@ describe('isRaidTargetMatch', () => {
   });
 
   it('matches a non-Raid target with a temporary raid-target grant', () => {
-    const raidCard = createTestCard({ raidTargets: ['Shinji Ikari'] });
+    const raidCard = createTestCard({ raidTargets: ['Pilot One'] });
     const targetCard = createTestCard({
       name: 'Different Character',
       raidTargets: [],
@@ -233,22 +233,22 @@ describe('isRaidTargetMatch', () => {
   });
 
   it('matches a target with raid-target replacement and name restrictions', () => {
-    const matchingRaidCard = createTestCard({ name: 'Gurren', raidTargets: ['Kamina'] });
-    const nonMatchingRaidCard = createTestCard({ name: 'Kittan', raidTargets: ['Kamina'] });
+    const matchingRaidCard = createTestCard({ name: 'SampleBE', raidTargets: ['SampleCC'] });
+    const nonMatchingRaidCard = createTestCard({ name: 'SampleCO', raidTargets: ['SampleCC'] });
     const targetCard = createTestCard({
-      name: 'Rossiu',
+      name: 'SampleEB',
       raidTargets: [],
       abilities: [
         {
           id: 'rossiu-raid-target',
           timing: 'continuous',
-          description: 'Gurren and Gurren Lagann can raid onto this card.',
+          description: 'SampleBE and SampleBE SampleBF can raid onto this card.',
           actions: [
             {
               type: 'replacementEffect',
               effectType: 'raidTarget',
               restrictions: {
-                name: ['Gurren', 'Gurren Lagann'],
+                name: ['SampleBE', 'SampleBE SampleBF'],
                 hasRaid: true,
               },
             },
@@ -262,23 +262,23 @@ describe('isRaidTargetMatch', () => {
   });
 
   it('evaluates conditions when context is provided', () => {
-    const raidCard = createTestCard({ name: 'Gurren', raidTargets: ['Kamina'] });
+    const raidCard = createTestCard({ name: 'SampleBE', raidTargets: ['SampleCC'] });
     const targetCard = createTestCard({
       gameCardId: 'rossiu-1',
-      name: 'Rossiu',
+      name: 'SampleEB',
       raidTargets: [],
       abilities: [
         {
           id: 'rossiu-raid-target',
           timing: 'continuous',
-          description: 'If no Kamina on field, Gurren can raid.',
+          description: 'If no SampleCC on field, SampleBE can raid.',
           conditions: [
             {
               type: 'cardExists',
               operator: '==',
               count: 0,
               restrictions: {
-                name: 'Kamina',
+                name: 'SampleCC',
                 zones: ['frontLine', 'energyLine'],
                 targetField: 'self',
               },
@@ -289,7 +289,7 @@ describe('isRaidTargetMatch', () => {
               type: 'replacementEffect',
               effectType: 'raidTarget',
               restrictions: {
-                name: 'Gurren',
+                name: 'SampleBE',
               },
             },
           ],
@@ -300,14 +300,14 @@ describe('isRaidTargetMatch', () => {
     // Without context: condition cannot be verified, fails
     expect(isRaidTargetMatch(raidCard, targetCard)).toBe(false);
 
-    // With context, no Kamina on field -> passes
+    // With context, no SampleCC on field -> passes
     const G = createTestGameState({ playerId: '0' });
     G.playerField.frontLine = [targetCard];
 
     expect(isRaidTargetMatch(raidCard, targetCard, { G, playerId: '0' })).toBe(true);
 
-    // With context, Kamina on field -> fails
-    const kamina = createTestCard({ name: 'Kamina', gameCardId: 'kamina-1' });
+    // With context, SampleCC on field -> fails
+    const kamina = createTestCard({ name: 'SampleCC', gameCardId: 'kamina-1' });
     G.playerField.frontLine.push(kamina);
     expect(isRaidTargetMatch(raidCard, targetCard, { G, playerId: '0' })).toBe(false);
   });
@@ -332,7 +332,7 @@ describe('isRaidTargetMatch', () => {
   });
 
   it('fails when the raid source is undefined or has no targets', () => {
-    const targetCard = createTestCard({ name: 'Shinji Ikari', raidTargets: [] });
+    const targetCard = createTestCard({ name: 'Pilot One', raidTargets: [] });
 
     expect(isRaidTargetMatch(undefined, targetCard)).toBe(false);
     expect(isRaidTargetMatch(createTestCard({ raidTargets: [] }), targetCard)).toBe(false);
@@ -340,18 +340,18 @@ describe('isRaidTargetMatch', () => {
 
   it('allows matching Raid cards to raid onto a target with raidTarget replacement and restrictions', () => {
     const liebe = createTestCard({
-      name: 'Liebe',
+      name: 'SampleCV',
       abilities: [
         {
           id: 'liebe-raid-target',
           timing: 'continuous',
-          description: 'Your <Asta> cards with [Raid] can perform Raid on this character.',
+          description: 'Your <MageOne> cards with [Raid] can perform Raid on this character.',
           actions: [
             {
               type: 'replacementEffect',
               effectType: 'raidTarget',
               restrictions: {
-                name: 'Asta',
+                name: 'MageOne',
                 hasRaid: true,
               },
             },
@@ -361,17 +361,17 @@ describe('isRaidTargetMatch', () => {
     });
 
     const astaRaid = createTestCard({
-      name: 'Asta',
-      raidTargets: ['Asta'],
+      name: 'MageOne',
+      raidTargets: ['MageOne'],
       keywords: { raid: { name: 'raid', value: 1 } },
     });
     const astaNoRaid = createTestCard({
-      name: 'Asta',
+      name: 'MageOne',
       raidTargets: [],
     });
     const yunoRaid = createTestCard({
-      name: 'Yuno',
-      raidTargets: ['Yuno'],
+      name: 'MageTwo',
+      raidTargets: ['MageTwo'],
       keywords: { raid: { name: 'raid', value: 1 } },
     });
 
@@ -427,7 +427,7 @@ describe('isRaidTargetMatch', () => {
 
   it('scopes trigger-only raidTarget replacements to onTrigger raids', () => {
     const triggerOnlyTarget = createTestCard({
-      name: 'Nagumo',
+      name: 'SampleDM',
       abilities: [
         {
           id: 'nagumo-trigger-only-raid-target',
@@ -448,13 +448,13 @@ describe('isRaidTargetMatch', () => {
     });
 
     const taroRaid = createTestCard({
-      name: 'Taro Sakamoto',
-      raidTargets: ['Taro Sakamoto'],
+      name: 'Shopkeeper',
+      raidTargets: ['Shopkeeper'],
       keywords: { raid: { name: 'raid', value: 1 } },
     });
     const nagumoRaid = createTestCard({
-      name: 'Nagumo',
-      raidTargets: ['Nagumo'],
+      name: 'SampleDM',
+      raidTargets: ['SampleDM'],
       keywords: { raid: { name: 'raid', value: 1 } },
     });
 
