@@ -14,7 +14,7 @@ import {
 describe('causalSource target actions', () => {
   it('forwards explicit trigger context to both gain handlers and treats the cause as an event reference', () => {
     const causalSource = createTestCard({
-      gameCardId: 'causal-ichigo',
+      gameCardId: 'causal-sampleCaptain',
       name: 'Sword Captain',
       abilities: [
         {
@@ -26,7 +26,7 @@ describe('causalSource target actions', () => {
         },
       ],
     });
-    const otherCaptain = createTestCard({ gameCardId: 'other-ichigo', name: 'Sword Captain' });
+    const otherCaptain = createTestCard({ gameCardId: 'other-sampleCaptain', name: 'Sword Captain' });
     const effectSource = createTestCard({ gameCardId: 'effect-source', type: 'event' });
     const G = createTestGameState({
       playerField: createTestField({

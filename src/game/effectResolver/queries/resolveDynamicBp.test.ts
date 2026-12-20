@@ -159,13 +159,13 @@ describe('resolveDynamicBp', () => {
     const G = createTestGameState({
       playerField: createTestField({
         frontLine: [
-          createTestCard({ affinities: 'Xing' }),
-          createTestCard({ affinities: 'State Military' }),
+          createTestCard({ affinities: 'Sample Nation' }),
+          createTestCard({ affinities: 'Sample Command' }),
         ],
-        energyLine: [createTestCard({ affinities: 'Xing' })],
+        energyLine: [createTestCard({ affinities: 'Sample Nation' })],
         sidelined: [
-          createTestCard({ affinities: 'Xing' }),
-          createTestCard({ affinities: 'Homunculus' }),
+          createTestCard({ affinities: 'Sample Nation' }),
+          createTestCard({ affinities: 'Artificial Unit' }),
         ],
       }),
     });
@@ -177,14 +177,14 @@ describe('resolveDynamicBp', () => {
           zone: 'field' as const,
           targetField: 'self' as const,
           perCount: 1000,
-          restrictions: { affinity: 'Xing' },
+          restrictions: { affinity: 'Sample Nation' },
         },
         {
           source: 'zoneAggregate' as const,
           zone: 'sidelined' as const,
           targetField: 'self' as const,
           perCount: 1000,
-          restrictions: { affinity: 'Xing' },
+          restrictions: { affinity: 'Sample Nation' },
         },
       ],
     };

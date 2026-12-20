@@ -36,7 +36,7 @@ const phaseRaid: ConditionBranch<'historyCheck'> = {
 };
 
 describe('completed play and Raid history', () => {
-  const distinctMikazukiCondition: ConditionBranch<'historyCheck'> = {
+  const distinctHilltopCondition: ConditionBranch<'historyCheck'> = {
     type: 'historyCheck',
     value: 'playedThisTurn',
     operator: '>=',
@@ -79,7 +79,7 @@ describe('completed play and Raid history', () => {
       }),
     ];
 
-    expect(historyCheckHandler(G, distinctMikazukiCondition, 'observer', '0')).toBe(false);
+    expect(historyCheckHandler(G, distinctHilltopCondition, 'observer', '0')).toBe(false);
   });
 
   it('uses captured affinity and name after played cards leave live lookup', () => {
@@ -96,7 +96,7 @@ describe('completed play and Raid history', () => {
       }),
     );
 
-    expect(historyCheckHandler(G, distinctMikazukiCondition, 'observer', '0')).toBe(true);
+    expect(historyCheckHandler(G, distinctHilltopCondition, 'observer', '0')).toBe(true);
   });
 
   it('preserves raw event counting when uniqueProperty is absent', () => {
@@ -143,7 +143,7 @@ describe('completed play and Raid history', () => {
     expect(
       historyCheckHandler(
         G,
-        { ...distinctMikazukiCondition, restrictions: { affinity: 'Team Hilltop Lodge' } },
+        { ...distinctHilltopCondition, restrictions: { affinity: 'Team Hilltop Lodge' } },
         'observer',
         '0',
       ),

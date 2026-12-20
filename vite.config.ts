@@ -32,7 +32,7 @@ export default defineConfig({
           if (id.includes('/src/game/effectResolver/')) return 'resolver';
         },
       },
-      external: /^(boardgame\.io|immer|nanoid|zod)(\/|$)/,
+      external: /^(boardgame\.io|immer|nanoid|zod|@noble\/hashes)(\/|$)/,
     },
   },
 });

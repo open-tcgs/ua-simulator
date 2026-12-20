@@ -11,12 +11,16 @@ import { createTestCard, createTestGameState } from '../../../../test/factories'
 import * as queries from '../../../queries/conditions';
 import * as payCostMutator from '../../../mutators/payCost';
 
+vi.mock('./legacyChoiceSelectionOverrideAbilityHashes.json', () => ({
+  default: ['2420303269d967ef1d8cf247461429c8c849f4ef60934cea3442de4798421bd4'],
+}));
+
 describe('handleChooseBranch', () => {
   it.each(['accept', 'decline', 'expired', 'unlisted'] as const)(
     'settles only the offered legacy conversion after a serialized %s decision',
     (outcome) => {
       const ability: PendingAbility['ability'] = {
-        id: 'UE14BT/NIK-1-097-onPlayed-choose-abilities-source',
+        id: 'sample-legacy-onPlayed-choose-abilities-source',
         timing: 'onPlayed',
         description: '{Choose one} of the following:',
         actions: [],
@@ -404,7 +408,7 @@ describe('handleChooseBranch', () => {
 
   it.each([
     { id: 'a1', allowChoiceSelectionOverride: true },
-    { id: 's1-copied-base-UE14BT/NIK-1-097-onPlayed-choose-abilities-AbCdEfGhIjKlMnOpQrStU' },
+    { id: 's1-copied-base-sample-legacy-onPlayed-choose-abilities-AbCdEfGhIjKlMnOpQrStU' },
   ])('resolves all valid choices for $id under a matching field effect', (abilityIdentity) => {
     const G = createTestGameState();
     G.activeResolution = { phase: 'CHOOSING_BRANCH', preChoiceActionsComplete: true };

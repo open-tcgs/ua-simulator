@@ -28,7 +28,7 @@ describe('effective required-energy dynamic restriction', () => {
         baseValue: 0,
         perCount: 1,
         source: 'fieldCount',
-        restrictions: { anyOf: [{ affinity: 'Old Tales' }, { dynamicBpMax: { source: 'energyCount', baseValue: 0, perCount: 1 } }] },
+        restrictions: { anyOf: [{ affinity: 'Example Archive' }, { dynamicBpMax: { source: 'energyCount', baseValue: 0, perCount: 1 } }] },
       },
     }).success).toBe(true);
   });

@@ -318,7 +318,7 @@ on `UA58BT/DGM-1-038` after the controller's own character returns to hand.
 These decisions preserve the movement that has already resolved.
 
 For a conditional upgrade, use the conditional Raid play pattern described under
-`conditionalCount`: draw one normally, draw two automatically when Miroku is on
+`conditionalCount`: draw one normally, draw two automatically when SampleMystic is on
 your field, then discard exactly one. The corresponding registry entry still
 contains a legacy one/two choice menu; that menu is a normalization finding,
 not the authoring pattern to copy.
@@ -637,7 +637,7 @@ the event effect itself in the normal `onPlayed` ability and target
   },
   "apCostModifiers": [
     {
-      "restrictions": { "name": "Shen Hu" },
+      "restrictions": { "name": "Sample Rider" },
       "reduction": { "ap": 1 }
     }
   ]
@@ -870,7 +870,7 @@ Put the initial `choices` menu on `CardAbility`. For a pay-then-choose branch, p
     {
       "id": "conditional",
       "description": "Sideline instead",
-      "conditions": [{ "type": "cardExists", "restrictions": { "name": "Kafka Hibino" } }],
+      "conditions": [{ "type": "cardExists", "restrictions": { "name": "Sample Scout" } }],
       "actions": [{ "type": "sideline", "target": "self" }]
     }
   ]
@@ -1070,7 +1070,7 @@ trigger context's `causeCardId`. It is supported only by `gainAbility` and
   "keyword": "doubleAttack",
   "duration": "turn",
   "restrictions": {
-    "name": "Ichigo Kurosaki",
+    "name": "Sample Captain",
     "zones": ["frontLine", "energyLine"],
     "targetField": "self"
   }
@@ -1556,7 +1556,7 @@ For passive field-wide energy gains, use `gainEnergyGeneration` and `generateEne
 {
   "type": "replacementEffect",
   "effectType": "sacrificeInstead",
-  "restrictions": { "name": "Aoshi Shinomori" },
+  "restrictions": { "name": "Sample Guardian" },
   "departureCauses": ["opponentTrigger"]
 }
 ```
@@ -1564,7 +1564,7 @@ For passive field-wide energy gains, use `gainEnergyGeneration` and `generateEne
 `departureCauses` filters departure reasons (`"battle"`, `"trigger"`, `"opponentAbility"`, `"opponentEffect"`, `"opponentCharacter"`, `"opponentEvent"`, `"opponentTrigger"`, `"bpReductionToZero"`). `"opponentTrigger"` requires exact provenance: `category === 'ability'`, `timing === 'onTrigger'`, `sourcePlayerId === opponent`, and `sourceAbilityId` matching the actually resolving ability.
 
 Example: "You may choose an opposing front-line character instead of a character
-on your field for the next Activate: Main ability on a <Risky Dice> card you
+on your field for the next Activate: Main ability on a <Random Token> card you
 activate this turn."
 
 ```json
@@ -1577,7 +1577,7 @@ activate this turn."
   "activationMatcher": {
     "controller": "self",
     "timing": "activateMain",
-    "sourceRestrictions": { "name": "Risky Dice" }
+    "sourceRestrictions": { "name": "Random Token" }
   },
   "targetReplacement": {
     "replace": {
@@ -1919,7 +1919,7 @@ Preserve the Raid gate on printed clauses after a Raid icon.
   source can itself consume the paired transient effect.
 
 ```json
-{ "type": "reducePlayCost", "reduction": { "ap": 1 }, "restrictions": { "name": "Taro FixtureFP" } }
+{ "type": "reducePlayCost", "reduction": { "ap": 1 }, "restrictions": { "name": "Sample Shopkeeper" } }
 ```
 
 **`winGame`**
@@ -2724,7 +2724,7 @@ Computes action repetitions at runtime based on field conditions.
   "type": "draw",
   "dynamicCount": {
     "source": "fieldCount",
-    "restrictions": { "name": "Soshiro Hoshina" },
+    "restrictions": { "name": "Sample Officer" },
     "excludeSource": true
   }
 }
@@ -2752,7 +2752,7 @@ is resolved automatically, not presented as an amount menu. The base `count`
 applies when no override matches; the last matching entry overrides it.
 
 **Conditional Raid play reference — `UE23BT/IYS-1-059`:** preserve its on-play `isRaided`
-gate, draw one by default or two when your field has Miroku, then sideline
+gate, draw one by default or two when your field has SampleMystic, then sideline
 exactly one hand card. The normalized action sequence is:
 
 ```json
@@ -2766,7 +2766,7 @@ exactly one hand card. The normalized action sequence is:
           {
             "type": "cardExists",
             "restrictions": {
-              "name": "Miroku",
+              "name": "SampleMystic",
               "zones": ["frontLine", "energyLine"],
               "targetField": "self"
             }
@@ -2818,7 +2818,7 @@ Lets an action use different named values when conditions match.
   "target": "self",
   "conditionalValue": [
     {
-      "conditions": [{ "type": "cardExists", "restrictions": { "name": "Soshiro" } }],
+      "conditions": [{ "type": "cardExists", "restrictions": { "name": "SampleOfficer" } }],
       "value": 5000
     }
   ]
@@ -2837,7 +2837,7 @@ Adds conditional restriction overrides using AND logic inside each branch.
     {
       "conditions": [
         { "type": "historyCheck", "value": "restedThisTurn" },
-        { "type": "cardExists", "restrictions": { "name": "Soshiro" } }
+        { "type": "cardExists", "restrictions": { "name": "SampleOfficer" } }
       ],
       "restrictions": { "bpMax": 5000 }
     }
@@ -2907,7 +2907,7 @@ choose a target or apply targeting protection.
 ```json
 {
   "type": "causeRestriction",
-  "causeRestriction": { "targetField": "self", "name": "Gon" }
+  "causeRestriction": { "targetField": "self", "name": "SampleRanger" }
 }
 ```
 
@@ -3325,7 +3325,7 @@ Computes BP maximums via field math. The single-source shape is:
       "source": "fieldCount",
       "baseValue": 3000,
       "perCount": 1000,
-      "restrictions": { "name": "Soshiro" }
+      "restrictions": { "name": "SampleOfficer" }
     }
   }
 }
@@ -3407,7 +3407,7 @@ Must be fully afforded to cast an ability.
 {
   "restTarget": {
     "targetGroups": [
-      { "count": 1, "restrictions": { "name": "Shinobu Kocho" } },
+      { "count": 1, "restrictions": { "name": "Sample Medic" } },
       { "count": 1, "restrictions": { "affinity": "Sample Corps" } }
     ]
   }

@@ -151,25 +151,25 @@ describe('matchesName', () => {
     });
 
     it('matches case-insensitively', () => {
-      expect(matchesAffinity('One For All', 'One for All')).toBe(true);
-      expect(matchesAffinity('One for All', 'One For All')).toBe(true);
-      expect(matchesAffinity('[ONE FOR ALL]', 'one for all')).toBe(true);
-      expect(matchesAffinity('one for all', 'ONE FOR ALL')).toBe(true);
+      expect(matchesAffinity('Shared Power', 'Shared power')).toBe(true);
+      expect(matchesAffinity('Shared power', 'Shared Power')).toBe(true);
+      expect(matchesAffinity('[SHARED POWER]', 'shared power')).toBe(true);
+      expect(matchesAffinity('shared power', 'SHARED POWER')).toBe(true);
     });
 
     it('handles whitespace trimming on card affinities and target affinity', () => {
-      expect(matchesAffinity('  One For All  ', 'One For All')).toBe(true);
-      expect(matchesAffinity('One For All', '  One For All  ')).toBe(true);
-      expect(matchesAffinity(' [One For All] , [UA High] ', 'One For All')).toBe(true);
+      expect(matchesAffinity('  Shared Power  ', 'Shared Power')).toBe(true);
+      expect(matchesAffinity('Shared Power', '  Shared Power  ')).toBe(true);
+      expect(matchesAffinity(' [Shared Power] , [Sample High] ', 'Shared Power')).toBe(true);
     });
 
     it('ignores trailing delimiters and empty tokens', () => {
-      expect(matchesAffinity('One For All,', 'One For All')).toBe(true);
-      expect(matchesAffinity('One For All/', 'One For All')).toBe(true);
-      expect(matchesAffinity('One For All／', 'One For All')).toBe(true);
-      expect(matchesAffinity('One For All, , UA High', 'UA High')).toBe(true);
-      expect(matchesAffinity('One For All,', '')).toBe(false);
-      expect(matchesAffinity('One For All,', ' ')).toBe(false);
+      expect(matchesAffinity('Shared Power,', 'Shared Power')).toBe(true);
+      expect(matchesAffinity('Shared Power/', 'Shared Power')).toBe(true);
+      expect(matchesAffinity('Shared Power／', 'Shared Power')).toBe(true);
+      expect(matchesAffinity('Shared Power, , Sample High', 'Sample High')).toBe(true);
+      expect(matchesAffinity('Shared Power,', '')).toBe(false);
+      expect(matchesAffinity('Shared Power,', ' ')).toBe(false);
     });
   });
 

@@ -56,6 +56,7 @@
     "check:exports": "tsc -p tsconfig.contract.json && tsc -p tsconfig.contract.json --module ESNext --moduleResolution bundler && node scripts/check-exports.mjs"
   },
   "dependencies": {
+    "@noble/hashes": "1.8.0",
     "boardgame.io": "^0.50.2",
     "immer": "file:vendor/immer-compat",
     "nanoid": "^5.1.6",

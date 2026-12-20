@@ -418,7 +418,7 @@ describe('Combat Block Restrictions', () => {
     G.fieldEffects.push({
       type: 'blockingRestriction',
       targetCardIds: ['restricted-blocker'],
-      sourceCardId: 'hisoka',
+      sourceCardId: 'sample-block-restriction',
       playerId: '0',
       duration: 'turn',
       blockingScope: { type: 'firstAttackByRestrictedCardOpponent' },
@@ -457,7 +457,7 @@ describe('Combat Block Restrictions', () => {
     G.fieldEffects.push({
       type: 'blockingRestriction',
       targetCardIds: ['miwa'],
-      sourceCardId: 'hisoka',
+      sourceCardId: 'sample-block-restriction',
       playerId: '0',
       duration: 'turn',
       blockingScope: { type: 'firstAttackByRestrictedCardOpponent' },
