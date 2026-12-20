@@ -19,6 +19,7 @@ if (
     'package.json',
     'tsconfig.json',
     'RELEASE_LINE',
+    'LICENSE',
     'docs/ENGINE_DIGEST.md',
     'capabilities/ENGINE_CAPABILITIES.json',
     'scripts/generate-capabilities.ts',
@@ -26,7 +27,7 @@ if (
 )
   throw new Error('Refusing to package modified engine inputs');
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
-const { type, main, types, exports: api, engines, dependencies } = read('package.json');
+const { type, main, types, exports: api, engines, dependencies, license } = read('package.json');
 const adapter = read('vendor/immer-compat/package.json');
 if (
   dependencies.immer !== 'file:vendor/immer-compat' ||
@@ -43,6 +44,7 @@ dependencies.immer = board.dependencies.immer;
 const version = releaseVersion();
 mkdirSync(out);
 cpSync('dist', join(out, 'dist'), { recursive: true });
+cpSync('LICENSE', join(out, 'LICENSE'));
 for (const item of [
   'src',
   'vendor',
@@ -60,13 +62,14 @@ writeFileSync(
       name: '@open-tcgs/engine',
       version,
       engineCommit,
+      license,
       type,
       main,
       types,
       exports: api,
       engines,
       dependencies,
-      files: ['dist', 'source'],
+      files: ['dist', 'source', 'LICENSE'],
       repository: { type: 'git', url: 'https://github.com/open-tcgs/ua-simulator.git' },
       publishConfig: { registry: 'https://npm.pkg.github.com', access: 'restricted' },
     },

@@ -2,6 +2,7 @@
   "name": "@ua/engine",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "main": "./dist/index.cjs",
   "types": "./dist/declarations/game/production.d.ts",
