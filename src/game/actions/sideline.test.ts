@@ -358,9 +358,9 @@ describe('sidelineHandler', () => {
   });
 
   it('redirects Special trigger sideline of a protected target to the trigger card owner hand', () => {
-    const eren = createTestCard({
-      gameCardId: 'eren-protected',
-      name: 'Eren Jaeger (Attack Titan)',
+    const fixtureAR = createTestCard({
+      gameCardId: 'fixtureAR-protected',
+      name: 'SampleAW SampleAX (SampleAY)',
       tempAbilities: [
         createTestAbility({
           id: 'special-redirect',
@@ -389,7 +389,7 @@ describe('sidelineHandler', () => {
     });
     const G = createTestGameState({
       playerField: createTestField({
-        frontLine: [eren],
+        frontLine: [fixtureAR],
       }),
       playerTwoField: createTestField(),
       resolution: [special],
@@ -403,12 +403,12 @@ describe('sidelineHandler', () => {
     const action: SidelineAction = {
       type: 'sideline',
       target: 'choice',
-      chosenTargets: ['eren-protected'],
+      chosenTargets: ['fixtureAR-protected'],
     };
 
     expect(sidelineHandler(G, action, 'special-trigger', '1', 0)).toBe(0);
-    expect(G.playerField.frontLine.map((card) => card.gameCardId)).toContain('eren-protected');
-    expect(G.playerField.sidelined.map((card) => card.gameCardId)).not.toContain('eren-protected');
+    expect(G.playerField.frontLine.map((card) => card.gameCardId)).toContain('fixtureAR-protected');
+    expect(G.playerField.sidelined.map((card) => card.gameCardId)).not.toContain('fixtureAR-protected');
     expect(G.playerTwoField.hand.map((card) => card.gameCardId)).toContain('special-trigger');
     expect(G.resolution.map((card) => card.gameCardId)).not.toContain('special-trigger');
   });

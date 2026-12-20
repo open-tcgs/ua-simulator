@@ -16,7 +16,7 @@ const liveSuppression = SuppressAbilitiesActionSchema.parse({
   targetMode: 'liveField',
   duration: 'turn',
   suppressedTimings: ['duringYourTurn'],
-  restrictions: { name: 'Kenshin Himura', type: 'character' },
+  restrictions: { name: 'SampleCI SampleCJ', type: 'character' },
 });
 
 describe('turn-long live field ability suppression', () => {
@@ -38,7 +38,7 @@ describe('turn-long live field ability suppression', () => {
   it.each([
     { hasEffectiveKeyword: 'impact' },
     { bpMin: 3000 },
-    { anyOf: [{ name: 'Kenshin Himura' }, { bpMax: 3000 }] },
+    { anyOf: [{ name: 'SampleCI SampleCJ' }, { bpMax: 3000 }] },
   ])(
     'rejects unsupported live selectors while accepting instance selectors (%j)',
     (restrictions) => {
@@ -59,7 +59,7 @@ describe('turn-long live field ability suppression', () => {
     const G = createTestGameState();
     const source = createTestCard({
       gameCardId: 'source',
-      name: 'Kenshin Himura',
+      name: 'SampleCI SampleCJ',
       tempAbilities: [
         {
           id: 'gained-during-your-turn',
@@ -93,7 +93,7 @@ describe('turn-long live field ability suppression', () => {
     const G = createTestGameState();
     const source = createTestCard({
       gameCardId: 'source',
-      name: 'Kenshin Himura',
+      name: 'SampleCI SampleCJ',
       abilities: [
         {
           id: 'suppress-opponents',
@@ -117,11 +117,11 @@ describe('turn-long live field ability suppression', () => {
 
   it('follows matching field entries and name changes for one owner and survives source cleanup', () => {
     const G = createTestGameState();
-    const source = createTestCard({ gameCardId: 'source', name: 'Kenshin Himura' });
-    const existing = createTestCard({ gameCardId: 'existing', name: 'Kenshin Himura' });
-    const later = createTestCard({ gameCardId: 'later', name: 'Kenshin Himura' });
+    const source = createTestCard({ gameCardId: 'source', name: 'SampleCI SampleCJ' });
+    const existing = createTestCard({ gameCardId: 'existing', name: 'SampleCI SampleCJ' });
+    const later = createTestCard({ gameCardId: 'later', name: 'SampleCI SampleCJ' });
     const mimic = createTestCard({ gameCardId: 'mimic', name: 'Other character' });
-    const opponent = createTestCard({ gameCardId: 'opponent', name: 'Kenshin Himura' });
+    const opponent = createTestCard({ gameCardId: 'opponent', name: 'SampleCI SampleCJ' });
     G.playerField.frontLine = [source, existing];
     G.playerField.hand = [later];
     G.playerField.energyLine = [mimic];
@@ -140,7 +140,7 @@ describe('turn-long live field ability suppression', () => {
         id: 'change-name',
         timing: 'continuous',
         actions: [],
-        nameReplacement: { name: 'Kenshin Himura' },
+        nameReplacement: { name: 'SampleCI SampleCJ' },
       },
     ];
     expect(isAbilitySuppressed(mimic, 'duringYourTurn', G)).toBe(true);
@@ -159,8 +159,8 @@ describe('turn-long live field ability suppression', () => {
 
   it('preserves instance-scoped suppression when the live field mode is omitted', () => {
     const G = createTestGameState();
-    const existing = createTestCard({ gameCardId: 'existing', name: 'Kenshin Himura' });
-    const later = createTestCard({ gameCardId: 'later', name: 'Kenshin Himura' });
+    const existing = createTestCard({ gameCardId: 'existing', name: 'SampleCI SampleCJ' });
+    const later = createTestCard({ gameCardId: 'later', name: 'SampleCI SampleCJ' });
     G.playerField.frontLine = [existing];
     suppressAbilitiesHandler(G, { ...liveSuppression, targetMode: undefined }, 'existing', '0', 0);
     G.playerField.frontLine.push(later);

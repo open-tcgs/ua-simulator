@@ -10,31 +10,31 @@ describe('removalCountHandler', () => {
     const G = createTestGameState();
     G.playerField.removal = [
       createTestCard({
-        gameCardId: 'zero-ichibe-a',
-        name: 'Ichibe Hyosube',
-        affinities: 'Squad Zero',
+        gameCardId: 'zero-fixtureBI-a',
+        name: 'SampleBP SampleBQ',
+        affinities: 'Squad Alpha',
       }),
       createTestCard({
-        gameCardId: 'zero-ichibe-b',
-        name: 'Ichibe Hyosube',
-        affinities: 'Squad Zero',
+        gameCardId: 'zero-fixtureBI-b',
+        name: 'SampleBP SampleBQ',
+        affinities: 'Squad Alpha',
       }),
       createTestCard({
-        gameCardId: 'zero-ouetsu',
-        name: 'Oetsu Nimaiya',
-        affinities: 'Squad Zero',
+        gameCardId: 'zero-sampleProvider',
+        name: 'SampleDP SampleDQ',
+        affinities: 'Squad Alpha',
       }),
       createTestCard({
         gameCardId: 'other',
         name: 'Other',
-        affinities: 'Thirteen Court Guard Squads',
+        affinities: 'Thirteen Guard Teams',
       }),
     ];
     const condition: CardCondition = {
       type: 'removalCount',
       operator: '>=',
       value: 2,
-      restrictions: { affinity: 'Squad Zero' },
+      restrictions: { affinity: 'Squad Alpha' },
       distinctBy: 'name',
     };
 
@@ -45,21 +45,21 @@ describe('removalCountHandler', () => {
     const G = createTestGameState();
     G.playerField.removal = [
       createTestCard({
-        gameCardId: 'zero-ichibe-a',
-        name: 'Ichibe Hyosube',
-        affinities: 'Squad Zero',
+        gameCardId: 'zero-fixtureBI-a',
+        name: 'SampleBP SampleBQ',
+        affinities: 'Squad Alpha',
       }),
       createTestCard({
-        gameCardId: 'zero-ichibe-b',
-        name: 'Ichibe Hyosube',
-        affinities: 'Squad Zero',
+        gameCardId: 'zero-fixtureBI-b',
+        name: 'SampleBP SampleBQ',
+        affinities: 'Squad Alpha',
       }),
     ];
     const condition: CardCondition = {
       type: 'removalCount',
       operator: '>=',
       value: 2,
-      restrictions: { affinity: 'Squad Zero' },
+      restrictions: { affinity: 'Squad Alpha' },
       distinctBy: 'name',
     };
 

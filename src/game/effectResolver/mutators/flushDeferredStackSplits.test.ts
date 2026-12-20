@@ -111,34 +111,34 @@ describe('flushDeferredStackSplits', () => {
 
   it('dumps leftover under-cards from a sidelined host when its resolution ends', () => {
     const G = createTestGameState();
-    const host = createTestCard({ gameCardId: 'riruka-flush' });
+    const host = createTestCard({ gameCardId: 'attachmentMover-flush' });
     host.cardsUnder = [
-      { ...createTestCard({ gameCardId: 'riruka-flush-tucked' }), visibility: 'private' },
+      { ...createTestCard({ gameCardId: 'attachmentMover-flush-tucked' }), visibility: 'private' },
     ];
     G.playerField.sidelined = [host];
     G.pendingAbilities = [
       {
         ability: {
-          id: 'riruka-flush-retrieve',
+          id: 'attachmentMover-flush-retrieve',
           timing: 'activateMain',
           actions: [
             { type: 'moveToZone', sourceZone: 'under', target: 'self', destinationZone: 'hand' },
           ],
         },
-        sourceCardId: 'riruka-flush',
+        sourceCardId: 'attachmentMover-flush',
         playerId: '0',
-        deferredStackSplits: ['riruka-flush'],
+        deferredStackSplits: ['attachmentMover-flush'],
       },
     ];
 
     flushDeferredStackSplits(G);
 
     expect(G.playerField.sidelined.map((c) => c.gameCardId)).toEqual([
-      'riruka-flush',
-      'riruka-flush-tucked',
+      'attachmentMover-flush',
+      'attachmentMover-flush-tucked',
     ]);
     expect(
-      G.playerField.sidelined.find((c) => c.gameCardId === 'riruka-flush')?.cardsUnder,
+      G.playerField.sidelined.find((c) => c.gameCardId === 'attachmentMover-flush')?.cardsUnder,
     ).toEqual([]);
   });
 

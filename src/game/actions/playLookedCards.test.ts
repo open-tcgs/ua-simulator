@@ -97,11 +97,11 @@ describe('playLookedCards action', () => {
   it('keeps implicit Raid compatibility while allowing an explicit ordinary-play choice', () => {
     const raidCard = createTestCard({
       gameCardId: 'looked-raid-card',
-      name: 'Veldora',
+      name: 'SampleEX',
       type: 'character',
-      raidTargets: ['Veldora'],
+      raidTargets: ['SampleEX'],
     });
-    const base = createTestCard({ gameCardId: 'raid-base', name: 'Veldora', type: 'character' });
+    const base = createTestCard({ gameCardId: 'raid-base', name: 'SampleEX', type: 'character' });
     const action: PlayLookedCardsAction = {
       type: 'playLookedCards',
       lookId: 'raid-window',

@@ -94,13 +94,13 @@ describe('payCost', () => {
     const G = createInitialState();
     G.playerField.frontLine = [
       createTestCard({ gameCardId: 'source', affinities: 'Other' }),
-      createTestCard({ gameCardId: 'target', affinities: 'Kurotsuchi Corpse Unit' }),
+      createTestCard({ gameCardId: 'target', affinities: 'Research Unit' }),
     ];
 
     expect(
       payCost(
         G,
-        { sidelineTarget: { restrictions: { affinity: 'Kurotsuchi Corpse Unit' } } },
+        { sidelineTarget: { restrictions: { affinity: 'Research Unit' } } },
         'source',
         '0',
         'target',
@@ -513,7 +513,7 @@ describe('payCost', () => {
         targetField: 'self' as const,
         mode: 'distinct' as const,
         distinctBy: 'name' as const,
-        restrictions: { affinity: "Sakamoto's" },
+        restrictions: { affinity: "Shopkeeper's" },
         baseValue: 6,
         perCount: -1,
       },
@@ -521,11 +521,11 @@ describe('payCost', () => {
 
     it('should move correct number of cards from hand to sidelined', () => {
       const G = createInitialState();
-      // 3 unique Sakamoto's cards â†’ cost = 6 + 3*(-1) = 3
+      // 3 unique Shopkeeper's cards â†’ cost = 6 + 3*(-1) = 3
       G.playerField.frontLine = [
-        createTestCard({ gameCardId: 'sak-1', name: 'Alpha', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-2', name: 'Beta', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-3', name: 'Gamma', affinities: "Sakamoto's" }),
+        createTestCard({ gameCardId: 'sak-1', name: 'Alpha', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-2', name: 'Agent B', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-3', name: 'Gamma', affinities: "Shopkeeper's" }),
       ];
       G.playerField.hand = [
         createTestCard({ gameCardId: 'h-1' }),
@@ -544,16 +544,16 @@ describe('payCost', () => {
 
     it('should skip payment when cost is reduced to zero', () => {
       const G = createInitialState();
-      // 6 unique Sakamoto's cards â†’ cost = 6 + 6*(-1) = 0
+      // 6 unique Shopkeeper's cards â†’ cost = 6 + 6*(-1) = 0
       G.playerField.frontLine = [
-        createTestCard({ gameCardId: 'sak-1', name: 'A', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-2', name: 'B', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-3', name: 'C', affinities: "Sakamoto's" }),
+        createTestCard({ gameCardId: 'sak-1', name: 'A', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-2', name: 'B', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-3', name: 'C', affinities: "Shopkeeper's" }),
       ];
       G.playerField.energyLine = [
-        createTestCard({ gameCardId: 'sak-4', name: 'D', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-5', name: 'E', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-6', name: 'F', affinities: "Sakamoto's" }),
+        createTestCard({ gameCardId: 'sak-4', name: 'D', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-5', name: 'E', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-6', name: 'F', affinities: "Shopkeeper's" }),
       ];
       G.playerField.hand = [
         createTestCard({ gameCardId: 'h-1' }),
@@ -570,10 +570,10 @@ describe('payCost', () => {
 
     it('should move selected cards when selectedCardId array is provided', () => {
       const G = createInitialState();
-      // 2 unique Sakamoto's cards â†’ cost = 6 + 2*(-1) = 4
+      // 2 unique Shopkeeper's cards â†’ cost = 6 + 2*(-1) = 4
       G.playerField.frontLine = [
-        createTestCard({ gameCardId: 'sak-1', name: 'Alpha', affinities: "Sakamoto's" }),
-        createTestCard({ gameCardId: 'sak-2', name: 'Beta', affinities: "Sakamoto's" }),
+        createTestCard({ gameCardId: 'sak-1', name: 'Alpha', affinities: "Shopkeeper's" }),
+        createTestCard({ gameCardId: 'sak-2', name: 'Agent B', affinities: "Shopkeeper's" }),
       ];
       G.playerField.hand = [
         createTestCard({ gameCardId: 'h-1' }),

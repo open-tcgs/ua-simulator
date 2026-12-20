@@ -2,34 +2,34 @@ import { describe, expect, it } from 'vitest';
 import { resolveDestinationTargetId } from './resolveDestinationTargetId';
 
 describe('resolveDestinationTargetId', () => {
-  const savedDestination = { type: 'savedResult' as const, resultKey: 'narakuDestination' };
+  const savedDestination = { type: 'savedResult' as const, resultKey: 'fixtureDBDestination' };
 
   it('uses the single saved result even after later selections replace lastChosen', () => {
     expect(
       resolveDestinationTargetId(
         {
           targets: ['looked-card'],
-          savedActionResults: { narakuDestination: ['saved-naraku'] },
+          savedActionResults: { fixtureDBDestination: ['saved-fixtureDB'] },
         },
         savedDestination,
         'source',
       ),
-    ).toBe('saved-naraku');
+    ).toBe('saved-fixtureDB');
   });
 
   it('fails closed for blank, unknown, multiple, and consumed saved destinations', () => {
     expect(resolveDestinationTargetId(undefined, savedDestination, 'source')).toBeUndefined();
     expect(
       resolveDestinationTargetId(
-        { savedActionResults: { narakuDestination: ['first', 'second'] } },
+        { savedActionResults: { fixtureDBDestination: ['first', 'second'] } },
         savedDestination,
       ),
     ).toBeUndefined();
     expect(
       resolveDestinationTargetId(
         {
-          savedActionResults: { narakuDestination: ['saved-naraku'] },
-          consumedSavedActionResults: { narakuDestination: ['saved-naraku'] },
+          savedActionResults: { fixtureDBDestination: ['saved-fixtureDB'] },
+          consumedSavedActionResults: { fixtureDBDestination: ['saved-fixtureDB'] },
         },
         savedDestination,
       ),

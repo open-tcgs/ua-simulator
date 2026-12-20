@@ -10,14 +10,14 @@ describe('searchZone action', () => {
     G.playerField.sidelined = [];
     G.playerField.hand = [];
 
-    const matchingCard = createTestCard({ gameCardId: 'match', affinities: 'Kyoto' });
+    const matchingCard = createTestCard({ gameCardId: 'match', affinities: 'Sample Region' });
     const nonMatchingCard = createTestCard({ gameCardId: 'no-match', affinities: 'Other' });
 
     G.playerField.sidelined = [matchingCard, nonMatchingCard];
 
     const action: SearchZoneAction = {
       type: 'searchZone',
-      restrictions: { zones: ['sidelined'], affinity: 'Kyoto' },
+      restrictions: { zones: ['sidelined'], affinity: 'Sample Region' },
       destinationZone: 'hand',
       count: 1,
     };
@@ -35,14 +35,14 @@ describe('searchZone action', () => {
     G.playerField.sidelined = [];
     G.playerField.hand = [];
 
-    const card1 = createTestCard({ gameCardId: '1', affinities: 'Kyoto' });
-    const card2 = createTestCard({ gameCardId: '2', affinities: 'Kyoto' });
+    const card1 = createTestCard({ gameCardId: '1', affinities: 'Sample Region' });
+    const card2 = createTestCard({ gameCardId: '2', affinities: 'Sample Region' });
 
     G.playerField.sidelined = [card1, card2];
 
     const action: SearchZoneAction = {
       type: 'searchZone',
-      restrictions: { zones: ['sidelined'], affinity: 'Kyoto' },
+      restrictions: { zones: ['sidelined'], affinity: 'Sample Region' },
       destinationZone: 'hand',
       count: 2,
     };
@@ -59,15 +59,15 @@ describe('searchZone action', () => {
     G.playerField.sidelined = [];
     G.playerField.hand = [];
 
-    const card1 = createTestCard({ gameCardId: 'choice-1', affinities: 'Kyoto' });
-    const card2 = createTestCard({ gameCardId: 'choice-2', affinities: 'Kyoto' });
+    const card1 = createTestCard({ gameCardId: 'choice-1', affinities: 'Sample Region' });
+    const card2 = createTestCard({ gameCardId: 'choice-2', affinities: 'Sample Region' });
 
     G.playerField.sidelined = [card1, card2];
 
     const action: SearchZoneAction = {
       type: 'searchZone',
       target: 'choice',
-      restrictions: { zones: ['sidelined'], affinity: 'Kyoto' },
+      restrictions: { zones: ['sidelined'], affinity: 'Sample Region' },
       destinationZone: 'hand',
       count: 1,
       chosenTargets: ['choice-2'],
@@ -82,9 +82,9 @@ describe('searchZone action', () => {
 
   it('should move an opponentDecision card from the opponent sideline to their removal', () => {
     const G = createTestGameState();
-    G.playerField.sidelined = [createTestCard({ gameCardId: 'source-side', affinities: 'Kyoto' })];
+    G.playerField.sidelined = [createTestCard({ gameCardId: 'source-side', affinities: 'Sample Region' })];
     G.playerTwoField.sidelined = [
-      createTestCard({ gameCardId: 'opponent-side', affinities: 'Kyoto' }),
+      createTestCard({ gameCardId: 'opponent-side', affinities: 'Sample Region' }),
     ];
     G.playerTwoField.removal = [];
 
@@ -107,9 +107,9 @@ describe('searchZone action', () => {
   it('should move two opponentDecision cards from the opponent sideline to their removal', () => {
     const G = createTestGameState();
     G.playerTwoField.sidelined = [
-      createTestCard({ gameCardId: 'opponent-side-1', affinities: 'Kyoto' }),
-      createTestCard({ gameCardId: 'opponent-side-2', affinities: 'Kyoto' }),
-      createTestCard({ gameCardId: 'opponent-side-3', affinities: 'Kyoto' }),
+      createTestCard({ gameCardId: 'opponent-side-1', affinities: 'Sample Region' }),
+      createTestCard({ gameCardId: 'opponent-side-2', affinities: 'Sample Region' }),
+      createTestCard({ gameCardId: 'opponent-side-3', affinities: 'Sample Region' }),
     ];
     G.playerTwoField.removal = [];
 
@@ -134,10 +134,10 @@ describe('searchZone action', () => {
 
   it('should not move source player sideline cards for opponentDecision searchZone', () => {
     const G = createTestGameState();
-    G.playerField.sidelined = [createTestCard({ gameCardId: 'source-side', affinities: 'Kyoto' })];
+    G.playerField.sidelined = [createTestCard({ gameCardId: 'source-side', affinities: 'Sample Region' })];
     G.playerField.removal = [];
     G.playerTwoField.sidelined = [
-      createTestCard({ gameCardId: 'opponent-side', affinities: 'Kyoto' }),
+      createTestCard({ gameCardId: 'opponent-side', affinities: 'Sample Region' }),
     ];
     G.playerTwoField.removal = [];
 
@@ -162,7 +162,7 @@ describe('searchZone action', () => {
   it('should allow opponentDecision searchZone to resolve with zero confirmed targets', () => {
     const G = createTestGameState();
     G.playerTwoField.sidelined = [
-      createTestCard({ gameCardId: 'opponent-side', affinities: 'Kyoto' }),
+      createTestCard({ gameCardId: 'opponent-side', affinities: 'Sample Region' }),
     ];
     G.playerTwoField.removal = [];
 
@@ -188,15 +188,15 @@ describe('searchZone action', () => {
     G.playerField.sidelined = [];
     G.playerField.removal = [];
 
-    const card1 = createTestCard({ gameCardId: 'choice-1', affinities: 'Kyoto' });
-    const card2 = createTestCard({ gameCardId: 'choice-2', affinities: 'Kyoto' });
+    const card1 = createTestCard({ gameCardId: 'choice-1', affinities: 'Sample Region' });
+    const card2 = createTestCard({ gameCardId: 'choice-2', affinities: 'Sample Region' });
 
     G.playerField.sidelined = [card1, card2];
 
     const action: SearchZoneAction = {
       type: 'searchZone',
       target: 'choice',
-      restrictions: { zones: ['sidelined'], affinity: 'Kyoto' },
+      restrictions: { zones: ['sidelined'], affinity: 'Sample Region' },
       destinationZone: 'removal',
       count: 2,
       chosenTargets: ['choice-2'],
@@ -217,7 +217,7 @@ describe('searchZone action', () => {
     ] as ProtectionRule[];
     const protectedTarget = createTestCard({
       gameCardId: 'protected-target',
-      affinities: 'Kyoto',
+      affinities: 'Sample Region',
       abilities: [
         {
           id: 'protected-from-search',
@@ -227,7 +227,7 @@ describe('searchZone action', () => {
         },
       ],
     });
-    const validTarget = createTestCard({ gameCardId: 'valid-target', affinities: 'Kyoto' });
+    const validTarget = createTestCard({ gameCardId: 'valid-target', affinities: 'Sample Region' });
 
     G.playerField.sidelined = [protectedTarget, validTarget];
     G.playerField.hand = [];
@@ -235,7 +235,7 @@ describe('searchZone action', () => {
     const action: SearchZoneAction = {
       type: 'searchZone',
       target: 'choice',
-      restrictions: { zones: ['sidelined'], affinity: 'Kyoto' },
+      restrictions: { zones: ['sidelined'], affinity: 'Sample Region' },
       destinationZone: 'hand',
       count: 2,
       chosenTargets: ['protected-target', 'valid-target'],
@@ -251,16 +251,16 @@ describe('searchZone action', () => {
   it('should validate interactive search targets incrementally for unique properties', () => {
     const G = createTestGameState();
     G.playerField.sidelined = [
-      createTestCard({ gameCardId: 'name-a', name: 'Name A', affinities: 'Kyoto' }),
-      createTestCard({ gameCardId: 'name-b', name: 'Name B', affinities: 'Kyoto' }),
-      createTestCard({ gameCardId: 'name-a-copy', name: 'Name A', affinities: 'Kyoto' }),
+      createTestCard({ gameCardId: 'name-a', name: 'Name A', affinities: 'Sample Region' }),
+      createTestCard({ gameCardId: 'name-b', name: 'Name B', affinities: 'Sample Region' }),
+      createTestCard({ gameCardId: 'name-a-copy', name: 'Name A', affinities: 'Sample Region' }),
     ];
     G.playerField.hand = [];
 
     const action: SearchZoneAction = {
       type: 'searchZone',
       target: 'choice',
-      restrictions: { zones: ['sidelined'], affinity: 'Kyoto', uniqueProperty: 'name' },
+      restrictions: { zones: ['sidelined'], affinity: 'Sample Region', uniqueProperty: 'name' },
       destinationZone: 'hand',
       count: 2,
       chosenTargets: ['name-a', 'name-b', 'name-a-copy'],

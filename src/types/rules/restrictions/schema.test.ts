@@ -115,7 +115,7 @@ describe('CardRestrictionsSchema', () => {
             perCount: 1000,
             targetField: 'self',
             zones: ['frontLine', 'energyLine'],
-            restrictions: { affinity: 'Nen Beast' },
+            restrictions: { affinity: 'Spirit Beast' },
           },
           {
             source: 'underCardAggregate',

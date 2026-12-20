@@ -58,7 +58,7 @@ describe('grantTargetingProtectionHandler', () => {
     'limits protection to the field (front only: %s, duration: %s)',
     (frontOnly, duration) => {
       const restrictions = {
-        name: 'Subaru Natsuki',
+        name: 'SampleEN SampleEO',
         ...(frontOnly ? { zones: ['frontLine'] } : {}),
       };
       const action = GrantTargetingProtectionActionSchema.parse({
@@ -81,12 +81,12 @@ describe('grantTargetingProtectionHandler', () => {
       expect(G.fieldEffects).toHaveLength(1);
       expect(G.fieldEffects[0].duration).toBe(duration);
 
-      const own = createTestCard({ gameCardId: 'own', name: 'Subaru Natsuki' });
-      const otherLine = createTestCard({ gameCardId: 'energy', name: 'Subaru Natsuki' });
-      const opposing = createTestCard({ gameCardId: 'opposing', name: 'Subaru Natsuki' });
-      const offField = createTestCard({ gameCardId: 'hand', name: 'Subaru Natsuki' });
-      const sidelined = createTestCard({ gameCardId: 'sideline', name: 'Subaru Natsuki' });
-      const attached = createTestCard({ gameCardId: 'under', name: 'Subaru Natsuki' });
+      const own = createTestCard({ gameCardId: 'own', name: 'SampleEN SampleEO' });
+      const otherLine = createTestCard({ gameCardId: 'energy', name: 'SampleEN SampleEO' });
+      const opposing = createTestCard({ gameCardId: 'opposing', name: 'SampleEN SampleEO' });
+      const offField = createTestCard({ gameCardId: 'hand', name: 'SampleEN SampleEO' });
+      const sidelined = createTestCard({ gameCardId: 'sideline', name: 'SampleEN SampleEO' });
+      const attached = createTestCard({ gameCardId: 'under', name: 'SampleEN SampleEO' });
       const host = createTestCard({ gameCardId: 'host', cardsUnder: [attached] });
       G.playerTwoField.frontLine.push(own, host);
       G.playerTwoField.sidelined.push(sidelined);

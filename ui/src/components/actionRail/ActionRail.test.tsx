@@ -184,7 +184,7 @@ describe('ActionRail', () => {
     render(
       <ActionRail
         density="compact"
-        title="Rimuru"
+        title="Sample Leader"
         instruction="Select one card from your hand."
         actions={[
           {

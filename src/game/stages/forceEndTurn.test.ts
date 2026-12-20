@@ -95,7 +95,7 @@ describe('forceEndTurn Move', () => {
 
   it('releases a target-owned rest lock only when that target owner ends their attack phase', () => {
     const { gameState, ctx, events } = setupTest();
-    const removedSource = { ...gameState.playerField.deck[0], gameCardId: 'toshiro-removed' };
+    const removedSource = { ...gameState.playerField.deck[0], gameCardId: 'fixtureFQ-removed' };
     const lockedTarget = {
       ...gameState.playerTwoField.deck[0],
       gameCardId: 'opponent-energy-lock',

@@ -738,13 +738,13 @@ describe('isTargetProtected', () => {
       G.playerId = '0';
       expect(isTargetProtected(G, target, 'source', '1')).toBe(false);
     });
-    it('should support protection from abilities (e.g. Karasu pattern)', () => {
+    it('should support protection from abilities (e.g. ProtectionActor pattern)', () => {
       const targetCard = createTestCard({
         gameCardId: 'target',
         isRaided: true,
         abilities: [
           {
-            id: 'karasu-protection',
+            id: 'protectionActor-protection',
             timing: 'duringOpponentsTurn',
             passive: true,
             conditions: [{ type: 'isRaided' }],
@@ -785,19 +785,19 @@ describe('isTargetProtected', () => {
 
     it('should support cross-card passive grantTargetingProtection during the opponent turn', () => {
       const G = createTestGameState();
-      const seichi = createTestCard({
-        gameCardId: 'seichi',
-        name: 'Seichi Samura',
+      const fixtureDR = createTestCard({
+        gameCardId: 'fixtureDR',
+        name: 'SampleEF SampleBS',
         abilities: [
           {
-            id: 'seichi-protection',
+            id: 'fixtureDR-protection',
             timing: 'duringOpponentsTurn',
             passive: true,
             actions: [
               {
                 type: 'grantTargetingProtection',
                 target: 'all',
-                restrictions: { name: 'Iori Samura' },
+                restrictions: { name: 'SampleBR SampleBS' },
                 protections: [rule({ sourceOwner: 'opponent' })],
               },
             ],
@@ -806,7 +806,7 @@ describe('isTargetProtected', () => {
       });
       const target = createTestCard({
         gameCardId: 'target',
-        name: 'Iori Samura',
+        name: 'SampleBR SampleBS',
         type: 'character',
       });
       const source = createTestCard({
@@ -816,28 +816,28 @@ describe('isTargetProtected', () => {
       });
 
       G.turnPlayerId = '1';
-      G.playerField.frontLine = [seichi, target];
+      G.playerField.frontLine = [fixtureDR, target];
       G.playerTwoField.frontLine = [source];
 
       expect(isTargetProtected(G, target, 'source', '1')).toBe(true);
       expect(isTargetProtected(G, target, 'source', '1', 'snipe')).toBe(true);
     });
 
-    it('should not apply Seichi-style passive protection during the owner turn', () => {
+    it('should not apply SampleEF-style passive protection during the owner turn', () => {
       const G = createTestGameState();
-      const seichi = createTestCard({
-        gameCardId: 'seichi',
-        name: 'Seichi Samura',
+      const fixtureDR = createTestCard({
+        gameCardId: 'fixtureDR',
+        name: 'SampleEF SampleBS',
         abilities: [
           {
-            id: 'seichi-protection',
+            id: 'fixtureDR-protection',
             timing: 'duringOpponentsTurn',
             passive: true,
             actions: [
               {
                 type: 'grantTargetingProtection',
                 target: 'all',
-                restrictions: { name: 'Iori Samura' },
+                restrictions: { name: 'SampleBR SampleBS' },
                 protections: [rule({ sourceOwner: 'opponent' })],
               },
             ],
@@ -846,7 +846,7 @@ describe('isTargetProtected', () => {
       });
       const target = createTestCard({
         gameCardId: 'target',
-        name: 'Iori Samura',
+        name: 'SampleBR SampleBS',
         type: 'character',
       });
       const source = createTestCard({
@@ -856,7 +856,7 @@ describe('isTargetProtected', () => {
       });
 
       G.turnPlayerId = '0';
-      G.playerField.frontLine = [seichi, target];
+      G.playerField.frontLine = [fixtureDR, target];
       G.playerTwoField.frontLine = [source];
 
       expect(isTargetProtected(G, target, 'source', '1')).toBe(false);

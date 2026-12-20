@@ -678,7 +678,7 @@ export function moveRaidTopOnlyToSideline(
 }
 
 /**
- * Resolves Naraku's mandatory Raid-top replacement atomically. The ordinary
+ * Resolves a mandatory Raid-top replacement atomically. The ordinary
  * full-stack split is retained, but the top's final destination is forced to
  * hand and only after ordinary top movement/cleanup is the post-return event
  * dispatched. This branch intentionally never enters PendingMoveReplacement.

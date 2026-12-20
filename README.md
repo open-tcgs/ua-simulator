@@ -1,86 +1,167 @@
 ---
 type: package guide
-title: Union Arena engine
-description: Build the private engine, use its public imports and verify the Node and browser contracts.
+title: Union Arena simulator
+description: Run a two-player game setup, integrate the rules engine, or explore the UI workshop.
 ---
 
-# Union Arena engine
+# Union Arena simulator
 
-## Engine capabilities
+This repository contains a two-player Union Arena rules engine built on
+boardgame.io, shared Zod schemas for card data, and a separate [UI workshop](ui/README.md).
+The engine handles game setup, turns, effect resolution, and what each player
+can see. Your application supplies the cards and decks.
 
-[The digest](docs/ENGINE_DIGEST.md) explains the supported mechanics.
-[The capability index](capabilities/ENGINE_CAPABILITIES.json) lists action
-and condition shapes, enums and execution patterns. Edit the digest alongside
-the behavior, then run `yarn generate-capabilities` from this repository.
-Review and commit the generated index alongside the source. Run
-`yarn verify:capabilities` for a read-only check. The full `yarn verify`
-command includes this check and the generator tests.
+This is an independent fan project. It is unaffiliated with and is not endorsed
+by Bandai or the owners of the represented franchises. Union Arena and related
+marks and content belong to their respective owners.
 
-Generation reads local schemas and handler registries. It needs no application
-checkout, registry data, credentials or Git history. The digest checksum uses
-LF line endings and the output omits timestamps and commit IDs. The release
-manifest identifies the source commit. Private packages include both files
-under `source/` at the same relative paths.
+- **Try the rules** with the [game setup test](#run-a-game-setup) using synthetic cards.
+- **Run an isolated scenario** with the [standalone MCP server](mcp/README.md) and synthetic cards.
+- **Explore the board** in the [UI workshop](ui/README.md), which runs independently of the engine.
+- **Look up a mechanic** in the [engine digest](docs/ENGINE_DIGEST.md) or inspect the [machine-readable capability index](capabilities/ENGINE_CAPABILITIES.json).
 
-## Private releases
+## Run a game setup
 
-After verification, each commit landing on main publishes an exact private
-`@open-tcgs/engine` version and creates the matching `vX.Y.Z` Git tag after
-a cold install succeeds. PRs only rehearse packaging.
-
-- The first release on the current line is `0.1.0`. For a compatible fix,
-  leave `RELEASE_LINE` alone. Each subsequent first-parent commit adds one patch.
-- For a new feature, advance the minor line (for example `0.2`). For a
-  breaking change, select the next major line (for example `1.0`). Review
-  the change with the implementation. The patch resets to zero.
-- Rebuilding a commit selects the same version. Never move a release tag
-  or overwrite a published package. Use a new commit for fixes.
-- Each GitHub Release retains the verified `package.json` and `yarn.lock` after Actions artifacts expire. The generated lock records the source commit for builds without Git metadata. The deployment manifest declares a compatible range such as `^0.1.0`.
-  Yarn resolves the exact published version first, then writes the range
-  using only that isolated cache. A cold frozen install checks the version,
-  package commit and shipped files before the tag becomes visible.
-  The consuming app updates its lockfile and submodule together.
-- The number is assigned to the packed manifest. The private development
-  workspace retains its own package name and version. For a local rehearsal
-  use a full Git checkout, run `yarn verify`, then run
-  `node scripts/package-release.mjs <new-output-directory>`.
-
-
-This private package implements game rules and shared Zod schemas. It runs without an application, card registry, AI or presentation plugins.
-
-## Standalone verification
-
-Use Node 22.12 or newer and Yarn Classic in a clean copy of this directory.
+Use **Node.js 22.12 or newer** and **Yarn Classic (1.x)**. From the repository root, run
 
 ```sh
 yarn install --frozen-lockfile
-yarn verify
+yarn vitest run src/game/createGame.integration.test.ts
 ```
 
-Run `yarn test:unit` for isolated rules or `yarn test` to include the boardgame.io client smoke test. `yarn type-check` includes tests. `yarn build` emits the package and its declaration graph. After building, `yarn check:exports` checks strict NodeNext and bundler resolution, Node import and require identity, and a Vite browser bundle using the package's own exports.
+The [integration test](src/game/createGame.integration.test.ts) starts a local
+boardgame.io client, submits both decks, chooses turn order, and keeps both
+opening hands. It passes when the game enters play with the expected first
+player and seven life cards per side. You can run it without a card registry,
+credentials, or a host application.
 
-## Supported imports
+## Use the engine
+
+The checkout uses `@ua/engine`. Run `yarn build` to resolve its public imports
+locally. If your application consumes the private GitHub Packages release,
+use **`@open-tcgs/engine`** in place of `@ua/engine` in every import below.
+Both packages expose the same subpaths.
+
+`createGame` returns a boardgame.io game definition. The example below takes
+two independently instantiated 50-card decks. **Each card must have a unique
+`gameCardId` across both decks.** If both players use the same deck list,
+instantiate it twice. The factories use `structuredClone` to copy each deck
+for a new game, which preserves the existing IDs.
 
 ```ts
-import { createGame, utils } from '@ua/engine';
-import { CardSchema } from '@ua/engine/types';
-import { matchesName } from '@ua/engine/utils/cards';
-import { getDeckSizeError } from '@ua/engine/utils/decks';
+import { createGame } from '@ua/engine';
+import type { CardInstance } from '@ua/engine/types/card/publicTypes';
+
+export function gameForDecks(first: CardInstance[], second: CardInstance[]) {
+  return createGame({
+    playerOne: () => structuredClone(first),
+    playerTwo: () => structuredClone(second),
+  });
+}
+```
+
+A deck supplied through `SetupData` overrides that player's factory. The game
+excludes local sandbox moves by default. See the [client example](src/game/createGame.integration.test.ts)
+for how to start the client and submit moves.
+
+### Supported imports
+
+| Entry point | What it provides |
+| --- | --- |
+| `@ua/engine` | `createGame`, `redactPrivateDeckWindowState`, and the `utils` namespace |
+| `@ua/engine/utils` | Card, deck, Raid, and logging helpers, including `setEngineLogger` |
+| `@ua/engine/utils/cards` | Card helpers such as `matchesName` |
+| `@ua/engine/utils/decks` | Deck assembly and validation with `assembleGameReadyDeck` and `getDeckSizeError` |
+| `@ua/engine/types` | Zod validators `CardSchema`, `AnyCardSchema`, `ApCardSchema`, and `CardAbilitySchema` |
+
+These three paths expose TypeScript types only.
+
+```ts
 import type { DeckDefaults, SetupData } from '@ua/engine/game/setupGame';
 import type { CardInstance } from '@ua/engine/types/card/publicTypes';
 import type { GameState } from '@ua/engine/types/gameState/state';
 ```
 
-- `@ua/engine` provides `createGame`, `redactPrivateDeckWindowState` and `utils`. CommonJS consumers can use `const { createGame, utils } = require('@ua/engine')`.
-- `@ua/engine/utils` shares the card, deck, Raid and logging helpers with the root namespace. The cards and decks subpaths expose focused barrels.
-- `@ua/engine/types` provides the runtime validators `CardSchema`, `AnyCardSchema`, `ApCardSchema` and `CardAbilitySchema`. Use type-only imports from the three owning modules shown above. Other internal paths are private.
+Other internal paths are private. The [package export map](package.json) defines the public API.
 
-Call `createGame({ playerOne: makeDeckA, playerTwo: makeDeckB })` with factories returning fresh arrays of card instances. A setup deck overrides its factory. The game excludes local sandbox moves by default. Supply a logger with `utils.setEngineLogger(logger)`.
+## Verify a change
+
+Run **`yarn verify`** before opening a pull request. It checks the capability
+index, type-checks the project, runs the tests, builds the package, and checks
+its exports. For a faster feedback loop, run individual steps.
+
+| Command | Scope |
+| --- | --- |
+| `yarn test:unit` | Unit tests without integration tests |
+| `yarn test` | All engine tests, including the boardgame.io client and capability generator |
+| `yarn type-check` | TypeScript source and tests |
+| `yarn build` | Runtime files and declarations in `dist/` |
+| `yarn check:exports` | After a build, check NodeNext and bundler types, Node import and require identity, and a Vite browser bundle |
+
+See [Contributing](CONTRIBUTING.md) for UI checks and changes that span both projects.
+
+### Engine capabilities
+
+When a mechanic changes, add a regression test alongside the implementation
+and update the [digest](docs/ENGINE_DIGEST.md). Update execution patterns in
+[the generator](scripts/generate-capabilities.ts) if needed. Run
+`yarn generate-capabilities` and commit the regenerated
+[index](capabilities/ENGINE_CAPABILITIES.json) with the change.
+Use `yarn verify:capabilities` to check for drift without writing files.
+
+The generator reads local schemas and handler registries. It normalizes the
+digest to LF for its checksum and omits timestamps and commit IDs. Private
+packages include the digest and index under `source/` at the same relative
+paths. The release manifest records the source commit.
 
 ## Build and dependency boundaries
 
-Keep the complete package `dist` directory together. Browser bundlers use ES modules. Node import and require share the CommonJS implementation. The host's separate `yarn build:engine` command still produces one standalone `dist/engine/index.cjs` with external dependencies.
+Keep the entire `dist/` directory together. Browser bundlers use ES modules.
+Node imports and CommonJS calls such as `require('@ua/engine')` share one
+CommonJS implementation. The host's separate `yarn build:engine` command
+produces `dist/engine/index.cjs` with external dependencies.
 
-Public entry points have declarations in `dist/declarations`. The private graph keeps eight recursive Zod modules as TypeScript so the consumer can infer the exact schema types without expanding them past the declaration serializer's limit. These files are type dependencies only. The build resolves source aliases to package-local paths.
+Public declarations live in `dist/declarations/`. Eight recursive Zod modules
+remain as type-only TypeScript dependencies so consumers can infer the exact
+schema types within the declaration serializer's size limit. The build
+rewrites source aliases to package-local paths.
 
-The compiled package shares boardgame.io's native Immer 9 dependency by default. CI installs the tarball and resumes a Raid play with both native and adapter dependencies. For the source app, keep one [Immer adapter](vendor/immer-compat/README.md) for boardgame.io and the engine. Yarn Classic resolves dependencies from the installing project's settings. When embedding the package, carry over the adapter resolution and the `ts-toolbelt` 6.3.6 pin for strict checking of boardgame.io's declarations. The newer 6.15.5 declarations exceed TypeScript's recursion limit in this graph.
+The released package shares boardgame.io's native Immer 9 by default. When
+embedding the source, configure the installing project's Yarn resolutions
+so boardgame.io and the engine share one [Immer adapter](vendor/immer-compat/README.md).
+Pin `ts-toolbelt` to `6.3.6` for strict checking of boardgame.io's declarations.
+Version `6.15.5` exceeds TypeScript's recursion limit here. CI tests resuming
+a Raid play with both dependency configurations.
+
+## Private releases
+
+The private package release works with either public or private source visibility.
+Pull requests rehearse packaging. After verification, each commit landing
+on `main` publishes a private `@open-tcgs/engine` version. A cold frozen
+install checks the version, source commit, and shipped files before CI creates
+the matching `vX.Y.Z` tag.
+
+| Change | What to do with [`RELEASE_LINE`](RELEASE_LINE) |
+| --- | --- |
+| Compatible fix | Leave it unchanged. Each first-parent commit after the line starts adds one patch. |
+| New feature | Advance the minor line, for example from `0.1` to `0.2`. |
+| Breaking change | Advance the major line, for example from `0.2` to `1.0`. |
+
+Each line starts at patch zero. Review line changes with the implementation.
+Rebuilding a commit selects the same version. Never move a tag or overwrite
+a published package. Make fixes in a new commit.
+
+To rehearse locally, run `yarn verify` in a clean, full Git checkout, then run
+`node scripts/package-release.mjs <new-output-directory>`. The script assigns
+the release name and version only to the packed manifest.
+
+Each GitHub Release retains the verified deployment `package.json` and
+`yarn.lock`. Yarn resolves the exact version first, then writes the compatible
+range (for example `^0.1.0`) using an isolated cache. The lockfile records the
+source commit for builds without Git metadata. Update the consuming app's
+lockfile and submodule together.
+
+## License
+
+The [MIT license](LICENSE) covers the software. Third-party artwork and other
+intellectual property remain subject to their own terms.

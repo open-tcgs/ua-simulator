@@ -8,7 +8,7 @@ describe('suppression of granted Raid targets', () => {
     timing: 'continuous' as const,
     actions: [{ type: 'replacementEffect' as const, effectType: 'raidTarget' as const }],
   };
-  const source = createTestCard({ name: 'Gurren', raidTargets: ['Kamina'] });
+  const source = createTestCard({ name: 'SampleBE', raidTargets: ['SampleCC'] });
 
   for (const [label, target] of [
     ['blanket', createTestCard({ abilitiesSuppressed: true })],
@@ -19,16 +19,16 @@ describe('suppression of granted Raid targets', () => {
     ],
   ] as const) {
     it(`ignores a ${label}-suppressed grant but preserves printed Raid matches`, () => {
-      target.name = 'Rossiu';
+      target.name = 'SampleEB';
       target.abilities = [grant];
       expect(isRaidTargetMatch(source, target)).toBe(false);
-      expect(isRaidTargetMatch(createTestCard({ raidTargets: ['Rossiu'] }), target)).toBe(true);
+      expect(isRaidTargetMatch(createTestCard({ raidTargets: ['SampleEB'] }), target)).toBe(true);
     });
   }
 
   it('allows the grant when only an unrelated timing is suppressed', () => {
     const target = createTestCard({
-      name: 'Rossiu',
+      name: 'SampleEB',
       suppressedTimings: ['onPlayed'],
       abilities: [grant],
     });

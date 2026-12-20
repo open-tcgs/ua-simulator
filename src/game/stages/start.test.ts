@@ -137,7 +137,7 @@ describe('Start Stage Logic', () => {
     it('should include passive energy generation from active cards', () => {
       const { gameState, ctx, events } = setupStartStageTest();
       const cardAbility: CardAbility = {
-        id: 'siune-energy',
+        id: 'energyProvider-energy',
         timing: 'duringYourTurn' as const,
         passive: true,
         actions: [{ type: 'gainEnergyGeneration', amount: 1 }],
@@ -149,14 +149,14 @@ describe('Start Stage Logic', () => {
           },
         ],
       };
-      const siune = {
+      const energyProvider = {
         ...createTestCard(),
-        gameCardId: 'siune',
+        gameCardId: 'energyProvider',
         energyGeneration: 1,
         restForDuration: 1, // Rested
         abilities: [cardAbility],
       };
-      gameState.playerField.energyLine = [siune];
+      gameState.playerField.energyLine = [energyProvider];
 
       processStartOfTurn({ G: gameState, ctx, events });
 

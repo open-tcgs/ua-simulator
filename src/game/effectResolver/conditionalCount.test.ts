@@ -12,11 +12,11 @@ import { getActiveResolutionDecisionToken, PendingAbility } from '@core-types';
 describe('conditionalCount Integration', () => {
   // ... (rest of the tests)
   it('should use conditionalCount in draw action', () => {
-    const alice = createTestCard({ name: 'Alice', gameCardId: 'alice' });
+    const fixtureFW = createTestCard({ name: 'FixtureFW', gameCardId: 'fixtureFW' });
 
     const G = createTestGameState({
       playerField: createTestField({
-        frontLine: [alice],
+        frontLine: [fixtureFW],
         deck: [
           createTestCard({ gameCardId: 'd1' }),
           createTestCard({ gameCardId: 'd2' }),
@@ -32,7 +32,7 @@ describe('conditionalCount Integration', () => {
           count: 1,
           conditionalCount: [
             {
-              conditions: [{ type: 'cardExists', targetCardName: 'Alice' }],
+              conditions: [{ type: 'cardExists', targetCardName: 'FixtureFW' }],
               count: 2,
             },
           ],
@@ -56,13 +56,13 @@ describe('conditionalCount Integration', () => {
   });
 
   it('should convert interactive choice to automatic all when count is "all"', () => {
-    const alice = createTestCard({ name: 'Alice', gameCardId: 'alice' });
+    const fixtureFW = createTestCard({ name: 'FixtureFW', gameCardId: 'fixtureFW' });
     const t1 = createTestCard({ gameCardId: 't1', name: 'Target' });
     const t2 = createTestCard({ gameCardId: 't2', name: 'Target' });
 
     const G = createTestGameState({
       playerField: createTestField({
-        frontLine: [alice, t1, t2],
+        frontLine: [fixtureFW, t1, t2],
       }),
     });
 
@@ -91,18 +91,18 @@ describe('conditionalCount Integration', () => {
 
     // Both targets should be sidelined
     expect(G.playerField.sidelined).toHaveLength(2);
-    expect(G.playerField.frontLine.filter(Boolean)).toHaveLength(1); // Only Alice remains
+    expect(G.playerField.frontLine.filter(Boolean)).toHaveLength(1); // Only FixtureFW remains
   });
 
   it('should respect increased count in interactive choice', () => {
-    const alice = createTestCard({ name: 'Alice', gameCardId: 'alice' });
+    const fixtureFW = createTestCard({ name: 'FixtureFW', gameCardId: 'fixtureFW' });
     const t1 = createTestCard({ gameCardId: 't1', name: 'Target' });
     const t2 = createTestCard({ gameCardId: 't2', name: 'Target' });
     const t3 = createTestCard({ gameCardId: 't3', name: 'Target' });
 
     const G = createTestGameState({
       playerField: createTestField({
-        frontLine: [alice, t1, t2, t3],
+        frontLine: [fixtureFW, t1, t2, t3],
       }),
     });
 

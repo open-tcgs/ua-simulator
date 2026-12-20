@@ -189,7 +189,7 @@ function continueAfterHandToSidelineEnergyDecision(
   const confirmation = orchestration.confirmAbilityTargets(G, playerID, decision);
   if (confirmation === INVALID_MOVE) {
     // Declining can make the current selection invalid (for example, a
-    // printed-zero TAKA under a Blue-3 restriction). Keep the cards in place
+    // printed-zero card under a Blue-3 restriction). Keep the cards in place
     // and return to target selection instead of treating the public move as
     // illegal or advancing the action.
     resetHandToSidelineProfileSelection(G);

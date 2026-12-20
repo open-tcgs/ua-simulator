@@ -73,7 +73,7 @@ describe('deck window action schemas', () => {
         destination: 'hand',
         selectionMin: 3,
         selectionMax: 3,
-        restrictions: { affinity: 'Ten Swords' },
+        restrictions: { affinity: 'Ten Weapons' },
         orderMode: 'chooseOrder',
         selectedVisibility: 'private',
       },
@@ -93,7 +93,7 @@ describe('deck window action schemas', () => {
         selectionMin: 0,
         selectionMax: 2,
         selectionSlots: [
-          { affinity: 'Penguin Logistics' },
+          { affinity: 'Sample Logistics' },
           { type: 'character', bpMin: 2500, bpMax: 2500 },
         ],
       },
@@ -119,9 +119,9 @@ describe('deck window action schemas', () => {
         type: 'moveLookedCards',
         lookId: 'look-under-saved-target',
         destination: 'under',
-        destinationTarget: { type: 'savedResult', resultKey: 'narakuDestination' },
+        destinationTarget: { type: 'savedResult', resultKey: 'fixtureDBDestination' },
         destinationRestrictions: {
-          name: 'Naraku',
+          name: 'SampleDN',
           zones: ['frontLine', 'energyLine'],
           targetField: 'self',
         },
@@ -273,8 +273,8 @@ describe('deck window action schemas', () => {
       type: 'moveLookedCards',
       lookId: 'look-invalid-saved-target',
       destination: 'under',
-      destinationTarget: { type: 'savedResult', resultKey: 'narakuDestination' },
-      destinationRestrictions: { name: 'Naraku', zones: ['frontLine'], targetField: 'self' },
+      destinationTarget: { type: 'savedResult', resultKey: 'fixtureDBDestination' },
+      destinationRestrictions: { name: 'SampleDN', zones: ['frontLine'], targetField: 'self' },
       selectionMin: 1,
       selectionMax: 1,
     } as const;
@@ -297,21 +297,21 @@ describe('deck window action schemas', () => {
     ).toBe(false);
     const normalized = EffectActionSchema.parse({
       ...base,
-      destinationTarget: { type: 'savedResult', resultKey: ' narakuDestination ' },
+      destinationTarget: { type: 'savedResult', resultKey: ' fixtureDBDestination ' },
     });
     if (normalized.type !== 'moveLookedCards') {
       throw new Error('Expected a moveLookedCards action');
     }
     expect(normalized.destinationTarget).toEqual({
       type: 'savedResult',
-      resultKey: 'narakuDestination',
+      resultKey: 'fixtureDBDestination',
     });
     expect(
       EffectActionSchema.safeParse({
         type: 'placeUnder',
         sourceRestrictions: { zones: ['hand'] },
-        destinationRestrictions: { name: 'Naraku' },
-        destinationTarget: { type: 'savedResult', resultKey: 'narakuDestination' },
+        destinationRestrictions: { name: 'SampleDN' },
+        destinationTarget: { type: 'savedResult', resultKey: 'fixtureDBDestination' },
       }).success,
     ).toBe(true);
     expect(
@@ -319,7 +319,7 @@ describe('deck window action schemas', () => {
         type: 'placeFromDeck',
         count: 1,
         destinationZone: 'frontLine',
-        destinationTarget: { type: 'savedResult', resultKey: 'narakuDestination' },
+        destinationTarget: { type: 'savedResult', resultKey: 'fixtureDBDestination' },
       }).success,
     ).toBe(false);
   });

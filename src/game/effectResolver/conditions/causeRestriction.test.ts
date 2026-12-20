@@ -6,12 +6,12 @@ import { CardCondition } from '@core-types';
 describe('causeRestrictionHandler', () => {
   it('should return true if causeCardId matches restrictions', () => {
     const G = createTestGameState();
-    const causeCard = createTestCard({ gameCardId: 'cause-id', name: 'Chihiro Rokuhira' });
+    const causeCard = createTestCard({ gameCardId: 'cause-id', name: 'SampleAK SampleAL' });
     G.playerField.frontLine = [causeCard]; // Put it somewhere findCardById can find it
 
     const condition: CardCondition = {
       type: 'causeRestriction',
-      causeRestriction: { name: 'Chihiro Rokuhira' },
+      causeRestriction: { name: 'SampleAK SampleAL' },
     };
 
     const result = causeRestrictionHandler(G, condition, 'source-id', '0', {
@@ -29,7 +29,7 @@ describe('causeRestrictionHandler', () => {
 
     const condition: CardCondition = {
       type: 'causeRestriction',
-      causeRestriction: { name: 'Chihiro Rokuhira' },
+      causeRestriction: { name: 'SampleAK SampleAL' },
     };
 
     const result = causeRestrictionHandler(G, condition, 'source-id', '0', {
@@ -44,7 +44,7 @@ describe('causeRestrictionHandler', () => {
     const G = createTestGameState();
     const condition: CardCondition = {
       type: 'causeRestriction',
-      causeRestriction: { name: 'Chihiro Rokuhira' },
+      causeRestriction: { name: 'SampleAK SampleAL' },
     };
 
     const result = causeRestrictionHandler(G, condition, 'source-id', '0', {

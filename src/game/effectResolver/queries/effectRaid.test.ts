@@ -17,12 +17,12 @@ describe('source-bound effect Raid', () => {
     const G = createTestGameState();
     const top = createTestCard({
       gameCardId: 'top',
-      name: 'Gurren Lagann',
-      raidTargets: ['Simon'],
+      name: 'SampleBE SampleBF',
+      raidTargets: ['SampleEK'],
       keywords: { raid: { name: 'raid', value: 1 } },
     });
-    const source = createTestCard({ gameCardId: 'source', name: 'Simon' });
-    const other = createTestCard({ gameCardId: 'other', name: 'Simon' });
+    const source = createTestCard({ gameCardId: 'source', name: 'SampleEK' });
+    const other = createTestCard({ gameCardId: 'other', name: 'SampleEK' });
     G.playerField.frontLine = [source, other];
     expect(canUseEffectRaid(G, top, action, '0', 'source')).toBe(true);
     G.pendingPlayCard = {
@@ -42,7 +42,7 @@ describe('source-bound effect Raid', () => {
 
   it('consumes the name only on success and buffs the live top, scoped by player and turn', () => {
     const G = createTestGameState();
-    const top = createTestCard({ gameCardId: 'top', name: 'Gurren Lagann' });
+    const top = createTestCard({ gameCardId: 'top', name: 'SampleBE SampleBF' });
     const captured = { baseCardId: 'source', nameLimitKey: 'attack-end', bpBonus: 1000 };
     G.playerField.frontLine = [top];
     completeEffectRaid(G, top, '0', captured);
@@ -62,9 +62,9 @@ describe('source-bound effect Raid', () => {
 
   it('admits an independently chosen base without binding it to the source', () => {
     const G = createTestGameState();
-    const base = createTestCard({ gameCardId: 'different-base', name: 'DEN-O Base' });
+    const base = createTestCard({ gameCardId: 'different-base', name: 'SampleAS Base' });
     const source = createTestCard({ gameCardId: 'source', name: 'Unrelated Source' });
-    const top = createTestCard({ gameCardId: 'top', raidTargets: ['DEN-O Base'] });
+    const top = createTestCard({ gameCardId: 'top', raidTargets: ['SampleAS Base'] });
     G.playerField.frontLine = [source, base];
     const chosenBaseAction = PlayCardActionSchema.parse({
       type: 'playCard',
@@ -89,9 +89,9 @@ describe('source-bound effect Raid', () => {
 
   it('binds a saved-result Raid to exactly one captured base and fails closed', () => {
     const G = createTestGameState();
-    const base = createTestCard({ gameCardId: 'restored-base', name: 'DEN-O Base' });
-    const other = createTestCard({ gameCardId: 'other-base', name: 'DEN-O Base' });
-    const top = createTestCard({ gameCardId: 'top', raidTargets: ['DEN-O Base'] });
+    const base = createTestCard({ gameCardId: 'restored-base', name: 'SampleAS Base' });
+    const other = createTestCard({ gameCardId: 'other-base', name: 'SampleAS Base' });
+    const top = createTestCard({ gameCardId: 'top', raidTargets: ['SampleAS Base'] });
     G.playerField.frontLine = [base, other];
     G.activeResolution = { savedActionResults: { restored: ['restored-base'] } };
     const savedAction = PlayCardActionSchema.parse({

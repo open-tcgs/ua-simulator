@@ -3,16 +3,16 @@ import { createTestCard, createTestGameState } from '../../test/factories';
 import { getEffectiveCardName } from './getEffectiveCardName';
 import { moveCard } from '../mutators/moveCard';
 
-const REPLACED = 'Talulah, the Undying Black Snake';
-const PRINTED = 'Fighter Talulah';
+const REPLACED = 'SampleER, the SampleES';
+const PRINTED = 'Fighter SampleER';
 
-function intrinsicCard(id = 'talulah') {
+function intrinsicCard(id = 'fixtureEB') {
   return createTestCard({
     gameCardId: id,
     name: PRINTED,
     abilities: [
       {
-        id: 'talulah-intrinsic-name',
+        id: 'fixtureEB-intrinsic-name',
         timing: 'continuous',
         conditions: [{ type: 'sidelineCount', operator: '>=', value: 15 }],
         nameReplacement: { name: REPLACED, intrinsic: true },
@@ -81,7 +81,7 @@ describe('intrinsic effective card names', () => {
 
   it('captures replacement identity before recovery lowers the live sideline count', () => {
     const G = createTestGameState();
-    const card = intrinsicCard('recovering-talulah');
+    const card = intrinsicCard('recovering-fixtureEB');
     addSidelineCount(G, '0', 14);
     G.playerField.sidelined.push(card);
 
@@ -93,7 +93,7 @@ describe('intrinsic effective card names', () => {
 
   it('keeps a sideline event snapshot at the identity captured before the move', () => {
     const G = createTestGameState();
-    const card = intrinsicCard('sidelined-talulah');
+    const card = intrinsicCard('sidelined-fixtureEB');
     addSidelineCount(G, '0', 14);
     G.playerField.hand.push(card);
 

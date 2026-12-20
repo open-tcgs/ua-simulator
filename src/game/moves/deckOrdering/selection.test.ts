@@ -228,19 +228,19 @@ describe('moveLookedCards selected hand reveal', () => {
 
   it('places a private looked card under the saved, revalidated destination', () => {
     const looked = createTestCard({ gameCardId: 'looked-under', visibility: 'private' });
-    const destination = createTestCard({ gameCardId: 'naraku-destination', name: 'Naraku' });
+    const destination = createTestCard({ gameCardId: 'fixtureDB-destination', name: 'SampleDN' });
     const { G, active, action } = createPrivateWindowState({ cards: [looked] });
     G.playerField.frontLine = [destination];
-    active.savedActionResults = { narakuDestination: [destination.gameCardId] };
+    active.savedActionResults = { fixtureDBDestination: [destination.gameCardId] };
     active.targets = [looked.gameCardId];
     const underAction: MoveLookedCardsAction = {
       ...action,
       destination: 'under',
       selectionMin: 1,
       selectionMax: 1,
-      destinationTarget: { type: 'savedResult' as const, resultKey: 'narakuDestination' },
+      destinationTarget: { type: 'savedResult' as const, resultKey: 'fixtureDBDestination' },
       destinationRestrictions: {
-        name: 'Naraku',
+        name: 'SampleDN',
         zones: ['frontLine', 'energyLine'],
         targetField: 'self' as const,
       },
@@ -258,30 +258,30 @@ describe('moveLookedCards selected hand reveal', () => {
   });
 
   it('rejects missing, stale, multiple, or consumed saved destinations atomically', () => {
-    const cases = [undefined, ['not-on-field'], ['first', 'second'], ['consumed-naraku']] as const;
+    const cases = [undefined, ['not-on-field'], ['first', 'second'], ['consumed-fixtureDB']] as const;
 
     for (const savedDestination of cases) {
       const looked = createTestCard({
         gameCardId: `looked-${savedDestination?.join('-') ?? 'missing'}`,
       });
       const { G, active, action } = createPrivateWindowState({ cards: [looked] });
-      const nonNaraku = createTestCard({ gameCardId: 'not-naraku', name: 'Not Naraku' });
-      const consumedNaraku = createTestCard({ gameCardId: 'consumed-naraku', name: 'Naraku' });
-      G.playerField.frontLine = [nonNaraku, consumedNaraku];
+      const nonFixtureDB = createTestCard({ gameCardId: 'not-fixtureDB', name: 'Not SampleDN' });
+      const consumedFixtureDB = createTestCard({ gameCardId: 'consumed-fixtureDB', name: 'SampleDN' });
+      G.playerField.frontLine = [nonFixtureDB, consumedFixtureDB];
       active.savedActionResults = savedDestination
-        ? { narakuDestination: [...savedDestination] }
+        ? { fixtureDBDestination: [...savedDestination] }
         : undefined;
-      if (savedDestination?.[0] === 'consumed-naraku') {
-        active.consumedSavedActionResults = { narakuDestination: ['consumed-naraku'] };
+      if (savedDestination?.[0] === 'consumed-fixtureDB') {
+        active.consumedSavedActionResults = { fixtureDBDestination: ['consumed-fixtureDB'] };
       }
       const underAction: MoveLookedCardsAction = {
         ...action,
         destination: 'under',
         selectionMin: 1,
         selectionMax: 1,
-        destinationTarget: { type: 'savedResult' as const, resultKey: 'narakuDestination' },
+        destinationTarget: { type: 'savedResult' as const, resultKey: 'fixtureDBDestination' },
         destinationRestrictions: {
-          name: 'Naraku',
+          name: 'SampleDN',
           zones: ['frontLine', 'energyLine'],
           targetField: 'self' as const,
         },
@@ -296,20 +296,20 @@ describe('moveLookedCards selected hand reveal', () => {
     }
   });
 
-  it('rejects a saved destination that no longer matches the Naraku restriction atomically', () => {
-    const looked = createTestCard({ gameCardId: 'looked-non-naraku' });
+  it('rejects a saved destination that no longer matches the SampleDN restriction atomically', () => {
+    const looked = createTestCard({ gameCardId: 'looked-non-fixtureDB' });
     const { G, active, action } = createPrivateWindowState({ cards: [looked] });
-    const nonNaraku = createTestCard({ gameCardId: 'saved-non-naraku', name: 'Not Naraku' });
-    G.playerField.frontLine = [nonNaraku];
-    active.savedActionResults = { narakuDestination: [nonNaraku.gameCardId] };
+    const nonFixtureDB = createTestCard({ gameCardId: 'saved-non-fixtureDB', name: 'Not SampleDN' });
+    G.playerField.frontLine = [nonFixtureDB];
+    active.savedActionResults = { fixtureDBDestination: [nonFixtureDB.gameCardId] };
     const underAction: MoveLookedCardsAction = {
       ...action,
       destination: 'under',
       selectionMin: 1,
       selectionMax: 1,
-      destinationTarget: { type: 'savedResult' as const, resultKey: 'narakuDestination' },
+      destinationTarget: { type: 'savedResult' as const, resultKey: 'fixtureDBDestination' },
       destinationRestrictions: {
-        name: 'Naraku',
+        name: 'SampleDN',
         zones: ['frontLine', 'energyLine'],
         targetField: 'self' as const,
       },
@@ -320,7 +320,7 @@ describe('moveLookedCards selected hand reveal', () => {
       'INVALID_MOVE',
     );
     expect(active.deckWindows?.['look-1']).toEqual(beforeWindow);
-    expect(nonNaraku.cardsUnder).toEqual([]);
+    expect(nonFixtureDB.cardsUnder).toEqual([]);
     expect(G.turnHistory.events.filter((event) => event.type === 'movedToZone')).toEqual([]);
   });
 });
