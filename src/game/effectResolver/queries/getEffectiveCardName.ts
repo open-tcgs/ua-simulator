@@ -142,7 +142,7 @@ function isPersistentZone(zone: string): boolean {
   return ['hand', 'deck', 'sidelined', 'life', 'removal'].includes(zone);
 }
 
-function getResolutionOwner(G: GameState, cardId: string): string | undefined {
+export function getResolutionOwner(G: GameState, cardId: string): string | undefined {
   const pending =
     G.pendingAbilities.find((entry) => entry.sourceCardId === cardId) ||
     G.triggerBuffer.find((entry) => entry.sourceCardId === cardId);

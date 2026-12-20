@@ -506,7 +506,7 @@ export function canPlayFromHandToLine(
   return !!card && canStartNormalPlay(G, field, card, playerId, line, 'hand');
 }
 
-function canStartNormalPlay(
+export function canStartNormalPlay(
   G: GameState,
   field: Field,
   card: CardInstance,
