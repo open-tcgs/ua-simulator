@@ -179,6 +179,76 @@ describe('OverlaySurface', () => {
     expect(screen.getByRole('button', { name: 'Hand' })).toHaveFocus();
   });
 
+  it('updates an older surface name without stealing ownership or focus', () => {
+    const board = (firstName: string, secondName: string, secondOpen = true) => (
+      <BoardSurface opponentHandLength={0} opponentHand={null} hand={<button>Hand</button>}>
+        <OverlaySurface presentationProps={{ 'aria-label': firstName }}>
+          <button>First choice</button>
+        </OverlaySurface>
+        {secondOpen && (
+          <OverlaySurface presentationProps={{ 'aria-label': secondName }}>
+            <button>Second choice</button>
+            <button>Another choice</button>
+          </OverlaySurface>
+        )}
+      </BoardSurface>
+    );
+    const view = render(board('First prompt', 'Second prompt'));
+    const choice = screen.getByRole('button', { name: 'Another choice' });
+    choice.focus();
+    view.rerender(board('Updated first', 'Second prompt'));
+    expect(screen.getByRole('dialog', { name: 'Second prompt' })).toContainElement(choice);
+    expect(choice).toHaveFocus();
+    expect(screen.getByText('First choice').closest('[inert]')).toBeTruthy();
+
+    view.rerender(board('Updated first', 'Updated second'));
+    expect(screen.getByRole('dialog', { name: 'Updated second' })).toContainElement(choice);
+    expect(choice).toHaveFocus();
+
+    view.rerender(board('Updated first', 'Updated second', false));
+    expect(screen.getByRole('dialog', { name: 'Updated first' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'First choice' })).toHaveFocus();
+  });
+
+  it('restores the board when resolution closes before an overlapping host dialog', async () => {
+    const board = (resolutionOpen: boolean, hostOpen: boolean) => (
+      <>
+        <BoardSurface opponentHandLength={0} opponentHand={null} hand={<button>Hand</button>}>
+          <button>Board action</button>
+          <OverlaySurface isMinimized={!resolutionOpen} header="Resolution">
+            <button>Resolution choice</button>
+          </OverlaySurface>
+        </BoardSurface>
+        <AppDialog open={hostOpen} onClose={() => undefined} title="Host dialog">
+          <button>Host choice</button>
+        </AppDialog>
+      </>
+    );
+    const view = render(board(true, false));
+    // jsdom does not reflect the native inert property onto the DOM attribute.
+    Object.defineProperty(view.container, 'inert', {
+      configurable: true,
+      get() { return this.hasAttribute('inert'); },
+      set(value: boolean) { this.toggleAttribute('inert', value); },
+    });
+    const action = screen.getByText('Board action');
+    expect(action.closest('[inert]')).toBeTruthy();
+    view.rerender(board(true, true));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Host dialog' })).toBeInTheDocument());
+
+    view.rerender(board(false, true));
+    expect(view.container).toHaveAttribute('aria-hidden', 'true');
+    expect(view.container).toHaveAttribute('inert');
+    // Headless UI owns the app root; the resolution lock must be gone.
+    expect(screen.getByTestId('board-shell')).not.toHaveAttribute('inert');
+    view.rerender(board(false, false));
+    await waitFor(() => expect(view.container).not.toHaveAttribute('aria-hidden'));
+    expect(action.closest('[inert]')).toBeNull();
+    expect(view.container.inert).toBeFalsy();
+    action.focus();
+    expect(action).toHaveFocus();
+  });
+
   it.each(['first', 'second'] as const)('keeps the %s surface modal when the other unmounts', (survivor) => {
     const board = (first: boolean, second: boolean) => (
       <BoardSurface opponentHandLength={0} opponentHand={null} hand={<button>Hand choice</button>}>

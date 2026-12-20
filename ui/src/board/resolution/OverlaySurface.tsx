@@ -6,17 +6,17 @@ import {
   useResolutionOverlayOutlet,
 } from '../ResolutionPortalContext';
 
-type DialogOwner = {
-  surface: HTMLElement;
-  label?: string;
-  labelledBy?: string;
-  wasInert: boolean;
+type DialogName = { label?: string; labelledBy?: string };
+type DialogOwner = DialogName & { surface: HTMLElement; wasInert: boolean };
+type DialogRegistration = {
+  updateName: (name: DialogName) => void;
+  unregister: () => void;
 };
 
 // The board hand and every active resolution surface share one dialog frame.
-const dialogRegistrations = new WeakMap<HTMLElement, (owner: DialogOwner) => () => void>();
+const dialogRegistrations = new WeakMap<HTMLElement, (owner: DialogOwner) => DialogRegistration>();
 
-function registerDialogOwner(dialog: HTMLElement, owner: DialogOwner): () => void {
+function registerDialogOwner(dialog: HTMLElement, owner: DialogOwner): DialogRegistration {
   const existing = dialogRegistrations.get(dialog);
   if (existing) return existing(owner);
 
@@ -31,9 +31,19 @@ function registerDialogOwner(dialog: HTMLElement, owner: DialogOwner): () => voi
   const inertSiblings: HTMLElement[] = [];
   for (let current: HTMLElement | null = dialog; current?.parentElement; current = current.parentElement) {
     for (const sibling of current.parentElement.children) {
-      if (sibling !== current && sibling instanceof HTMLElement && !sibling.hasAttribute('inert')) {
-        sibling.setAttribute('inert', '');
-        inertSiblings.push(sibling);
+      if (sibling === current || !(sibling instanceof HTMLElement)) continue;
+      // Headless UI may independently lock the application's body-level mount
+      // container. Lock its contents so either dialog can close first.
+      const targets = current.parentElement === document.body &&
+        sibling.matches('div:not([tabindex]):not([contenteditable]):not([role])') &&
+        sibling.children.length > 0
+        ? Array.from(sibling.children)
+        : [sibling];
+      for (const target of targets) {
+        if (target instanceof HTMLElement && !target.hasAttribute('inert')) {
+          target.setAttribute('inert', '');
+          inertSiblings.push(target);
+        }
       }
     }
     if (current.parentElement === document.body) break;
@@ -93,11 +103,11 @@ function registerDialogOwner(dialog: HTMLElement, owner: DialogOwner): () => voi
     if (active.labelledBy) dialog.setAttribute('aria-labelledby', active.labelledBy);
   }
 
-  function addOwner(entry: DialogOwner): () => void {
+  function addOwner(entry: DialogOwner): DialogRegistration {
     owners.push(entry);
     activateLastOwner();
     focusFirst();
-    return () => {
+    function unregister() {
       const wasActive = owners.at(-1) === entry;
       owners.splice(owners.indexOf(entry), 1);
       if (entry.surface !== dialog && !entry.wasInert) entry.surface.removeAttribute('inert');
@@ -113,6 +123,13 @@ function registerDialogOwner(dialog: HTMLElement, owner: DialogOwner): () => voi
       for (const sibling of inertSiblings) sibling.removeAttribute('inert');
       for (const attribute of ['role', 'aria-modal', 'tabindex', 'aria-label', 'aria-labelledby']) dialog.removeAttribute(attribute);
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    }
+    return {
+      unregister,
+      updateName(name) {
+        Object.assign(entry, name);
+        if (owners.at(-1) === entry) activateLastOwner();
+      },
     };
   }
 
@@ -148,16 +165,30 @@ export const OverlaySurface: FC<OverlaySurfaceProps> = ({
   const [actionOutlet, setActionOutlet] = useState<HTMLElement | null>(null);
 
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const registrationRef = useRef<DialogRegistration | null>(null);
+  const nameRef = useRef<DialogName>({});
   const headerId = useId();
   const label = presentationProps?.['aria-label'] ?? (header ? undefined : 'Resolve ability');
   const labelledBy = presentationProps?.['aria-labelledby'] ?? (label ? undefined : headerId);
 
   useLayoutEffect(() => {
+    nameRef.current = { label, labelledBy };
+    registrationRef.current?.updateName(nameRef.current);
+  }, [label, labelledBy]);
+
+  useLayoutEffect(() => {
     const surface = surfaceRef.current;
     if (isMinimized || !surface) return;
     const dialog = surface.closest<HTMLElement>('[data-resolution-dialog-frame]') ?? surface;
-    return registerDialogOwner(dialog, { surface, label, labelledBy, wasInert: surface.hasAttribute('inert') });
-  }, [isMinimized, overlayOutlet, label, labelledBy]);
+    const registration = registerDialogOwner(dialog, {
+      surface, ...nameRef.current, wasInert: surface.hasAttribute('inert'),
+    });
+    registrationRef.current = registration;
+    return () => {
+      registrationRef.current = null;
+      registration.unregister();
+    };
+  }, [isMinimized, overlayOutlet]);
 
   if (isMinimized) return null;
 
