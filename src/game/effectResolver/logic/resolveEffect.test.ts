@@ -70,10 +70,10 @@ describe('resolveEffect', () => {
     'retains direct damage and its draw with an executor context: %s',
     (withContext) => {
       const provider = createTestCard({
-        gameCardId: 'hoshi-provider',
+        gameCardId: 'replacementActor-provider',
         abilities: [
           {
-            id: 'hoshi-replacement',
+            id: 'replacementActor-replacement',
             timing: 'continuous',
             oncePerTurn: true,
             damageReplacement: { minimum: 2, replacementCount: 1, optional: true },

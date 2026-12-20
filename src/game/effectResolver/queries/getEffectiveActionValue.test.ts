@@ -48,7 +48,7 @@ describe('getEffectiveActionValue', () => {
 
   it('should evaluate conditionalValue with trigger cause context', () => {
     const G = createTestGameState();
-    const sungJinwoo = createTestCard({ gameCardId: 'sung-jinwoo', name: 'SampleEP' });
+    const sungJinwoo = createTestCard({ gameCardId: 'sample-fighter', name: 'SampleEP' });
     G.playerField.frontLine = [sungJinwoo];
 
     const action: TestAction = {
@@ -71,7 +71,7 @@ describe('getEffectiveActionValue', () => {
     expect(
       getEffectiveActionValue(G, action, 'source-card', '0', {
         playerId: '0',
-        causeCardId: 'sung-jinwoo',
+        causeCardId: 'sample-fighter',
       }),
     ).toBe('active');
   });

@@ -11,13 +11,13 @@ describe('hand-to-sideline required-energy profiles', () => {
   test('prompts per instance and applies the accepted alternate only to that copy', () => {
     const G = createTestGameState();
     const first = createTestCard({
-      gameCardId: 'taka-a',
+      gameCardId: 'energyPaymentToken-a',
       requiredEnergy: 0,
       color: 'red',
       handToSidelineRequiredEnergy: { alternate: { requiredEnergy: 3, color: 'blue' } },
     });
     const second = createTestCard({
-      gameCardId: 'taka-b',
+      gameCardId: 'energyPaymentToken-b',
       requiredEnergy: 0,
       color: 'red',
       handToSidelineRequiredEnergy: { alternate: { requiredEnergy: 3, color: 'blue' } },
@@ -26,7 +26,7 @@ describe('hand-to-sideline required-energy profiles', () => {
     G.activeResolution = { playerId: '0', actionIndex: 0 };
 
     const cost: AbilityCost = { discardRestrictions: { energyMin: 3, color: ['blue'] } };
-    expect(prepareHandToSidelineEnergyDecision(G, cost, 'source', '0', 'taka-a')).toMatchObject({
+    expect(prepareHandToSidelineEnergyDecision(G, cost, 'source', '0', 'energyPaymentToken-a')).toMatchObject({
       status: 'WAITING_FOR_INPUT',
     });
     expect(resolveHandToSidelineEnergyDecision(G, '0', true)).toBe(true);
@@ -41,7 +41,7 @@ describe('hand-to-sideline required-energy profiles', () => {
   test('declining preserves printed zero and does not match Blue three', () => {
     const G = createTestGameState();
     const card = createTestCard({
-      gameCardId: 'taka',
+      gameCardId: 'energyPaymentToken',
       requiredEnergy: 0,
       color: 'red',
       handToSidelineRequiredEnergy: { alternate: { requiredEnergy: 3, color: 'blue' } },
@@ -49,7 +49,7 @@ describe('hand-to-sideline required-energy profiles', () => {
     G.playerField.hand = [card];
     G.activeResolution = { playerId: '0', actionIndex: 0 };
     const cost: AbilityCost = { discardRestrictions: { energyMin: 3, color: ['blue'] } };
-    expect(prepareHandToSidelineEnergyDecision(G, cost, 'source', '0', 'taka')).toBeDefined();
+    expect(prepareHandToSidelineEnergyDecision(G, cost, 'source', '0', 'energyPaymentToken')).toBeDefined();
     expect(resolveHandToSidelineEnergyDecision(G, '0', false)).toBe(true);
     expect(
       matchesHandToSidelineRestrictions(G, card, cost.discardRestrictions, 'source', '0'),
@@ -72,7 +72,7 @@ describe('hand-to-sideline required-energy profiles', () => {
   test('alternate profile satisfies nested anyOf color and energy restrictions', () => {
     const G = createTestGameState();
     const card = createTestCard({
-      gameCardId: 'taka-any-of',
+      gameCardId: 'energyPaymentToken-any-of',
       name: 'SampleEQ',
       requiredEnergy: 0,
       color: 'red',

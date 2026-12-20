@@ -180,8 +180,8 @@ describe('live keyword grants', () => {
 
   it('derives a new field keyword after an event resolves into the sideline', () => {
     const G = createInitialState();
-    const historia = createTestCard({
-      gameCardId: 'historia',
+    const impactGrantUnit = createTestCard({
+      gameCardId: 'impactGrantUnit',
       isRaided: true,
       abilities: [
         {
@@ -199,19 +199,19 @@ describe('live keyword grants', () => {
         },
       ],
     });
-    G.playerField.frontLine.push(historia);
+    G.playerField.frontLine.push(impactGrantUnit);
     for (let i = 0; i < 5; i++) {
       G.playerField.sidelined.push(createTestCard({ gameCardId: `event-${i}`, type: 'event' }));
     }
     const resolvingEvent = createTestCard({ gameCardId: 'event-six', type: 'event' });
     G.resolution.push(resolvingEvent);
 
-    expect(getEffectiveMergedKeywordValue(historia, 'impact', G, '0')).toBe(0);
+    expect(getEffectiveMergedKeywordValue(impactGrantUnit, 'impact', G, '0')).toBe(0);
 
     moveCard(G, resolvingEvent.gameCardId, 'sidelined', undefined, undefined, 'ability');
 
-    expect(getEffectiveMergedKeywordValue(historia, 'impact', G, '0')).toBe(1);
-    expect(historia.tempKeywords.impact).toBeUndefined();
+    expect(getEffectiveMergedKeywordValue(impactGrantUnit, 'impact', G, '0')).toBe(1);
+    expect(impactGrantUnit.tempKeywords.impact).toBeUndefined();
   });
 });
 

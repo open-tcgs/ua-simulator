@@ -961,7 +961,7 @@ describe('executeSelectAndPlayCard', () => {
   });
 
   it('retains saveResultAs and savedResultOwner when placement overflows into pickFieldReplacement', () => {
-    const sidelinedCard = createTestCard({ gameCardId: 'otto-card', color: 'green', power: 2500 });
+    const sidelinedCard = createTestCard({ gameCardId: 'sampleHelper-card', color: 'green', power: 2500 });
     const G = createTestGameState({
       playerField: {
         ...createTestGameState().playerField,

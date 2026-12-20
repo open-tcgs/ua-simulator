@@ -360,24 +360,24 @@ describe('isRaidTargetMatch', () => {
       ],
     });
 
-    const astaRaid = createTestCard({
+    const auraOriginRaid = createTestCard({
       name: 'MageOne',
       raidTargets: ['MageOne'],
       keywords: { raid: { name: 'raid', value: 1 } },
     });
-    const astaNoRaid = createTestCard({
+    const auraOriginNoRaid = createTestCard({
       name: 'MageOne',
       raidTargets: [],
     });
-    const yunoRaid = createTestCard({
+    const auraRecipientRaid = createTestCard({
       name: 'MageTwo',
       raidTargets: ['MageTwo'],
       keywords: { raid: { name: 'raid', value: 1 } },
     });
 
-    expect(isRaidTargetMatch(astaRaid, fixtureCJ)).toBe(true);
-    expect(isRaidTargetMatch(astaNoRaid, fixtureCJ)).toBe(false);
-    expect(isRaidTargetMatch(yunoRaid, fixtureCJ)).toBe(false);
+    expect(isRaidTargetMatch(auraOriginRaid, fixtureCJ)).toBe(true);
+    expect(isRaidTargetMatch(auraOriginNoRaid, fixtureCJ)).toBe(false);
+    expect(isRaidTargetMatch(auraRecipientRaid, fixtureCJ)).toBe(false);
   });
 
   it('supports raidTarget replacement wrapped in self-targeted gainAbility', () => {

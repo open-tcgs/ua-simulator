@@ -241,7 +241,7 @@ describe('Combat Block Restrictions', () => {
       type: 'forceBlockPair',
       blockerCardId: 'forced-blocker',
       attackerCardId: 'fixtureBF',
-      sourceCardId: 'tafuku',
+      sourceCardId: 'blockRestrictionActor',
       playerId: '0',
       duration: 'turn',
     });
@@ -271,7 +271,7 @@ describe('Combat Block Restrictions', () => {
       type: 'forceBlockPair',
       blockerCardId: 'forced-blocker',
       attackerCardId: 'fixtureBF',
-      sourceCardId: 'tafuku',
+      sourceCardId: 'blockRestrictionActor',
       playerId: '0',
       duration: 'turn',
     });
@@ -303,7 +303,7 @@ describe('Combat Block Restrictions', () => {
       type: 'forceBlockPair',
       blockerCardId: 'forced-blocker',
       attackerCardId: 'fixtureBF',
-      sourceCardId: 'tafuku',
+      sourceCardId: 'blockRestrictionActor',
       playerId: '0',
       duration: 'turn',
     });
@@ -328,7 +328,7 @@ describe('Combat Block Restrictions', () => {
     G.playerTwoField.frontLine = [
       {
         ...createTestCard(),
-        gameCardId: 'miwa',
+        gameCardId: 'blockRequirementUnit',
         restForDuration: 0,
         keywords: { mustBlockIfAble: { name: 'mustBlockIfAble' as const, value: 1 } },
       },
@@ -356,7 +356,7 @@ describe('Combat Block Restrictions', () => {
       { ...createTestCard(), gameCardId: 'other-blocker', restForDuration: 0 },
       {
         ...createTestCard(),
-        gameCardId: 'miwa',
+        gameCardId: 'blockRequirementUnit',
         restForDuration: 0,
         keywords: { mustBlockIfAble: { name: 'mustBlockIfAble' as const, value: 1 } },
       },
@@ -386,7 +386,7 @@ describe('Combat Block Restrictions', () => {
     G.playerTwoField.frontLine = [
       {
         ...createTestCard(),
-        gameCardId: 'miwa',
+        gameCardId: 'blockRequirementUnit',
         restForDuration: 1,
         keywords: { mustBlockIfAble: { name: 'mustBlockIfAble' as const, value: 1 } },
       },
@@ -448,7 +448,7 @@ describe('Combat Block Restrictions', () => {
     G.playerTwoField.frontLine = [
       {
         ...createTestCard(),
-        gameCardId: 'miwa',
+        gameCardId: 'blockRequirementUnit',
         restForDuration: 0,
         keywords: { mustBlockIfAble: { name: 'mustBlockIfAble' as const, value: 1 } },
       },
@@ -456,7 +456,7 @@ describe('Combat Block Restrictions', () => {
     G.turnHistory.attackCountByPlayer = { '0': 1 };
     G.fieldEffects.push({
       type: 'blockingRestriction',
-      targetCardIds: ['miwa'],
+      targetCardIds: ['blockRequirementUnit'],
       sourceCardId: 'sample-block-restriction',
       playerId: '0',
       duration: 'turn',

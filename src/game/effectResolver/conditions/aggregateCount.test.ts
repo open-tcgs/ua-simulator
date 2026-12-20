@@ -35,7 +35,7 @@ describe('Condition: aggregateCount', () => {
       playerField: createTestField({
         frontLine: [
           createTestCard({
-            gameCardId: 'nen-beast',
+            gameCardId: 'spirit-beast',
             affinities: 'Spirit Beast',
             cardsUnder: [createTestCard({ gameCardId: 'hidden-under', visibility: 'private' })],
           }),
@@ -50,7 +50,7 @@ describe('Condition: aggregateCount', () => {
     const G = createTestGameState({
       playerId: '0',
       playerField: createTestField({
-        frontLine: [createTestCard({ gameCardId: 'nen-beast', affinities: 'Spirit Beast' })],
+        frontLine: [createTestCard({ gameCardId: 'spirit-beast', affinities: 'Spirit Beast' })],
       }),
     });
 
@@ -70,7 +70,7 @@ describe('Condition: aggregateCount', () => {
       }),
       playerTwoField: createTestField({
         frontLine: [
-          createTestCard({ gameCardId: 'opponent-nen-beast', affinities: 'Spirit Beast' }),
+          createTestCard({ gameCardId: 'opponent-spirit-beast', affinities: 'Spirit Beast' }),
           createTestCard({
             gameCardId: 'opponent-parent',
             cardsUnder: [createTestCard({ gameCardId: 'opponent-under', visibility: 'private' })],

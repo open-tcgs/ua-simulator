@@ -354,7 +354,7 @@ describe('cardExistsHandler', () => {
     const sidelinedCard = createTestCard({
       name: 'SampleBO',
       type: 'event',
-      gameCardId: 'iai-event',
+      gameCardId: 'sampleEvent-event',
     });
     G.playerField.sidelined.push(sidelinedCard);
 
@@ -635,18 +635,18 @@ describe('cardExistsHandler', () => {
   it('distinguishes between boosted and unboosted copies of the same card with isSource: true (SampleAG multi-copy scenario)', () => {
     const G = createTestGameState();
     // Copy 1: boosted to effective required energy 6
-    const boostedBazz = createTestCard({
+    const boostedBoostedUnit = createTestCard({
       name: 'SampleAG',
-      gameCardId: 'bazz-boosted',
+      gameCardId: 'boostedUnit-boosted',
       requiredEnergy: 6,
     });
     // Copy 2: unboosted at base 4
-    const unboostedBazz = createTestCard({
+    const unboostedBoostedUnit = createTestCard({
       name: 'SampleAG',
-      gameCardId: 'bazz-unboosted',
+      gameCardId: 'boostedUnit-unboosted',
       requiredEnergy: 4,
     });
-    G.playerField.frontLine = [boostedBazz, unboostedBazz];
+    G.playerField.frontLine = [boostedBoostedUnit, unboostedBoostedUnit];
 
     const conditionWithIsSource: CardCondition = {
       type: 'cardExists',
@@ -659,10 +659,10 @@ describe('cardExistsHandler', () => {
     };
 
     // The boosted copy satisfies the condition
-    expect(cardExistsHandler(G, conditionWithIsSource, 'bazz-boosted', '0')).toBe(true);
+    expect(cardExistsHandler(G, conditionWithIsSource, 'boostedUnit-boosted', '0')).toBe(true);
 
     // The unboosted copy MUST NOT satisfy the condition
-    expect(cardExistsHandler(G, conditionWithIsSource, 'bazz-unboosted', '0')).toBe(false);
+    expect(cardExistsHandler(G, conditionWithIsSource, 'boostedUnit-unboosted', '0')).toBe(false);
   });
 
   it('evaluates to false when both excludeSource and isSource are true', () => {

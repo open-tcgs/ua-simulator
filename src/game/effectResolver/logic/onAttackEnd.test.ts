@@ -79,7 +79,7 @@ function create005Ability() {
 
 function create005InHand() {
   return createTestCard({
-    gameCardId: 'fixtureDH-red-hood-005',
+    gameCardId: 'fixtureDH-sample-red-unit-005',
     name: 'SampleDU: SampleDV',
     requiredEnergy: 4,
     abilities: [create005Ability() as unknown as ReturnType<typeof createTestCard>['abilities'][number]],
@@ -102,7 +102,7 @@ describe('onAttackEnd with triggerZones: hand observer (PC02BT/NIK-2-005)', () =
     });
 
     expect(G.pendingAbilities).toHaveLength(1);
-    expect(G.pendingAbilities[0].sourceCardId).toBe('fixtureDH-red-hood-005');
+    expect(G.pendingAbilities[0].sourceCardId).toBe('fixtureDH-sample-red-unit-005');
     expect(G.pendingAbilities[0].ability.id).toBe('PC02BT/NIK-2-005-onAttackEnd-raidFromHand');
   });
 
@@ -193,7 +193,7 @@ describe('onAttackEnd with triggerZones: hand observer (PC02BT/NIK-2-005)', () =
     const G = createInitialState();
     const attacker = createFixtureDHAttacker();
     const fieldCopy = createTestCard({
-      gameCardId: 'fixtureDH-red-hood-on-field',
+      gameCardId: 'fixtureDH-sample-red-unit-on-field',
       name: 'SampleDU: SampleDV',
       requiredEnergy: 4,
       abilities: [create005Ability() as unknown as ReturnType<typeof createTestCard>['abilities'][number]],

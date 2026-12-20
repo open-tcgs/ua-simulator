@@ -156,7 +156,7 @@ describe('dealDamageHandler', () => {
 
   it('offers a native packet choice before removing life and resumes the same action once', () => {
     const providerAbility = {
-      id: 'hoshi-replacement',
+      id: 'replacementActor-replacement',
       timing: 'continuous' as const,
       oncePerTurn: true,
       damageReplacement: {
@@ -198,6 +198,6 @@ describe('dealDamageHandler', () => {
     const resumed = dealDamageHandler(G, action, 'source', '0', 0);
     expect(resumed).toBe(1);
     expect(G.playerField.life).toHaveLength(1);
-    expect(G.turnHistory.usedAbilities).toEqual(['hoshi-replacement']);
+    expect(G.turnHistory.usedAbilities).toEqual(['replacementActor-replacement']);
   });
 });

@@ -70,7 +70,7 @@ describe('resolveStartAttack', () => {
     G.turnHistory.attackCountByPlayer = { '0': 4 };
     G.fieldEffects.push({
       type: 'attackingRestriction',
-      sourceCardId: 'yoko',
+      sourceCardId: 'attackModifierActor',
       playerId: '0',
       playerAttackLimit: 4,
       duration: 'turn',

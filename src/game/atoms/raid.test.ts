@@ -82,7 +82,7 @@ describe('applyRaid', () => {
       cardsUnder: [fixtureDG, otherUnderCard],
     });
     const raidCard = createTestCard({
-      gameCardId: 'chainsaw-man-raid',
+      gameCardId: 'sample-raid-unit-raid',
       name: 'SampleAI',
     });
 
@@ -152,7 +152,7 @@ describe('applyRaid', () => {
       cardsUnder: [fixtureAZ, fixtureDW],
     });
     const arcFixtureAYMech = createTestCard({
-      gameCardId: 'arc-gl',
+      gameCardId: 'sample-arc-unit',
       name: 'Arc SampleBE SampleBF',
     });
 

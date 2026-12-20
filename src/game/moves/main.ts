@@ -322,7 +322,7 @@ function checkMoveBetweenLines(
     return canMoveToFrontLine(G, card, playerId);
   }
 
-  // Effective check so keyword-removal auras (e.g. Aizawa) block retreats and
+  // Effective check so keyword-removal auras block retreats and
   // live passive grants (e.g. raided Step) allow them.
   return hasEffectiveKeyword(card, 'step', G, playerId);
 }

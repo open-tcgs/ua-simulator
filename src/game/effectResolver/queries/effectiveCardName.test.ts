@@ -8,12 +8,12 @@ function setup(enablerOwner: '0' | '1' = '0') {
   const G = createTestGameState();
   const enabler = createTestCard({ gameCardId: 'survive', name: 'SampleBX SampleBZ' });
   const renamed = createTestCard({
-    gameCardId: 'dark-wing',
+    gameCardId: 'sample-wing',
     name: 'SampleAQ',
     aliases: ['SampleAQ'],
     abilities: [
       {
-        id: 'dark-wing-name',
+        id: 'sample-wing-name',
         timing: 'continuous',
         conditions: [{ type: 'cardExists', targetCardName: 'SampleBX SampleBZ' }],
         nameReplacement: { name: 'SampleAR' },

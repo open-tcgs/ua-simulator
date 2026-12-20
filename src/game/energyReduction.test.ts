@@ -18,7 +18,7 @@ describe('Energy Reduction - Aura Logic', () => {
       name: 'Archer (Aura)',
       abilities: [
         {
-          id: 'ggo-reduction-passive',
+          id: 'sampleWorld-reduction-passive',
           timing: 'duringYourTurn',
           description:
             '[Front Line] Reduce the required energy of all [SampleFK] affinity cards with 6 or more base required energy in your hand by 1.',
@@ -40,7 +40,7 @@ describe('Energy Reduction - Aura Logic', () => {
     // 2. Create the target card in hand
     const targetCard: Card = {
       ...createTestCard({ color: 'green' }),
-      gameCardId: 'ggo-target',
+      gameCardId: 'sampleWorld-target',
       name: 'SampleBI',
       affinities: '[SampleFK]',
       requiredEnergy: 6,
@@ -75,7 +75,7 @@ describe('Energy Reduction - Aura Logic', () => {
       gameCardId: 'aura-source',
       abilities: [
         {
-          id: 'ggo-reduction-passive',
+          id: 'sampleWorld-reduction-passive',
           timing: 'duringYourTurn',
           actions: [
             {
@@ -90,7 +90,7 @@ describe('Energy Reduction - Aura Logic', () => {
 
     const wrongAffinityCard: Card = {
       ...createTestCard({ color: 'green' }),
-      gameCardId: 'non-ggo',
+      gameCardId: 'non-sampleWorld',
       affinities: '[WORLDB]',
       requiredEnergy: 6,
       apCost: 1,
@@ -113,7 +113,7 @@ describe('Energy Reduction - Aura Logic', () => {
       gameCardId: 'aura-source',
       abilities: [
         {
-          id: 'ggo-reduction-passive',
+          id: 'sampleWorld-reduction-passive',
           timing: 'duringYourTurn',
           actions: [
             {

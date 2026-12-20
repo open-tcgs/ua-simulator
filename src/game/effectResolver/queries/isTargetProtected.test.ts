@@ -738,13 +738,13 @@ describe('isTargetProtected', () => {
       G.playerId = '0';
       expect(isTargetProtected(G, target, 'source', '1')).toBe(false);
     });
-    it('should support protection from abilities (e.g. Karasu pattern)', () => {
+    it('should support protection from abilities (e.g. ProtectionActor pattern)', () => {
       const targetCard = createTestCard({
         gameCardId: 'target',
         isRaided: true,
         abilities: [
           {
-            id: 'karasu-protection',
+            id: 'protectionActor-protection',
             timing: 'duringOpponentsTurn',
             passive: true,
             conditions: [{ type: 'isRaided' }],

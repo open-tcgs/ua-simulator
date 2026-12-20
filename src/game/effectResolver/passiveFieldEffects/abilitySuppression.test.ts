@@ -12,7 +12,7 @@ import { projectLegacyResolvedEffects } from '../../attributes/projectLegacyReso
 
 describe('abilitySuppression passive field effects', () => {
   const sourceAbility: CardAbility = {
-    id: 'aizawa-suppress-block',
+    id: 'suppressionActor-suppress-block',
     timing: 'continuous',
     description: 'Blockers cannot activate whenBlocking.',
     actions: [
@@ -27,7 +27,7 @@ describe('abilitySuppression passive field effects', () => {
 
   it('builds a BattleOpponentAbilitySuppressionFieldEffect for battleOpponent action', () => {
     const sourceCard = createTestCard({
-      gameCardId: 'aizawa-1',
+      gameCardId: 'suppressionActor-1',
       abilities: [sourceAbility],
     }) as CardInstance;
 
@@ -45,8 +45,8 @@ describe('abilitySuppression passive field effects', () => {
       suppressedTimings: ['whenBlocking'],
       scope: undefined,
       conditions: [],
-      sourceCardId: 'aizawa-1',
-      sourceAbilityId: 'aizawa-suppress-block',
+      sourceCardId: 'suppressionActor-1',
+      sourceAbilityId: 'suppressionActor-suppress-block',
       sourceTiming: 'continuous',
       playerId: '0',
       duration: 'whileSourceOnField',
@@ -55,7 +55,7 @@ describe('abilitySuppression passive field effects', () => {
 
   it('suppresses whenBlocking for the blocker during combat against source attacker', () => {
     const sourceCard = createTestCard({
-      gameCardId: 'aizawa-1',
+      gameCardId: 'suppressionActor-1',
       abilities: [sourceAbility],
     }) as CardInstance;
     const blockerCard = createTestCard({
@@ -72,7 +72,7 @@ describe('abilitySuppression passive field effects', () => {
       combatState: {
         attackerId: '0',
         attackerZone: 'frontLine',
-        attackerCardId: 'aizawa-1',
+        attackerCardId: 'suppressionActor-1',
         blockerCardId: 'blocker-1',
         blockerIndex: 0,
         targetedPlayer: '1',
@@ -88,7 +88,7 @@ describe('abilitySuppression passive field effects', () => {
       expect.objectContaining({
         type: 'abilitySuppression',
         targetMode: 'battleOpponent',
-        sourceCardId: 'aizawa-1',
+        sourceCardId: 'suppressionActor-1',
       }),
     );
     expect(G.fieldEffects).toHaveLength(0);
@@ -96,7 +96,7 @@ describe('abilitySuppression passive field effects', () => {
 
   it('does not suppress when source is not battling the target', () => {
     const sourceCard = createTestCard({
-      gameCardId: 'aizawa-1',
+      gameCardId: 'suppressionActor-1',
       abilities: [sourceAbility],
     }) as CardInstance;
     const innocentCard = createTestCard({
@@ -113,7 +113,7 @@ describe('abilitySuppression passive field effects', () => {
       combatState: {
         attackerId: '0',
         attackerZone: 'frontLine',
-        attackerCardId: 'aizawa-1',
+        attackerCardId: 'suppressionActor-1',
         blockerCardId: 'someone-else',
         blockerIndex: 1,
         targetedPlayer: '1',

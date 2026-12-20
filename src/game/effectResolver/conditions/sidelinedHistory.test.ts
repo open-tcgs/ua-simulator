@@ -16,7 +16,7 @@ function event(
 ): Extract<GameEvent, { type: 'sidelined' }> {
   return {
     type: 'sidelined',
-    cardId: 'goch',
+    cardId: 'sampleToken',
     playerId: '0',
     from: 'energyLine',
     cardSnapshot: { cardNumber: 'KMR-2-013', name: 'SampleBD', type: 'character' },
@@ -47,11 +47,11 @@ describe('filtered sideline history', () => {
 
   it('records departure identity and origin before later movement or renaming', () => {
     const G = createTestGameState();
-    const card = createTestCard({ gameCardId: 'goch', name: 'SampleBD' });
+    const card = createTestCard({ gameCardId: 'sampleToken', name: 'SampleBD' });
     G.playerField.energyLine = [card];
-    moveCard(G, 'goch', 'sidelined');
+    moveCard(G, 'sampleToken', 'sidelined');
     card.name = 'Renamed';
-    moveCard(G, 'goch', 'removal');
+    moveCard(G, 'sampleToken', 'removal');
     expect(historyCheckHandler(G, condition, 'sorbet', '0')).toBe(true);
     expect(G.turnHistory.events).toContainEqual(
       expect.objectContaining({

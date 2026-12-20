@@ -4,13 +4,13 @@ import { canSkipBlock, getRequiredBlockerIdsForCurrentAttack } from './canSkipBl
 import { createTestCard, createTestGameState, createTestField } from '../../test/factories';
 
 describe('canSkipBlock', () => {
-  const createIrisAttacker = (overrides: Partial<Card> = {}): Card =>
+  const createHigherBlockAttacker = (overrides: Partial<Card> = {}): Card =>
     createTestCard({
-      gameCardId: 'iris',
+      gameCardId: 'higherBlockAttacker',
       power: 4000,
       abilities: [
         {
-          id: 'iris-blocking-requirement',
+          id: 'higherBlockAttacker-blocking-requirement',
           timing: 'continuous',
           actions: [],
           blockingRequirement: { bp: 'higherThanAttacker' },
@@ -128,18 +128,18 @@ describe('canSkipBlock', () => {
     expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual(['mandatory']);
   });
 
-  it('requires only blockers strictly higher than an Iris attacker when any exist', () => {
+  it('requires only blockers strictly higher than a higher-block attacker when any exist', () => {
     const G = createMockState(false, [
       createTestCard({ gameCardId: 'lower', power: 2000, restForDuration: 0 }),
       createTestCard({ gameCardId: 'higher', power: 5000, restForDuration: 0 }),
     ]);
     G.playerField.frontLine = [
       createTestCard({
-        gameCardId: 'iris',
+        gameCardId: 'higherBlockAttacker',
         power: 4000,
         abilities: [
           {
-            id: 'iris-blocking-requirement',
+            id: 'higherBlockAttacker-blocking-requirement',
             timing: 'continuous',
             actions: [],
             blockingRequirement: { bp: 'higherThanAttacker' },
@@ -162,11 +162,11 @@ describe('canSkipBlock', () => {
     const G = createMockState(false, [mandatory]);
     G.playerField.frontLine = [
       createTestCard({
-        gameCardId: 'iris',
+        gameCardId: 'higherBlockAttacker',
         power: 4000,
         abilities: [
           {
-            id: 'iris-blocking-requirement',
+            id: 'higherBlockAttacker-blocking-requirement',
             timing: 'continuous',
             actions: [],
             blockingRequirement: { bp: 'higherThanAttacker' },
@@ -185,11 +185,11 @@ describe('canSkipBlock', () => {
     ]);
     G.playerField.frontLine = [
       createTestCard({
-        gameCardId: 'iris',
+        gameCardId: 'higherBlockAttacker',
         power: 4000,
         abilities: [
           {
-            id: 'iris-blocking-requirement',
+            id: 'higherBlockAttacker-blocking-requirement',
             timing: 'continuous',
             actions: [],
             blockingRequirement: { bp: 'higherThanAttacker' },
@@ -209,11 +209,11 @@ describe('canSkipBlock', () => {
     ]);
     G.playerField.frontLine = [
       createTestCard({
-        gameCardId: 'iris',
+        gameCardId: 'higherBlockAttacker',
         power: 4000,
         abilities: [
           {
-            id: 'iris-blocking-requirement',
+            id: 'higherBlockAttacker-blocking-requirement',
             timing: 'continuous',
             actions: [],
             blockingRequirement: { bp: 'higherThanAttacker' },
@@ -228,24 +228,24 @@ describe('canSkipBlock', () => {
     expect(canSkipBlock(G, '1')).toBe(true);
   });
 
-  it('ignores a suppressed Iris ability', () => {
+  it('ignores a suppressed HigherBlockAttacker ability', () => {
     const G = createMockState(false, [
       createTestCard({ gameCardId: 'ordinary', power: 5000, restForDuration: 0 }),
     ]);
-    const iris = createTestCard({
-      gameCardId: 'iris',
+    const higherBlockAttacker = createTestCard({
+      gameCardId: 'higherBlockAttacker',
       power: 4000,
       abilitiesSuppressed: true,
       abilities: [
         {
-          id: 'iris-blocking-requirement',
+          id: 'higherBlockAttacker-blocking-requirement',
           timing: 'continuous',
           actions: [],
           blockingRequirement: { bp: 'higherThanAttacker' },
         },
       ],
     });
-    G.playerField.frontLine = [iris];
+    G.playerField.frontLine = [higherBlockAttacker];
 
     expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual([]);
     expect(canSkipBlock(G, '1')).toBe(true);
@@ -263,11 +263,11 @@ describe('canSkipBlock', () => {
     ]);
     G.playerField.frontLine = [
       createTestCard({
-        gameCardId: 'iris',
+        gameCardId: 'higherBlockAttacker',
         power: 4000,
         abilities: [
           {
-            id: 'iris-blocking-requirement',
+            id: 'higherBlockAttacker-blocking-requirement',
             timing: 'continuous',
             actions: [],
             blockingRequirement: { bp: 'higherThanAttacker' },
@@ -279,7 +279,7 @@ describe('canSkipBlock', () => {
       {
         type: 'forceBlockPair',
         blockerCardId: 'mandatory-higher',
-        attackerCardId: 'iris',
+        attackerCardId: 'higherBlockAttacker',
         sourceCardId: 'source',
         playerId: '0',
         duration: 'turn',
@@ -301,10 +301,10 @@ describe('canSkipBlock', () => {
     const G = createMockState(false, [
       createTestCard({ gameCardId: 'higher', power: 5000, restForDuration: 0 }),
     ]);
-    const iris = createIrisAttacker({
+    const higherBlockAttacker = createHigherBlockAttacker({
       abilities: [
         {
-          id: 'conditional-iris',
+          id: 'conditional-higherBlockAttacker',
           timing: 'continuous',
           actions: [],
           conditions: [{ type: 'zoneCheck', value: 'energyLine' }],
@@ -312,23 +312,23 @@ describe('canSkipBlock', () => {
         },
       ],
     });
-    setAttacker(G, iris);
+    setAttacker(G, higherBlockAttacker);
 
     expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual([]);
-    iris.abilities[0]!.conditions = [{ type: 'zoneCheck', value: 'frontLine' }];
+    higherBlockAttacker.abilities[0]!.conditions = [{ type: 'zoneCheck', value: 'frontLine' }];
     expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual(['higher']);
 
-    iris.abilities = [];
-    iris.tempAbilities = [
+    higherBlockAttacker.abilities = [];
+    higherBlockAttacker.tempAbilities = [
       {
-        id: 'temporary-iris',
+        id: 'temporary-higherBlockAttacker',
         timing: 'continuous',
         actions: [],
         blockingRequirement: { bp: 'higherThanAttacker' },
       },
     ];
     expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual(['higher']);
-    iris.tempAbilities = [];
+    higherBlockAttacker.tempAbilities = [];
     expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual([]);
   });
 
@@ -336,14 +336,14 @@ describe('canSkipBlock', () => {
     const G = createMockState(false, [
       createTestCard({ gameCardId: 'candidate', power: 5000, restForDuration: 0 }),
     ]);
-    const iris = createIrisAttacker();
-    setAttacker(G, iris);
+    const higherBlockAttacker = createHigherBlockAttacker();
+    setAttacker(G, higherBlockAttacker);
 
     expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual(['candidate']);
     G.playerTwoField.frontLine[0]!.tempBP = -1000;
     expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual([]);
     G.playerTwoField.frontLine[0]!.tempBP = 1000;
-    iris.tempBP = 2000;
+    higherBlockAttacker.tempBP = 2000;
     expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual([]);
   });
 
@@ -373,29 +373,29 @@ describe('canSkipBlock', () => {
     expect(canSkipBlock(G, '1')).toBe(true);
   });
 
-  it('keeps generic force block active when Iris has no higher candidate', () => {
+  it('keeps generic force block active when HigherBlockAttacker has no higher candidate', () => {
     const G = createMockState(true, [
       createTestCard({ gameCardId: 'equal', power: 4000, restForDuration: 0 }),
     ]);
     setAttacker(
       G,
-      createIrisAttacker({ keywords: { forceBlock: { name: 'forceBlock', value: 1 } } }),
+      createHigherBlockAttacker({ keywords: { forceBlock: { name: 'forceBlock', value: 1 } } }),
     );
 
     expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual(['equal']);
     expect(canSkipBlock(G, '1')).toBe(false);
   });
 
-  it('does not let a lower paired blocker widen the higher-only Iris set', () => {
+  it('does not let a lower paired blocker widen the higher-only HigherBlockAttacker set', () => {
     const G = createMockState(false, [
       createTestCard({ gameCardId: 'lower-paired', power: 2000, restForDuration: 0 }),
       createTestCard({ gameCardId: 'higher-ordinary', power: 5000, restForDuration: 0 }),
     ]);
-    setAttacker(G, createIrisAttacker());
+    setAttacker(G, createHigherBlockAttacker());
     G.fieldEffects.push({
       type: 'forceBlockPair',
       blockerCardId: 'lower-paired',
-      attackerCardId: 'iris',
+      attackerCardId: 'higherBlockAttacker',
       sourceCardId: 'source',
       playerId: '0',
       duration: 'turn',
@@ -419,7 +419,7 @@ describe('canSkipBlock', () => {
         keywords: { mustBlockIfAble: { name: 'mustBlockIfAble', value: 1 } },
       }),
     ]);
-    setAttacker(G, createIrisAttacker());
+    setAttacker(G, createHigherBlockAttacker());
 
     expect(getRequiredBlockerIdsForCurrentAttack(G, '1')).toEqual(['mandatory-a', 'mandatory-b']);
   });

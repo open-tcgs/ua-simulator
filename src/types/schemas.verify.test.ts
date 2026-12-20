@@ -135,7 +135,7 @@ describe('Schema Validation - Archer Ability', () => {
 
   it('should validate the complex Archer buff ability JSON', () => {
     const archerAbility = {
-      id: 'ggo-bullshit',
+      id: 'sampleWorld-bullshit',
       timing: 'activateMain',
       description:
         "Choose one character on your field. It gains 2500 BP and 'When this character attacks and wins a battle, draw a card' until the end of the turn. If the chosen character is <Archer>, it also gains Snipe until the end of the turn.",

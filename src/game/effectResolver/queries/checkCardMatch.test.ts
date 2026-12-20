@@ -477,7 +477,7 @@ describe('checkCardMatch', () => {
     it('matches a deck-zone alternate required-energy profile while preserving printed deck matching', () => {
       const G = createTestGameState({ playerId: '0' });
       const card = createTestCard({
-        gameCardId: 'deck-asta-112',
+        gameCardId: 'deck-auraOrigin-112',
         color: 'green',
         requiredEnergy: 2,
         alternateRequiredEnergy: [
@@ -510,7 +510,7 @@ describe('checkCardMatch', () => {
     it('does not use a deck-zone alternate required-energy profile outside deck or deck windows', () => {
       const G = createTestGameState({ playerId: '0' });
       const card = createTestCard({
-        gameCardId: 'hand-asta-112',
+        gameCardId: 'hand-auraOrigin-112',
         color: 'green',
         requiredEnergy: 2,
         alternateRequiredEnergy: [
@@ -542,7 +542,7 @@ describe('checkCardMatch', () => {
     it('treats active deck-window cards as deck-zone cards for alternate required-energy matching', () => {
       const G = createTestGameState({ playerId: '0' });
       const card = createTestCard({
-        gameCardId: 'window-asta-112',
+        gameCardId: 'window-auraOrigin-112',
         color: 'green',
         requiredEnergy: 2,
         alternateRequiredEnergy: [
@@ -561,11 +561,11 @@ describe('checkCardMatch', () => {
             visibility: 'look',
             sourceZone: 'deck',
             cards: [card],
-            exposedCardIds: ['window-asta-112'],
+            exposedCardIds: ['window-auraOrigin-112'],
             selectedCards: [],
             selectedCardIds: [],
             selectedCount: 0,
-            remainingCardIds: ['window-asta-112'],
+            remainingCardIds: ['window-auraOrigin-112'],
             orderedBucketResults: [],
           },
         },

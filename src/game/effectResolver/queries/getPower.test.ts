@@ -377,13 +377,13 @@ describe('getPower Query', () => {
     function setupMageOneAura() {
       const G = createTestGameState();
       const source = createTestCard({
-        gameCardId: 'asta-source',
+        gameCardId: 'auraOrigin-source',
         name: 'MageOne',
         power: 3500,
         isRaided: true,
         abilities: [
           {
-            id: 'asta-yuno-aura',
+            id: 'auraOrigin-auraRecipient-aura',
             timing: 'duringYourTurn',
             conditions: [
               { type: 'isRaided' },
@@ -411,22 +411,22 @@ describe('getPower Query', () => {
           },
         ],
       });
-      const yuno = createTestCard({ gameCardId: 'yuno', name: 'MageTwo', power: 3000 });
+      const auraRecipient = createTestCard({ gameCardId: 'auraRecipient', name: 'MageTwo', power: 3000 });
       const ally = createTestCard({ gameCardId: 'ally', name: 'Ally', power: 2500 });
       const opponent = createTestCard({ gameCardId: 'opponent', name: 'Opponent', power: 3000 });
 
-      G.playerField.frontLine = [source, yuno, ally];
+      G.playerField.frontLine = [source, auraRecipient, ally];
       G.playerTwoField.frontLine = [opponent];
       syncPassiveStatModifierFieldEffects(G, source, '0');
 
-      return { G, source, yuno, ally, opponent };
+      return { G, source, auraRecipient, ally, opponent };
     }
 
     it('applies a source-owned BP aura to own field characters during your turn', () => {
-      const { G, source, yuno, ally, opponent } = setupMageOneAura();
+      const { G, source, auraRecipient, ally, opponent } = setupMageOneAura();
 
       expect(getPower(source, G, '0', '0')).toBe(4000);
-      expect(getPower(yuno, G, '0', '0')).toBe(3500);
+      expect(getPower(auraRecipient, G, '0', '0')).toBe(3500);
       expect(getPower(ally, G, '0', '0')).toBe(3000);
       expect(getPower(opponent, G, '1', '0')).toBe(3000);
     });
@@ -436,7 +436,7 @@ describe('getPower Query', () => {
 
       expect(getPower(ally, G, '0', '1')).toBe(2500);
       G.playerField.frontLine = G.playerField.frontLine.filter(
-        (card) => card.gameCardId !== 'yuno',
+        (card) => card.gameCardId !== 'auraRecipient',
       );
       expect(getPower(ally, G, '0', '0')).toBe(2500);
     });
@@ -449,7 +449,7 @@ describe('getPower Query', () => {
 
       source.suppressedTimings = [];
       G.playerField.frontLine = G.playerField.frontLine.filter(
-        (card) => card.gameCardId !== 'asta-source',
+        (card) => card.gameCardId !== 'auraOrigin-source',
       );
       G.playerField.sidelined.push(source);
       expect(getPower(ally, G, '0', '0')).toBe(2500);

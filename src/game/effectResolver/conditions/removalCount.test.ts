@@ -20,7 +20,7 @@ describe('removalCountHandler', () => {
         affinities: 'Squad Alpha',
       }),
       createTestCard({
-        gameCardId: 'zero-ouetsu',
+        gameCardId: 'zero-sampleProvider',
         name: 'SampleDP SampleDQ',
         affinities: 'Squad Alpha',
       }),

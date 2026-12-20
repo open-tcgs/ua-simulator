@@ -305,8 +305,8 @@ describe('effective card type matching', () => {
   });
 
   it('does not recurse through unrelated continuous history conditions', () => {
-    const neon = createTestCard({
-      gameCardId: 'neon',
+    const changingTypeUnit = createTestCard({
+      gameCardId: 'changingTypeUnit',
       type: 'character',
       abilities: [
         {
@@ -324,16 +324,16 @@ describe('effective card type matching', () => {
       ],
     });
     const G = createTestGameState({
-      playerField: createTestField({ frontLine: [neon] }),
+      playerField: createTestField({ frontLine: [changingTypeUnit] }),
     });
     G.turnHistory.events.push({
       type: 'playedCard',
-      cardId: neon.gameCardId,
+      cardId: changingTypeUnit.gameCardId,
       playerId: '0',
       cardType: 'character',
       zone: 'frontLine',
     });
 
-    expect(matchesRestrictions(neon, { type: 'event' }, { G, playerId: '0' })).toBe(false);
+    expect(matchesRestrictions(changingTypeUnit, { type: 'event' }, { G, playerId: '0' })).toBe(false);
   });
 });

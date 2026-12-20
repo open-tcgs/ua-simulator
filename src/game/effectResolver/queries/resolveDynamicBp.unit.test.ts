@@ -260,7 +260,7 @@ describe('resolveDynamicBp Unit Tests', () => {
 
   it('should add field count and under-card aggregate dynamic BP sources', () => {
     const nenBeast = createTestCard({
-      gameCardId: 'nen-beast',
+      gameCardId: 'spirit-beast',
       affinities: 'Spirit Beast',
       cardsUnder: [createTestCard({ gameCardId: 'hidden-under-1', visibility: 'private' })],
     });
