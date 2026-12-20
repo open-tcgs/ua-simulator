@@ -4,6 +4,7 @@ import { getEffectiveCount, getTargetGroupMaxSelectionCount } from '../../../que
 import { getScaledSelectionLimit } from '../../../queries/getScaledSelectionLimit';
 import { hasActionField } from '../../../queries/actionLike';
 import { isInteractiveAction } from '../../interactiveActions';
+import { getDamageLifeSelectionCount } from '../../../queries/damageLifeSelection';
 import {
   getUnderMoveSelectionBounds,
   isUnderMoveChoice,
@@ -82,6 +83,7 @@ export function getMaxSelectionCount(
   sourceCardId: string,
   playerId: string,
 ): number | undefined {
+  if (action.type === 'dealDamage') return getDamageLifeSelectionCount(G, action, playerId);
   if (action.type === 'moveGroupedCards') {
     return getMoveGroupedCardsMaxSelectionCount(action);
   }

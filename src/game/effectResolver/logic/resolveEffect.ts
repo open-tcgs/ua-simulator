@@ -35,9 +35,8 @@ export function resolveEffect(
 
   if (abilityMayPauseOnDamage(ability)) {
     const alreadyResolving = !!G.activeResolution;
-    // dealDamage is usually non-interactive, but a replacement provider can
-    // suspend it. Keep the source ability in the native queue so a waiting
-    // packet can resume the same action and its following actions.
+    // Keep the source ability queued while damage replacements and Life
+    // selection suspend the action, then resume its remaining actions.
     queueAbilityInstance(G, {
       ability,
       sourceCardId,

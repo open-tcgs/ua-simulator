@@ -5,6 +5,19 @@ import type { LifeDamageTakenEvent } from '../../types/gameEvent/lifeDamageTaken
 import { placeCardInSideline } from './sidelineEntry';
 import type { LifeDamageSelection } from './contracts';
 
+export function selectLifeDamage(
+  field: Field,
+  count: number,
+  chosenTargets?: string[],
+): LifeDamageSelection {
+  if (!chosenTargets) return { kind: 'count', count };
+  const selected = new Set(chosenTargets);
+  return {
+    kind: 'indices',
+    indices: field.life.flatMap((card, index) => (selected.has(card.gameCardId) ? [index] : [])),
+  };
+}
+
 /** Stage the entire damage batch in Life-pile order before the caller dispatches triggers. */
 export function stageLifeDamage(
   G: GameState,

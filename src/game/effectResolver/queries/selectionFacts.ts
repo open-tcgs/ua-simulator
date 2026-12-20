@@ -2,6 +2,7 @@ import type { AbilityCost, EffectAction, GameState } from '@core-types';
 import { getEffectiveCount } from './getEffectiveCount';
 import { getSelectionCountForCost } from './costTargetSelection';
 import { getUnderMoveSelectionBounds, isUnderMoveChoice } from './resolveUnderMoveTargets';
+import { getDamageLifeSelectionCount } from './damageLifeSelection';
 
 type ActiveResolution = NonNullable<GameState['activeResolution']>;
 
@@ -54,6 +55,10 @@ function deriveActionFacts(
   resolution: ActiveResolution,
   action: EffectAction | undefined,
 ): SelectionFacts | null {
+  if (action?.type === 'dealDamage') {
+    const count = getDamageLifeSelectionCount(G, action, resolution.playerId ?? '0');
+    return { phase: 'effect', purpose: 'target', minSelection: count, maxSelection: count };
+  }
   if (!action || !('target' in action)) return null;
   if (
     action.target !== 'choice' &&

@@ -1,9 +1,8 @@
 import type { CardAbility, EffectAction } from '../../../types/actions/publicTypes';
 
 /**
- * Damage is normally a non-interactive action, but replacement providers can
- * suspend it for a native choice. Such abilities need an active queued
- * resolution so the action and following actions resume after that choice.
+ * Damage can pause for a replacement decision or Life selection. Keep the
+ * ability queued so the action and its remaining actions resume afterward.
  */
 export function abilityMayPauseOnDamage(
   ability: CardAbility,

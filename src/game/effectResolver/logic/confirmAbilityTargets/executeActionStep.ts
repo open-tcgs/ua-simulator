@@ -34,6 +34,7 @@ import { canConfirmSimultaneousLineMove } from '../../../movement/lineMovementBa
 import { isOptionalAttackTargetForLineMove } from '../../queries/optionalAttackTargetForLineMove';
 import { filterSavedLineMoveChoices } from '../../queries/lineMove';
 import { clearResolvedFieldEffects } from '../../resolvedFieldEffects';
+import { isDamageLifeSelectionValid } from '../../queries/damageLifeSelection';
 
 type ActionStepResult = ReturnType<typeof handleActionResult>;
 type GroupedTargetAction = TargetAction & ActionWithField<'targetGroups'>;
@@ -228,6 +229,9 @@ function validateActionTargets(
   action: EffectAction,
   targets: string[],
 ): boolean {
+  if (action.type === 'dealDamage') {
+    return isDamageLifeSelectionValid(G, action, pending.playerId, targets);
+  }
   if (action.type === 'placeUnder' && G.activeResolution?.placeUnderTargetSourceIds?.length) {
     return isPlaceUnderDestinationSelectionValid(action, targets);
   }
@@ -334,8 +338,11 @@ function executeConfirmedAction(
     previousTargets,
     pending.playerId,
   );
-  // A private reservation must never become a lastChosen reference.
-  if (actionToResolve.type === 'reveal' && actionToResolve.keepHidden)
+  // Life damage and private reservations do not replace an ability's last chosen target.
+  if (
+    actionToResolve.type === 'dealDamage' ||
+    (actionToResolve.type === 'reveal' && actionToResolve.keepHidden)
+  )
     G.activeResolution.targets = [];
   else recordTargetHistoryForAction(G, actionToResolve, targets);
   const initialCount = G.activeResolution.lastActionResultCount || 0;
@@ -689,6 +696,7 @@ export function setActionTargets(action: EffectAction, targets: string[]): void 
 }
 
 function shouldSetActionTargets(action: EffectAction): boolean {
+  if (action.type === 'dealDamage') return true;
   if (!hasActionField(action, 'target')) {
     return ACTION_TYPES_WITH_CONFIRMED_TARGETS.has(action.type);
   }
@@ -724,7 +732,7 @@ export function recordTargetHistoryForAction(
   action: EffectAction,
   targets: string[],
 ): void {
-  if (action.type === 'moveGroupedCards') return;
+  if (action.type === 'moveGroupedCards' || action.type === 'dealDamage') return;
   recordConfirmedTargets(G, targets);
 }
 
