@@ -3234,6 +3234,7 @@ These restrict which cards actions and conditions consider. Combined via AND.
 - **Affinity declaration**: `{ type: "declareAffinity", resultKey: "school", tokenContains: "High School" }` offers unique matching tokens from both of the controller’s field lines. It continues without prompting when none qualify. An area `switchState` to `resting` may specify `affinityResultKey: "school"` to match the selected token. Use its `resultKey` with `savedResultCount` to count cards that actually switched to resting.
 - **`bpBelowBase`**: `boolean` - Matches when current BP is below printed/base BP. Useful with `preventBlocking`.
 - **`baseBpMin` / `baseBpMax`**: Restrict by printed/base BP instead of current BP.
+- **`bpMin` / `bpMax`**: Restrict by effective current BP, including resolved changes and turn-dependent passives. Outside combat or a resolution with explicit turn context, use the current turn recorded in game state to evaluate the passive.
 - **`statComparisons`**: general stat comparison predicates. Use this instead
   of inventing one-off fields for text like "BP higher than its base BP."
   Supported shape:
