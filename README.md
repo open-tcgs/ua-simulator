@@ -16,6 +16,7 @@ by Bandai or the owners of the represented franchises. Union Arena and related
 marks and content belong to their respective owners.
 
 - **Try the rules** with the [game setup test](#run-a-game-setup) using synthetic cards.
+- **Run an isolated scenario** with the [standalone MCP server](mcp/README.md) and synthetic cards.
 - **Explore the board** in the [UI workshop](ui/README.md), which runs independently of the engine.
 - **Look up a mechanic** in the [engine digest](docs/ENGINE_DIGEST.md) or inspect the [machine-readable capability index](capabilities/ENGINE_CAPABILITIES.json).
 

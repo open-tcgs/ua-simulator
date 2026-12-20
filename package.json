@@ -46,6 +46,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "mcp:engine": "node node_modules/vite-node/dist/cli.mjs mcp/index.ts",
     "build": "vite build && node scripts/declarations.mjs",
     "type-check": "tsc -p tsconfig.json",
     "test": "vitest run",
@@ -63,14 +64,18 @@
     "zod": "4.3.6"
   },
   "resolutions": {
+    "@modelcontextprotocol/sdk/zod": "4.3.6",
     "immer": "file:vendor/immer-compat",
     "ts-toolbelt": "6.3.6"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@types/node": "^25.0.10",
+    "content-disposition": "~0.5.2",
     "tsx": "4.21.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.1",
+    "vite-node": "5.3.0",
     "vitest": "^4.0.18"
   }
 }
