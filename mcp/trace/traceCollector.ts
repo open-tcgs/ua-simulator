@@ -1,3 +1,4 @@
+import { getResolutionOwner } from '../../src/game/effectResolver/queries/getEffectiveCardName';
 import type {
   CardsUnder,
   Field,
@@ -80,7 +81,7 @@ interface CardLocationEntry {
   cardId: string;
   cardNumber: string;
   name: string;
-  playerId: ScenarioPlayerId;
+  playerId: ScenarioPlayerId | null;
   zone: string;
   parentCardId: string | null;
   isPrivateUnder: boolean;
@@ -138,7 +139,16 @@ function indexFieldCards(
       indexUnderCards(card.cardsUnder, playerId, zone, card.gameCardId, out);
     }
   }
+}
+
+function indexResolution(
+  G: GameState,
+  out: Map<string, CardLocationEntry>,
+  other: Map<string, CardLocationEntry>,
+) {
   for (const card of G.resolution ?? []) {
+    const owner = other.get(card.gameCardId)?.playerId ?? getResolutionOwner(G, card.gameCardId);
+    const playerId = owner === '0' || owner === '1' ? owner : null;
     if (!out.has(card.gameCardId)) {
       out.set(card.gameCardId, {
         cardId: card.gameCardId,
@@ -152,6 +162,14 @@ function indexFieldCards(
       });
     }
   }
+}
+
+function diffGameLocations(beforeG: GameState, afterG: GameState) {
+  const before = buildLocationIndex(beforeG);
+  const after = buildLocationIndex(afterG);
+  indexResolution(beforeG, before, after);
+  indexResolution(afterG, after, before);
+  return diffLocations(before, after);
 }
 
 function buildLocationIndex(G: GameState): Map<string, CardLocationEntry> {
@@ -221,7 +239,7 @@ function buildBpChange(
   prev: CardLocationEntry | undefined,
   next: CardLocationEntry | undefined,
 ): BpChangeDiff | null {
-  if (!next || (next.zone !== 'frontLine' && next.zone !== 'energyLine')) return null;
+  if (!next?.playerId || (next.zone !== 'frontLine' && next.zone !== 'energyLine')) return null;
   if (prev?.bp === next.bp) return null;
   return {
     cardId,
@@ -800,7 +818,7 @@ function buildTraceDiffs(
   turnReset: boolean,
 ): TraceEntry['diffs'] {
   const { zoneTransitions, bpChanges } = accepted
-    ? diffLocations(buildLocationIndex(beforeG), buildLocationIndex(afterG))
+    ? diffGameLocations(beforeG, afterG)
     : { zoneTransitions: [], bpChanges: [] };
   const prevUsed = turnReset ? new Set<string>() : new Set(beforeG.turnHistory.usedAbilities);
   const prevNamed = turnReset ? new Set<string>() : new Set(beforeG.turnHistory.usedNamedAbilities);

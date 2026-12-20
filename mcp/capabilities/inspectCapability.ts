@@ -286,10 +286,8 @@ function buildCapabilityIndexResult(
       totalConditionTypes: live.conditionTypes.size,
     },
     indexSummary: {
-      actionTypes: include('action') ? (doc.actionTypes ?? []).map((item) => item.type) : [],
-      conditionTypes: include('condition')
-        ? (doc.conditionTypes ?? []).map((item) => item.type)
-        : [],
+      actionTypes: include('action') ? [...live.actionTypes].sort() : [],
+      conditionTypes: include('condition') ? [...live.conditionTypes].sort() : [],
       executionPatterns: include('pattern')
         ? (doc.executionPatterns ?? []).map((item) => item.name)
         : [],

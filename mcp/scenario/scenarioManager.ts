@@ -78,6 +78,7 @@ interface ScenarioSession {
 
 export interface ScenarioManagerOptions {
   maxScenarios?: number;
+  maxTraceEntries?: number;
   ttlMs?: number;
   rootDir?: string;
   cards?: ScenarioCards;
@@ -196,6 +197,7 @@ function checkPreMoveGuard(
 export class ScenarioManager {
   private readonly sessions = new Map<string, ScenarioSession>();
   private readonly maxScenarios: number;
+  private readonly maxTraceEntries: number;
   private readonly ttlMs: number;
   private readonly rootDir: string;
   private readonly cards?: ScenarioCards;
@@ -203,6 +205,9 @@ export class ScenarioManager {
   constructor(options: ScenarioManagerOptions = {}) {
     this.cards = options.cards;
     this.maxScenarios = options.maxScenarios ?? 16;
+    this.maxTraceEntries = options.maxTraceEntries ?? 1000;
+    if (!Number.isSafeInteger(this.maxTraceEntries) || this.maxTraceEntries < 1)
+      throw new RangeError('maxTraceEntries must be a positive integer.');
     this.ttlMs = options.ttlMs ?? 15 * 60 * 1000;
     if (!Number.isSafeInteger(this.maxScenarios) || this.maxScenarios < 1) {
       throw new RangeError('maxScenarios must be a positive integer.');
@@ -481,20 +486,33 @@ export class ScenarioManager {
       });
     }
 
-    return this.recordAcceptedMove(session, {
-      move: input.move,
-      args: finalArgs,
-      playerId: input.playerId,
-      viewer,
-      beforeG,
-      beforeStateId,
-      afterStateId: nextStateId,
-    });
+    try {
+      return this.recordAcceptedMove(session, {
+        move: input.move,
+        args: finalArgs,
+        playerId: input.playerId,
+        viewer,
+        beforeG,
+        beforeStateId,
+        afterStateId: nextStateId,
+      });
+    } catch {
+      throw new Error(
+        'Move accepted at stateId ' +
+          nextStateId +
+          ', but the response failed. Do not retry. Use inspect_trace and get_decision to check the scenario.',
+      );
+    }
   }
 
   async submitMove(rawInput: SubmitMoveInput): Promise<SubmitMoveResult> {
     const input = SubmitMoveInputSchema.parse(rawInput);
     const session = this.requireSession(input.scenarioId);
+    if (session.trace.length >= this.maxTraceEntries) {
+      throw new Error(
+        'Scenario trace limit reached. Inspect the trace and close the scenario before starting another.',
+      );
+    }
     const viewer: ScenarioViewer = input.viewer ?? input.playerId;
 
     const beforeStateId = session.client.store.getState()._stateID ?? 0;

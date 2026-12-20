@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import * as decisions from '../decisions/getDecision';
+import { vi, afterEach, describe, expect, it } from 'vitest';
 import { ScenarioManager } from './scenarioManager';
 import { createTestCard } from './factories';
 import { buildScenarioGame } from './scenarioGame';
@@ -16,6 +17,7 @@ describe('ScenarioManager', () => {
     for (const manager of managers) {
       manager.closeAll();
     }
+    vi.restoreAllMocks();
     managers.length = 0;
   });
 
@@ -109,13 +111,16 @@ describe('ScenarioManager', () => {
     });
     expect(attack.accepted).toBe(true);
 
-    const end = await manager.startScenario({ stage: 'end' });
+    const initial = await manager.startScenario({ turn: 8, runInitialStartOfTurn: true });
+    expect(initial.decision.turn).toBe(8);
+    const end = await manager.startScenario({ stage: 'end', turn: 8 });
     const next = await manager.submitMove({
       scenarioId: end.scenarioId,
       playerId: '0',
       move: 'endTurn',
     });
     expect(next.accepted).toBe(true);
+    expect(next.decision.turn).toBe(9);
     expect(next.decision.activePlayers).toEqual({ 0: 'idle', 1: 'main' });
     expect(next.decision.stage).toBe('main');
     await expect(
@@ -172,6 +177,78 @@ describe('ScenarioManager', () => {
     expect(draw.decision.prompt.legalMoves).not.toContain('payApDraw');
   });
 
+  it('checks destination restrictions and removal permission for each card', async () => {
+    const { decision } = await createManager().startScenario({
+      playerZero: {
+        frontLine: [
+          {
+            id: 'source',
+            overrides: {
+              abilities: [
+                {
+                  id: 'permit',
+                  timing: 'continuous',
+                  actions: [],
+                  conditions: [{ type: 'zoneCheck', value: 'frontLine' }],
+                  playPermission: { originZone: 'removal', restrictions: { affinity: 'Test' } },
+                },
+              ],
+            },
+          },
+        ],
+        removal: [{ id: 'valid', affinities: 'Test' }, { id: 'invalid' }],
+        hand: [
+          {
+            id: 'limited',
+            overrides: {
+              playRestrictions: [
+                { zone: 'frontLine', conditions: [{ type: 'zoneCheck', value: 'energyLine' }] },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    expect(decision.prompt).toMatchObject({
+      details: {
+        legalPlays: [
+          { cardId: 'limited', canFront: false, canEnergy: true },
+          { cardId: 'valid', sourceZone: 'removal' },
+        ],
+      },
+    });
+  });
+
+  it('limits rejected submissions before a later move can run', async () => {
+    expect(() => createManager({ maxTraceEntries: 0 })).toThrow(/maxTraceEntries/);
+    const manager = createManager({ maxTraceEntries: 1 });
+    const { scenarioId } = await manager.startScenario();
+    const move = { scenarioId, playerId: '0', move: 'payApDraw' } as const;
+    expect((await manager.submitMove({ ...move, expectedStateId: 999 })).accepted).toBe(false);
+    await expect(manager.submitMove(move)).rejects.toThrow(/trace limit/);
+    expect((await manager.inspectTrace(scenarioId)).totalEntries).toBe(1);
+  });
+
+  it('reports an accepted move when the next prompt fails', async () => {
+    const manager = createManager();
+    const { scenarioId } = await manager.startScenario();
+    vi.spyOn(decisions, 'getDecisionSnapshot').mockImplementationOnce(() => {
+      throw new Error('private info');
+    });
+    await expect(
+      manager.submitMove({ scenarioId, playerId: '0', move: 'payApDraw' }),
+    ).rejects.toThrow(/Move accepted at stateId 1.*Do not retry/);
+    expect((await manager.inspectTrace(scenarioId)).entries[0].observed.accepted).toBe(true);
+  });
+
+  it('rejects malformed runtime ability lists before drawing a card', async () => {
+    await expect(
+      createManager().startScenario({
+        playerZero: { deck: [{ overrides: { tempAbilities: {} } }] },
+      }),
+    ).rejects.toThrow(/tempAbilities/);
+  });
+
   it('rejects limits that would silently disable cleanup', () => {
     expect(() => createManager({ maxScenarios: NaN })).toThrow(/maxScenarios/);
     expect(() => createManager({ ttlMs: Infinity })).toThrow(/ttlMs/);
@@ -197,11 +274,10 @@ describe('ScenarioManager', () => {
 
   it('frees the slot when computing the first decision throws', async () => {
     const manager = createManager({ maxScenarios: 1 });
-    await expect(
-      manager.startScenario({
-        playerZero: { hand: [{ overrides: { tempAbilities: {} } }] },
-      }),
-    ).rejects.toThrow();
+    vi.spyOn(decisions, 'getDecisionSnapshot').mockImplementationOnce(() => {
+      throw new Error('initial decision failed');
+    });
+    await expect(manager.startScenario()).rejects.toThrow(/initial decision failed/);
     expect(manager.activeScenarioCount).toBe(0);
     await expect(manager.startScenario()).resolves.toHaveProperty('scenarioId');
   });

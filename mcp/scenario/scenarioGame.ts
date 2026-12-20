@@ -338,7 +338,7 @@ export function validateAndIndexCandidateOverrides(
   return { overrideMap, metadata };
 }
 
-function validateInstanceIds(G: GameState): void {
+function validateScenarioCards(G: GameState): void {
   const seen = new Set<string>();
   function visit(card: Card | CardsUnder) {
     if (typeof card.gameCardId !== 'string' || !card.gameCardId.trim()) {
@@ -346,6 +346,18 @@ function validateInstanceIds(G: GameState): void {
     }
     if (seen.has(card.gameCardId))
       throw new Error('Duplicate scenario gameCardId: ' + card.gameCardId);
+    for (const key of ['abilities', 'tempAbilities'] as const) {
+      const entries = (card as Partial<Card>)[key];
+      if (
+        entries !== undefined &&
+        (!Array.isArray(entries) ||
+          entries.some((a) => !a || typeof a !== 'object' || Array.isArray(a)))
+      ) {
+        throw new Error(
+          'Expected an array of ability objects for ' + key + ' on ' + card.gameCardId,
+        );
+      }
+    }
     seen.add(card.gameCardId);
     card.cardsUnder?.forEach(visit);
   }
@@ -376,7 +388,7 @@ function createScenarioPhases(
   stage: GameState['stage'],
   runInitialStartOfTurn: boolean,
 ): Game<GameState>['phases'] {
-  let initialOnBeginHandled = false;
+  let turnOffset: number | undefined;
   return {
     ...baseGame.phases,
     setup: { ...baseGame.phases!.setup!, start: false },
@@ -390,8 +402,8 @@ function createScenarioPhases(
           next: ({ ctx }) => (ctx.playOrderPos + 1) % ctx.numPlayers,
         },
         onBegin: (hookArgs) => {
-          if (!initialOnBeginHandled) {
-            initialOnBeginHandled = true;
+          if (turnOffset === undefined) {
+            turnOffset = hookArgs.G.turn - hookArgs.ctx.turn;
             if (!runInitialStartOfTurn) {
               // setStage is forbidden in turn.onBegin. Only override the first turn.
               if (stage && stage !== 'main') {
@@ -400,7 +412,10 @@ function createScenarioPhases(
               return;
             }
           }
-          playPhase.turn?.onBegin?.(hookArgs);
+          playPhase.turn?.onBegin?.({
+            ...hookArgs,
+            ctx: { ...hookArgs.ctx, turn: hookArgs.ctx.turn + turnOffset },
+          });
         },
       },
     },
@@ -450,7 +465,7 @@ export function buildScenarioGame(
       ...(input.turnHistory ?? {}),
     },
   };
-  validateInstanceIds(initialState);
+  validateScenarioCards(initialState);
   refreshInitialFieldDerivedState(initialState);
 
   const game = withoutLocalMoves({

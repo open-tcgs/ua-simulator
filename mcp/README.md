@@ -44,7 +44,10 @@ Call `start_scenario` with these arguments to give player zero a card to draw.
 
 Each scenario owns one local client. A move and its trace update finish together
 before the next request runs. Closing a scenario returns the final trace count
-and rejects subsequent moves and reads.
+and rejects subsequent moves and reads. Each scenario records up to 1,000
+submissions by default, including rejected moves. At that limit, further moves
+fail before dispatch. Inspect the trace and close the scenario. Hosts can set
+`maxTraceEntries` on `ScenarioManager` to change the limit.
 
 Start in `main` (the default), `combat`, or `end`. Use `runInitialStartOfTurn`
 only with `main`. Decision stages require pending game state, so reach them

@@ -1,3 +1,6 @@
+import { canStartNormalPlay } from '../../src/game/moves/main';
+import { getNormalPlayOrigin } from '../../src/game/effectResolver/queries/normalPlayOrigin';
+import { isPrivateHandPick } from '../../src/game/privateHandView';
 import { canPayApDraw } from '../../src/game/moves/shared';
 import { getAllAbilities } from '../../src/game/selectors/cardRuntime';
 import type { Ctx } from 'boardgame.io';
@@ -284,11 +287,9 @@ function evaluateCardPlayability(
   card: Card,
   zone: 'hand' | 'removal',
 ) {
-  const opts = { sourceZone: zone, ignoreAp: false, ignoreEnergy: false } as const;
-  const canBasePlay = canPlayCard(G, field, card, playerId, opts);
-  const canFront =
-    card.type !== 'site' && canBasePlay && canEnterFieldZone(G, card, playerId, 'frontLine');
-  const canEnergy = canBasePlay && canEnterFieldZone(G, card, playerId, 'energyLine');
+  if (getNormalPlayOrigin(G, playerId, card.gameCardId) !== zone) return null;
+  const canFront = canStartNormalPlay(G, field, card, playerId, 'frontLine', zone);
+  const canEnergy = canStartNormalPlay(G, field, card, playerId, 'energyLine', zone);
   const raidBases = zone === 'hand' ? findValidRaidBases(G, field, playerId, card) : [];
   if (!canFront && !canEnergy && raidBases.length === 0) return null;
   return { cardId: card.gameCardId, sourceZone: zone, canFront, canEnergy, raidBases };
@@ -458,6 +459,7 @@ function computeValidTargetsForPrompt(
 ): string[] {
   if (!active) return [];
   if (active.validTargets) return [...active.validTargets];
+  if (isPrivateHandPick({ G })) return [];
   const action = active.ability?.actions?.[active.actionIndex ?? 0];
   if (!action) return [];
   return getValidTargetsForAction(
@@ -870,7 +872,7 @@ export function getDecisionSnapshot(input: GetDecisionInput): GetDecisionResult 
 
   const prompt = resolvePromptForViewer(
     {
-      G: stage === 'orderDeckCards' ? effectiveG : authoritativeState,
+      G: effectiveG,
       ctx,
       stage,
       decisionOwnerId,

@@ -1,3 +1,4 @@
+import { redactHandReservation } from '../../src/game/privateHandView';
 import { expect, it } from 'vitest';
 import { redactPrivateDeckWindowState } from '../../src/game/createGame';
 import { createTestAbility, createTestCtx } from '../../src/game/test/factories';
@@ -54,4 +55,50 @@ it('keeps a private look hidden even when the deck owner chooses its destination
   expect(JSON.stringify(getDecisionSnapshot({ ...input, viewer: 'developer' }))).toContain(
     card.gameCardId,
   );
+});
+
+it('keeps blind hand reservations out of the resolving seat prompt', () => {
+  const card = createTestCard({ gameCardId: 'private-hand-id' });
+  const G = createTestGameState({
+    playerId: '0',
+    playerTwoId: '1',
+    stage: 'pickAbilityTarget',
+    activeResolution: {
+      playerId: '0',
+      sourceCardId: 'source',
+      actionIndex: 0,
+      validTargets: [card.gameCardId],
+      ability: createTestAbility({
+        actions: [
+          {
+            type: 'reveal',
+            keepHidden: 1,
+            sourceZone: 'hand',
+            target: 'opponentDecision',
+            saveResultAs: 'visible',
+            restrictions: {
+              targetField: 'opponent',
+              zones: ['hand'],
+              minSelection: 1,
+              maxSelection: 1,
+            },
+          },
+        ],
+      }),
+    },
+  });
+  G.playerTwoField.hand = [card];
+  const input = {
+    scenarioId: 'private',
+    authoritativeState: G,
+    viewerState: redactHandReservation(G, '0'),
+    ctx: createTestCtx(),
+    stateId: 0,
+  };
+  const seat = getDecisionSnapshot({ ...input, viewer: '0' });
+  expect(seat.prompt).toMatchObject({ details: { validTargets: [] } });
+  expect(JSON.stringify(seat)).not.toContain(card.gameCardId);
+  expect(getDecisionSnapshot({ ...input, viewer: 'developer' }).prompt).toMatchObject({
+    details: { validTargets: [card.gameCardId] },
+  });
 });

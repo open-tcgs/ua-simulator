@@ -41,7 +41,10 @@ describe('inspectCapability', () => {
       dirty: null,
       changedFileCount: null,
     });
-    expect(inspectCapability({}, nested).freshness.version).toEqual(getEngineVersionInfo(nested));
+    const fallback = inspectCapability({}, nested);
+    expect(fallback.indexSummary?.actionTypes).toContain('draw');
+    expect(fallback.indexSummary?.conditionTypes).toContain('isRaided');
+    expect(fallback.freshness.version).toEqual(getEngineVersionInfo(nested));
   });
 
   it('scopes the index and uses canonical source paths for mixed-case queries', () => {
