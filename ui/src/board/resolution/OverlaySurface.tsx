@@ -28,26 +28,70 @@ function registerDialogOwner(dialog: HTMLElement, owner: DialogOwner): DialogReg
   dialog.setAttribute('tabindex', '-1');
 
   // Keep the overlay and its sibling hand in the same interactive boundary.
-  const inertSiblings: HTMLElement[] = [];
-  for (let current: HTMLElement | null = dialog; current?.parentElement; current = current.parentElement) {
-    for (const sibling of current.parentElement.children) {
-      if (sibling === current || !(sibling instanceof HTMLElement)) continue;
-      // Headless UI may independently lock the application's body-level mount
-      // container. Lock its contents so either dialog can close first.
-      const targets = current.parentElement === document.body &&
-        sibling.matches('div:not([tabindex]):not([contenteditable]):not([role])') &&
-        sibling.children.length > 0
-        ? Array.from(sibling.children)
-        : [sibling];
-      for (const target of targets) {
-        if (target instanceof HTMLElement && !target.hasAttribute('inert')) {
-          target.setAttribute('inert', '');
-          inertSiblings.push(target);
+  const inertSiblings = new Set<HTMLElement>();
+
+  function otherModals(ignoreOwnedInert = false) {
+    return Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'))
+      .filter((modal) => {
+        if (modal === dialog || dialog.contains(modal) || modal.contains(dialog)) return false;
+        for (let current: HTMLElement | null = modal; current; current = current.parentElement) {
+          if (current.matches('[hidden], [aria-hidden="true"]')) return false;
+          if (current.hasAttribute('inert') && !(ignoreOwnedInert && inertSiblings.has(current))) return false;
         }
+        return true;
+      });
+  }
+
+  function refreshBackground() {
+    const allowedModals = otherModals(true).map((modal) => modal.closest<HTMLElement>('[data-headlessui-portal]') ?? modal);
+    const targets = new Set<HTMLElement>();
+
+    function collect(element: Element, split = false) {
+      if (!(element instanceof HTMLElement) || allowedModals.includes(element)) return;
+      // Keep a host dialog's portal interactive, while excluding any siblings
+      // inside that branch. Headless UI owns the body-level mount root.
+      if (split || allowedModals.some((modal) => element.contains(modal))) {
+        for (const child of element.children) collect(child);
+      } else {
+        targets.add(element);
       }
     }
-    if (current.parentElement === document.body) break;
+
+    for (let current: HTMLElement | null = dialog; current?.parentElement; current = current.parentElement) {
+      for (const sibling of current.parentElement.children) {
+        if (sibling === current) continue;
+        const mountRoot = current.parentElement === document.body &&
+          sibling.matches('div:not([tabindex]):not([contenteditable]):not([role])');
+        collect(sibling, mountRoot);
+      }
+      if (current.parentElement === document.body) break;
+    }
+
+    for (const sibling of inertSiblings) {
+      if (!targets.has(sibling)) {
+        sibling.removeAttribute('inert');
+        inertSiblings.delete(sibling);
+      }
+    }
+    for (const target of targets) {
+      if (!target.hasAttribute('inert')) {
+        target.setAttribute('inert', '');
+        inertSiblings.add(target);
+      }
+    }
   }
+
+  refreshBackground();
+  const backgroundObserver = new MutationObserver(() => {
+    refreshBackground();
+    if (!dialog.contains(document.activeElement)) focusFirst();
+  });
+  backgroundObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['role', 'aria-modal', 'aria-hidden', 'hidden'],
+  });
 
   function focusableElements() {
     return Array.from(dialog.querySelectorAll<HTMLElement>(
@@ -70,15 +114,13 @@ function registerDialogOwner(dialog: HTMLElement, owner: DialogOwner): DialogReg
 
   const focusFirst = () => {
     // A host modal may open above the resolution frame in a separate portal.
-    const otherModal = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'))
-      .some((modal) => modal !== dialog && !dialog.contains(modal) && !modal.closest('[inert], [hidden], [aria-hidden="true"]'));
-    if (!dialog.closest('[inert]') && !otherModal) (focusableElements()[0] ?? dialog).focus();
+    if (!dialog.closest('[inert]') && otherModals().length === 0) (focusableElements()[0] ?? dialog).focus();
   };
   const onFocus = (event: FocusEvent) => {
     if (event.target instanceof Node && !dialog.contains(event.target)) focusFirst();
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Tab' || !dialog.contains(document.activeElement) || dialog.closest('[inert]')) return;
+    if (event.key !== 'Tab' || !dialog.contains(document.activeElement) || dialog.closest('[inert]') || otherModals().length > 0) return;
     const elements = focusableElements();
     const index = elements.indexOf(document.activeElement as HTMLElement);
     const next = event.shiftKey
@@ -120,6 +162,7 @@ function registerDialogOwner(dialog: HTMLElement, owner: DialogOwner): DialogReg
       document.removeEventListener('focusin', onFocus);
       document.removeEventListener('keydown', onKeyDown, true);
       dialogRegistrations.delete(dialog);
+      backgroundObserver.disconnect();
       for (const sibling of inertSiblings) sibling.removeAttribute('inert');
       for (const attribute of ['role', 'aria-modal', 'tabindex', 'aria-label', 'aria-labelledby']) dialog.removeAttribute(attribute);
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();

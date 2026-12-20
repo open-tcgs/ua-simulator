@@ -179,6 +179,61 @@ describe('OverlaySurface', () => {
     expect(screen.getByRole('button', { name: 'Hand' })).toHaveFocus();
   });
 
+  it('keeps an already-open host dialog interactive when resolution opens', async () => {
+    const board = (resolutionOpen: boolean, hostOpen: boolean) => (
+      <>
+        <BoardSurface opponentHandLength={0} opponentHand={null} hand={<button>Hand</button>}>
+          <button>Board action</button>
+          <OverlaySurface isMinimized={!resolutionOpen} header="Resolution">
+            <button>Resolution choice</button>
+          </OverlaySurface>
+        </BoardSurface>
+        <AppDialog open={hostOpen} onClose={() => undefined} title="Host dialog">
+          <button>Host choice</button>
+        </AppDialog>
+      </>
+    );
+    const view = render(board(false, true));
+    const hostChoice = await screen.findByRole('button', { name: 'Host choice' });
+    hostChoice.focus();
+    view.rerender(board(true, true));
+    expect(hostChoice.closest('[inert]')).toBeNull();
+    expect(hostChoice).toHaveFocus();
+    expect(fireEvent.keyDown(hostChoice, { key: 'Tab' })).toBe(true);
+
+    view.rerender(board(true, false));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Host dialog' })).not.toBeInTheDocument());
+    const resolutionChoice = screen.getByRole('button', { name: 'Resolution choice' });
+    await waitFor(() => expect(resolutionChoice).toHaveFocus());
+    fireEvent.keyDown(resolutionChoice, { key: 'Tab' });
+    expect(screen.getByRole('button', { name: 'Hand' })).toHaveFocus();
+    expect(screen.getByText('Board action').closest('[inert]')).toBeTruthy();
+
+    view.rerender(board(false, false));
+    expect(screen.getByText('Board action').closest('[inert]')).toBeNull();
+  });
+
+  it('locks newly mounted and replaced app-root children until resolution closes', async () => {
+    const board = (open: boolean, background: string | null) => (
+      <>
+        <BoardSurface opponentHandLength={0} opponentHand={null} hand={null}>
+          <OverlaySurface isMinimized={!open}><button>Confirm</button></OverlaySurface>
+        </BoardSurface>
+        {background && <button key={background}>{background}</button>}
+      </>
+    );
+    const view = render(board(true, null));
+    view.rerender(board(true, 'New background'));
+    const first = screen.getByText('New background');
+    await waitFor(() => expect(first).toHaveAttribute('inert'));
+    view.rerender(board(true, 'Replacement background'));
+    const replacement = screen.getByText('Replacement background');
+    await waitFor(() => expect(replacement).toHaveAttribute('inert'));
+    expect(first).not.toHaveAttribute('inert');
+    view.rerender(board(false, 'Replacement background'));
+    expect(replacement).not.toHaveAttribute('inert');
+  });
+
   it('updates an older surface name without stealing ownership or focus', () => {
     const board = (firstName: string, secondName: string, secondOpen = true) => (
       <BoardSurface opponentHandLength={0} opponentHand={null} hand={<button>Hand</button>}>
