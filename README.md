@@ -130,6 +130,7 @@ a Raid play with both dependency configurations.
 
 ## Private releases
 
+The private package release works with either public or private source visibility.
 Pull requests rehearse packaging. After verification, each commit landing
 on `main` publishes a private `@open-tcgs/engine` version. A cold frozen
 install checks the version, source commit, and shipped files before CI creates
