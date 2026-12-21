@@ -146,6 +146,7 @@ function getActiveTurnPlayerId(G: GameState, ownerId: string, turnPlayerId?: str
     turnPlayerId ??
     G.combatState?.attackerId ??
     G.activeResolution?.turnPlayerId ??
+    G.turnPlayerId ??
     G.activeResolution?.playerId ??
     ownerId
   );
