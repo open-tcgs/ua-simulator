@@ -1,11 +1,12 @@
 import { ReactNode } from 'react';
 
-export interface SegmentedControlOption<T extends string> {
+export type SegmentedControlOption<T extends string> = {
   value: T;
-  label?: string;
   icon?: ReactNode;
-  title?: string;
-}
+} & (
+  | { label: string; title?: string }
+  | { label?: undefined; title: string }
+);
 
 export interface SegmentedControlProps<T extends string> {
   options: SegmentedControlOption<T>[];
@@ -29,6 +30,7 @@ export function SegmentedControl<T extends string>({
             key={option.value}
             type="button"
             aria-pressed={isActive}
+            aria-label={option.label || option.title}
             onClick={() => onChange(option.value)}
             title={option.title || option.label}
             className={`flex items-center gap-1.5 p-2 rounded-lg transition-all cursor-pointer text-xs font-bold ${

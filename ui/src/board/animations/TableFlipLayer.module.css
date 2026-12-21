@@ -9,6 +9,17 @@
   height: 100%;
   transform-origin: 50% 88%;
   will-change: transform;
+  animation: table-flip-surface var(--table-flip-duration) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes table-flip-surface {
+  0% { transform: translateY(0) scale(1) rotateX(0deg); }
+  10% { transform: translateY(-10px) scale(1.01) rotateX(-12deg); }
+  32% { transform: translateY(15px) scale(1.05) rotateX(-75deg); }
+  58% { transform: translateY(-45px) scale(1.08) rotateX(-160deg); }
+  72% { transform: translateY(-55px) scale(1.04) rotateX(-185deg); }
+  90% { transform: translateY(6px) scale(0.99) rotateX(-20deg); }
+  100% { transform: translateY(0) scale(1) rotateX(0deg); }
 }
 
 .surface[data-table-flipping='true']

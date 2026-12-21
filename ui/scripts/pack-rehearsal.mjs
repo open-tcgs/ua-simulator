@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +42,21 @@ const dependencyLink = join(snapshot, 'node_modules');
 let dependenciesLinked = false;
 const archiveGit = (...args) => execFileSync('git', args, { cwd: packDir, env: stageEnv });
 
+function tarFiles(tar, prefix = '') {
+  return execFileSync('tar', ['-tf', '-'], { input: tar, encoding: 'utf8' })
+    .split(/\r?\n/)
+    .filter((name) => name && !name.endsWith('/'))
+    .map((name) => {
+      if (!name.startsWith(prefix)) throw new Error('Unexpected archive path: ' + name);
+      return name.slice(prefix.length);
+    })
+    .sort();
+}
+
+function requireManifest(actual, expected, message) {
+  if (actual.join('\0') !== expected.join('\0')) throw new Error(message);
+}
+
 function outputFiles(directory, prefix) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const relativePath = prefix + '/' + entry.name;
@@ -57,6 +72,8 @@ try {
   const sourceTar = execFileSync('git', ['archive', '--format=tar', uiSourceCommit + ':ui'], {
     cwd: repoRoot, maxBuffer: 32 * 1024 * 1024,
   });
+  const sourceFiles = git('ls-tree', '--full-tree', '-r', '-z', '--name-only', uiSourceCommit + ':ui').split('\0').filter(Boolean).sort();
+  requireManifest(tarFiles(sourceTar), sourceFiles, 'Source archive does not match the committed UI tree; check Git archive attributes');
   execFileSync('tar', ['-xf', '-', '-C', snapshot], { input: sourceTar });
   // Reuse the installed frozen dependencies, not any live project source or config.
   symlinkSync(join(ui, 'node_modules'), dependencyLink, process.platform === 'win32' ? 'junction' : 'dir');
@@ -91,11 +108,22 @@ try {
   archiveGit('-c', 'core.autocrlf=false', '-c', 'core.filemode=false', 'add', '--force', '--', ...manifestFiles);
   const tree = archiveGit('write-tree').toString('utf8').trim();
   const archivedFiles = archiveGit('ls-tree', '-r', '-z', '--name-only', tree).toString('utf8').split('\0').filter(Boolean).sort();
-  if (archivedFiles.join('\0') !== manifestFiles.join('\0')) throw new Error('Archive tree does not match the generated file manifest');
+  requireManifest(archivedFiles, manifestFiles, 'Archive tree does not match the generated file manifest');
   const tar = archiveGit('archive', '--format=tar', '--prefix=package/', '--mtime=2000-01-01T00:00:00Z', tree);
+  requireManifest(tarFiles(tar, 'package/'), manifestFiles, 'Archive contents do not match the generated file manifest');
   const archive = gzipSync(tar, { level: 9 });
   requireExactSource();
-  writeFileSync(out, archive, { flag: 'wx' });
+  // Create the complete artifact on the destination filesystem, then publish
+  // it with a hard link. A competing run cannot overwrite an existing output.
+  const publication = mkdtempSync(join(dirname(out), '.open-tcgs-ui-output-'));
+  const completed = join(publication, 'archive.tgz');
+  try {
+    writeFileSync(completed, archive, { flag: 'wx' });
+    linkSync(completed, out);
+  } finally {
+    if (existsSync(completed)) unlinkSync(completed);
+    rmdirSync(publication);
+  }
   console.log(JSON.stringify({ uiSourceCommit, archive: basename(out), sha256: createHash('sha256').update(archive).digest('hex') }));
 } finally {
   if (dependenciesLinked) unlinkSync(dependencyLink);

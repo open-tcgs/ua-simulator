@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { CSSProperties, ReactNode } from 'react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { presentationTiming } from '../presentation/timing';
 import styles from './TableFlipLayer.module.css';
 
@@ -9,7 +9,6 @@ type TableFlipLayerProps = {
   children: ReactNode;
 };
 
-const flipEase = [0.22, 1, 0.36, 1] as [number, number, number, number];
 const tableFlipCardSelector = '[data-card-id], [data-ap-card-item], [data-zone-card-visual]';
 
 function hashFlightSeed(value: string): number {
@@ -50,11 +49,10 @@ export function TableFlipLayer({ trigger, children }: TableFlipLayerProps) {
     return () => window.clearTimeout(timeoutId);
   }, [isFlipping, prefersReducedMotion]);
 
-  const completeFlip = useCallback(() => {
-    if (prefersReducedMotion) return;
+  const completeFlip = () => {
     setActiveTrigger(null);
     setIsFlipping(false);
-  }, [prefersReducedMotion]);
+  };
 
   useLayoutEffect(() => {
     if (!isFlipping || prefersReducedMotion) return;
@@ -97,45 +95,22 @@ export function TableFlipLayer({ trigger, children }: TableFlipLayerProps) {
       presentationTiming.hold +
       presentationTiming.settle) /
     1000;
-  const animate =
-    isFlipping && !prefersReducedMotion
-      ? {
-          rotateX: [0, -12, -75, -160, -185, -20, 0],
-          y: [0, -10, 15, -45, -55, 6, 0],
-          scale: [1, 1.01, 1.05, 1.08, 1.04, 0.99, 1],
-        }
-      : { rotateX: 0, y: 0, scale: 1 };
-
-  const surfaceProps = {
-    'data-testid': 'table-flip-surface',
-    'data-table-flipping': isFlipping && !prefersReducedMotion ? ('true' as const) : undefined,
-    className: styles.surface,
-    ref: surfaceRef,
-  };
-
-  const surface =
-    isFlipping && !prefersReducedMotion ? (
-      <motion.div
-        {...surfaceProps}
-        animate={animate}
-        onAnimationComplete={completeFlip}
-        style={
-          {
-            transformOrigin: '50% 88%',
-            '--table-flip-duration': `${duration}s`,
-          } as CSSProperties
-        }
-        transition={{ duration, ease: flipEase, times: [0, 0.1, 0.32, 0.58, 0.72, 0.9, 1] }}
-      >
-        {children}
-      </motion.div>
-    ) : (
-      <div {...surfaceProps}>{children}</div>
-    );
+  const isAnimating = isFlipping && !prefersReducedMotion;
 
   return (
     <>
-      {surface}
+      <div
+        data-testid="table-flip-surface"
+        data-table-flipping={isAnimating ? 'true' : undefined}
+        className={styles.surface}
+        ref={surfaceRef}
+        style={isAnimating ? ({ '--table-flip-duration': duration + 's' } as CSSProperties) : undefined}
+        onAnimationEnd={(event) => {
+          if (isAnimating && event.target === event.currentTarget) completeFlip();
+        }}
+      >
+        {children}
+      </div>
       <AnimatePresence>
         {isFlipping && (
           <motion.div

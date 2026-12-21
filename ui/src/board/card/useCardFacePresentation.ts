@@ -28,7 +28,7 @@ export function useCardFacePresentation(
   let currentSettled = settledState;
 
   // Hiding must synchronously discard the prior front presentation.
-  if (faceDown && settledState.face === 'front') {
+  if (faceDown && (settledState.face === 'front' || settledState.sleeveUrl !== presentation.sleeveUrl)) {
     currentSettled = { face: 'back', sleeveUrl: presentation.sleeveUrl };
     setSettledState(currentSettled);
   }
@@ -41,10 +41,10 @@ export function useCardFacePresentation(
   }, []);
 
   useEffect(() => {
-    if (reducedMotion && isRevealing) {
+    if (reducedMotion && presentation.face === 'front' && currentSettled.face === 'back') {
       settlePresentation();
     }
-  }, [isRevealing, reducedMotion, settlePresentation]);
+  }, [presentation.face, currentSettled.face, reducedMotion, settlePresentation]);
 
   return {
     faceDown,
