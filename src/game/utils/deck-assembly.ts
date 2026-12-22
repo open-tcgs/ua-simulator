@@ -30,8 +30,8 @@ export function assembleGameReadyDeck(
   cardCounts: Record<string, number>,
   getCard: (cardNumber: string) => CardInstance,
   apCardNumbers?: ReadonlySet<string>,
-  reportFailure: (failure: DeckAssemblyFailure) => void = ({ quantity, section, error }) => {
-    console.warn(`[DeckUtils] Could not assemble ${quantity} card(s) in ${section}.`, error);
+  reportFailure: (failure: DeckAssemblyFailure) => void = ({ cardNumber, quantity, section, error }) => {
+    console.warn(`[DeckUtils] Could not assemble ${quantity} copy/copies of ${cardNumber} in ${section}.`, error);
   },
 ): GameReadyDeckResult {
   const deck: CardInstance[] = [];
@@ -91,7 +91,7 @@ function createCardInstances(
   const ap: ApCard[] = [];
 
   const isApFallback = isExplicitAp || isApCardNumber(cardNo);
-  const failures = new Map<string, DeckAssemblyFailure>();
+  const failures = new Map<unknown, DeckAssemblyFailure>();
   const section = isPadding ? 'padding' : isApFallback ? 'ap' : 'main';
 
   for (let i = 0; i < count; i++) {
@@ -110,11 +110,13 @@ function createCardInstances(
 }
 
 function recordAssemblyFailure(
-  failures: Map<string, DeckAssemblyFailure>,
+  failures: Map<unknown, DeckAssemblyFailure>,
   failure: DeckAssemblyFailure,
 ): void {
   const { error } = failure;
-  const key = error instanceof Error ? JSON.stringify([error.name, error.message]) : 'unknown';
+  const key = error instanceof Error
+    ? JSON.stringify([error.name, error.message])
+    : typeof error === 'string' ? JSON.stringify(error) : error;
   const previous = failures.get(key);
   if (previous) previous.quantity += failure.quantity;
   else failures.set(key, failure);

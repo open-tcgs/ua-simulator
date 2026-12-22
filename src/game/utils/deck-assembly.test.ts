@@ -11,7 +11,7 @@ describe('deck assembly failure reporting', () => {
       const result = assembleGameReadyDeck({ 'UA40BT/REZ-1-033': 4 }, lookup);
       expect(lookup).toHaveBeenCalledTimes(4);
       expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('4 card(s)'), error);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('4 copy/copies of UA40BT/REZ-1-033'), error);
       expect(result.deck).toEqual([]);
       expect(result.missingCards).toHaveLength(4);
       expect(new Set(result.missingCards.map(card => card.gameCardId)).size).toBe(4);
@@ -38,6 +38,23 @@ describe('deck assembly failure reporting', () => {
       ['UA40BT/REZ-1-034', 2, 'main'],
       ['UA40BT/REZ-1-AP01', 1, 'ap'],
       ['UA40BT/REZ-1-AP01', 2, 'padding'],
+    ]);
+  });
+
+  it('groups repeated non-Error values while preserving distinct thrown causes', () => {
+    const report = vi.fn();
+    const first = { reason: 'first' };
+    const second = { reason: 'second' };
+    const causes = ['a', 'b', 'a', first, second, first, new Error('a')];
+    const lookup = vi.fn(() => { throw causes.shift(); });
+    const result = assembleGameReadyDeck({ 'UA40BT/REZ-1-033': 7 }, lookup, undefined, report);
+    expect(result.missingCards).toHaveLength(7);
+    expect(report.mock.calls.map(([failure]) => [failure.error, failure.quantity])).toEqual([
+      ['a', 2],
+      ['b', 1],
+      [first, 2],
+      [second, 1],
+      [new Error('a'), 1],
     ]);
   });
 
