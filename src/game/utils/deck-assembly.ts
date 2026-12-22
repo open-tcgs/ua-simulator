@@ -92,6 +92,7 @@ function createCardInstances(
 
   const isApFallback = isExplicitAp || isApCardNumber(cardNo);
   const failures = new Map<string, DeckAssemblyFailure>();
+  const section = isPadding ? 'padding' : isApFallback ? 'ap' : 'main';
 
   for (let i = 0; i < count; i++) {
     try {
@@ -99,23 +100,24 @@ function createCardInstances(
       if (isActionPointCard(card)) ap.push(createApCard(cardNo, card));
       else instances.push(card);
     } catch (error) {
-      const key = error instanceof Error ? JSON.stringify([error.name, error.message]) : 'unknown';
-      const failure = failures.get(key);
-      if (failure) failure.quantity++;
-      else {
-        failures.set(key, {
-          cardNumber: cardNo,
-          quantity: 1,
-          section: isPadding ? 'padding' : isApFallback ? 'ap' : 'main',
-          error,
-        });
-      }
+      recordAssemblyFailure(failures, { cardNumber: cardNo, quantity: 1, section, error });
       if (isApFallback) ap.push(createApCard(cardNo));
       else missing.push(createMissingCard(cardNo));
     }
   }
   for (const failure of failures.values()) reportFailure(failure);
   return { instances, missing, ap };
+}
+
+function recordAssemblyFailure(
+  failures: Map<string, DeckAssemblyFailure>,
+  failure: DeckAssemblyFailure,
+): void {
+  const { error } = failure;
+  const key = error instanceof Error ? JSON.stringify([error.name, error.message]) : 'unknown';
+  const previous = failures.get(key);
+  if (previous) previous.quantity += failure.quantity;
+  else failures.set(key, failure);
 }
 
 function getOrThrowCard(
