@@ -4,6 +4,13 @@ import { nanoid } from 'nanoid';
 import { isActionPointCard, isApCardNumber } from './card-utils';
 import { AP_DECK_SIZE } from './deck-size';
 
+export interface DeckAssemblyFailure {
+  cardNumber: string;
+  quantity: number;
+  section: 'main' | 'ap' | 'padding';
+  error: unknown;
+}
+
 export interface GameReadyDeckResult {
   deck: CardInstance[];
   missingCards: CardInstance[];
@@ -23,6 +30,9 @@ export function assembleGameReadyDeck(
   cardCounts: Record<string, number>,
   getCard: (cardNumber: string) => CardInstance,
   apCardNumbers?: ReadonlySet<string>,
+  reportFailure: (failure: DeckAssemblyFailure) => void = ({ quantity, section, error }) => {
+    console.warn(`[DeckUtils] Could not assemble ${quantity} card(s) in ${section}.`, error);
+  },
 ): GameReadyDeckResult {
   const deck: CardInstance[] = [];
   const missingCards: CardInstance[] = [];
@@ -34,6 +44,7 @@ export function assembleGameReadyDeck(
       count,
       getCard,
       Boolean(apCardNumbers?.has(cardNo)),
+      reportFailure,
     );
     deck.push(...instances);
     missingCards.push(...missing);
@@ -50,6 +61,8 @@ export function assembleGameReadyDeck(
         firstApCardNo,
         STANDARD_AP_LINE_SIZE - apCards.length,
         getCard,
+        true,
+        reportFailure,
         true,
       );
       apCards.push(...ap);
@@ -69,13 +82,16 @@ function createCardInstances(
   cardNo: string,
   count: number,
   getCard: (cardNumber: string) => CardInstance,
-  isExplicitAp = false,
+  isExplicitAp: boolean,
+  reportFailure: (failure: DeckAssemblyFailure) => void,
+  isPadding = false,
 ): { instances: CardInstance[]; missing: CardInstance[]; ap: ApCard[] } {
   const instances: CardInstance[] = [];
   const missing: CardInstance[] = [];
   const ap: ApCard[] = [];
 
   const isApFallback = isExplicitAp || isApCardNumber(cardNo);
+  const failures = new Map<string, DeckAssemblyFailure>();
 
   for (let i = 0; i < count; i++) {
     try {
@@ -83,21 +99,22 @@ function createCardInstances(
       if (isActionPointCard(card)) ap.push(createApCard(cardNo, card));
       else instances.push(card);
     } catch (error) {
-      if (isApFallback) {
-        console.warn(
-          `[DeckUtils] Warning: Could not find AP card ${cardNo} in registry. Using fallback.`,
+      const key = error instanceof Error ? JSON.stringify([error.name, error.message]) : 'unknown';
+      const failure = failures.get(key);
+      if (failure) failure.quantity++;
+      else {
+        failures.set(key, {
+          cardNumber: cardNo,
+          quantity: 1,
+          section: isPadding ? 'padding' : isApFallback ? 'ap' : 'main',
           error,
-        );
-        ap.push(createApCard(cardNo));
-      } else {
-        console.warn(
-          `[DeckUtils] Warning: Could not find card ${cardNo} in registry. Skipping copy ${i + 1}/${count}.`,
-          error,
-        );
-        missing.push(createMissingCard(cardNo));
+        });
       }
+      if (isApFallback) ap.push(createApCard(cardNo));
+      else missing.push(createMissingCard(cardNo));
     }
   }
+  for (const failure of failures.values()) reportFailure(failure);
   return { instances, missing, ap };
 }
 
