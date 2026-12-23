@@ -6,7 +6,6 @@ import type { MovedToZoneEvent } from '../../types/gameEvent/movedToZone';
 import type {
   AttachmentRequest,
   BattleDefeatRequest,
-  CardLocation,
   MovementRequest,
   MovementResult,
   MovementPreviousState,
@@ -26,6 +25,7 @@ import {
   type FormerUnderCardHost,
 } from './underCardDeparture';
 import type { FieldZone } from '../../types/gameState/field';
+import type { CardLocation } from '../../types/gameState/cardLocation';
 import { getDepartureReplacement } from '../effectResolver/queries/getDepartureReplacement';
 import { scheduleAttackPhaseEndSideline } from '../effectResolver/mutators/scheduleAttackPhaseEndSideline';
 import { findDoesNotLeaveReplacement } from '../effectResolver/queries/findDoesNotLeaveReplacement';

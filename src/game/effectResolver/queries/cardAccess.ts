@@ -1,7 +1,7 @@
 import type { CardInstance, CardInstanceId } from '../../../types/card/publicTypes';
 import type { Field, FieldZone } from '../../../types/gameState/field';
 import type { GameState } from '../../../types/gameState/state';
-import type { CardLocation } from '../../movement/contracts';
+import type { CardLocation } from '../../../types/gameState/cardLocation';
 import { decisionCardContainer } from './decisionQueryContext';
 import { getPlayerField } from './getPlayerField';
 import { getLastKnownCardOwner } from './getLastKnownCardOwner';
