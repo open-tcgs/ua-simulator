@@ -44,6 +44,17 @@ describe('card access', () => {
     expect(JSON.stringify(restored)).toBe(serialized);
   });
 
+  it('rejects unknown and inherited zone names at runtime', () => {
+    const field = createTestField();
+    expect(getZoneCards(field, 'unknown')).toEqual([]);
+    expect(getZoneCards(field, 'toString')).toEqual([]);
+    expect(getZoneCards(field, '__proto__')).toEqual([]);
+    // @ts-expect-error The new accessor accepts only FieldZone values.
+    expect(cardAccess.getFieldCards(field, 'toString')).toEqual([]);
+    // @ts-expect-error Untyped callers still receive the same safe fallback.
+    expect(cardAccess.getFieldCards(field, '__proto__')).toEqual([]);
+  });
+
   it('uses current draft locations and returns live card and container references', () => {
     const state = createTestGameState({
       playerField: createTestField({

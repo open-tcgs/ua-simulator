@@ -21,7 +21,7 @@ export interface CardAccess {
   getLocation(state: GameState, cardId: CardInstanceId): CardLocation | null;
   getCards(state: GameState, playerId: string, zone: FieldZone): readonly CardInstance[];
   /** Compatibility access for existing field-based queries and movement callers. */
-  getFieldCards(field: Field, zone: string): CardInstance[];
+  getFieldCards(field: Field, zone: FieldZone): CardInstance[];
   /** Compatibility access for movement callers that mutate the live container. */
   getContainer(state: GameState, cardId: CardInstanceId): CardContainer;
 }
@@ -67,11 +67,11 @@ const zoneMap: Record<FieldZone, (f: Field) => CardInstance[]> = {
   removal: (f) => f.removal,
 };
 
-function isFieldZone(zone: string): zone is FieldZone {
-  return zone in zoneMap;
+export function isFieldZone(zone: string): zone is FieldZone {
+  return Object.prototype.hasOwnProperty.call(zoneMap, zone);
 }
 
-function getFieldCards(field: Field, zone: string): CardInstance[] {
+function getFieldCards(field: Field, zone: FieldZone): CardInstance[] {
   if (!isFieldZone(zone)) return [];
   return zoneMap[zone](field) || [];
 }
