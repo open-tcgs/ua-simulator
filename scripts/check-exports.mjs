@@ -22,6 +22,9 @@ assert.equal(require('@ua/engine/types').getAbilityInstanceId, getAbilityInstanc
 assert.equal(utils.matchesName, matchesName);
 assert.equal(utils.cardAccess, cardAccess);
 assert.equal(require('@ua/engine/utils').cardAccess, cardAccess);
+assert.ok(Object.isFrozen(cardAccess));
+assert.equal(Reflect.set(cardAccess, 'getContainer', () => null), false);
+assert.equal(Reflect.set(cardAccess, 'getFieldCards', () => []), false);
 assert.equal(utils.STANDARD_AP_LINE_SIZE, STANDARD_AP_LINE_SIZE);
 const previous = utils.logger;
 try {

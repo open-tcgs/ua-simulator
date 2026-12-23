@@ -8,7 +8,7 @@ import {
 import { getImpactValue } from './getImpactValue';
 import { projectLegacyResolvedEffects } from '../../attributes/projectLegacyResolvedAttributes';
 import * as passives from './evaluatePassiveEffects';
-import { cardAccess } from './cardAccess';
+import * as decisionQueries from './decisionQueryContext';
 
 const keys = ['impact', 'impact+', 'nullifyImpact'] as const;
 
@@ -63,7 +63,7 @@ describe('batched effective keyword queries', () => {
   it('shares location and passive evaluation, preserving ordered and duplicate keywords', () => {
     const { card, G } = fixture();
     const evaluate = vi.spyOn(passives, 'evaluateCardPassives');
-    const locate = vi.spyOn(cardAccess, 'getContainer');
+    const locate = vi.spyOn(decisionQueries, 'decisionCardContainer');
     try {
       expect(getEffectiveMergedKeywordValues(card, [...keys, 'impact'], G, '0')).toEqual([
         4, 0, 1, 4,

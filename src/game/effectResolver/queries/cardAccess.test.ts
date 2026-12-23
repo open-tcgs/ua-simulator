@@ -44,6 +44,25 @@ describe('card access', () => {
     expect(JSON.stringify(restored)).toBe(serialized);
   });
 
+  it('prevents replacing public methods while preserving authoritative lookups', () => {
+    const card = createTestCard({ gameCardId: 'authoritative' });
+    const state = createTestGameState({
+      playerField: createTestField({ hand: [card] }),
+      playerTwoField: createTestField(),
+    });
+
+    expect(Object.isFrozen(cardAccess)).toBe(true);
+    for (const method of Object.keys(cardAccess)) {
+      const original = Reflect.get(cardAccess, method);
+      expect(Reflect.set(cardAccess, method, () => null)).toBe(false);
+      expect(Reflect.defineProperty(cardAccess, method, { value: () => [] })).toBe(false);
+      expect(Reflect.get(cardAccess, method)).toBe(original);
+    }
+    expect(findCardById(state, 'authoritative')).toBe(card);
+    expect(findCardContainer(state, 'authoritative')?.container).toBe(state.playerField.hand);
+    expect(getZoneCards(state.playerField, 'hand')).toBe(state.playerField.hand);
+  });
+
   it('rejects unknown and inherited zone names at runtime', () => {
     const field = createTestField();
     expect(getZoneCards(field, 'unknown')).toEqual([]);

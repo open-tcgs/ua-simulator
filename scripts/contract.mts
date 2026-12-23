@@ -58,6 +58,12 @@ export function checkContract() {
     utils.STANDARD_AP_LINE_SIZE !== STANDARD_AP_LINE_SIZE
   )
     throw new Error('Duplicate utility module');
+  if (
+    !Object.isFrozen(cardAccess) ||
+    Reflect.set(cardAccess, 'getContainer', () => null) ||
+    Reflect.set(cardAccess, 'getFieldCards', () => [])
+  )
+    throw new Error('Card access methods must be immutable');
   const previous = utils.logger;
   try {
     setEngineLogger(console);

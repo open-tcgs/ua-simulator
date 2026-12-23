@@ -26,13 +26,13 @@ export interface CardAccess {
   getContainer(state: GameState, cardId: CardInstanceId): CardContainer;
 }
 
-function getCard(state: GameState, cardId: CardInstanceId): CardInstance | null {
-  const result = cardAccess.getContainer(state, cardId);
+export function getCard(state: GameState, cardId: CardInstanceId): CardInstance | null {
+  const result = getContainer(state, cardId);
   return result ? result.container.find((card) => card?.gameCardId === cardId) || null : null;
 }
 
 function getLocation(state: GameState, cardId: CardInstanceId): CardLocation | null {
-  const result = cardAccess.getContainer(state, cardId);
+  const result = getContainer(state, cardId);
   if (!result) return null;
 
   const index = result.container.findIndex((card) => card?.gameCardId === cardId);
@@ -42,17 +42,22 @@ function getLocation(state: GameState, cardId: CardInstanceId): CardLocation | n
   return { playerId, zone, index, ...(parentCardId === undefined ? {} : { parentCardId }) };
 }
 
-function getCards(state: GameState, playerId: string, zone: FieldZone): readonly CardInstance[] {
+export function getCards(
+  state: GameState,
+  playerId: string,
+  zone: FieldZone,
+): readonly CardInstance[] {
   return getFieldCards(getPlayerField(state, playerId), zone);
 }
 
-export const cardAccess: CardAccess = {
+/** Public facade over the authoritative functions, with immutable method bindings. */
+export const cardAccess: Readonly<CardAccess> = Object.freeze({
   getCard,
   getLocation,
   getCards,
   getFieldCards,
   getContainer,
-};
+});
 
 /**
  * Safely access cards in a specific field zone without 'as any' casting.
@@ -71,7 +76,7 @@ export function isFieldZone(zone: string): zone is FieldZone {
   return Object.prototype.hasOwnProperty.call(zoneMap, zone);
 }
 
-function getFieldCards(field: Field, zone: FieldZone): CardInstance[] {
+export function getFieldCards(field: Field, zone: FieldZone): CardInstance[] {
   if (!isFieldZone(zone)) return [];
   return zoneMap[zone](field) || [];
 }
@@ -86,7 +91,7 @@ const FIELD_ZONES: readonly FieldZone[] = [
   'life',
 ];
 
-function getContainer(G: GameState, cardId: CardInstanceId): CardContainer {
+export function getContainer(G: GameState, cardId: CardInstanceId): CardContainer {
   return decisionCardContainer(G, cardId, locateCard);
 }
 
