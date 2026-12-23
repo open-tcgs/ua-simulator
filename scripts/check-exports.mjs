@@ -3,7 +3,12 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { build } from 'vite';
 import { createGame, utils } from '@ua/engine';
-import { CardSchema } from '@ua/engine/types';
+import {
+  CardSchema,
+  CardDefinitionSchema,
+  CardInstanceSchema,
+  getAbilityInstanceId,
+} from '@ua/engine/types';
 import { matchesName } from '@ua/engine/utils/cards';
 import { setEngineLogger } from '@ua/engine/utils';
 import { STANDARD_AP_LINE_SIZE } from '@ua/engine/utils/decks';
@@ -11,6 +16,9 @@ import { STANDARD_AP_LINE_SIZE } from '@ua/engine/utils/decks';
 const require = createRequire(import.meta.url);
 assert.equal(require('@ua/engine').createGame, createGame);
 assert.equal(require('@ua/engine/types').CardSchema, CardSchema);
+assert.equal(require('@ua/engine/types').CardInstanceSchema, CardInstanceSchema);
+assert.equal(CardDefinitionSchema, CardSchema);
+assert.equal(require('@ua/engine/types').getAbilityInstanceId, getAbilityInstanceId);
 assert.equal(utils.matchesName, matchesName);
 assert.equal(utils.STANDARD_AP_LINE_SIZE, STANDARD_AP_LINE_SIZE);
 const previous = utils.logger;

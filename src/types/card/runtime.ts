@@ -1,62 +1,52 @@
 import { nanoid } from 'nanoid';
 import type { z } from 'zod';
-import type { AbilitySuppressionEffect } from './suppression';
-import type { CardVisibility } from './visibility';
-import { PartialKeywordSchema } from '../primitives';
+import type { AbilityTimingSchema } from '../abilities';
+import type { PartialKeywordSchema } from '../primitives';
 import type { RecursiveCardNode } from './types';
+import type { createCardRuntimeSchemas } from './runtimeSchema';
+import { getAbilityInstanceId } from './abilityIdentity';
 
-type CardInstanceRuntimeFields<TCardAbility = unknown> = {
-  gameCardId: string;
-  visibility?: CardVisibility;
-  drawnThisTurn?: boolean;
-  tempKeywords: z.infer<typeof PartialKeywordSchema>;
-  tempBP: number;
-  tempBPEffects?: Array<{
-    amount: number;
-    duration: 'untilStartOfNextTurn';
-    sourcePlayerId?: string;
-  }>;
-  tempEnergyGeneration?: number;
-  tempAbilities?: TCardAbility[];
-  suppressionEffects?: AbilitySuppressionEffect[];
-};
+type RuntimeSchemas<TCardAbility> = ReturnType<
+  typeof createCardRuntimeSchemas<
+    z.ZodType<TCardAbility>,
+    typeof AbilityTimingSchema,
+    typeof PartialKeywordSchema
+  >
+>;
 
-type CardRuntimeDefinition<TCardAbility = unknown> = {
-  abilities?: TCardAbility[];
-  tempKeywords?: z.infer<typeof PartialKeywordSchema>;
-  tempBP?: number;
-  tempBPEffects?: Array<{
-    amount: number;
-    duration: 'untilStartOfNextTurn';
-    sourcePlayerId?: string;
-  }>;
-  tempEnergyGeneration?: number;
-  tempAbilities?: TCardAbility[];
-  suppressionEffects?: AbilitySuppressionEffect[];
-};
+type CardInstantiationFields<TCardAbility> = z.infer<
+  RuntimeSchemas<TCardAbility>['CardInstantiationFieldsSchema']
+>;
+
+type CardInstantiationInput<TCardAbility> = z.infer<
+  RuntimeSchemas<TCardAbility>['CardInstantiationInputSchema']
+>;
 
 type RuntimeCardBase<
-  TCardDefinition extends CardRuntimeDefinition<TCardAbility>,
+  TCardDefinition extends CardInstantiationInput<TCardAbility>,
   TCardAbility = unknown,
-> = Omit<TCardDefinition, keyof CardInstanceRuntimeFields<TCardAbility> | 'cardsUnder'> &
-  CardInstanceRuntimeFields<TCardAbility>;
+> = Omit<TCardDefinition, keyof CardInstantiationFields<TCardAbility> | 'cardsUnder'> &
+  CardInstantiationFields<TCardAbility>;
 
 type RuntimeCardNode<
-  TCardDefinition extends CardRuntimeDefinition<TCardAbility>,
+  TCardDefinition extends CardInstantiationInput<TCardAbility>,
   TCardAbility = unknown,
 > = RecursiveCardNode<RuntimeCardBase<TCardDefinition, TCardAbility>>;
 
 export type CardInstance<
   TCardAbility = unknown,
-  TCardDefinition extends CardRuntimeDefinition<TCardAbility> = CardRuntimeDefinition<TCardAbility>,
+  TCardDefinition extends CardInstantiationInput<TCardAbility> =
+    CardInstantiationInput<TCardAbility>,
 > = RuntimeCardNode<TCardDefinition, TCardAbility>;
 export type CardsUnder<
   TCardAbility = unknown,
-  TCardDefinition extends CardRuntimeDefinition<TCardAbility> = CardRuntimeDefinition<TCardAbility>,
+  TCardDefinition extends CardInstantiationInput<TCardAbility> =
+    CardInstantiationInput<TCardAbility>,
 > = RuntimeCardNode<TCardDefinition, TCardAbility>;
 export type Card<
   TCardAbility = unknown,
-  TCardDefinition extends CardRuntimeDefinition<TCardAbility> = CardRuntimeDefinition<TCardAbility>,
+  TCardDefinition extends CardInstantiationInput<TCardAbility> =
+    CardInstantiationInput<TCardAbility>,
 > = CardInstance<TCardAbility, TCardDefinition>;
 type CardDefinitionIdentity = {
   cardNumber: unknown;
@@ -80,7 +70,8 @@ export type CardsUnderDefinition<TCardDefinition = unknown> = RecursiveCardNode<
 
 function instantiateCardsUnder<
   TCardAbility extends { id?: string } = { id?: string },
-  TCardDefinition extends CardRuntimeDefinition<TCardAbility> = CardRuntimeDefinition<TCardAbility>,
+  TCardDefinition extends CardInstantiationInput<TCardAbility> =
+    CardInstantiationInput<TCardAbility>,
 >(
   card: CardsUnderDefinition<TCardDefinition>,
   instanceId: string,
@@ -97,7 +88,7 @@ function instantiateCardsUnder<
     suppressionEffects: card.suppressionEffects ?? [],
     abilities: (card.abilities ?? []).map((ability, index) => ({
       ...ability,
-      id: `${ability.id || `ability-${index}`}-${instanceId}`,
+      id: getAbilityInstanceId(instanceId, ability.id, index),
     })),
     cardsUnder: (card.cardsUnder ?? []).map((nestedCard) =>
       instantiateCardsUnder(nestedCard, instanceId),
@@ -107,7 +98,8 @@ function instantiateCardsUnder<
 
 export function instantiateCardDefinition<
   TCardAbility extends { id?: string } = { id?: string },
-  TCardDefinition extends CardRuntimeDefinition<TCardAbility> = CardRuntimeDefinition<TCardAbility>,
+  TCardDefinition extends CardInstantiationInput<TCardAbility> =
+    CardInstantiationInput<TCardAbility>,
 >(
   definition: CardsUnderDefinition<TCardDefinition>,
   gameCardId: string = nanoid(),
