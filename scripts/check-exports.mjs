@@ -10,7 +10,7 @@ import {
   getAbilityInstanceId,
 } from '@ua/engine/types';
 import { matchesName } from '@ua/engine/utils/cards';
-import { setEngineLogger } from '@ua/engine/utils';
+import { cardAccess, setEngineLogger } from '@ua/engine/utils';
 import { STANDARD_AP_LINE_SIZE } from '@ua/engine/utils/decks';
 
 const require = createRequire(import.meta.url);
@@ -20,6 +20,8 @@ assert.equal(require('@ua/engine/types').CardInstanceSchema, CardInstanceSchema)
 assert.equal(CardDefinitionSchema, CardSchema);
 assert.equal(require('@ua/engine/types').getAbilityInstanceId, getAbilityInstanceId);
 assert.equal(utils.matchesName, matchesName);
+assert.equal(utils.cardAccess, cardAccess);
+assert.equal(require('@ua/engine/utils').cardAccess, cardAccess);
 assert.equal(utils.STANDARD_AP_LINE_SIZE, STANDARD_AP_LINE_SIZE);
 const previous = utils.logger;
 try {

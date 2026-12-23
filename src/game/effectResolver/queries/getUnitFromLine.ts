@@ -1,4 +1,5 @@
-import { Field } from '@core-types';
+import type { Field } from '../../../types/gameState/field';
+import { cardAccess } from './cardAccess';
 export function getUnitFromLine(index: number, line: 'frontLine' | 'energyLine', field: Field) {
-  return field[line][index];
+  return cardAccess.getFieldCards(field, line)[index];
 }

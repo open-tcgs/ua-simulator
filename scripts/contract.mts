@@ -17,7 +17,7 @@ import type {
 import type { GameState } from '@ua/engine/types/gameState/state';
 import type { SetupData, DeckDefaults } from '@ua/engine/game/setupGame';
 import { matchesName } from '@ua/engine/utils/cards';
-import { logger, setEngineLogger } from '@ua/engine/utils';
+import { cardAccess, logger, setEngineLogger } from '@ua/engine/utils';
 import { STANDARD_AP_LINE_SIZE } from '@ua/engine/utils/decks';
 
 export function checkContract() {
@@ -50,6 +50,10 @@ export function checkContract() {
     throw new Error('Missing shared runtime card contract');
   if (
     utils.matchesName !== matchesName ||
+    utils.cardAccess !== cardAccess ||
+    typeof cardAccess.getCard !== 'function' ||
+    typeof cardAccess.getLocation !== 'function' ||
+    typeof cardAccess.getCards !== 'function' ||
     utils.setEngineLogger !== setEngineLogger ||
     utils.STANDARD_AP_LINE_SIZE !== STANDARD_AP_LINE_SIZE
   )
@@ -67,6 +71,9 @@ export function checkContract() {
 // Compile these assertions against the installed declaration paths only.
 export function checkTypes(state: GameState, instance: CardInstance) {
   const card: CardDefinition = CardSchema.parse(instance);
+  cardAccess.getCard(state, instance.gameCardId) satisfies CardInstance | null;
+  cardAccess.getLocation(state, instance.gameCardId);
+  cardAccess.getCards(state, '0', 'deck') satisfies readonly CardInstance[];
   const runtime: CardInstanceRuntimeFields = CardInstanceRuntimeFieldsSchema.parse(instance);
   const hydrated: CardInstance = CardInstanceSchema.parse(instance);
   if (hydrated.gameCardId !== runtime.gameCardId) throw new Error('Runtime identity mismatch');
