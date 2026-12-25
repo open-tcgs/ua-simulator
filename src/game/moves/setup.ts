@@ -1,3 +1,4 @@
+import { cardStorage } from '../movement/cardStorage';
 import { CardInstance, GameState } from '@core-types';
 import { getPlayerField } from '../effectResolver';
 import { calculateTurnOrderWinner } from '../atoms';
@@ -16,7 +17,7 @@ export const moves = {
     const field = getPlayerField(G, playerID);
 
     // Set deck
-    field.deck = [...deck];
+    cardStorage.replaceZone(field, 'deck', [...deck]);
     setCardsVisibilityForZone(field.deck, 'deck');
 
     if (apCards && apCards.length > 0) {
@@ -28,7 +29,7 @@ export const moves = {
     }
 
     // Draw initial hand (7 cards)
-    field.hand = field.deck.splice(0, 7);
+    cardStorage.replaceZone(field, 'hand', cardStorage.remove(field.deck, 0, 7));
     setCardsVisibilityForZone(field.hand, 'hand');
     setCardsVisibilityForZone(field.deck, 'deck');
 
@@ -76,9 +77,9 @@ export const moves = {
 
   mulligan: (G: GameState, playerID: string, shuffledDeck: CardInstance[]): void => {
     const field = getPlayerField(G, playerID);
-    field.deck = shuffledDeck;
+    cardStorage.replaceZone(field, 'deck', shuffledDeck);
     setCardsVisibilityForZone(field.deck, 'deck');
-    field.hand = field.deck.splice(0, 7);
+    cardStorage.replaceZone(field, 'hand', cardStorage.remove(field.deck, 0, 7));
     setCardsVisibilityForZone(field.hand, 'hand');
     setCardsVisibilityForZone(field.deck, 'deck');
   },

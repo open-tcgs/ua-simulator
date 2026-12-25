@@ -1,4 +1,5 @@
 import type { CardInstance, CardVisibility } from '@core-types';
+import { cardStorage } from './movement/cardStorage';
 
 type HiddenInfoZone = 'deck' | 'hand' | 'life';
 
@@ -48,7 +49,7 @@ export function setCardVisibilityPublic(card: CardInstance) {
 
 export function setCardsVisibilityForZone(cards: CardInstance[], zone: HiddenInfoZone) {
   cards.forEach((card, index) => {
-    cards[index] = setCardVisibilityForZone(card, zone);
+    cardStorage.replaceAt(cards, index, setCardVisibilityForZone(card, zone));
   });
   if (zone === 'deck') {
     refreshTopDeckVisibility(cards);
@@ -67,10 +68,7 @@ export function refreshTopDeckVisibility(deck: CardInstance[]) {
     try {
       card.visibility = 'hidden';
     } catch {
-      deck[index] = {
-        ...card,
-        visibility: 'hidden',
-      };
+      cardStorage.replaceAt(deck, index, { ...card, visibility: 'hidden' });
     }
   });
 }

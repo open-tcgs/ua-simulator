@@ -1,3 +1,4 @@
+import { cardStorage } from '../../movement/cardStorage';
 import { ActiveResolution, CardInstance, EffectAction, GameState, INVALID_MOVE } from '@core-types';
 import type { DeckWindowState } from '../../../types/actions/deckWindow';
 import { isMovementRestricted } from '../queries/isMovementRestricted';
@@ -57,7 +58,7 @@ export function cleanupResolution(G: GameState, playerId: string) {
   const active = G.activeResolution;
   if (!active) return;
 
-  active.revealedCards = undefined;
+  cardStorage.replaceZone(active, 'revealedCards', undefined);
 
   const actions = active.ability?.actions ?? [];
   const actionIndex = active.actionIndex ?? actions.length;
@@ -100,7 +101,7 @@ export function finalizeDeckWindowPlacement(
   // selected instance in the resolution container and return to the selection
   // action so the public move can offer play or hand without a hand round-trip.
   if (deckWindow.heldCardId && deckWindow.heldActionIndex !== undefined) {
-    deckWindow.cards = [];
+    cardStorage.replaceZone(deckWindow, 'cards', []);
     deckWindow.remainingCardIds = [];
     active.activeDeckWindowId = lookId;
     active.actionIndex = deckWindow.heldActionIndex;
@@ -205,7 +206,7 @@ function finalizeDeckWindowState(
   deckWindow: NonNullable<ActiveResolution['deckWindows']>[string],
   lookId: string,
 ) {
-  deckWindow.cards = [];
+  cardStorage.replaceZone(deckWindow, 'cards', []);
   deckWindow.remainingCardIds = [];
   deckWindow.isComplete = true;
   active.activeDeckWindowId = lookId;

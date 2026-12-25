@@ -1,3 +1,4 @@
+import { cardStorage } from '../movement/cardStorage';
 import {
   ActiveResolution,
   CardInstance,
@@ -57,7 +58,7 @@ export function playLookedCardsHandler(
   );
   if (isRaid === INVALID_MOVE) return INVALID_MOVE;
 
-  deckWindow.cards = remainingCards;
+  cardStorage.replaceZone(deckWindow, 'cards', remainingCards);
   deckWindow.selectedCards = [selectedCard];
   deckWindow.selectedCardIds = [selectedCard.gameCardId];
   deckWindow.selectedCount = 1;

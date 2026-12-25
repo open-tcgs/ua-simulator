@@ -1,3 +1,4 @@
+import { cardStorage } from './movement/cardStorage';
 import type { ApCard, Card, CardInstance, Field, GameState } from '@core-types';
 import { instantiateCardDefinition } from '../types/card/runtime';
 import { setCardsVisibilityForZone } from './visibility';
@@ -67,7 +68,7 @@ export function instantiateDeck(cards: Card[]): CardInstance[] {
 }
 
 function drawOpeningHand(deck: CardInstance[]): CardInstance[] {
-  const hand = deck.splice(0, Math.min(7, deck.length));
+  const hand = cardStorage.remove(deck, 0, Math.min(7, deck.length));
   setCardsVisibilityForZone(hand, 'hand');
   setCardsVisibilityForZone(deck, 'deck');
   return hand;

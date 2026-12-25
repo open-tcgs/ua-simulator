@@ -1,3 +1,4 @@
+import { cardStorage } from '../../movement/cardStorage';
 import {
   ActiveResolution,
   CardInstance,
@@ -457,7 +458,7 @@ function finalizeMoveLookedCardsSelection(
       },
     );
   }
-  deckWindow.cards = selection.remainingCards;
+  cardStorage.replaceZone(deckWindow, 'cards', selection.remainingCards);
   deckWindow.selectedCards = selection.orderedSelectedCards;
   deckWindow.selectedCardIds = [...selectedIds];
   deckWindow.selectedCount = selectedIds.length;

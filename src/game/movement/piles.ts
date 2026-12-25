@@ -1,3 +1,4 @@
+import { cardStorage } from './cardStorage';
 import type { CardInstance } from '../atoms/runtimeCard';
 import type { DeckEdge } from '../../types/primitives/deckEdge';
 import type { Field } from '../../types/gameState/field';
@@ -23,9 +24,9 @@ export function placeCardsInDeck(
   }
 
   if (moveLocation === 'bottom') {
-    deck.unshift(...cards);
+    cardStorage.insert(deck, cards, 0);
   } else {
-    deck.push(...cards.slice().reverse());
+    cardStorage.insert(deck, cards.slice().reverse());
   }
 
   refreshTopDeckVisibility(deck);
@@ -39,7 +40,9 @@ export function takeCardsFromPile(
 ): CardInstance[] {
   const count = Math.min(pile.length, Math.trunc(requestedCount));
   if (!(count > 0)) return [];
-  return sourceEdge === 'bottom' ? pile.splice(0, count) : pile.splice(-count);
+  return sourceEdge === 'bottom'
+    ? cardStorage.remove(pile, 0, count)
+    : cardStorage.remove(pile, -count, count);
 }
 
 /** Draw from the chosen deck end and preserve the legacy destination order. */
@@ -50,7 +53,7 @@ export function transferDeckDraw(field: Field, request: DrawTransferRequest): Dr
   const last = sourceEdge === 'bottom' ? drawn.at(-1) : drawn[0];
   const lastDrawn = last && { cardId: last.gameCardId, sourceVisibility: last.visibility };
   setCardsVisibilityForZone(drawn, destination);
-  field[destination].push(...drawn);
+  cardStorage.insert(field[destination], drawn);
   refreshTopDeckVisibility(field.deck);
   return { count: drawn.length, lastDrawn };
 }

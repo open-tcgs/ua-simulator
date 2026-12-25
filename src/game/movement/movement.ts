@@ -1,3 +1,4 @@
+import { cardStorage } from './cardStorage';
 import { setTurnPhase } from '../turnPhase';
 import { getFrontLineLimitForProjectedLines } from '../effectResolver/queries/getFrontLineLimit';
 import type { PendingLineMovementBatch } from '../../types/gameState/resolution/pendingPlayCard';
@@ -1073,7 +1074,7 @@ function extractCardFromSource(
 ): CardInstance | null {
   const cardIndex = source.container.findIndex((c) => c?.gameCardId === cardId);
   if (cardIndex === -1) return null;
-  const [card] = source.container.splice(cardIndex, 1);
+  const [card] = cardStorage.remove(source.container, cardIndex, 1);
   return card || null;
 }
 
@@ -1175,7 +1176,7 @@ export function stagePlayedEvent(G: GameState, request: PlayStagingRequest): Pla
   if (!card) return { kind: 'unavailable' };
 
   const publicCard = setCardVisibilityPublic(card);
-  G.resolution.push(publicCard);
+  cardStorage.insert(G.resolution, [publicCard]);
   recordCompletedCardMove(G, publicCard, source, 'resolution', cause);
   removePlayedRevealAlias(G, cardId);
   return { kind: 'staged', card: publicCard, sourceZone: source.zone };
@@ -1185,7 +1186,7 @@ function removePlayedRevealAlias(G: GameState, cardId: string): void {
   const revealed = G.activeResolution?.revealedCards;
   if (!revealed) return;
   const index = revealed.findIndex((card) => card.gameCardId === cardId);
-  if (index !== -1) revealed.splice(index, 1);
+  if (index !== -1) cardStorage.remove(revealed, index, 1);
 }
 
 export function transferAfterResolution(
@@ -1201,7 +1202,7 @@ export function settleFailedLifeRaid(G: GameState, field: Field, card: CardInsta
     transferAfterResolution(G, { cardId: card.gameCardId, destinationZone: 'hand' });
     return;
   }
-  field.hand.push(card);
+  cardStorage.insert(field.hand, [card]);
 }
 
 function resolveFinalToZone(
@@ -1433,9 +1434,9 @@ function placeCardInTarget(
       return;
     }
 
-    (targetContainer as CardInstance[]).push(
+    cardStorage.insert(targetContainer, [
       applyZoneVisibility(card, toZone, faceUpTopCard, visibility),
-    );
+    ]);
   }
 }
 
@@ -1571,8 +1572,8 @@ export function executeSwap(G: GameState, request: SwapRequest): SwapResult {
   const firstLocation = swapLocation(first);
   const secondLocation = swapLocation(second);
 
-  first.container[first.index] = second.card;
-  second.container[second.index] = first.card;
+  cardStorage.replaceAt(first.container, first.index, second.card);
+  cardStorage.replaceAt(second.container, second.index, first.card);
 
   const completion = changesLines
     ? completeSwappedLineMoves(G, moves, cause, context, bufferTriggers)
@@ -1697,9 +1698,9 @@ export function displaceFieldCard(
     const baseId = getLineOverflowOffer(G, cardId)?.directRaidBaseCardId;
     if (baseId) removeDepartingRaidBase(G, card, field, baseId);
   }
-  container.splice(index, 1);
+  cardStorage.remove(container, index, 1);
   const removed = setCardVisibilityPublic(card);
-  field.removal.push(removed);
+  cardStorage.insert(field.removal, [removed]);
   beforeRemovalEvent?.();
   recordFieldDisplacement(G, displacement, cause);
   splitDisplacedStack(G, removed, field, cause, formerHost);
@@ -1718,10 +1719,15 @@ function splitDisplacedStack(
   const incomingId = G.pendingPlayCard?.cardId;
   const incoming =
     incomingId && removed.cardsUnder?.find((child) => child.gameCardId === incomingId);
-  if (incoming) removed.cardsUnder = removed.cardsUnder?.filter((child) => child !== incoming);
+  if (incoming)
+    cardStorage.replaceZone(
+      removed,
+      'cardsUnder',
+      removed.cardsUnder?.filter((child) => child !== incoming),
+    );
   handleStackSplitting(G, removed, 'removal', field, cause, formerHost);
   if (incoming) {
-    removed.cardsUnder = [incoming];
+    cardStorage.replaceZone(removed, 'cardsUnder', [incoming]);
     if (removed.raidedCard === incoming.gameCardId) removed.isRaided = true;
   }
 }
@@ -1748,8 +1754,8 @@ export function executeLineMovementBatch(
   for (const displacement of displacements) {
     displaceFieldCard(G, displacement, cause, acceptedRemovals.has(displacement.cardId));
   }
-  field.frontLine = fronts;
-  field.energyLine = energy;
+  cardStorage.replaceZone(field, 'frontLine', fronts);
+  cardStorage.replaceZone(field, 'energyLine', energy);
   const completion = completeSwappedLineMoves(G, moves, cause, context, true);
   return completion.resolution ?? completion.events.length;
 }

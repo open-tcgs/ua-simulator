@@ -1,3 +1,4 @@
+import { cardStorage } from './cardStorage';
 import type { Field } from '../../types/gameState/field';
 import type { GameState } from '../../types/gameState/state';
 import { resolveTurnPhase } from '../turnPhase';
@@ -10,9 +11,9 @@ export function payLastSidelinedCard(
   playerId: string,
   sourceCardId: string,
 ): void {
-  const card = field.sidelined.pop();
+  const card = cardStorage.remove(field.sidelined, -1)[0];
   if (!card) return;
-  field.removal.push(setCardVisibilityPublic(card));
+  cardStorage.insert(field.removal, [setCardVisibilityPublic(card)]);
   G.turnHistory.events.push({
     type: 'movedToZone',
     cardId: card.gameCardId,
@@ -36,7 +37,9 @@ export function handLimitSourceId(playerId: string): string {
 /** Preserve the automatic hand-limit policy used by the legacy adapter. */
 export function discardHandToLimit(field: Field, maxHandSize: number): void {
   while (field.hand.length > maxHandSize) {
-    const discarded = field.hand.pop()!;
-    field[discarded.limitOverflowDestination ?? 'removal'].push(setCardVisibilityPublic(discarded));
+    const discarded = cardStorage.remove(field.hand, -1)[0]!;
+    cardStorage.insert(field[discarded.limitOverflowDestination ?? 'removal'], [
+      setCardVisibilityPublic(discarded),
+    ]);
   }
 }

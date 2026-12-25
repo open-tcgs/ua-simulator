@@ -1,3 +1,4 @@
+import { cardStorage } from './cardStorage';
 import type { CardInstance, CardVisibility, Field, GameState } from '@core-types';
 import { clearFixedTargetOwnerRestrictionsForFieldDeparture } from '../effectResolver/automaticReady';
 import type { ResolutionResult, ResolverContext } from '../effectResolver/types';
@@ -29,7 +30,7 @@ function removeCardFromSource(G: GameState, sourceCardId: string) {
   const source = findCardContainer(G, sourceCardId);
   if (!source) return;
   const index = source.container.findIndex((c: CardInstance) => c?.gameCardId === sourceCardId);
-  if (index !== -1) source.container.splice(index, 1);
+  if (index !== -1) cardStorage.remove(source.container, index, 1);
 }
 
 export function getPreRaidBasePower(
@@ -170,7 +171,7 @@ function executeTransferRaid(G: GameState, state: TransferState, playerId: strin
   const detachedTop = { ...source, cardsUnder: [], isRaided: false, raidedCard: undefined };
   clearReceivedRaidUnitEffects(G, restoredBase);
   clearReceivedRaidUnitEffects(G, detachedTop);
-  origin.container[originIndex] = restoredBase;
+  cardStorage.replaceAt(origin.container, originIndex, restoredBase);
   syncPassiveStatModifierFieldEffects(G, restoredBase, playerId);
   const raidBasePower = executeRaid(
     G,
@@ -238,7 +239,7 @@ export function deRaidStack(
     clearFixedTargetOwnerRestrictionsForFieldDeparture(G, targetId, targetOwnerId);
     removePassiveFieldEffectsForSource(G, targetId);
   }
-  const [baseCard] = card.cardsUnder.splice(baseCardIndex, 1);
+  const [baseCard] = cardStorage.remove(card.cardsUnder, baseCardIndex, 1);
 
   // 2. Clear raid status on the top card
   clearRaidBaseLink(card);
@@ -249,11 +250,14 @@ export function deRaidStack(
   clearRaidCardEffects(promotedBase);
   clearRaidTargetFieldEffects(G, promotedBase.gameCardId);
   clearCardUsedAbilities(G, promotedBase);
-  promotedBase.cardsUnder = [...(promotedBase.cardsUnder ?? []), ...card.cardsUnder];
-  card.cardsUnder = [];
+  cardStorage.replaceZone(promotedBase, 'cardsUnder', [
+    ...(promotedBase.cardsUnder ?? []),
+    ...card.cardsUnder,
+  ]);
+  cardStorage.replaceZone(card, 'cardsUnder', []);
   promotedBase.restForDuration = card.restForDuration ?? 0;
   promotedBase.visibility = 'public';
-  containerInfo.container[fieldIndex] = promotedBase;
+  cardStorage.replaceAt(containerInfo.container, fieldIndex, promotedBase);
   syncPassiveStatModifierFieldEffects(G, promotedBase, targetOwnerId);
 
   // 4. Move the original top card to the destination zone owned by the target stack.
@@ -325,9 +329,9 @@ function executeMoveTopCard(
 
   if (Array.isArray(distContainer)) {
     if (moveLocation === 'top') {
-      distContainer.push(card);
+      cardStorage.insert(distContainer, [card]);
     } else {
-      distContainer.unshift(card);
+      cardStorage.insert(distContainer, [card], 0);
     }
   }
   return true;
