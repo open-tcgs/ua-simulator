@@ -22,7 +22,7 @@ export function handleResolvingEndTriggers(
         playerId: attackerId,
         triggeringCardId: attackingCardId,
         causeCardId: attackingCardId,
-        battleResult: battleResult ?? 'notBlocked',
+        battleResult: battleResult ?? (blockerCardId ? undefined : 'notBlocked'),
         attackerCardId: attackingCardId,
         ...(blockerCardId ? { blockerCardId } : {}),
       },
