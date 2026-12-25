@@ -66,8 +66,22 @@ export const MoveToZoneActionSchema = shapedObject({
       'Simultaneous line movement requires a choice of cards moving to their other line',
     );
   }
-  if (action.includeSource && (!action.simultaneous || !action.restrictions?.excludeSource)) {
-    reject('includeSource', 'Including the source requires a simultaneous choice that excludes it');
+  if (action.includeSource) {
+    const changesPickerOwnershipOrSource = action.conditionalRestrictions?.some(
+      ({ restrictions }) =>
+        restrictions.excludeSource === false ||
+        (restrictions.targetField !== undefined && restrictions.targetField !== 'self'),
+    );
+    if (
+      !action.simultaneous ||
+      !action.restrictions?.excludeSource ||
+      changesPickerOwnershipOrSource
+    ) {
+      reject(
+        'includeSource',
+        'Including the source requires a simultaneous own-field choice that excludes it',
+      );
+    }
   }
   if (destinationZone === 'none') reject('destinationZone', 'Movement requires a destination');
   if (destinationCardId !== undefined && destinationZone !== 'under') {

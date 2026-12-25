@@ -3,6 +3,7 @@ import type { MoveToZoneAction } from '../../types/actions/moveToZone';
 import type { PendingLineMovementBatch } from '../../types/gameState/resolution/pendingPlayCard';
 import type { ResolverContext, ResolutionResult } from '../effectResolver/types';
 import { getPlayerField } from '../effectResolver/queries/getPlayerField';
+import { canMoveAutomaticLineSource } from '../effectResolver/queries/canMoveAutomaticLineSource';
 import { getFrontLineLimitForProjectedLines } from '../effectResolver/queries/getFrontLineLimit';
 import { getLineMovementBatchSources, executeLineMovementBatch } from './movement';
 import { openFieldOverflow } from './placement';
@@ -90,11 +91,16 @@ export function canCompleteLineMovementBatch(
 }
 
 export function getSimultaneousMoveIds(
+  G: GameState,
   action: MoveToZoneAction,
   targets: string[],
-  sourceCardId: string,
-): string[] {
-  return action.includeSource && targets.length > 0 ? [...targets, sourceCardId] : targets;
+  playerId: string,
+  sourceCardId?: string,
+): string[] | undefined {
+  if (!action.includeSource || targets.length === 0) return targets;
+  if (sourceCardId && canMoveAutomaticLineSource(G, playerId, sourceCardId)) {
+    return [...targets, sourceCardId];
+  }
 }
 
 export function canConfirmSimultaneousLineMove(
@@ -105,14 +111,12 @@ export function canConfirmSimultaneousLineMove(
 ): boolean {
   if (action.type !== 'moveToZone' || !action.simultaneous) return true;
   const { playerId, sourceCardId } = source;
-  if (!playerId || (action.includeSource && targets.length > 0 && !sourceCardId)) return false;
+  if (!playerId) return false;
+  const cardIds = getSimultaneousMoveIds(G, action, targets, playerId, sourceCardId);
+  if (!cardIds) return false;
   return canCompleteLineMovementBatch(
     G,
-    {
-      cardIds: sourceCardId ? getSimultaneousMoveIds(action, targets, sourceCardId) : targets,
-      playerId,
-      removals: [],
-    },
+    { cardIds, playerId, removals: [] },
     {
       category: 'ability',
       sourceCardId: source.sourceCardId,

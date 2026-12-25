@@ -38,6 +38,23 @@ describe('MoveToZoneActionSchema', () => {
     ).toBe(false);
   });
 
+  it.each([{ excludeSource: false }, { targetField: 'opponent' }])(
+    'rejects source-inclusive moves with conditional picker override %j',
+    (restrictions) => {
+      expect(
+        MoveToZoneActionSchema.safeParse({
+          type: 'moveToZone',
+          target: 'choice',
+          destinationZone: 'otherLine',
+          simultaneous: true,
+          includeSource: true,
+          restrictions: { targetField: 'self', excludeSource: true },
+          conditionalRestrictions: [{ conditions: [{ type: 'isRaided' }], restrictions }],
+        }).success,
+      ).toBe(false);
+    },
+  );
+
   it('accepts action-level optional selection bounds', () => {
     expect(
       MoveToZoneActionSchema.safeParse({

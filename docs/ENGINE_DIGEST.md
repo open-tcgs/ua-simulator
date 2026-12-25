@@ -3829,7 +3829,8 @@ A mandatory Activate Main menu becomes unavailable when every choice has reached
 
 A simultaneous own-line `moveToZone` can set `includeSource: true` and
 `restrictions.excludeSource: true` to move the ability source with the chosen
-cards. Selection bounds count only the chosen cards. An empty selection
+cards. Conditional restrictions must preserve own-field selection and the
+source exclusion. Selection bounds count only the chosen cards. An empty selection
 does not move the source. Confirmation and replacement planning use the
 whole batch. The controller chooses the required existing occupants for
 Removal before any member of the batch moves.
