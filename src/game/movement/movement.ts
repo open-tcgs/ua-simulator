@@ -1427,10 +1427,10 @@ function placeCardInTarget(
   handleStackSplitting(G, card, toZone, targetField, zoneChangeCause, formerUnderCardHost);
   clearStaleRaidBaseOnFieldEntry(card, toZone);
 
-  const targetContainer = targetField[toZone as keyof Field];
+  const targetContainer = targetField[toZone as FieldZone];
   if (Array.isArray(targetContainer)) {
     if (toZone === 'deck') {
-      placeCardsInDeck(targetContainer as CardInstance[], [card], moveLocation, faceUpTopCard);
+      placeCardsInDeck(targetContainer, [card], moveLocation, faceUpTopCard);
       return;
     }
 
