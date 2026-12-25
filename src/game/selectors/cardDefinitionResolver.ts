@@ -15,15 +15,17 @@ export function resolveCardDefinition(
   return lookup?.(getCardDefinitionId(embedded)) ?? embedded;
 }
 
+type PrintedAbilitySource = Readonly<Pick<CardDefinition, 'abilities'>>;
+
 /** Embedded abilities keep their stored IDs, order, and action references. */
 export function getPrintedAbilities(
-  card: Readonly<Pick<CardDefinition, 'abilities'>> | null | undefined,
+  card: PrintedAbilitySource | null | undefined,
 ): readonly CardAbility[] {
   return card?.abilities ?? [];
 }
 
 export function findPrintedAbilityById(
-  card: Readonly<CardDefinition> | null | undefined,
+  card: PrintedAbilitySource | null | undefined,
   abilityId: string | undefined,
 ): CardAbility | undefined {
   return getPrintedAbilities(card).find((ability) => ability.id === abilityId);
