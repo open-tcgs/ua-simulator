@@ -830,7 +830,7 @@ function moveRaidTopToHandWithReplacement(
     previousState,
   });
   triggerRaidTopReturnAbilities(G, move, extractedTop, ctx, cause);
-  cleanFieldDepartureState(G, extractedTop.gameCardId, source.playerId);
+  cleanFieldDepartureState(G, event.cardId, source.playerId);
   return event;
 }
 
