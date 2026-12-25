@@ -1,6 +1,19 @@
 import { createGame, utils, redactPrivateDeckWindowState } from '@ua/engine';
-import { CardSchema, CardAbilitySchema, AnyCardSchema, ApCardSchema } from '@ua/engine/types';
-import type { CardDefinition, CardInstance } from '@ua/engine/types/card/publicTypes';
+import {
+  CardSchema,
+  CardAbilitySchema,
+  AnyCardSchema,
+  ApCardSchema,
+  CardDefinitionSchema,
+  CardInstanceRuntimeFieldsSchema,
+  CardInstanceSchema,
+  getAbilityInstanceId,
+} from '@ua/engine/types';
+import type {
+  CardDefinition,
+  CardInstance,
+  CardInstanceRuntimeFields,
+} from '@ua/engine/types/card/publicTypes';
 import type { GameState } from '@ua/engine/types/gameState/state';
 import type { SetupData, DeckDefaults } from '@ua/engine/game/setupGame';
 import { matchesName } from '@ua/engine/utils/cards';
@@ -24,6 +37,19 @@ export function checkContract() {
   if (!game.setup || !AnyCardSchema.safeParse(ap).success || CardSchema.safeParse({}).success)
     throw new Error('Missing game setup or schema validation');
   if (
+    CardDefinitionSchema !== CardSchema ||
+    CardInstanceSchema.safeParse({}).success ||
+    !CardInstanceRuntimeFieldsSchema.safeParse({
+      gameCardId: 'contract-instance',
+      cardNumber: 'CONTRACT-001',
+      tempKeywords: {},
+      tempBP: 0,
+      restForDuration: 0,
+    }).success ||
+    getAbilityInstanceId('contract-instance', 'printed', 0) !== 'printed-contract-instance'
+  )
+    throw new Error('Missing shared runtime card contract');
+  if (
     utils.matchesName !== matchesName ||
     utils.setEngineLogger !== setEngineLogger ||
     utils.STANDARD_AP_LINE_SIZE !== STANDARD_AP_LINE_SIZE
@@ -42,6 +68,9 @@ export function checkContract() {
 // Compile these assertions against the installed declaration paths only.
 export function checkTypes(state: GameState, instance: CardInstance) {
   const card: CardDefinition = CardSchema.parse(instance);
+  const runtime: CardInstanceRuntimeFields = CardInstanceRuntimeFieldsSchema.parse(instance);
+  const hydrated: CardInstance = CardInstanceSchema.parse(instance);
+  if (hydrated.gameCardId !== runtime.gameCardId) throw new Error('Runtime identity mismatch');
   const ability = CardAbilitySchema.parse({});
   // @ts-expect-error Unknown actions must stay outside the schema union.
   ability.actions[0].type = 'unknown-ability-action';
