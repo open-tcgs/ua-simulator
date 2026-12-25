@@ -1,4 +1,28 @@
-export { canAutomaticallyReadyCard, canReadyCard } from './effectResolver/automaticReady';
+import type { CardInstance, GameState } from '@core-types';
+import {
+  canAutomaticallyReadyCard as canAutomaticallyReadyCardInternal,
+  canReadyCard as canReadyCardInternal,
+} from './effectResolver/automaticReady';
+
+/** Read-only wrapper that never mutates `G.fieldEffects` when ignoring expired ready locks. */
+export function canAutomaticallyReadyCard(
+  G: GameState,
+  card: CardInstance,
+  ownerId: string,
+  phase: 'start' | 'end',
+): boolean {
+  return canAutomaticallyReadyCardInternal({ ...G }, card, ownerId, phase);
+}
+
+/** Read-only wrapper that never mutates `G.fieldEffects` when ignoring expired ready locks. */
+export function canReadyCard(
+  G: GameState,
+  card: CardInstance,
+  ownerId: string,
+  actorId?: string,
+): boolean {
+  return canReadyCardInternal({ ...G }, card, ownerId, actorId);
+}
 export { liveSuppressionDescriptors } from './effectResolver/passiveFieldEffects/abilitySuppression';
 export {
   hasEquivalentLiveKeywordRemoval,
