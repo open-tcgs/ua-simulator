@@ -1,7 +1,7 @@
-import { CardInstance, CardInstanceId, GameState } from '@core-types';
-import { findCardContainer } from './findCardContainer';
+import type { CardInstance, CardInstanceId } from '../../../types/card/publicTypes';
+import type { GameState } from '../../../types/gameState/state';
+import { getCard } from './cardAccess';
 
 export function findCardById(G: GameState, cardId: CardInstanceId): CardInstance | null {
-  const result = findCardContainer(G, cardId);
-  return result ? result.container.find((c) => c?.gameCardId === cardId) || null : null;
+  return getCard(G, cardId);
 }

@@ -10,7 +10,7 @@ import {
   getAbilityInstanceId,
 } from '@ua/engine/types';
 import { matchesName } from '@ua/engine/utils/cards';
-import { setEngineLogger } from '@ua/engine/utils';
+import { cardAccess, setEngineLogger } from '@ua/engine/utils';
 import { STANDARD_AP_LINE_SIZE } from '@ua/engine/utils/decks';
 import { findCardContainer } from '@ua/engine/queries';
 
@@ -22,6 +22,11 @@ assert.equal(CardDefinitionSchema, CardSchema);
 assert.equal(require('@ua/engine/types').getAbilityInstanceId, getAbilityInstanceId);
 assert.equal(require('@ua/engine/queries').findCardContainer, findCardContainer);
 assert.equal(utils.matchesName, matchesName);
+assert.equal(utils.cardAccess, cardAccess);
+assert.equal(require('@ua/engine/utils').cardAccess, cardAccess);
+assert.ok(Object.isFrozen(cardAccess));
+assert.equal(Reflect.set(cardAccess, 'getContainer', () => null), false);
+assert.equal(Reflect.set(cardAccess, 'getFieldCards', () => []), false);
 assert.equal(utils.STANDARD_AP_LINE_SIZE, STANDARD_AP_LINE_SIZE);
 const previous = utils.logger;
 try {
