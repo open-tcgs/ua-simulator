@@ -69,7 +69,7 @@ function resolveBattleTarget(
   playOrder: string[],
   ctx?: ResolverContext,
 ): CombatResolutionResult | undefined {
-  const { blockerIndex, snipeTargetIndex, attackerId } = G.combatState;
+  const { blockerIndex, blockerCardId, snipeTargetIndex, attackerId } = G.combatState;
   if (snipeTargetIndex !== null && snipeTargetIndex !== undefined) {
     const currentTargetIndex = getCurrentSnipeTargetIndex(G);
     if (currentTargetIndex === undefined) {
@@ -89,7 +89,8 @@ function resolveBattleTarget(
     return resolveBattle(G, blockerIndex, attackerId!, playOrder, ctx);
   }
 
-  G.combatState.phase = 'DAMAGE_RESOLUTION';
+  // When Blocking or When Blocked effects can remove a declared blocker before battle.
+  G.combatState.phase = blockerCardId ? 'RESOLVING_END_TRIGGERS' : 'DAMAGE_RESOLUTION';
   return undefined;
 }
 
