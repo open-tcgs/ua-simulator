@@ -1,4 +1,5 @@
 import type { EffectAction, GameState, ZoneChangeCause } from '@core-types';
+import type { MoveToZoneAction } from '../../types/actions/moveToZone';
 import type { PendingLineMovementBatch } from '../../types/gameState/resolution/pendingPlayCard';
 import type { ResolverContext, ResolutionResult } from '../effectResolver/types';
 import { getPlayerField } from '../effectResolver/queries/getPlayerField';
@@ -88,6 +89,14 @@ export function canCompleteLineMovementBatch(
   return batch.cardIds.length === 0 || hasCompletion(G, batch, cause);
 }
 
+export function getSimultaneousMoveIds(
+  action: MoveToZoneAction,
+  targets: string[],
+  sourceCardId: string,
+): string[] {
+  return action.includeSource && targets.length > 0 ? [...targets, sourceCardId] : targets;
+}
+
 export function canConfirmSimultaneousLineMove(
   G: GameState,
   source: Pick<ActiveResolution, 'playerId' | 'sourceCardId' | 'ability'>,
@@ -98,7 +107,11 @@ export function canConfirmSimultaneousLineMove(
   if (!source.playerId) return false;
   return canCompleteLineMovementBatch(
     G,
-    { cardIds: targets, playerId: source.playerId, removals: [] },
+    {
+      cardIds: getSimultaneousMoveIds(action, targets, source.sourceCardId),
+      playerId: source.playerId,
+      removals: [],
+    },
     {
       category: 'ability',
       sourceCardId: source.sourceCardId,

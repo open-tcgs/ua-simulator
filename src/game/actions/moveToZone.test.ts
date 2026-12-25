@@ -7,6 +7,30 @@ import { executeActions } from '../effectResolver/execute';
 import { drawCard } from '../atoms/drawCard';
 
 describe('moveToZone action', () => {
+  it.each([true, false])('moves its source only when a batch includes it (%s)', (includeSource) => {
+    const G = createTestGameState();
+    const source = createTestCard({ gameCardId: 'source' });
+    const chosen = createTestCard({ gameCardId: 'chosen' });
+    G.playerField.frontLine = [];
+    G.playerField.energyLine = [source, chosen];
+
+    const action: MoveToZoneAction = {
+      type: 'moveToZone',
+      target: 'choice',
+      destinationZone: 'otherLine',
+      simultaneous: true,
+      ...(includeSource ? { includeSource: true } : {}),
+      restrictions: { targetField: 'self', excludeSource: true },
+    };
+
+    expect(moveToZoneHandler(G, { ...action, chosenTargets: ['chosen'] }, 'source', '0', 0)).toBe(
+      includeSource ? 2 : 1,
+    );
+    expect(G.playerField.frontLine.map((card) => card.gameCardId)).toEqual(
+      includeSource ? ['chosen', 'source'] : ['chosen'],
+    );
+  });
+
   it('moves all selected attachments to the deck bottom in submitted order', () => {
     const G = createTestGameState();
     const first = createTestCard({ gameCardId: 'first', visibility: 'private' });

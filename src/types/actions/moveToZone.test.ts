@@ -19,6 +19,25 @@ describe('MoveToZoneActionSchema', () => {
     ).toBe(false);
   });
 
+  it('only adds the source to a simultaneous choice that excludes it from selection', () => {
+    const action = {
+      type: 'moveToZone',
+      target: 'choice',
+      destinationZone: 'otherLine',
+      simultaneous: true,
+      includeSource: true,
+      restrictions: { targetField: 'self', excludeSource: true },
+    };
+    expect(MoveToZoneActionSchema.safeParse(action).success).toBe(true);
+    expect(MoveToZoneActionSchema.safeParse({ ...action, simultaneous: undefined }).success).toBe(
+      false,
+    );
+    expect(
+      MoveToZoneActionSchema.safeParse({ ...action, restrictions: { targetField: 'self' } })
+        .success,
+    ).toBe(false);
+  });
+
   it('accepts action-level optional selection bounds', () => {
     expect(
       MoveToZoneActionSchema.safeParse({

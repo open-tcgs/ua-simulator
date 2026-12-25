@@ -1,5 +1,5 @@
 {
-  "digestSha256": "34468801d0e96c94b4e1cc07deb9c1db46b44e31dc4e211b5f5cd8f8222c1a7b",
+  "digestSha256": "35a250c18fd41b0f72eb4f5fe1aed7f62df98428d729ab41ca6ceba5cc9ffa22",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -658,6 +658,7 @@
         "resultKey",
         "replaceIf",
         "simultaneous",
+        "includeSource",
         "destinationCardId",
         "saveRaidBaseAs",
         "saveResultAs",

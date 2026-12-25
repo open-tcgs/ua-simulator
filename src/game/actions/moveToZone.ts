@@ -1,4 +1,4 @@
-import { resolveLineMovementBatch } from '../movement/lineMovementBatch';
+import { getSimultaneousMoveIds, resolveLineMovementBatch } from '../movement/lineMovementBatch';
 import {
   bindInterruptedPlacement,
   capturePlacementAction,
@@ -475,7 +475,7 @@ export const moveToZoneHandler = (
   if (action.simultaneous && targetIds.length > 0) {
     return resolveSimultaneousLineMovement(
       G,
-      targetIds,
+      getSimultaneousMoveIds(action, targetIds, sourceCardId),
       playerId,
       sourceCardId,
       movementBatchId,
