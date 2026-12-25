@@ -76,7 +76,7 @@ function pickRandomWindowCard(
   const [card] = cardStorage.remove(window.cards, index, 1);
   const chooser = resolveDeckWindowOwnerId(G, owner, 'opponent');
   window.randomChooserId = chooser;
-  window.selectedCards = [card];
+  cardStorage.replaceZone(window, 'selectedCards', [card]);
   window.selectedCardIds = [card.gameCardId];
   window.selectedCount = 1;
   window.remainingCardIds = window.cards.map((c) => c.gameCardId);

@@ -459,7 +459,7 @@ function finalizeMoveLookedCardsSelection(
     );
   }
   cardStorage.replaceZone(deckWindow, 'cards', selection.remainingCards);
-  deckWindow.selectedCards = selection.orderedSelectedCards;
+  cardStorage.replaceZone(deckWindow, 'selectedCards', selection.orderedSelectedCards);
   deckWindow.selectedCardIds = [...selectedIds];
   deckWindow.selectedCount = selectedIds.length;
   deckWindow.remainingCardIds = selection.remainingCards.map((card) => card.gameCardId);

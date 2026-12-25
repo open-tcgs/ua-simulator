@@ -1,7 +1,13 @@
 import type { CardInstance } from '../../types/card/publicTypes';
 import type { FieldZone } from '../../types/gameState/field';
 
-type CardZoneProperty = FieldZone | 'cardsUnder' | 'cards' | 'resolution' | 'revealedCards';
+type CardZoneProperty =
+  | FieldZone
+  | 'cardsUnder'
+  | 'cards'
+  | 'selectedCards'
+  | 'resolution'
+  | 'revealedCards';
 type CardZoneKey<Owner> = {
   [Key in keyof Owner]-?: Key extends CardZoneProperty
     ? Owner[Key] extends CardInstance[] | undefined
