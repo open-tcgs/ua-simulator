@@ -117,7 +117,15 @@ function* sourceFieldEffectDeclarations(
 }
 
 /** Declarations whose domain checks source conditions after matching the recipient. */
-export function* liveFieldEffectDeclarations(G: GameState, type: FieldDeclarationKind) {
+export function* liveFieldEffectDeclarations(
+  G: GameState,
+  type: FieldDeclarationKind,
+): Generator<{
+  source: CardInstance;
+  playerId: string;
+  ability: CardAbility;
+  action: AbilityAction;
+}> {
   const grantedSources = fieldDeclarationGrantRecipients(G, type);
   for (const playerId of [G.playerId, G.playerTwoId]) {
     if (!playerId) continue;
@@ -189,7 +197,7 @@ export function* liveEffectAbilities(
   card: CardInstance,
   scope: ProviderScope,
   selection: ProviderSelection,
-) {
+): Generator<CardAbility> {
   const intrinsic = selection.route === 'intrinsic';
   if (!intrinsic && isCardAbilitiesSuppressed(card, G)) return;
   const abilities =
@@ -230,7 +238,7 @@ export function* liveEffectProvidersForAbility(
   ability: CardAbility,
   scope: ProviderScope,
   selection: ProviderSelection,
-) {
+): Generator<{ sourceCardId: string; sourceAbilityId: string; action: AbilityAction }> {
   if (selection.route !== 'intrinsic' && isCardAbilitiesSuppressed(card, G)) return;
   if (!abilityIsEligible(G, card, ability, scope, selection)) return;
   yield* eligibleAbilityActions(G, card, ability, scope, selection);
@@ -242,7 +250,7 @@ export function* liveEffectProviders(
   card: CardInstance,
   scope: ProviderScope,
   selection: ProviderSelection,
-) {
+): Generator<{ sourceCardId: string; sourceAbilityId: string; action: AbilityAction }> {
   for (const ability of liveEffectAbilities(G, card, scope, selection)) {
     yield* eligibleAbilityActions(G, card, ability, scope, selection);
   }

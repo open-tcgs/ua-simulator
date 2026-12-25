@@ -19,6 +19,7 @@ import type { SetupData, DeckDefaults } from '@ua/engine/game/setupGame';
 import { matchesName } from '@ua/engine/utils/cards';
 import { logger, setEngineLogger } from '@ua/engine/utils';
 import { STANDARD_AP_LINE_SIZE } from '@ua/engine/utils/decks';
+import { findCardContainer, getPowerBreakdown, hasCombatReplacementRestriction } from '@ua/engine/queries';
 
 export function checkContract() {
   const defaults: DeckDefaults = { playerOne: () => [], playerTwo: () => [] };
@@ -75,5 +76,10 @@ export function checkTypes(state: GameState, instance: CardInstance) {
   ability.actions[0].type = 'unknown-ability-action';
   // @ts-expect-error Card names must retain their string type.
   card.name = 42;
+  const location = findCardContainer(state, instance.gameCardId);
+  const breakdown = getPowerBreakdown(instance, state, location?.playerId ?? '0', '0');
+  const blocked = hasCombatReplacementRestriction(state, instance, '0', 'cannotBlock', 'liveField');
+  void breakdown;
+  void blocked;
   return redactPrivateDeckWindowState(state, null);
 }
