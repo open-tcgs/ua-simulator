@@ -28,6 +28,38 @@ type EffectiveTypeMatchContext = {
   ) => boolean;
 };
 
+const activeEffectiveTypeQueries = new Set<string>();
+
+function evaluateEffectiveCardType(
+  G: GameState,
+  card: CardInstance,
+  requiredType: CardType,
+  ownerId: string,
+  containerZone: string,
+  targetZone: string,
+  context: EffectiveTypeMatchContext,
+): boolean {
+  const field = getPlayerField(G, ownerId);
+  if (fieldEffectGrantsEffectiveType(G, ownerId, card, requiredType, targetZone, context)) {
+    return true;
+  }
+  const fieldSources = [...fieldEffectSources(G, ownerId, EFFECTIVE_TYPE_SOURCE_ZONES)];
+  if (
+    fieldSources.some((src) =>
+      sourceGrantsEffectiveType(G, src, ownerId, card, requiredType, targetZone, context, false),
+    )
+  ) {
+    return true;
+  }
+  const intrinsicSources =
+    containerZone === 'deckWindow'
+      ? [card, ...getCardsInAllZones(field)]
+      : getCardsInAllZones(field);
+  return intrinsicSources.some((src) =>
+    sourceGrantsEffectiveType(G, src, ownerId, card, requiredType, targetZone, context, true),
+  );
+}
+
 /**
  * Returns whether a card matches a type through an active continuous ability.
  * This is a query-time match only: it never changes the card's printed type or
@@ -43,45 +75,23 @@ export function hasEffectiveCardType(
   if (!container) return false;
 
   const targetZone = context.zone ?? getEffectiveTypeZone(G, card.gameCardId, container.zone);
-  const field = getPlayerField(G, container.playerId);
+  const queryKey = `${card.gameCardId}:${requiredType}:${targetZone}:${context.evaluatingSourceCardId ?? ''}:${context.scopedOnly ? '1' : '0'}`;
+  if (activeEffectiveTypeQueries.has(queryKey)) return false;
+  activeEffectiveTypeQueries.add(queryKey);
 
-  return (
-    fieldEffectGrantsEffectiveType(
+  try {
+    return evaluateEffectiveCardType(
       G,
-      container.playerId,
       card,
       requiredType,
+      container.playerId,
+      container.zone,
       targetZone,
       context,
-    ) ||
-    [...fieldEffectSources(G, container.playerId, EFFECTIVE_TYPE_SOURCE_ZONES)].some((sourceCard) =>
-      sourceGrantsEffectiveType(
-        G,
-        sourceCard,
-        container.playerId,
-        card,
-        requiredType,
-        targetZone,
-        context,
-        false,
-      ),
-    ) ||
-    (container.zone === 'deckWindow'
-      ? [card, ...getCardsInAllZones(field)]
-      : getCardsInAllZones(field)
-    ).some((sourceCard) =>
-      sourceGrantsEffectiveType(
-        G,
-        sourceCard,
-        container.playerId,
-        card,
-        requiredType,
-        targetZone,
-        context,
-        true,
-      ),
-    )
-  );
+    );
+  } finally {
+    activeEffectiveTypeQueries.delete(queryKey);
+  }
 }
 
 function getEffectiveTypeZone(G: GameState, cardId: string, containerZone: string): string {
@@ -100,16 +110,32 @@ function collectCardsWithUnder(cards: CardInstance[]): CardInstance[] {
   return cards.flatMap((card) => [card, ...collectCardsWithUnder(card.cardsUnder ?? [])]);
 }
 
-function matchesTargetFieldOwner(
-  G: GameState,
-  cardId: string,
+function matchesSourceOwner(
+  ownerId: string,
   targetField: CardRestrictions['targetField'],
   providerPlayerId: string,
 ): boolean {
-  if (!targetField || targetField === 'any') return true;
-  const owner = findCardContainer(G, cardId)?.playerId;
-  if (!owner) return false;
-  return targetField === 'self' ? owner === providerPlayerId : owner !== providerPlayerId;
+  if (targetField === 'self') return ownerId === providerPlayerId;
+  if (targetField === 'opponent') return ownerId !== providerPlayerId;
+  return true;
+}
+
+function matchesSourceContainer(
+  G: GameState,
+  cardId: string,
+  restrictions: CardRestrictions,
+  providerPlayerId: string,
+): boolean {
+  const zones = restrictions.zones;
+  const checkOwner = restrictions.targetField === 'self' || restrictions.targetField === 'opponent';
+  const checkZone = Array.isArray(zones) && zones.length > 0;
+  if (!checkOwner && !checkZone) return true;
+  const container = findCardContainer(G, cardId);
+  if (!container) return false;
+  if (!matchesSourceOwner(container.playerId, restrictions.targetField, providerPlayerId)) {
+    return false;
+  }
+  return !checkZone || zones.includes(container.zone as never);
 }
 
 function matchesAbilitySourceScope(
@@ -124,10 +150,10 @@ function matchesAbilitySourceScope(
   const evaluatingSourceCard = findCardById(G, context.evaluatingSourceCardId);
   if (
     !evaluatingSourceCard ||
-    !matchesTargetFieldOwner(
+    !matchesSourceContainer(
       G,
       evaluatingSourceCard.gameCardId,
-      abilitySourceRestrictions.targetField,
+      abilitySourceRestrictions,
       providerPlayerId,
     )
   ) {
@@ -204,7 +230,8 @@ function sourceGrantsEffectiveType(
         action.type === 'addEffectiveType' &&
         action.effectiveType === requiredType &&
         action.targetZones.includes(targetZone as never) &&
-        (!intrinsicOnly || action.intrinsic === true),
+        (!intrinsicOnly || action.intrinsic === true) &&
+        (!context.scopedOnly || Boolean(action.abilitySourceRestrictions)),
     },
   );
   for (const { action, sourceCardId } of providers) {

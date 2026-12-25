@@ -619,5 +619,163 @@ describe('effective card type matching', () => {
         { G, playerId: '0', sourceCardId: raidTornado.gameCardId },
       ),
     ).toBe(true);
+
+    // Mixed root + anyOf types match against the same played card's combined type set.
+    expect(
+      playedThisTurnHandler(
+        G,
+        {
+          type: 'historyCheck',
+          value: 'playedThisTurn',
+          restrictions: { type: 'character', anyOf: [{ type: 'event' }] },
+        },
+        raidTornado.gameCardId,
+        '0',
+      ),
+    ).toBe(true);
+    expect(
+      playedThisTurnHandler(
+        G,
+        {
+          type: 'historyCheck',
+          value: 'playedThisTurn',
+          restrictions: { type: 'event', anyOf: [{ type: 'character' }], uniqueProperty: 'name' },
+        },
+        raidTornado.gameCardId,
+        '0',
+      ),
+    ).toBe(true);
+  });
+
+  it('enforces abilitySourceRestrictions.zones and avoids recursion on unscoped history-gated providers', () => {
+    const zoneScopedProvider = createTestCard({
+      gameCardId: 'zone-scoped-provider',
+      name: 'Terrible Tornado',
+      color: 'yellow',
+      type: 'character',
+      abilities: [
+        {
+          id: 'zone-scoped-event',
+          timing: 'continuous',
+          actions: [
+            {
+              type: 'addEffectiveType',
+              effectiveType: 'event',
+              abilitySourceRestrictions: {
+                targetField: 'self',
+                name: 'Hellish Blizzard',
+                zones: ['frontLine'],
+              },
+              restrictions: { type: 'character' },
+              targetZones: ['hand', 'frontLine'],
+            },
+          ],
+        },
+      ],
+    });
+    const unscopedRecursiveProvider = createTestCard({
+      gameCardId: 'unscoped-recursive-provider',
+      name: 'Recursive Provider',
+      color: 'yellow',
+      type: 'character',
+      abilities: [
+        {
+          id: 'unscoped-history-gated',
+          timing: 'continuous',
+          conditions: [
+            {
+              type: 'historyCheck',
+              value: 'playedThisTurn',
+              restrictions: { type: 'event' },
+            },
+          ],
+          actions: [
+            {
+              type: 'addEffectiveType',
+              effectiveType: 'event',
+              restrictions: { type: 'character' },
+              targetZones: ['frontLine'],
+            },
+          ],
+        },
+      ],
+    });
+    const frontBlizzard = createTestCard({
+      gameCardId: 'front-blizzard',
+      name: 'Hellish Blizzard',
+      color: 'yellow',
+      type: 'character',
+    });
+    const sidelinedBlizzard = createTestCard({
+      gameCardId: 'sidelined-blizzard',
+      name: 'Hellish Blizzard',
+      color: 'yellow',
+      type: 'character',
+    });
+    const handChar = createTestCard({
+      gameCardId: 'hand-char-zone-test',
+      name: 'Genos',
+      color: 'yellow',
+      type: 'character',
+    });
+
+    const G = createTestGameState({
+      playerId: '0',
+      turnPlayerId: '0',
+      playerField: createTestField({
+        frontLine: [zoneScopedProvider, unscopedRecursiveProvider, frontBlizzard],
+        sidelined: [sidelinedBlizzard],
+        hand: [handChar],
+      }),
+    });
+
+    // Zone-scoped provider matches Hellish Blizzard on frontLine, not in sidelined.
+    expect(
+      matchesRestrictions(
+        handChar,
+        { type: 'event' },
+        { G, playerId: '0', sourceCardId: frontBlizzard.gameCardId },
+      ),
+    ).toBe(true);
+    expect(
+      matchesRestrictions(
+        handChar,
+        { type: 'event' },
+        { G, playerId: '0', sourceCardId: sidelinedBlizzard.gameCardId },
+      ),
+    ).toBe(false);
+
+    // Unscoped history-gated provider does not recurse when playedThisTurn checks scoped types.
+    G.turnHistory.events.push({
+      type: 'playedCard',
+      cardId: frontBlizzard.gameCardId,
+      playerId: '0',
+      cardType: 'character',
+      zone: 'frontLine',
+    });
+    expect(
+      playedThisTurnHandler(
+        G,
+        {
+          type: 'historyCheck',
+          value: 'playedThisTurn',
+          restrictions: { type: 'event' },
+        },
+        sidelinedBlizzard.gameCardId,
+        '0',
+      ),
+    ).toBe(false);
+    expect(
+      playedThisTurnHandler(
+        G,
+        {
+          type: 'historyCheck',
+          value: 'playedThisTurn',
+          restrictions: { type: 'event' },
+        },
+        frontBlizzard.gameCardId,
+        '0',
+      ),
+    ).toBe(true);
   });
 });

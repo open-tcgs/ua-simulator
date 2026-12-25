@@ -349,19 +349,19 @@ function snapshotPlayedCardMatches(
     sourceCardId,
     playerId,
   );
-  return playedTypes.some((type) =>
-    matchesPlayedSnapshotRestrictions(
-      { ...snapshot, type },
-      restrictions,
-      G,
-      sourceCardId,
-      playerId,
-    ),
+  return matchesPlayedSnapshotRestrictionsWithTypes(
+    snapshot,
+    playedTypes,
+    restrictions,
+    G,
+    sourceCardId,
+    playerId,
   );
 }
 
-function matchesPlayedSnapshotRestrictions(
+function matchesPlayedSnapshotRestrictionsWithTypes(
   snapshot: NonNullable<Extract<GameEvent, { type: 'playedCard' }>['cardSnapshot']>,
+  playedTypes: CardInstance['type'][],
   restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
   _G: Parameters<ConditionHandler>[0],
   _sourceCardId: string,
@@ -377,16 +377,41 @@ function matchesPlayedSnapshotRestrictions(
     'uniqueProperty',
   ]);
   if (Object.keys(restrictions).some((key) => !supported.has(key))) return false;
+  if (restrictions.type && !playedTypes.includes(restrictions.type)) return false;
   if (!matchesSnapshotNames(snapshot, restrictions)) return false;
-  if (!matchesSnapshotAttributes(snapshot, restrictions)) return false;
+  if (!matchesSnapshotAttributes(snapshot, { ...restrictions, type: undefined })) return false;
   if (
     restrictions.anyOf &&
     !restrictions.anyOf.some((branch) =>
-      matchesPlayedSnapshotRestrictions(snapshot, branch, _G, _sourceCardId, _playerId),
+      matchesPlayedSnapshotRestrictionsWithTypes(
+        snapshot,
+        playedTypes,
+        branch,
+        _G,
+        _sourceCardId,
+        _playerId,
+      ),
     )
   )
     return false;
   return true;
+}
+
+function matchesLivePlayedRestrictionsWithTypes(
+  playedCard: CardInstance,
+  playedTypes: CardInstance['type'][],
+  restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
+  matchContext: Parameters<typeof matchesRestrictions>[2],
+): boolean {
+  const { anyOf, type, ...rest } = restrictions;
+  if (type && !playedTypes.includes(type)) return false;
+  if (Object.keys(rest).length > 0 && !matchesRestrictions(playedCard, rest, matchContext)) {
+    return false;
+  }
+  if (!anyOf || anyOf.length === 0) return true;
+  return anyOf.some((branch) =>
+    matchesLivePlayedRestrictionsWithTypes(playedCard, playedTypes, branch, matchContext),
+  );
 }
 
 function livePlayedCardMatches(
@@ -406,15 +431,13 @@ function livePlayedCardMatches(
     sourceCardId,
     playerId,
   );
-  return playedTypes.some((type) =>
-    matchesRestrictions({ ...playedCard, type }, restrictions, {
-      G,
-      sourceCardId,
-      playerId,
-      zone: event.zone,
-      skipEffectiveType: true,
-    }),
-  );
+  return matchesLivePlayedRestrictionsWithTypes(playedCard, playedTypes, restrictions, {
+    G,
+    sourceCardId,
+    playerId,
+    zone: event.zone,
+    skipEffectiveType: true,
+  });
 }
 
 function distinctPlayedCardNameCount(
