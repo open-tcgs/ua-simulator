@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTestAbility, createTestCard, createTestGameState } from '../../test/factories';
+import { placeRemainingLookedCardsStep } from '../../effectResolver/deckWindow/placement';
 import { getSelectableTargets } from '../../effectResolver/deckWindow/selectableTargets';
 import { handleChooseLookedCardsDestinationStep, handleMoveLookedCardsStep } from './selection';
 import type {
@@ -53,6 +54,47 @@ function createPrivateWindowState(
 
   return { G, active, action };
 }
+
+describe('ordered look window placement', () => {
+  it.each(['top', 'bottom'] as const)(
+    'retains staged cards until the selected %s bucket and remainder are placed',
+    (destination) => {
+      const cards = ['looked-one', 'looked-two', 'remainder'].map((gameCardId) =>
+        createTestCard({ gameCardId, visibility: 'private' }),
+      );
+      const { G, active, action } = createPrivateWindowState({ cards });
+      G.playerField.deck = [createTestCard({ gameCardId: 'existing' })];
+      const select = { ...action, destination, orderMode: 'chooseOrder' } as const;
+      const remainder = {
+        type: 'placeRemainingLookedCards',
+        lookId: 'look-1',
+        destination: destination === 'top' ? 'bottom' : 'top',
+      } as const;
+      active.ability = createTestAbility({ actions: [select, remainder] });
+      const selectedIds = ['looked-one', 'looked-two'];
+      const order = ['looked-two', 'looked-one'];
+      const window = active.deckWindows?.['look-1'];
+      if (!window) throw new Error('expected test deck window');
+      const ids = (entries: CardInstance[]) => entries.map((card) => card.gameCardId);
+
+      expect(handleMoveLookedCardsStep(G, '0', active, select, selectedIds, order)).toEqual({
+        selectionCount: 2,
+      });
+      expect(ids(window.selectedCards)).toEqual(order);
+      expect(ids(window.cards)).toEqual(['remainder']);
+      expect(ids(G.playerField.deck)).toEqual(['existing']);
+
+      expect(placeRemainingLookedCardsStep(G, '0', active, remainder, [])).toEqual({
+        selectionCount: 2,
+      });
+      expect(ids(G.playerField.deck)).toEqual(
+        destination === 'top'
+          ? ['remainder', 'existing', 'looked-one', 'looked-two']
+          : ['looked-two', 'looked-one', 'existing', 'remainder'],
+      );
+    },
+  );
+});
 
 describe('moveLookedCards selected hand reveal', () => {
   it('uses the active controller for owner deck-window restriction matching', () => {

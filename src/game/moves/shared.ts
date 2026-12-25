@@ -1,3 +1,4 @@
+import { cardStorage } from '../movement/cardStorage';
 import { canUseDrawWindow, closeDrawWindow } from '../turnPhase';
 import { GameState, INVALID_MOVE } from '@core-types';
 import { payAp } from '../atoms';
@@ -58,6 +59,6 @@ export const orchestration = {
 
   debugKillPlayer: (G: GameState, playerID: string) => {
     const field = getPlayerField(G, playerID);
-    field.life = [];
+    cardStorage.replaceZone(field, 'life', []);
   },
 };

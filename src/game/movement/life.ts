@@ -1,3 +1,4 @@
+import { cardStorage } from './cardStorage';
 import type { CardInstance } from '../atoms/runtimeCard';
 import type { Field } from '../../types/gameState/field';
 import type { GameState } from '../../types/gameState/state';
@@ -32,8 +33,12 @@ export function stageLifeDamage(
       ? field.life.slice(0, selection.count).map((_, index) => index)
       : selection.indices;
   const revealed = field.life.filter((_, index) => indices.includes(index));
-  field.life = field.life.filter((_, index) => !indices.includes(index));
-  G.resolution.push(...revealed);
+  cardStorage.replaceZone(
+    field,
+    'life',
+    field.life.filter((_, index) => !indices.includes(index)),
+  );
+  cardStorage.insert(G.resolution, revealed);
   if (revealed.length > 0) {
     G.turnHistory.events.push({
       type: 'lifeDamageTaken',
@@ -56,10 +61,10 @@ export function settleUnclaimedLifeCard(
 ): void {
   if (removeFromResolution) {
     const index = G.resolution.findIndex((candidate) => candidate.gameCardId === card.gameCardId);
-    if (index !== -1) G.resolution.splice(index, 1);
+    if (index !== -1) cardStorage.remove(G.resolution, index, 1);
   }
   if (destination === 'hand') {
-    field.hand.push(card);
+    cardStorage.insert(field.hand, [card]);
     return;
   }
   placeCardInSideline(G, field, card, 'life');

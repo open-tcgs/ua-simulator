@@ -1,3 +1,4 @@
+import { cardStorage } from './movement/cardStorage';
 import { redactHandReservation } from './privateHandView';
 import { OpponentRandomPlugin } from './opponentRandom';
 import { redactPrivateLookRemainders } from './privateLookView';
@@ -101,11 +102,15 @@ function createSetupPhase(): PhaseConfig<GameState> {
     },
     onEnd: ({ G }: { G: GameState }) => {
       // Move 7 cards from deck to life for both players
-      G.playerField.life = G.playerField.deck.splice(0, 7);
+      cardStorage.replaceZone(G.playerField, 'life', cardStorage.remove(G.playerField.deck, 0, 7));
       setCardsVisibilityForZone(G.playerField.life, 'life');
       setCardsVisibilityForZone(G.playerField.deck, 'deck');
 
-      G.playerTwoField.life = G.playerTwoField.deck.splice(0, 7);
+      cardStorage.replaceZone(
+        G.playerTwoField,
+        'life',
+        cardStorage.remove(G.playerTwoField.deck, 0, 7),
+      );
       setCardsVisibilityForZone(G.playerTwoField.life, 'life');
       setCardsVisibilityForZone(G.playerTwoField.deck, 'deck');
 

@@ -1,3 +1,4 @@
+import { cardStorage } from '../movement/cardStorage';
 import { GameState, Field, Card, Events, INVALID_MOVE } from '@core-types';
 import { getPlayerField, updateEnergyAvailable } from '../effectResolver';
 import { newCombatState } from '../atoms';
@@ -30,9 +31,9 @@ export interface ReplaceLifeCardPayload {
 }
 
 export const spawnCardToZone = (field: Field, card: Card, zone: CardZone) => {
-  field[zone].push(
+  cardStorage.insert(field[zone], [
     zone === 'sidelined' || zone === 'removal' ? setCardVisibilityPublic(card) : card,
-  );
+  ]);
 };
 
 export const replaceLifeCardAtIndex = (field: Field, card: Card, lifeIndex: number) => {
@@ -41,8 +42,8 @@ export const replaceLifeCardAtIndex = (field: Field, card: Card, lifeIndex: numb
   }
 
   const replacedCard = field.life[lifeIndex];
-  field.life[lifeIndex] = setCardVisibilityForZone(card, 'life');
-  field.sidelined.push(setCardVisibilityPublic(replacedCard));
+  cardStorage.replaceAt(field.life, lifeIndex, setCardVisibilityForZone(card, 'life'));
+  cardStorage.insert(field.sidelined, [setCardVisibilityPublic(replacedCard)]);
   return true;
 };
 
@@ -57,10 +58,10 @@ export const setResourceValue = (
     const currentLife = field.life.length;
     if (value > currentLife) {
       const toAdd = value - currentLife;
-      const cards = field.deck.splice(0, toAdd);
-      field.life.push(...cards);
+      const cards = cardStorage.remove(field.deck, 0, toAdd);
+      cardStorage.insert(field.life, cards);
     } else if (value < currentLife) {
-      field.life.splice(0, currentLife - value);
+      cardStorage.remove(field.life, 0, currentLife - value);
     }
   } else if (resource === 'apAvailable') {
     field.apAvailable = value;
@@ -136,19 +137,19 @@ export const debugMoves = {
     const field = getPlayerField(G, playerId);
 
     // Replace the deck
-    field.deck = [...deck];
+    cardStorage.replaceZone(field, 'deck', [...deck]);
 
     // Clear field zones
-    field.frontLine = [];
-    field.energyLine = [];
-    field.sidelined = [];
-    field.removal = [];
+    cardStorage.replaceZone(field, 'frontLine', []);
+    cardStorage.replaceZone(field, 'energyLine', []);
+    cardStorage.replaceZone(field, 'sidelined', []);
+    cardStorage.replaceZone(field, 'removal', []);
 
     // Draw initial hand (7 cards)
-    field.hand = field.deck.splice(0, 7);
+    cardStorage.replaceZone(field, 'hand', cardStorage.remove(field.deck, 0, 7));
 
     // Draw life (7 cards)
-    field.life = field.deck.splice(0, 7);
+    cardStorage.replaceZone(field, 'life', cardStorage.remove(field.deck, 0, 7));
 
     // Reset resources
     field.apAvailable = 0;

@@ -1,3 +1,4 @@
+import { cardStorage } from '../movement/cardStorage';
 import {
   ActiveResolution,
   CardInstance,
@@ -72,10 +73,10 @@ function pickRandomWindowCard(
 ) {
   const window = active.deckWindows![action.lookId];
   const index = Math.floor(stream() * window.cards.length);
-  const [card] = window.cards.splice(index, 1);
+  const [card] = cardStorage.remove(window.cards, index, 1);
   const chooser = resolveDeckWindowOwnerId(G, owner, 'opponent');
   window.randomChooserId = chooser;
-  window.selectedCards = [card];
+  cardStorage.replaceZone(window, 'selectedCards', [card]);
   window.selectedCardIds = [card.gameCardId];
   window.selectedCount = 1;
   window.remainingCardIds = window.cards.map((c) => c.gameCardId);
