@@ -72,6 +72,7 @@ for how to start the client and submit moves.
 | `@ua/engine/utils` | Card, deck, Raid, and logging helpers, including `setEngineLogger` |
 | `@ua/engine/utils/cards` | Card helpers such as `matchesName` |
 | `@ua/engine/utils/decks` | Deck assembly and validation with `assembleGameReadyDeck` and `getDeckSizeError` |
+| `@ua/engine/queries` | Read-only game-state queries for card status, power breakdown, restrictions, and keywords |
 | `@ua/engine/types` | Zod validators `CardSchema`, `AnyCardSchema`, `ApCardSchema`, and `CardAbilitySchema` |
 
 These three paths expose TypeScript types only.
