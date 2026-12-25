@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
 import { CardAbility, CardInstance, GameState } from '@core-types';
 
 /**
@@ -26,7 +27,7 @@ export function clearCardUsedAbilities(
   const used = G.turnHistory?.usedAbilities;
   if (!used?.length) return;
   const abilityIds = new Set<string>();
-  for (const ability of card.abilities ?? []) abilityIds.add(ability.id);
+  for (const ability of getPrintedAbilities(card)) abilityIds.add(ability.id);
   for (const ability of card.tempAbilities ?? []) abilityIds.add(ability.id);
   if (abilityIds.size === 0) return;
   G.turnHistory.usedAbilities = used.filter((id) => !abilityIds.has(id));

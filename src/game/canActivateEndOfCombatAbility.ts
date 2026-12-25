@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from './selectors/cardDefinitionResolver';
 import type { Ctx } from 'boardgame.io';
 import type { GameState } from '../types/gameState/state';
 import { EffectResolver } from './effectResolver';
@@ -15,7 +16,7 @@ export function canActivateEndOfCombatAbility(
   if (playerId !== ctx.currentPlayer || hasAbleMustAttackIfAbleAttacker(G, playerId)) return false;
   const field = getPlayerField(G, playerId);
   const card = [...field.frontLine, ...field.energyLine].find((card) => card.gameCardId === cardId);
-  const ability = card?.abilities?.find(
+  const ability = getPrintedAbilities(card).find(
     (ability) => ability.id === abilityId || ability.id.startsWith(`${abilityId}-`),
   );
   if (!ability || (ability.timing !== 'onCombatPhaseEnd' && ability.timing !== 'onAttackEnd'))

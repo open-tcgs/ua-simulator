@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../selectors/cardDefinitionResolver';
 import {
   GameState,
   Events,
@@ -119,7 +120,7 @@ export const sharedMoves = {
 
     const field = getPlayerField(G, playerId);
     const card = [...field.frontLine, ...field.energyLine].find((c) => c.gameCardId === cardId);
-    const ability = (card?.abilities || []).find((a: CardAbility) =>
+    const ability = getPrintedAbilities(card).find((a: CardAbility) =>
       matchesAbilityId(a, abilityId),
     );
     if (!ability) return INVALID_MOVE;

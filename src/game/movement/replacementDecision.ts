@@ -1,4 +1,4 @@
-import { getAllAbilities } from '../selectors/cardRuntime';
+import { findCardAbilityById } from '../selectors/cardRuntime';
 import type { DepartureReplacementCost } from '../../types/actions/replacementEffect';
 import type { PendingMoveReplacement } from '../../types/gameState/resolution/pendingMoveReplacement';
 import {
@@ -337,10 +337,7 @@ function matchesReplacementDecision(
 function getReplacementAbility(G: GameState, pending: PendingMoveReplacement) {
   const source = findCardById(G, pending.replacement.sourceCardId);
   return (
-    (source &&
-      getAllAbilities(source, G).find(
-        (candidate) => candidate.id === pending.replacement.abilityId,
-      )) ??
+    findCardAbilityById(source, pending.replacement.abilityId, G) ??
     pending.replacement.providerAbility
   );
 }

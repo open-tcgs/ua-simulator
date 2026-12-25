@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState, TriggerType } from '@core-types';
 import { getPrintedAbilityTiming } from '@engine/utils';
 import { getAllAbilities, isCardAbilitiesSuppressed } from '../../../../selectors/cardRuntime';
@@ -19,10 +20,10 @@ function triggerIdentityZone(card: CardInstance, G: GameState) {
 }
 
 function treatsAsNoTrigger(card: CardInstance, G?: GameState): boolean {
-  if (!G || !card.abilities?.some((ability) => ability.treatAsNoTrigger)) return false;
+  if (!G || !getPrintedAbilities(card).some((ability) => ability.treatAsNoTrigger)) return false;
   const zone = triggerIdentityZone(card, G);
   if (zone !== 'hand' && zone !== 'deck') return false;
-  return card.abilities.some(
+  return getPrintedAbilities(card).some(
     (ability) =>
       ability.treatAsNoTrigger?.zones.includes(zone) &&
       !isAbilitySuppressed(card, ability, G, 'card'),
@@ -84,7 +85,7 @@ export function checkPrintedAbilityTimingRestriction(
   const timings = Array.isArray(r.hasPrintedAbilityTiming)
     ? r.hasPrintedAbilityTiming
     : [r.hasPrintedAbilityTiming];
-  const matches = (card.abilities ?? []).some((ability) => {
+  const matches = getPrintedAbilities(card).some((ability) => {
     const timing = getPrintedAbilityTiming(ability);
     return timing !== undefined && timings.includes(timing);
   });

@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../selectors/cardDefinitionResolver';
 import { cardStorage } from './cardStorage';
 import { setTurnPhase } from '../turnPhase';
 import { getFrontLineLimitForProjectedLines } from '../effectResolver/queries/getFrontLineLimit';
@@ -223,7 +224,9 @@ function captureMovementPreviousState(card: CardInstance): MovementPreviousState
           raidBaseCardId: raidBase.gameCardId,
           // Card abilities are validated JSON definitions. Serialize the snapshot
           // because Boardgame.io movement runs inside an Immer proxy draft.
-          raidBaseAbilities: JSON.parse(JSON.stringify(raidBase.abilities ?? [])) as CardAbility[],
+          raidBaseAbilities: JSON.parse(
+            JSON.stringify(getPrintedAbilities(raidBase)),
+          ) as CardAbility[],
         }
       : {}),
     privateUnderCardIds: [...new Set(collectPrivateUnderCardIds(cardsUnder))],

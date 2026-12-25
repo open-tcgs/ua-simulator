@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
 import type { CardAbility, CardInstance, Field, FieldZone, GameState } from '@core-types';
 import { getAllAbilities, isCardAbilitiesSuppressed } from '../../selectors/cardRuntime';
 import { PASSIVE_SCAN_ZONES } from '../logic/zoneScanConfig';
@@ -98,7 +99,7 @@ function fieldSourceDeclares(
   const declares = (ability: CardAbility) => abilityDeclaresFieldEffect(ability, type);
   return (
     grantedSources?.has(source.gameCardId) === true ||
-    source.abilities?.some(declares) === true ||
+    getPrintedAbilities(source).some(declares) ||
     source.tempAbilities?.some(declares) === true
   );
 }
@@ -202,7 +203,7 @@ export function* liveEffectAbilities(
   if (!intrinsic && isCardAbilitiesSuppressed(card, G)) return;
   const abilities =
     intrinsic || selection.printedOnly
-      ? (card.abilities ?? [])
+      ? getPrintedAbilities(card)
       : selection.additionalTiming
         ? getAllAbilities(card, G)
         : getPassiveAbilities(card, G);
