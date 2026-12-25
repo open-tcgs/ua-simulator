@@ -104,12 +104,13 @@ export function canConfirmSimultaneousLineMove(
   targets: string[],
 ): boolean {
   if (action.type !== 'moveToZone' || !action.simultaneous) return true;
-  if (!source.playerId) return false;
+  const { playerId, sourceCardId } = source;
+  if (!playerId || (action.includeSource && targets.length > 0 && !sourceCardId)) return false;
   return canCompleteLineMovementBatch(
     G,
     {
-      cardIds: getSimultaneousMoveIds(action, targets, source.sourceCardId),
-      playerId: source.playerId,
+      cardIds: sourceCardId ? getSimultaneousMoveIds(action, targets, sourceCardId) : targets,
+      playerId,
       removals: [],
     },
     {
