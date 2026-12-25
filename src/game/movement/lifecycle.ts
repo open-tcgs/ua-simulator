@@ -44,7 +44,9 @@ export function clearWhileSourceOnFieldSuppression(G: GameState, sourceCardId: s
   }
 }
 
-export function cleanFieldDepartureState(G: GameState, cardId: string, playerId: string): void {
+export function cleanFieldDepartureState(G: GameState, card: CardInstance, playerId: string): void {
+  const cardId = card.gameCardId;
+  card.restForDuration = Math.min(card.restForDuration, 1);
   releaseFrontLineReadyLinks(G, cardId, true);
   clearFixedTargetOwnerRestrictionsForFieldDeparture(G, cardId, playerId);
   clearWhileSourceOnFieldSuppression(G, cardId);
@@ -99,7 +101,7 @@ export function runCommittedMovementLifecycle(
   );
 
   if (isFieldLineZone(source.zone) && !isFieldLineZone(finalToZone)) {
-    cleanFieldDepartureState(G, card.gameCardId, source.playerId);
+    cleanFieldDepartureState(G, card, source.playerId);
   }
 
   if (TEMPORARY_EFFECT_CLEARING_ZONES.has(finalToZone)) {

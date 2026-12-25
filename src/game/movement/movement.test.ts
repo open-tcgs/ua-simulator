@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createTestAbility, createTestCard, createTestField, createTestGameState } from '../test/factories';
+import {
+  createTestAbility,
+  createTestCard,
+  createTestField,
+  createTestGameState,
+} from '../test/factories';
 import { executeAttachment, executeMovement, executeSwap } from './movement';
 import { transferDeckDraw } from './piles';
 import { extractWindowCards, placeSelectedWindowCards } from './windows';
@@ -10,6 +15,7 @@ describe('typed movement boundary', () => {
       gameCardId: 'leaving',
       power: 3000,
       requiredEnergy: 2,
+      restForDuration: 2,
       tempBP: 1000,
       tempAbilities: [
         createTestAbility({
@@ -47,8 +53,29 @@ describe('typed movement boundary', () => {
     ]);
     expect(G.playerField.energyAvailable).toBe(0);
     expect(G.playerField.hand).toMatchObject([
-      { gameCardId: 'leaving', tempBP: 0, tempAbilities: [], visibility: 'private' },
+      {
+        gameCardId: 'leaving',
+        restForDuration: 1,
+        tempBP: 0,
+        tempAbilities: [],
+        visibility: 'private',
+      },
     ]);
+  });
+
+  it('keeps freeze during a move between field lines', () => {
+    const card = createTestCard({ gameCardId: 'frozen', restForDuration: 2 });
+    const G = createTestGameState({ playerField: createTestField({ energyLine: [card] }) });
+
+    expect(
+      executeMovement(G, {
+        cardId: 'frozen',
+        destination: { zone: 'frontLine' },
+        cause: { category: 'ability', sourceCardId: 'effect' },
+      }),
+    ).toMatchObject({ kind: 'moved' });
+
+    expect(G.playerField.frontLine).toMatchObject([{ gameCardId: 'frozen', restForDuration: 2 }]);
   });
 
   it('supplies original host and visibility facts to an under-card hand entry', () => {
