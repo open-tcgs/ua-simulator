@@ -24,6 +24,7 @@ import { normalizeUnderCardRestrictions } from './underCardVisibility';
 import { isImmobileLineMovement } from './isImmobileLineMovement';
 import { isMovementRestricted } from './isMovementRestricted';
 import { canEnterFieldZone } from './canEnterFieldZone';
+import { canMoveAutomaticLineSource } from './canMoveAutomaticLineSource';
 import { findCardContainer } from './findCardContainer';
 import { resolveOtherLineDestination } from './resolveOtherLineDestination';
 import { targetMatchesSelectionRelation } from './selectionRelation';
@@ -87,6 +88,12 @@ export function getValidTargetsForAction(
 ): string[] {
   action = conditionalTargetEffect(G, action, playerId, sourceCardId, context);
   if (!hasActionField(action, 'target')) return [];
+  if (
+    action.type === 'moveToZone' &&
+    action.includeSource &&
+    !canMoveAutomaticLineSource(G, playerId, sourceCardId)
+  )
+    return [];
   if (action.type === 'swap' && action.target === 'lastChosen') {
     return getValidPreviouslyChosenSwap(G, action, playerId, sourceCardId, context);
   }

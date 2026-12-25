@@ -1,4 +1,4 @@
-import { resolveLineMovementBatch } from '../movement/lineMovementBatch';
+import { getSimultaneousMoveIds, resolveLineMovementBatch } from '../movement/lineMovementBatch';
 import {
   bindInterruptedPlacement,
   capturePlacementAction,
@@ -473,9 +473,11 @@ export const moveToZoneHandler = (
   const faceUpTopCard = !!action.faceUpOnTop;
   const movementBatchId = nanoid(8);
   if (action.simultaneous && targetIds.length > 0) {
+    const cardIds = getSimultaneousMoveIds(G, action, targetIds, playerId, sourceCardId);
+    if (!cardIds) return { status: 'INVALID', playerId };
     return resolveSimultaneousLineMovement(
       G,
-      targetIds,
+      cardIds,
       playerId,
       sourceCardId,
       movementBatchId,

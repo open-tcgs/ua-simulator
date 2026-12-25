@@ -3827,6 +3827,14 @@ A mandatory Activate Main menu becomes unavailable when every choice has reached
 
 ### Line movement timing
 
+A simultaneous own-line `moveToZone` can set `includeSource: true` and
+`restrictions.excludeSource: true` to move the ability source with the chosen
+cards. Conditional restrictions must preserve own-field selection and the
+source exclusion. Selection bounds count only the chosen cards. An empty selection
+does not move the source. Confirmation and replacement planning use the
+whole batch. The controller chooses the required existing occupants for
+Removal before any member of the batch moves.
+
 - Use a choice of characters with `moveToZone.destinationZone: otherLine` and
   `simultaneous: true` when the printed effect moves the entire selection
   together. The owner chooses all required displacements before the incoming
