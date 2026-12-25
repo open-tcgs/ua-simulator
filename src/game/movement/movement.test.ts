@@ -5,7 +5,7 @@ import {
   createTestField,
   createTestGameState,
 } from '../test/factories';
-import { executeAttachment, executeMovement, executeSwap } from './movement';
+import { executeAttachment, executeMovement, executeSwap, moveCard } from './movement';
 import { transferDeckDraw } from './piles';
 import { extractWindowCards, placeSelectedWindowCards } from './windows';
 
@@ -76,6 +76,43 @@ describe('typed movement boundary', () => {
     ).toMatchObject({ kind: 'moved' });
 
     expect(G.playerField.frontLine).toMatchObject([{ gameCardId: 'frozen', restForDuration: 2 }]);
+  });
+
+  it('clears freeze on the stored attachment', () => {
+    const card = createTestCard({ gameCardId: 'frozen', restForDuration: 2 });
+    const host = createTestCard({ gameCardId: 'host' });
+    const G = createTestGameState({ playerField: createTestField({ frontLine: [card, host] }) });
+
+    expect(executeAttachment(G, { cardId: 'frozen', hostId: 'host' })).toMatchObject({
+      kind: 'moved',
+    });
+    expect(host.cardsUnder).toMatchObject([
+      { gameCardId: 'frozen', restForDuration: 1, visibility: 'private' },
+    ]);
+  });
+
+  it('clears freeze when explicit visibility creates a destination copy', () => {
+    const card = createTestCard({ gameCardId: 'frozen', restForDuration: 2 });
+    const G = createTestGameState({ playerField: createTestField({ frontLine: [card] }) });
+
+    expect(
+      executeMovement(G, { cardId: 'frozen', destination: { zone: 'hand', visibility: 'public' } }),
+    ).toMatchObject({ kind: 'moved' });
+    expect(G.playerField.hand).toMatchObject([
+      { gameCardId: 'frozen', restForDuration: 1, visibility: 'public' },
+    ]);
+  });
+
+  it('clears freeze on a character moved to life face up', () => {
+    const card = createTestCard({ gameCardId: 'frozen', restForDuration: 2 });
+    const G = createTestGameState({ playerField: createTestField({ frontLine: [card] }) });
+
+    moveCard(G, 'frozen', 'life', undefined, undefined, undefined, 'top', true);
+
+    expect(G.playerField.frontLine).toEqual([]);
+    expect(G.playerField.life).toMatchObject([
+      { gameCardId: 'frozen', restForDuration: 1, visibility: 'public' },
+    ]);
   });
 
   it('supplies original host and visibility facts to an under-card hand entry', () => {
@@ -221,7 +258,7 @@ describe('typed movement boundary', () => {
     'rejects invalid host %s before extracting a stack',
     (hostId) => {
       const child = createTestCard({ gameCardId: 'child', visibility: 'private' });
-      const root = createTestCard({ gameCardId: 'root', cardsUnder: [child] });
+      const root = createTestCard({ gameCardId: 'root', cardsUnder: [child], restForDuration: 2 });
       const G = createTestGameState({ playerField: createTestField({ frontLine: [root] }) });
 
       expect(executeAttachment(G, { cardId: 'root', hostId })).toEqual({
@@ -229,6 +266,7 @@ describe('typed movement boundary', () => {
         reason: 'invalidAttachment',
       });
       expect(G.playerField.frontLine).toEqual([root]);
+      expect(root.restForDuration).toBe(2);
       expect(root.cardsUnder).toEqual([child]);
       expect(G.turnHistory.events).toEqual([]);
     },

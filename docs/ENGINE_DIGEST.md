@@ -1247,7 +1247,7 @@ actions apply to the card that successfully entered play.
   ready attempt, which can come from an effect or from turn maintenance.
   Overlapping freezes skip the same attempt and preserve any longer existing
   rest duration. A card keeps its freeze when moving between field lines, and loses
-  it when leaving the field. See [Bandai's rules FAQ, Q85–Q86 and Q104](https://www.unionarena-tcg.com/jp/pdf/qa_rule.pdf).
+  it when leaving the field, including when placement stores a copy of the card. See [Bandai's rules FAQ, Q85–Q86 and Q104](https://www.unionarena-tcg.com/jp/pdf/qa_rule.pdf).
 
 ```json
 { "type": "switchState", "target": "self", "state": "active" }
