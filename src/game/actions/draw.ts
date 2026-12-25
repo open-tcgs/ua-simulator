@@ -1,3 +1,4 @@
+import { findPrintedAbilityById, getPrintedAbilities } from '../selectors/cardDefinitionResolver';
 import { GameState, DrawAction, Field } from '@core-types';
 import type { CardsDrawnEvent } from '../../types/gameEvent/cardsDrawn';
 import type { CardInstance } from '../../types/card/publicTypes';
@@ -220,9 +221,9 @@ function resolveDrawAbility(
   if (activeAbility && (!sourceAbilityId || activeAbility.id === sourceAbilityId)) {
     return activeAbility;
   }
-  return card.abilities?.find((candidate) =>
-    sourceAbilityId ? candidate.id === sourceAbilityId : candidate.actions.includes(action),
-  );
+  return sourceAbilityId
+    ? findPrintedAbilityById(card, sourceAbilityId)
+    : getPrintedAbilities(card).find((candidate) => candidate.actions.includes(action));
 }
 
 function executeAutomaticDraw(

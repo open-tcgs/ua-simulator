@@ -1,3 +1,4 @@
+import { findPrintedAbilityById } from '../../selectors/cardDefinitionResolver';
 import { CardAbility, CardInstance, AbilityTiming, GameState } from '@core-types';
 import {
   getCardSuppressionEffects,
@@ -94,12 +95,12 @@ export function isLiveFieldSourceSuppressed(
     (card) => card?.gameCardId === effect.sourceCardId,
   );
   if (!source) return false;
-  const ability = source.abilities.find((candidate) => candidate.id === effect.sourceAbilityId);
+  const ability = findPrintedAbilityById(source, effect.sourceAbilityId);
   return isSuppressedByLiveField(G, source, ability ?? effect.sourceTiming);
 }
 
 function isPrintedAbility(card: CardInstance, ability?: CardAbility): boolean {
-  return !!ability && (card.abilities ?? []).some((candidate) => candidate.id === ability.id);
+  return !!ability && findPrintedAbilityById(card, ability.id) !== undefined;
 }
 
 function suppressionEffectApplies(

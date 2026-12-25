@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, Field, GameState } from '@core-types';
 import { logger } from '@engine/utils';
 import { getEffectivePlayCost, type PlayCostResult } from './getEffectivePlayCost';
@@ -97,7 +98,7 @@ function isNamedEventUsePrevented(
     return false;
   }
 
-  return (card.abilities ?? []).some(
+  return getPrintedAbilities(card).some(
     (ability) =>
       ability.timing === 'onPlayed' &&
       !!ability.namedOPT &&
@@ -113,7 +114,7 @@ function canAffordEventUseCosts(
 ): boolean {
   if ((sourceZone !== 'hand' && sourceZone !== 'removal') || card.type !== 'event') return true;
 
-  return (card.abilities ?? [])
+  return getPrintedAbilities(card)
     .filter((ability) => ability.timing === 'onPlayed' && ability.cost?.restTarget)
     .every((ability) => canAffordCost(G, ability.cost!, card.gameCardId, playerId));
 }
@@ -136,7 +137,7 @@ function hasRequiredEventTargets(
   // A targeting tax is paid after the Event itself, so it can only use the remaining AP.
   const targetingState = reserveTargetingAp(G, playerId, ignoreAp ? 0 : apCost);
 
-  return (card.abilities ?? []).every(
+  return getPrintedAbilities(card).every(
     (ability) =>
       ability.timing !== 'onPlayed' ||
       (hasLegalOpeningTarget(targetingState, ability, card.gameCardId, context) &&

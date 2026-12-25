@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../selectors/cardDefinitionResolver';
 import type { CardInstance, EffectAction, GameState } from '@core-types';
 import { findCardContainer } from '../effectResolver/queries/findCardContainer';
 import { getPower } from '../effectResolver/queries/getPower';
@@ -54,7 +55,7 @@ function getRevealedIdentity(
   const reveal = G.lastPublicReveal;
   if (!reveal || reveal.cardId !== card.gameCardId) return;
   if (reveal.sourceCardId !== sourceCardId || reveal.playerId !== playerId) return;
-  return card.abilities.find(
+  return getPrintedAbilities(card).find(
     (ability) => ability.timing === 'continuous' && ability.revealedReference?.sourceZone === zone,
   )?.revealedReference;
 }

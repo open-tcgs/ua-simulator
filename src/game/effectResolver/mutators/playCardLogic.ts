@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
 import { applyPlayEntryState } from './applyPlayEntryState';
 import { appendPlayedCard, captureHandUse, type HandUse } from './playedCardHistory';
 import { resolveTurnPhase } from '../../turnPhase';
@@ -326,7 +327,7 @@ function registerDelayedEventAbilities(
   sourceCard: CardInstance,
   playerId: string,
 ): void {
-  const delayedAbilities = sourceCard.abilities.filter((ability) =>
+  const delayedAbilities = getPrintedAbilities(sourceCard).filter((ability) =>
     DELAYED_EVENT_TIMINGS.has(ability.timing),
   );
   if (delayedAbilities.length === 0) return;
