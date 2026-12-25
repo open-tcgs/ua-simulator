@@ -28,7 +28,12 @@ export function getMoveLookedCardsCandidateIds(
             deckWindow.sourceZone,
           )
         ) &&
-        matchesRestrictions(card, action.restrictions, { G, playerId }) &&
+        matchesRestrictions(card, action.restrictions, {
+          G,
+          playerId,
+          sourceCardId: active.sourceCardId,
+          skipProtectionCheck: true,
+        }) &&
         (!action.selectionSlots ||
           getMatchingDeckSelectionSlots(card, action.selectionSlots, G, playerId).length > 0),
     )

@@ -5,6 +5,8 @@ import { findCardContainer } from '../../queries/findCardContainer';
 import { findCardById } from '../../queries/findCardById';
 import { getLastKnownCardOwner } from '../../queries/getLastKnownCardOwner';
 import { matchesRestrictions } from '../../queries/matchesRestrictions';
+import { checkCardMatch } from '../../queries/checkCardMatch';
+import { hasEffectiveCardType } from '../../queries/effectiveCardType';
 import { wasChosenByAbilityThisTurn } from '../../queries/abilityTargetChoiceHistory';
 import { compare } from '../../compare';
 // eslint-disable-next-line no-restricted-imports -- Import the owning Zod contract without duplicating or re-exporting it.
@@ -344,6 +346,24 @@ function livePlayedCardMatches(
   playerId: string,
 ): boolean {
   const playedTypes = [playedCard.type, ...(event.playedAsTypes ?? [])];
+  if (
+    restrictions.type &&
+    !playedTypes.includes(restrictions.type) &&
+    hasEffectiveCardType(G, playedCard, restrictions.type, {
+      zone: event.zone,
+      evaluatingSourceCardId: sourceCardId,
+      scopedOnly: true,
+      matchesPrintedRestrictions: (targetCard, targetRestrictions, providerSourceCardId, ownerId) =>
+        checkCardMatch(targetCard, targetRestrictions, {
+          G,
+          playerId: ownerId ?? playerId,
+          sourceCardId: providerSourceCardId,
+          skipEffectiveType: true,
+        }),
+    })
+  ) {
+    playedTypes.push(restrictions.type);
+  }
   return playedTypes.some((type) =>
     matchesRestrictions({ ...playedCard, type }, restrictions, {
       G,

@@ -7,6 +7,7 @@ export const EffectiveCardTypeFieldEffectSchema = z.object({
   type: z.literal('effectiveCardType'),
   effectiveType: CardTypeSchema,
   restrictions: CardRestrictionsSchema,
+  abilitySourceRestrictions: CardRestrictionsSchema.optional(),
   targetZones: z.array(ZonesSchema).min(1),
   sourceCardId: z.string(),
   playerId: z.string(),

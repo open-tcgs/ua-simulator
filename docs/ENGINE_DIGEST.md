@@ -1863,6 +1863,7 @@ There is no second target prompt and no fallback if the outcome is prevented.
 
 - Purpose: Treat matching cards as an additional type for restriction matching without replacing their printed type or changing normal character/event resolution.
 - Required properties: `effectiveType`, `restrictions`, and explicit `targetZones`.
+- Optional `abilitySourceRestrictions`: scopes the added type so only restriction checks evaluated on behalf of a matching ability source card observe it (for example, your yellow `<Terrible Tornado>` and `<Hellish Blizzard>` effects). Evaluated against printed properties of the evaluating ability's source card without recursing into effective-type rules. When omitted, the treatment applies globally.
 - For a static `continuous` ability, omit `duration`: the treatment is read from the active source at query time.
 - For a resolving ability, set `duration` to `"turn"` or `"permanent"`; this creates an owner-scoped field effect that expires with the normal field-effect lifecycle.
 - Restrictions are evaluated against printed properties, so use `excludeName: "Makima"` for "other than Makima." Include every affected zone explicitly; the full card-area list is `frontLine`, `energyLine`, `hand`, `deck`, `sidelined`, `removal`, `life`, and `under`.

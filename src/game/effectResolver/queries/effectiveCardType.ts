@@ -1,7 +1,9 @@
 import type { CardInstance, CardRestrictions, CardType, Field, GameState } from '@core-types';
+import { findCardById } from './findCardById';
 import { findCardContainer } from './findCardContainer';
 import { getPlayerField } from './getPlayerField';
-import { fieldEffectSources, liveEffectProviders } from './liveEffectProviders';
+import { getTurnPlayerId } from './getTurnPlayerId';
+import { fieldEffectSources, isTimingActive, liveEffectProviders } from './liveEffectProviders';
 
 const EFFECTIVE_TYPE_SOURCE_ZONES = ['frontLine', 'energyLine'] as const;
 const INTRINSIC_SOURCE_ZONES = [
@@ -16,10 +18,13 @@ const INTRINSIC_SOURCE_ZONES = [
 
 type EffectiveTypeMatchContext = {
   zone?: string;
+  evaluatingSourceCardId?: string;
+  scopedOnly?: boolean;
   matchesPrintedRestrictions: (
     card: CardInstance,
     restrictions: CardRestrictions,
     sourceCardId?: string,
+    ownerPlayerId?: string,
   ) => boolean;
 };
 
@@ -47,7 +52,7 @@ export function hasEffectiveCardType(
       card,
       requiredType,
       targetZone,
-      context.matchesPrintedRestrictions,
+      context,
     ) ||
     [...fieldEffectSources(G, container.playerId, EFFECTIVE_TYPE_SOURCE_ZONES)].some((sourceCard) =>
       sourceGrantsEffectiveType(
@@ -57,7 +62,7 @@ export function hasEffectiveCardType(
         card,
         requiredType,
         targetZone,
-        context.matchesPrintedRestrictions,
+        context,
         false,
       ),
     ) ||
@@ -72,7 +77,7 @@ export function hasEffectiveCardType(
         card,
         requiredType,
         targetZone,
-        context.matchesPrintedRestrictions,
+        context,
         true,
       ),
     )
@@ -95,13 +100,54 @@ function collectCardsWithUnder(cards: CardInstance[]): CardInstance[] {
   return cards.flatMap((card) => [card, ...collectCardsWithUnder(card.cardsUnder ?? [])]);
 }
 
+function matchesTargetFieldOwner(
+  G: GameState,
+  cardId: string,
+  targetField: CardRestrictions['targetField'],
+  providerPlayerId: string,
+): boolean {
+  if (!targetField || targetField === 'any') return true;
+  const owner = findCardContainer(G, cardId)?.playerId;
+  if (!owner) return false;
+  return targetField === 'self' ? owner === providerPlayerId : owner !== providerPlayerId;
+}
+
+function matchesAbilitySourceScope(
+  G: GameState,
+  abilitySourceRestrictions: CardRestrictions | undefined,
+  providerPlayerId: string,
+  providerSourceCardId: string | undefined,
+  context: EffectiveTypeMatchContext,
+): boolean {
+  if (!abilitySourceRestrictions) return !context.scopedOnly;
+  if (!context.evaluatingSourceCardId) return false;
+  const evaluatingSourceCard = findCardById(G, context.evaluatingSourceCardId);
+  if (
+    !evaluatingSourceCard ||
+    !matchesTargetFieldOwner(
+      G,
+      evaluatingSourceCard.gameCardId,
+      abilitySourceRestrictions.targetField,
+      providerPlayerId,
+    )
+  ) {
+    return false;
+  }
+  return context.matchesPrintedRestrictions(
+    evaluatingSourceCard,
+    abilitySourceRestrictions,
+    providerSourceCardId,
+    providerPlayerId,
+  );
+}
+
 function fieldEffectGrantsEffectiveType(
   G: GameState,
   cardOwnerId: string,
   targetCard: CardInstance,
   requiredType: CardType,
   targetZone: string,
-  matchesPrintedRestrictions: EffectiveTypeMatchContext['matchesPrintedRestrictions'],
+  context: EffectiveTypeMatchContext,
 ): boolean {
   return G.fieldEffects.some((effect) => {
     if (effect.type !== 'effectiveCardType') return false;
@@ -112,7 +158,23 @@ function fieldEffectGrantsEffectiveType(
     ) {
       return false;
     }
-    return matchesPrintedRestrictions(targetCard, effect.restrictions);
+    if (
+      !matchesAbilitySourceScope(
+        G,
+        effect.abilitySourceRestrictions,
+        effect.playerId,
+        effect.sourceCardId,
+        context,
+      )
+    ) {
+      return false;
+    }
+    return context.matchesPrintedRestrictions(
+      targetCard,
+      effect.restrictions,
+      effect.sourceCardId,
+      effect.playerId,
+    );
   });
 }
 
@@ -123,16 +185,21 @@ function sourceGrantsEffectiveType(
   targetCard: CardInstance,
   requiredType: CardType,
   targetZone: string,
-  matchesPrintedRestrictions: EffectiveTypeMatchContext['matchesPrintedRestrictions'],
+  context: EffectiveTypeMatchContext,
   intrinsicOnly: boolean,
 ): boolean {
+  const turnPlayerId = getTurnPlayerId(G) ?? G.playerId;
   const providers = liveEffectProviders(
     G,
     sourceCard,
-    { playerId },
+    { playerId, turnPlayerId },
     {
       route: 'cardOnly',
-      selectAbility: (ability) => ability.timing === 'continuous',
+      selectAbility: (ability) =>
+        (ability.timing === 'continuous' ||
+          ability.timing === 'duringYourTurn' ||
+          ability.timing === 'duringOpponentsTurn') &&
+        isTimingActive(ability, playerId, turnPlayerId),
       selectAction: (action) =>
         action.type === 'addEffectiveType' &&
         action.effectiveType === requiredType &&
@@ -143,7 +210,14 @@ function sourceGrantsEffectiveType(
   for (const { action, sourceCardId } of providers) {
     if (
       action.type === 'addEffectiveType' &&
-      matchesPrintedRestrictions(targetCard, action.restrictions, sourceCardId)
+      matchesAbilitySourceScope(
+        G,
+        action.abilitySourceRestrictions,
+        playerId,
+        sourceCardId,
+        context,
+      ) &&
+      context.matchesPrintedRestrictions(targetCard, action.restrictions, sourceCardId, playerId)
     )
       return true;
   }

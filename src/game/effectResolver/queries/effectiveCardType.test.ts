@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createTestCard, createTestField, createTestGameState } from '../../test/factories';
 import { lookAtTopDeckHandler } from '../../actions/lookAtTopDeck';
+import { getMoveLookedCardsCandidateIds } from '../deckWindow/moveLookedCardsCandidates';
+import { playedThisTurnHandler } from '../conditions/historyCheck/handlers';
 import { matchesPlayCostReduction } from './matchesPlayCostReduction';
 import { matchesRestrictions } from './matchesRestrictions';
 
@@ -335,5 +337,224 @@ describe('effective card type matching', () => {
     });
 
     expect(matchesRestrictions(neon, { type: 'event' }, { G, playerId: '0' })).toBe(false);
+  });
+
+  it('scopes abilitySourceRestrictions to matching evaluating ability sources across restrictions, play cost reduction, deck windows, and history checks', () => {
+    const promoTornado = createTestCard({
+      gameCardId: 'promo-tornado',
+      name: 'Terrible Tornado',
+      cardNumber: 'UAPR/OPM-P-001',
+      color: 'yellow',
+      type: 'character',
+      abilities: [
+        {
+          id: 'UAPR/OPM-P-001-continuous-event-or-character',
+          timing: 'continuous',
+          conditions: [{ type: 'duringYourTurn' }, { type: 'zoneCheck', value: 'frontLine' }],
+          actions: [
+            {
+              type: 'addEffectiveType',
+              effectiveType: 'event',
+              abilitySourceRestrictions: {
+                targetField: 'self',
+                color: ['yellow'],
+                name: ['Terrible Tornado', 'Hellish Blizzard'],
+              },
+              restrictions: { type: 'character' },
+              targetZones: [
+                'frontLine',
+                'energyLine',
+                'hand',
+                'deck',
+                'sidelined',
+                'removal',
+                'life',
+                'under',
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const raidTornado = createTestCard({
+      gameCardId: 'raid-tornado',
+      name: 'Terrible Tornado',
+      color: 'yellow',
+      type: 'character',
+    });
+    const blizzard = createTestCard({
+      gameCardId: 'blizzard',
+      name: 'Hellish Blizzard',
+      color: 'yellow',
+      type: 'character',
+    });
+    const genos = createTestCard({
+      gameCardId: 'genos',
+      name: 'Genos',
+      color: 'yellow',
+      type: 'character',
+    });
+    const redTornado = createTestCard({
+      gameCardId: 'red-tornado',
+      name: 'Terrible Tornado',
+      color: 'red',
+      type: 'character',
+    });
+    const handChar = createTestCard({
+      gameCardId: 'hand-char',
+      name: 'Saitama',
+      color: 'yellow',
+      type: 'character',
+    });
+    const deckChar = createTestCard({
+      gameCardId: 'deck-char',
+      name: 'King',
+      color: 'yellow',
+      type: 'character',
+    });
+
+    const G = createTestGameState({
+      playerId: '0',
+      playerField: createTestField({
+        frontLine: [promoTornado, raidTornado, blizzard, genos],
+        energyLine: [redTornado],
+        hand: [handChar],
+        deck: [deckChar],
+      }),
+    });
+
+    // Matching yellow Terrible Tornado / Hellish Blizzard observe character as event.
+    expect(
+      matchesRestrictions(
+        handChar,
+        { type: 'event' },
+        { G, playerId: '0', sourceCardId: raidTornado.gameCardId },
+      ),
+    ).toBe(true);
+    expect(
+      matchesRestrictions(
+        handChar,
+        { type: 'event' },
+        { G, playerId: '0', sourceCardId: blizzard.gameCardId },
+      ),
+    ).toBe(true);
+
+    // Non-matching sources (Genos, non-yellow Terrible Tornado, or missing sourceCardId) do not.
+    expect(
+      matchesRestrictions(
+        handChar,
+        { type: 'event' },
+        { G, playerId: '0', sourceCardId: genos.gameCardId },
+      ),
+    ).toBe(false);
+    expect(
+      matchesRestrictions(
+        handChar,
+        { type: 'event' },
+        { G, playerId: '0', sourceCardId: redTornado.gameCardId },
+      ),
+    ).toBe(false);
+    expect(matchesRestrictions(handChar, { type: 'event' }, { G, playerId: '0' })).toBe(false);
+
+    // Play cost reduction scoped to its sourceCardId works for raidTornado but not Genos.
+    const tornadoDiscount = {
+      type: 'playCostReduction' as const,
+      sourceCardId: raidTornado.gameCardId,
+      playerId: '0',
+      reduction: { ap: 1 },
+      restrictions: { type: 'event' as const, zones: ['hand' as const] },
+      duration: 'turn' as const,
+    };
+    const genosDiscount = { ...tornadoDiscount, sourceCardId: genos.gameCardId };
+    expect(matchesPlayCostReduction(G, handChar, tornadoDiscount, '0', 'hand')).toBe(true);
+    expect(matchesPlayCostReduction(G, handChar, genosDiscount, '0', 'hand')).toBe(false);
+
+    // Deck window candidate filtering respects active.sourceCardId.
+    G.activeResolution = {
+      playerId: '0',
+      sourceCardId: blizzard.gameCardId,
+      actionIndex: 0,
+    };
+    lookAtTopDeckHandler(
+      G,
+      { type: 'lookAtTopDeck', lookId: 'look-1', visibility: 'look', count: 1 },
+      blizzard.gameCardId,
+      '0',
+    );
+    expect(
+      getMoveLookedCardsCandidateIds(
+        G,
+        G.activeResolution,
+        {
+          type: 'moveLookedCards',
+          lookId: 'look-1',
+          destination: 'hand',
+          selectionMin: 0,
+          selectionMax: 1,
+          restrictions: { type: 'event' },
+        },
+        '0',
+      ),
+    ).toEqual([deckChar.gameCardId]);
+
+    G.activeResolution.sourceCardId = genos.gameCardId;
+    expect(
+      getMoveLookedCardsCandidateIds(
+        G,
+        G.activeResolution,
+        {
+          type: 'moveLookedCards',
+          lookId: 'look-1',
+          destination: 'hand',
+          selectionMin: 0,
+          selectionMax: 1,
+          restrictions: { type: 'event' },
+        },
+        '0',
+      ),
+    ).toEqual([]);
+
+    // playedThisTurn historyCheck passes sourceCardId and respects the scope.
+    G.turnHistory.events.push({
+      type: 'playedCard',
+      cardId: genos.gameCardId,
+      playerId: '0',
+      cardType: 'character',
+      zone: 'frontLine',
+    });
+    expect(
+      playedThisTurnHandler(
+        G,
+        {
+          type: 'historyCheck',
+          value: 'playedThisTurn',
+          restrictions: { type: 'event' },
+        },
+        raidTornado.gameCardId,
+        '0',
+      ),
+    ).toBe(true);
+    expect(
+      playedThisTurnHandler(
+        G,
+        {
+          type: 'historyCheck',
+          value: 'playedThisTurn',
+          restrictions: { type: 'event' },
+        },
+        genos.gameCardId,
+        '0',
+      ),
+    ).toBe(false);
+
+    // Inactive during opponent's turn.
+    G.playerId = '1';
+    expect(
+      matchesRestrictions(
+        handChar,
+        { type: 'event' },
+        { G, playerId: '0', sourceCardId: raidTornado.gameCardId },
+      ),
+    ).toBe(false);
   });
 });

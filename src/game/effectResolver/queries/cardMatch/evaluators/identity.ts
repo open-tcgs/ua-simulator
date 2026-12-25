@@ -26,10 +26,11 @@ export function checkIdentityRestrictions(
       !!context.G &&
       hasEffectiveCardType(context.G, card, r.type, {
         zone: context.zone,
-        matchesPrintedRestrictions: (targetCard, targetRestrictions, sourceCardId) =>
+        evaluatingSourceCardId: context.sourceCardId,
+        matchesPrintedRestrictions: (targetCard, targetRestrictions, sourceCardId, ownerPlayerId) =>
           checkCardMatch(targetCard, targetRestrictions, {
             G: context.G,
-            playerId: context.playerId,
+            playerId: ownerPlayerId ?? context.playerId,
             sourceCardId,
             skipEffectiveType: true,
           }),
