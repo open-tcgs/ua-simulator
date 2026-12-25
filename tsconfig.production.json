@@ -4,5 +4,5 @@
     "types": [],
     "tsBuildInfoFile": ".cache/production.tsbuildinfo"
   },
-  "include": ["src/game/production.ts", "src/types/production.ts"]
+  "include": ["src/game/production.ts", "src/game/queries.ts", "src/types/production.ts"]
 }
