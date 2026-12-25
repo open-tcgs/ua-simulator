@@ -15,20 +15,20 @@ describe('Energy Reduction - Aura Logic', () => {
     const auraCard: Card = {
       ...createTestCard({ color: 'green' }),
       gameCardId: 'aura-source',
-      name: 'Sinon (Aura)',
+      name: 'Archer (Aura)',
       abilities: [
         {
-          id: 'ggo-reduction-passive',
+          id: 'sampleWorld-reduction-passive',
           timing: 'duringYourTurn',
           description:
-            '[Front Line] Reduce the required energy of all [GGO] affinity cards with 6 or more base required energy in your hand by 1.',
+            '[Front Line] Reduce the required energy of all [SampleFK] affinity cards with 6 or more base required energy in your hand by 1.',
           conditions: [{ type: 'zoneCheck', value: 'frontLine' }],
           actions: [
             {
               type: 'reduceRequiredEnergy',
               amount: 1,
               restrictions: {
-                affinity: 'GGO',
+                affinity: 'SampleFK',
                 energyMin: 6,
               },
             },
@@ -40,9 +40,9 @@ describe('Energy Reduction - Aura Logic', () => {
     // 2. Create the target card in hand
     const targetCard: Card = {
       ...createTestCard({ color: 'green' }),
-      gameCardId: 'ggo-target',
-      name: 'Hecate II',
-      affinities: '[GGO]',
+      gameCardId: 'sampleWorld-target',
+      name: 'SampleBI',
+      affinities: '[SampleFK]',
       requiredEnergy: 6,
       apCost: 1,
     };
@@ -53,7 +53,7 @@ describe('Energy Reduction - Aura Logic', () => {
         ...createTestCard({ color: 'green' }),
         gameCardId: 'energy-line',
         name: 'Energy Line',
-        affinities: '[GGO]',
+        affinities: '[SampleFK]',
         energyGeneration: 5,
       },
     ];
@@ -75,13 +75,13 @@ describe('Energy Reduction - Aura Logic', () => {
       gameCardId: 'aura-source',
       abilities: [
         {
-          id: 'ggo-reduction-passive',
+          id: 'sampleWorld-reduction-passive',
           timing: 'duringYourTurn',
           actions: [
             {
               type: 'reduceRequiredEnergy',
               amount: 1,
-              restrictions: { affinity: 'GGO', energyMin: 6 },
+              restrictions: { affinity: 'SampleFK', energyMin: 6 },
             },
           ],
         },
@@ -90,8 +90,8 @@ describe('Energy Reduction - Aura Logic', () => {
 
     const wrongAffinityCard: Card = {
       ...createTestCard({ color: 'green' }),
-      gameCardId: 'non-ggo',
-      affinities: '[SAO]',
+      gameCardId: 'non-sampleWorld',
+      affinities: '[WORLDB]',
       requiredEnergy: 6,
       apCost: 1,
     };
@@ -113,13 +113,13 @@ describe('Energy Reduction - Aura Logic', () => {
       gameCardId: 'aura-source',
       abilities: [
         {
-          id: 'ggo-reduction-passive',
+          id: 'sampleWorld-reduction-passive',
           timing: 'duringYourTurn',
           actions: [
             {
               type: 'reduceRequiredEnergy',
               amount: 1,
-              restrictions: { affinity: 'GGO', energyMin: 6 },
+              restrictions: { affinity: 'SampleFK', energyMin: 6 },
             },
           ],
         },
@@ -129,7 +129,7 @@ describe('Energy Reduction - Aura Logic', () => {
     const lowEnergyCard: Card = {
       ...createTestCard({ color: 'green' }),
       gameCardId: 'low-energy',
-      affinities: '[GGO]',
+      affinities: '[SampleFK]',
       requiredEnergy: 5,
       apCost: 1,
     };

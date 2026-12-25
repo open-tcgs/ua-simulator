@@ -1,3 +1,4 @@
+import { cardStorage } from './cardStorage';
 import { setCardVisibilityPublic } from '../visibility';
 import { getAllAbilities } from '../selectors/cardRuntime';
 import type {
@@ -37,7 +38,10 @@ export function setRaidBaseLink(card: CardInstance, baseCardId: string): void {
 }
 
 export function attachRevealedCard(parent: CardInstance, card: CardInstance): void {
-  parent.cardsUnder = [...(parent.cardsUnder ?? []), { ...card, visibility: 'private' }];
+  cardStorage.replaceZone(parent, 'cardsUnder', [
+    ...(parent.cardsUnder ?? []),
+    { ...card, visibility: 'private' },
+  ]);
 }
 
 export function getAttachmentHost(G: GameState, hostId: string): CardInstance | undefined {
@@ -69,13 +73,13 @@ export function promoteDirectRaidBase(
   clearRaidCardEffects(base);
   clearRaidTargetFieldEffects(G, base.gameCardId);
   clearCardUsedAbilities(G, base);
-  base.cardsUnder = attachments.slice(1);
+  cardStorage.replaceZone(base, 'cardsUnder', attachments.slice(1));
   base.restForDuration = top.restForDuration ?? 0;
   base.visibility = 'public';
-  source.container[topIndex] = base;
+  cardStorage.replaceAt(source.container, topIndex, base);
   syncPassiveStatModifierFieldEffects(G, base, source.playerId);
   clearRaidBaseLink(top);
-  top.cardsUnder = [];
+  cardStorage.replaceZone(top, 'cardsUnder', []);
 }
 
 export function clearRaidCardEffects(card: CardInstance): void {
@@ -135,7 +139,7 @@ export function performRaid(
   targetCardIndex: number,
 ) {
   const newUnit = applyRaid(raidCard, targetCard);
-  field[targetZone][targetCardIndex] = newUnit;
+  cardStorage.replaceAt(field[targetZone], targetCardIndex, newUnit);
   _G.pendingRaidCardId = '';
   return newUnit;
 }
@@ -155,20 +159,20 @@ export function extractPrivateGroupChildren(
           clearTemporaryEffects(G, nested);
           placeCardInSideline(G, targetField, nested, 'under');
         }
-        baseCard.cardsUnder = [];
+        cardStorage.replaceZone(baseCard, 'cardsUnder', []);
         clearTemporaryEffects(G, baseCard);
         placeCardInSideline(G, targetField, baseCard, 'under');
         card.isRaided = false;
         card.raidedCard = undefined;
         return kept;
       }
-      child.cardsUnder = keepNonPrivate(child.cardsUnder ?? []);
+      cardStorage.replaceZone(child, 'cardsUnder', keepNonPrivate(child.cardsUnder ?? []));
       // Transferring a face-down card does not reveal it, even to its owner.
       if (child.visibility === 'private' || child.visibility === 'hidden') extracted.push(child);
       else kept.push(child);
       return kept;
     }, []);
-  card.cardsUnder = keepNonPrivate(card.cardsUnder ?? []);
+  cardStorage.replaceZone(card, 'cardsUnder', keepNonPrivate(card.cardsUnder ?? []));
   return extracted;
 }
 
@@ -181,11 +185,11 @@ export function placeCardUnderTarget(
 ): void {
   const parentCard = findCardById(G, sourceCardId || '');
   if (!parentCard) return;
-  parentCard.cardsUnder ??= [];
+  const attachments = cardStorage.ensureAttachments(parentCard);
   const cardsUnderItem: CardsUnder = { ...card, visibility: visibility ?? 'private' };
   clearTemporaryEffects(G, cardsUnderItem);
-  parentCard.cardsUnder.push(cardsUnderItem);
-  if (privateGroupChildren?.length) parentCard.cardsUnder.push(...privateGroupChildren);
+  cardStorage.insert(attachments, [cardsUnderItem]);
+  if (privateGroupChildren?.length) cardStorage.insert(attachments, privateGroupChildren);
 }
 
 export function clearTemporaryEffects(G: GameState, card: CardInstance) {
@@ -211,7 +215,7 @@ function extractAllCardsUnder(card: CardInstance): CardInstance[] {
     const cardInstance = c as CardInstance;
     cardInstance.isRaided = false;
     cardInstance.raidedCard = undefined;
-    cardInstance.cardsUnder = [];
+    cardStorage.replaceZone(cardInstance, 'cardsUnder', []);
     results.push(cardInstance);
   }
   return results;
@@ -315,7 +319,7 @@ function extractRaidBaseToSideline(
     const baseInstance = c as CardInstance;
     baseInstance.isRaided = false;
     baseInstance.raidedCard = undefined;
-    baseInstance.cardsUnder = [];
+    cardStorage.replaceZone(baseInstance, 'cardsUnder', []);
     clearTemporaryEffects(G, baseInstance);
     placeCardInSideline(G, targetField, baseInstance, 'under');
   }
@@ -329,7 +333,11 @@ function splitDeferredStackRaidBase(G: GameState, card: CardInstance, targetFiel
 
   if (!keepRaidBase) {
     if (raidedCardId && card.cardsUnder) {
-      card.cardsUnder = extractRaidBaseToSideline(G, card.cardsUnder, raidedCardId, targetField);
+      cardStorage.replaceZone(
+        card,
+        'cardsUnder',
+        extractRaidBaseToSideline(G, card.cardsUnder, raidedCardId, targetField),
+      );
     }
     card.isRaided = false;
   }
@@ -351,13 +359,17 @@ export function removeDepartingRaidBase(
     | CardInstance
     | undefined;
   if (!base || host.raidedCard !== baseId || !host.isRaided) return;
-  host.cardsUnder = host.cardsUnder?.filter((card) => card.gameCardId !== baseId);
+  cardStorage.replaceZone(
+    host,
+    'cardsUnder',
+    host.cardsUnder?.filter((card) => card.gameCardId !== baseId),
+  );
   clearRaidBaseLink(host);
   sidelineSplitUnderCards(G, base, field);
-  base.cardsUnder = [];
+  cardStorage.replaceZone(base, 'cardsUnder', []);
   clearRaidBaseLink(base);
   clearTemporaryEffects(G, base);
-  field.removal.push(setCardVisibilityPublic(base));
+  cardStorage.insert(field.removal, [setCardVisibilityPublic(base)]);
 }
 
 export function handleStackSplitting(
@@ -383,7 +395,7 @@ export function handleStackSplitting(
     }
     sidelineSplitUnderCards(G, card, targetField, formerHost);
     card.isRaided = false;
-    card.cardsUnder = [];
+    cardStorage.replaceZone(card, 'cardsUnder', []);
   }
 }
 
@@ -396,7 +408,7 @@ function sidelineSplitUnderCards(
 ): void {
   const directUnderCards = new Set(host.cardsUnder?.map((card) => card.gameCardId));
   const split = extractAllCardsUnder(host);
-  if (deferred) host.cardsUnder = [];
+  if (deferred) cardStorage.replaceZone(host, 'cardsUnder', []);
   for (const card of split) {
     // Face-up Raid bases use the ordinary stack cleanup and sideline-entry timing.
     const wasFaceDown = card.visibility === 'private' || card.visibility === 'hidden';

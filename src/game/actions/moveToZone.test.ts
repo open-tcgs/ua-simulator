@@ -3,10 +3,86 @@ import { EffectAction, MoveToZoneAction } from '@core-types';
 import { createTestCard, createTestGameState } from '../test/factories';
 import { sidelineHandler } from './sideline';
 import { moveToZoneHandler } from './moveToZone';
+import { canConfirmSimultaneousLineMove } from '../movement/lineMovementBatch';
+import { getValidTargetsForAction } from '../effectResolver/queries/getValidTargetsForAction';
 import { executeActions } from '../effectResolver/execute';
 import { drawCard } from '../atoms/drawCard';
 
 describe('moveToZone action', () => {
+  it.each([true, false])('moves its source only when a batch includes it (%s)', (includeSource) => {
+    const G = createTestGameState();
+    const source = createTestCard({ gameCardId: 'source' });
+    const chosen = createTestCard({ gameCardId: 'chosen' });
+    G.playerField.frontLine = [];
+    G.playerField.energyLine = [source, chosen];
+
+    const action: MoveToZoneAction = {
+      type: 'moveToZone',
+      target: 'choice',
+      destinationZone: 'otherLine',
+      simultaneous: true,
+      ...(includeSource ? { includeSource: true } : {}),
+      restrictions: { targetField: 'self', excludeSource: true },
+    };
+
+    expect(moveToZoneHandler(G, { ...action, chosenTargets: ['chosen'] }, 'source', '0', 0)).toBe(
+      includeSource ? 2 : 1,
+    );
+    expect(G.playerField.frontLine.map((card) => card.gameCardId)).toEqual(
+      includeSource ? ['chosen', 'source'] : ['chosen'],
+    );
+  });
+
+  it.each(['choose', 'moveToZone'] as const)(
+    'checks %s protection for the automatically included source',
+    (protectedAction) => {
+      const G = createTestGameState();
+      const source = createTestCard({
+        gameCardId: 'source',
+        abilities: [
+          {
+            id: 'source-protection',
+            timing: 'continuous',
+            passive: true,
+            actions: [],
+            protection: [
+              {
+                actions: [protectedAction],
+                sourceOwner: 'self',
+                enforcement: { mode: 'block' },
+              },
+            ],
+          },
+        ],
+      });
+      const chosen = createTestCard({ gameCardId: 'chosen' });
+      G.playerField.frontLine = [];
+      G.playerField.energyLine = [source, chosen];
+
+      const action: MoveToZoneAction = {
+        type: 'moveToZone',
+        target: 'choice',
+        destinationZone: 'otherLine',
+        simultaneous: true,
+        includeSource: true,
+        restrictions: { targetField: 'self', excludeSource: true },
+      };
+      const canMove = protectedAction === 'choose';
+      expect(getValidTargetsForAction(G, action, '0', 'source')).toEqual(canMove ? ['chosen'] : []);
+      expect(
+        canConfirmSimultaneousLineMove(G, { playerId: '0', sourceCardId: 'source' }, action, [
+          'chosen',
+        ]),
+      ).toBe(canMove);
+      expect(
+        moveToZoneHandler(G, { ...action, chosenTargets: ['chosen'] }, 'source', '0', 0),
+      ).toEqual(canMove ? 2 : { status: 'INVALID', playerId: '0' });
+      expect(G.playerField.frontLine.map((card) => card.gameCardId)).toEqual(
+        canMove ? ['chosen', 'source'] : [],
+      );
+    },
+  );
+
   it('moves all selected attachments to the deck bottom in submitted order', () => {
     const G = createTestGameState();
     const first = createTestCard({ gameCardId: 'first', visibility: 'private' });

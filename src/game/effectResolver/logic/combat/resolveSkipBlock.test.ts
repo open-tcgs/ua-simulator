@@ -377,8 +377,8 @@ describe('resolveSkipBlock', () => {
   it('does not trigger onSidelined when a card with onTrigger and onSidelined is damaged from life to sideline', () => {
     const attacker = createTestCard({ gameCardId: 'attacker' });
     const lifeCard = createTestCard({
-      gameCardId: 'ksaver-mock',
-      name: 'Tom Ksaver',
+      gameCardId: 'life-trigger-card',
+      name: 'SampleET',
       abilities: [
         {
           id: 'mock-onTrigger-active',
@@ -430,7 +430,7 @@ describe('resolveSkipBlock', () => {
     expect(G.playerTwoField.hand.map((c) => c.gameCardId)).toEqual(['trigger-draw']);
     expect(G.playerTwoField.deck.map((c) => c.gameCardId)).toEqual(['extra-deck-card']);
     // Card finishes in sidelined
-    expect(G.playerTwoField.sidelined.map((c) => c.gameCardId)).toContain('ksaver-mock');
+    expect(G.playerTwoField.sidelined.map((c) => c.gameCardId)).toContain('life-trigger-card');
 
     // onSidelined ability did NOT queue into pendingAbilities or triggerBuffer
     const hasSidelinedAbility = [...G.pendingAbilities, ...G.triggerBuffer].some(

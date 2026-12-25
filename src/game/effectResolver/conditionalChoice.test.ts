@@ -153,7 +153,7 @@ describe('Conditional Choice Filtering', () => {
         {
           id: 'deckBottom',
           description: 'Deck Bottom',
-          conditions: [{ type: 'cardExists', targetCardName: 'Soshiro Hoshina' }],
+          conditions: [{ type: 'cardExists', targetCardName: 'Sample Officer' }],
           actions: [
             {
               type: 'moveToZone',
@@ -191,7 +191,7 @@ describe('Conditional Choice Filtering', () => {
       const card = createMockCard(cardId, 'Hoshina');
       card.abilities = [ability];
 
-      const conditionCard = createMockCard('soshiro', 'Soshiro Hoshina');
+      const conditionCard = createMockCard('sample-officer', 'Sample Officer');
       G.playerField.frontLine = [card, conditionCard];
 
       const opponentCard = createMockCard(opponentCardId, 'Kaiju');

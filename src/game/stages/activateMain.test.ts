@@ -76,7 +76,7 @@ describe('activateMainAbility', () => {
       createTestCard({
         gameCardId: cardId,
         isRaided: false, // The card is not raided
-        raidTargets: ['Shinji Ikari'], // It has raid targets
+        raidTargets: ['Pilot One'], // It has raid targets
         abilities: [
           {
             id: 'activate-test',
@@ -102,7 +102,7 @@ describe('activateMainAbility', () => {
         ...createTestCard(),
         gameCardId: cardId,
         isRaided: true,
-        raidTargets: ['Shinji Ikari'],
+        raidTargets: ['Pilot One'],
         abilities: [
           {
             id: 'activate-test',

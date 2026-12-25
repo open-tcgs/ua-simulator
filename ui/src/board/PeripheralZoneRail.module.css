@@ -674,8 +674,8 @@
     inset: auto !important;
     order: var(--life-index);
     display: flex;
-    width: var(--life-target-card-inline-size);
-    height: var(--life-target-card-block-size);
+    width: var(--life-target-card-inline-size) !important;
+    height: var(--life-target-card-block-size) !important;
     min-width: var(--life-target-card-inline-size);
     min-height: var(--life-target-card-block-size);
     overflow: visible;

@@ -1,7 +1,9 @@
 import type { EffectAction, GameState, ZoneChangeCause } from '@core-types';
+import type { MoveToZoneAction } from '../../types/actions/moveToZone';
 import type { PendingLineMovementBatch } from '../../types/gameState/resolution/pendingPlayCard';
 import type { ResolverContext, ResolutionResult } from '../effectResolver/types';
 import { getPlayerField } from '../effectResolver/queries/getPlayerField';
+import { canMoveAutomaticLineSource } from '../effectResolver/queries/canMoveAutomaticLineSource';
 import { getFrontLineLimitForProjectedLines } from '../effectResolver/queries/getFrontLineLimit';
 import { getLineMovementBatchSources, executeLineMovementBatch } from './movement';
 import { openFieldOverflow } from './placement';
@@ -88,6 +90,19 @@ export function canCompleteLineMovementBatch(
   return batch.cardIds.length === 0 || hasCompletion(G, batch, cause);
 }
 
+export function getSimultaneousMoveIds(
+  G: GameState,
+  action: MoveToZoneAction,
+  targets: string[],
+  playerId: string,
+  sourceCardId?: string,
+): string[] | undefined {
+  if (!action.includeSource || targets.length === 0) return targets;
+  if (sourceCardId && canMoveAutomaticLineSource(G, playerId, sourceCardId)) {
+    return [...targets, sourceCardId];
+  }
+}
+
 export function canConfirmSimultaneousLineMove(
   G: GameState,
   source: Pick<ActiveResolution, 'playerId' | 'sourceCardId' | 'ability'>,
@@ -95,10 +110,13 @@ export function canConfirmSimultaneousLineMove(
   targets: string[],
 ): boolean {
   if (action.type !== 'moveToZone' || !action.simultaneous) return true;
-  if (!source.playerId) return false;
+  const { playerId, sourceCardId } = source;
+  if (!playerId) return false;
+  const cardIds = getSimultaneousMoveIds(G, action, targets, playerId, sourceCardId);
+  if (!cardIds) return false;
   return canCompleteLineMovementBatch(
     G,
-    { cardIds: targets, playerId: source.playerId, removals: [] },
+    { cardIds, playerId, removals: [] },
     {
       category: 'ability',
       sourceCardId: source.sourceCardId,

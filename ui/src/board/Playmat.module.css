@@ -69,7 +69,7 @@
 }
 
 @media (max-width: 639px) {
-  .playmat {
+  .playmat[data-owner] {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     grid-template-rows: repeat(2, minmax(0, 1fr));
     column-gap: 2px;

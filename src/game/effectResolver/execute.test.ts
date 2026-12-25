@@ -47,7 +47,7 @@ describe('executeActions', () => {
 
   it('should track lastMovedCardId after a placeFromDeck action', () => {
     const G = createTestGameState();
-    const card = createTestCard({ gameCardId: 'card-1', name: 'Yusuke' });
+    const card = createTestCard({ gameCardId: 'card-1', name: 'SampleFG' });
     G.playerField.deck = [card];
     G.activeResolution = {
       playerId: '0',

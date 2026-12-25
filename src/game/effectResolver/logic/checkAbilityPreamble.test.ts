@@ -64,23 +64,23 @@ describe('checkAbilityPreamble', () => {
   describe('namedOPT', () => {
     it('should return false if named OPT was already used for player', () => {
       const G = createInitialState();
-      const ability = createTestAbility({ id: 'a1', namedOPT: 'Cha Hae-in' });
-      G.turnHistory.usedNamedAbilities = [`${playerId}:Cha Hae-in`];
+      const ability = createTestAbility({ id: 'a1', namedOPT: 'SampleAH' });
+      G.turnHistory.usedNamedAbilities = [`${playerId}:SampleAH`];
       expect(checkAbilityPreamble(G, ability, sourceCardId, playerId)).toBe(false);
     });
 
     it('should mark named OPT as used if dryRun is false', () => {
       const G = createInitialState();
-      const ability = createTestAbility({ id: 'a1', namedOPT: 'Cha Hae-in' });
+      const ability = createTestAbility({ id: 'a1', namedOPT: 'SampleAH' });
       checkAbilityPreamble(G, ability, sourceCardId, playerId, false);
-      expect(G.turnHistory.usedNamedAbilities).toContain(`${playerId}:Cha Hae-in`);
+      expect(G.turnHistory.usedNamedAbilities).toContain(`${playerId}:SampleAH`);
     });
 
     it('should NOT mark named OPT as used if dryRun is true', () => {
       const G = createInitialState();
-      const ability = createTestAbility({ id: 'a1', namedOPT: 'Cha Hae-in' });
+      const ability = createTestAbility({ id: 'a1', namedOPT: 'SampleAH' });
       checkAbilityPreamble(G, ability, sourceCardId, playerId, true);
-      expect(G.turnHistory.usedNamedAbilities).not.toContain(`${playerId}:Cha Hae-in`);
+      expect(G.turnHistory.usedNamedAbilities).not.toContain(`${playerId}:SampleAH`);
     });
   });
 

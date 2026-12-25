@@ -15,12 +15,12 @@ function resolveTriggerTargetId(
   action: TriggerAbilityAction,
   sourceCardId: string,
   playerId: string,
-): string {
+): string | undefined {
   const targetIds = resolveTargetIds(G, action, sourceCardId, playerId);
   if (targetIds.length > 0) {
     return targetIds[0];
   }
-  return sourceCardId;
+  return action.target === 'lastMovedCard' ? undefined : sourceCardId;
 }
 
 function resolveAbilityTiming(
@@ -110,6 +110,7 @@ export const triggerAbilityHandler = (
     return 0;
   }
   const targetCardId = resolveTriggerTargetId(G, action, sourceCardId, playerId);
+  if (!targetCardId) return 0;
   const timing = resolveAbilityTiming(G, action, targetCardId);
   const context = {
     playerId,

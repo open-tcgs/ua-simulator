@@ -61,7 +61,7 @@ describe('replacementEffect action', () => {
         activationMatcher: {
           controller: 'self',
           timing: 'activateMain',
-          sourceRestrictions: { name: 'Risky Dice' },
+          sourceRestrictions: { name: 'SampleEA' },
         },
         targetReplacement: {
           replace: {
@@ -107,7 +107,7 @@ describe('replacementEffect action', () => {
         activationMatcher: {
           controller: 'self',
           timing: 'activateMain',
-          sourceRestrictions: { name: 'Risky Dice' },
+          sourceRestrictions: { name: 'SampleEA' },
         },
         targetReplacement: expect.objectContaining({
           replace: expect.objectContaining({

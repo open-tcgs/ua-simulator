@@ -1,3 +1,4 @@
+import { cardStorage } from './cardStorage';
 import type { MovedToZoneEvent } from '../../types/gameEvent/movedToZone';
 import type { Field, FieldZone } from '../../types/gameState/field';
 import type { GameState } from '../../types/gameState/state';
@@ -39,15 +40,15 @@ export function transferWithinField(
 ): void {
   const cardIndex = field[sourceZone].findIndex((card) => card.gameCardId === cardId);
   if (cardIndex === -1) return;
-  const [card] = field[sourceZone].splice(cardIndex, 1);
+  const [card] = cardStorage.remove(field[sourceZone], cardIndex, 1);
   if (destinationZone === 'frontLine' || destinationZone === 'energyLine') {
     card.visibility = 'public';
   }
-  field[destinationZone].push(
+  cardStorage.insert(field[destinationZone], [
     destinationZone === 'sidelined' || destinationZone === 'removal'
       ? setCardVisibilityPublic(card)
       : card,
-  );
+  ]);
 }
 
 export function canPlaceFieldMovement(

@@ -256,11 +256,11 @@ describe('evaluatePassiveEffects utility', () => {
 
     it('should NOT apply self-reduction to other cards in hand', () => {
       const G = createTestGameState();
-      const targetCard = createTestCard({ gameCardId: 'target-card', name: 'Target-Asuka' });
+      const targetCard = createTestCard({ gameCardId: 'target-card', name: 'Target-SampleFJ' });
 
       const sourceCard = createTestCard({
         gameCardId: 'source-card',
-        name: 'Source-Shinji',
+        name: 'Source-PilotOne',
         abilities: [
           {
             id: 'self-reduce',
@@ -278,27 +278,27 @@ describe('evaluatePassiveEffects utility', () => {
         ],
       });
 
-      // Shinji is in the sidelined zone
+      // PilotOne is in the sidelined zone
       G.playerField.sidelined = [sourceCard];
 
-      // Target card (Asuka) is in hand.
+      // Target card (SampleFJ) is in hand.
       // It should NOT get reduction from Source card's self-reduction.
       const res = evaluateCrossCardEnergyReductions(G, targetCard, '0', '0');
       expect(res.energyReduction).toBe(0);
     });
 
-    it('should still apply global-reduction to other cards (Kirito scenario)', () => {
+    it('should still apply global-reduction to other cards (Duelist scenario)', () => {
       const G = createTestGameState();
       const targetCard = createTestCard({
         gameCardId: 'target-card',
-        name: 'Target-GGO',
-        affinities: 'GGO',
+        name: 'Target-SampleFK',
+        affinities: 'SampleFK',
         requiredEnergy: 6,
       });
 
       const sourceCard = createTestCard({
         gameCardId: 'source-card',
-        name: 'Source-Kirito',
+        name: 'Source-Duelist',
         abilities: [
           {
             id: 'global-reduce',
@@ -309,14 +309,14 @@ describe('evaluatePassiveEffects utility', () => {
                 type: 'reduceRequiredEnergy',
                 amount: 1,
                 // target is unspecified (global)
-                restrictions: { affinity: 'GGO', energyMin: 6 },
+                restrictions: { affinity: 'SampleFK', energyMin: 6 },
               },
             ],
           },
         ],
       });
 
-      // Kirito is on the field (frontLine)
+      // Duelist is on the field (frontLine)
       G.playerField.frontLine = [sourceCard];
 
       // Target card is in hand and matches restrictions.

@@ -170,6 +170,44 @@ describe('triggerAbility', () => {
     },
   );
 
+  it('does not trigger the source when lastMovedCard is missing', () => {
+    const G = setup();
+    const original = G.pendingAbilities.slice();
+    triggerAbilityHandler(
+      G,
+      { type: 'triggerAbility', abilityTiming: 'onAttack', target: 'lastMovedCard' },
+      'borrower',
+      '0',
+      0,
+    );
+    expect(G.pendingAbilities).toEqual(original);
+  });
+
+  it('triggers the last moved card when one is recorded', () => {
+    const G = setup();
+    G.activeResolution!.lastMovedCardId = 'donor';
+    triggerAbilityHandler(
+      G,
+      { type: 'triggerAbility', abilityTiming: 'onAttack', target: 'lastMovedCard', abilityId: 'first' },
+      'borrower',
+      '0',
+      0,
+    );
+    expect(G.pendingAbilities[1]).toMatchObject({ sourceCardId: 'donor', ability: { id: 'first' } });
+  });
+
+  it.each([undefined, 'self'] as const)('preserves source activation with target %s', (target) => {
+    const G = setup();
+    triggerAbilityHandler(
+      G,
+      { type: 'triggerAbility', abilityTiming: 'onAttack', target },
+      'borrower',
+      '0',
+      0,
+    );
+    expect(G.pendingAbilities[1]).toMatchObject({ sourceCardId: 'borrower', ability: { id: 'borrow' } });
+  });
+
   it('retains the selected card as source for ordinary triggerAbility actions', () => {
     const G = setup();
     const legacy: TriggerAbilityAction = {

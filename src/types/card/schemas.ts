@@ -8,17 +8,24 @@ import { CardAbilitySchema } from '../actions/schemas';
 import { createCardSchemas } from './schema';
 import { ApCardSchema } from './apCard';
 
-export const { BaseCardDefinitionSchema, BaseCardSchema, CardsUnderDefinitionSchema, CardSchema } =
-  createCardSchemas({
-    AbilityTimingSchema,
-    CardAbilitySchema,
-    CardColorSchema,
-    CardRaritySchema,
-    CardTypeSchema,
-    CombatRestrictionSchema,
-    PartialKeywordSchema,
-    PlayRestrictionSchema,
-  });
+export const {
+  BaseCardDefinitionSchema,
+  BaseCardSchema,
+  CardDefinitionSchema,
+  CardsUnderDefinitionSchema,
+  CardSchema,
+  CardInstanceRuntimeFieldsSchema,
+  CardInstanceSchema,
+} = createCardSchemas({
+  AbilityTimingSchema,
+  CardAbilitySchema,
+  CardColorSchema,
+  CardRaritySchema,
+  CardTypeSchema,
+  CombatRestrictionSchema,
+  PartialKeywordSchema,
+  PlayRestrictionSchema,
+});
 
 /** Schema for persisted card data, including Action Point cards. */
 export const AnyCardSchema = z.union([CardSchema, ApCardSchema]);

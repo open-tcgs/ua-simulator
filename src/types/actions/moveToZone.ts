@@ -16,6 +16,8 @@ export const MoveToZoneActionSchema = shapedObject({
   target: z.union([NonCausalEffectTargetSchema, TriggeringCardActionTargetSchema]),
   destinationZone: ActionZonesSchema,
   simultaneous: z.literal(true).optional(),
+  /** Add the ability source to a nonempty batch after selecting the other movers. */
+  includeSource: z.literal(true).optional(),
   destinationCardId: z.string().optional(),
   saveRaidBaseAs: z.string().trim().min(1).optional(),
   saveResultAs: z.string().trim().min(1).optional(),
@@ -63,6 +65,23 @@ export const MoveToZoneActionSchema = shapedObject({
       'simultaneous',
       'Simultaneous line movement requires a choice of cards moving to their other line',
     );
+  }
+  if (action.includeSource) {
+    const changesPickerOwnershipOrSource = action.conditionalRestrictions?.some(
+      ({ restrictions }) =>
+        restrictions.excludeSource === false ||
+        (restrictions.targetField !== undefined && restrictions.targetField !== 'self'),
+    );
+    if (
+      !action.simultaneous ||
+      !action.restrictions?.excludeSource ||
+      changesPickerOwnershipOrSource
+    ) {
+      reject(
+        'includeSource',
+        'Including the source requires a simultaneous own-field choice that excludes it',
+      );
+    }
   }
   if (destinationZone === 'none') reject('destinationZone', 'Movement requires a destination');
   if (destinationCardId !== undefined && destinationZone !== 'under') {

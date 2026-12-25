@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CardFrameView } from './CardFrameView';
+import { useCardFacePresentation } from './useCardFacePresentation';
+import type { CardFramePresentation } from './cardFramePresentation';
 
 describe('card frame presentation', () => {
   it('never evaluates the face, stack or public proxy identity for a face-down card', () => {
@@ -52,6 +54,18 @@ describe('card frame presentation', () => {
     expect(screen.queryByText('Former public face')).not.toBeInTheDocument();
     expect(screen.queryByText('Former stack')).not.toBeInTheDocument();
     expect(screen.getByText('Anonymous back')).toBeInTheDocument();
+  });
+
+  it('uses the latest sleeve metadata when revealing, including a cleared sleeve', () => {
+    const initial: CardFramePresentation = { face: 'back', sleeveUrl: 'first' };
+    const { result, rerender } = renderHook<ReturnType<typeof useCardFacePresentation>, CardFramePresentation>((presentation) => useCardFacePresentation(presentation, false), { initialProps: initial });
+    rerender({ face: 'back', sleeveUrl: 'second' });
+    rerender({ face: 'front' });
+    expect(result.current.backSleeveUrl).toBe('second');
+    rerender({ face: 'back', sleeveUrl: 'third' });
+    rerender({ face: 'back' });
+    rerender({ face: 'front' });
+    expect(result.current.backSleeveUrl).toBeUndefined();
   });
 
   it('exposes interaction hooks for an ordinary view but not an inert flight proxy', () => {

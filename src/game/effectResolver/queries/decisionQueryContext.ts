@@ -1,8 +1,8 @@
 import type { GameState } from '../../../types/gameState/state';
 import type { CardInstanceId } from '../../../types/card/publicTypes';
-import type { FindCardContainerResults } from './findCardContainer';
+import type { CardContainer } from './cardAccess';
 
-type QueryContext = { state: GameState; locations: Map<CardInstanceId, FindCardContainerResults> };
+type QueryContext = { state: GameState; locations: Map<CardInstanceId, CardContainer> };
 let current: QueryContext | undefined;
 
 /**
@@ -24,8 +24,8 @@ export function withDecisionQueryContext<T>(state: GameState, read: () => T): T 
 export function decisionCardContainer(
   state: GameState,
   cardId: CardInstanceId,
-  locate: (state: GameState, cardId: CardInstanceId) => FindCardContainerResults,
-): FindCardContainerResults {
+  locate: (state: GameState, cardId: CardInstanceId) => CardContainer,
+): CardContainer {
   const context = current;
   if (!context || context.state !== state) return locate(state, cardId);
   let result = context.locations.get(cardId);

@@ -21,6 +21,7 @@ export default defineConfig({
         utils: 'src/game/utils/index.ts',
         cards: 'src/game/utils/cards.ts',
         decks: 'src/game/utils/decks.ts',
+        queries: 'src/game/queries.ts',
         types: 'src/types/production.ts',
       },
       formats: ['es', 'cjs'],
@@ -32,7 +33,7 @@ export default defineConfig({
           if (id.includes('/src/game/effectResolver/')) return 'resolver';
         },
       },
-      external: /^(boardgame\.io|immer|nanoid|zod)(\/|$)/,
+      external: /^(boardgame\.io|immer|nanoid|zod|@noble\/hashes)(\/|$)/,
     },
   },
 });

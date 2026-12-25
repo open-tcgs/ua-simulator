@@ -13,13 +13,13 @@ import type { CardDefinitionLike } from '@core-types';
 describe('matchesName', () => {
   const card: CardDefinitionLike = {
     cardNumber: 'UE15BT/EVA-1-080',
-    name: 'Evangelion Test Type-01 Pseudo DMS Phase',
-    aliases: ['Shinji Ikari & Unit-01', 'Test Type-01'],
+    name: 'Prototype Test Type-01 Advanced Phase',
+    aliases: ['Pilot One & Unit-01', 'Test Type-01'],
   };
 
   describe('Legacy String Matches (Backward Compatibility)', () => {
     it('matches exact card name', () => {
-      expect(matchesName(card, 'Evangelion Test Type-01 Pseudo DMS Phase')).toBe(true);
+      expect(matchesName(card, 'Prototype Test Type-01 Advanced Phase')).toBe(true);
     });
 
     it('matches card number (definition ID)', () => {
@@ -37,19 +37,19 @@ describe('matchesName', () => {
 
     it('matches exact alias', () => {
       expect(matchesName(card, 'Test Type-01')).toBe(true);
-      expect(matchesName(card, 'Shinji Ikari & Unit-01')).toBe(true);
+      expect(matchesName(card, 'Pilot One & Unit-01')).toBe(true);
     });
 
     it('returns false for non-matching strings', () => {
-      expect(matchesName(card, 'Evangelion Test Type-01')).toBe(false);
-      expect(matchesName(card, 'Rei Ayanami')).toBe(false);
+      expect(matchesName(card, 'Prototype Test Type-01')).toBe(false);
+      expect(matchesName(card, 'Pilot Two')).toBe(false);
     });
   });
 
   describe('Explicit Exact Matches', () => {
     it('matches exact card name', () => {
       expect(
-        matchesName(card, { type: 'exact', value: 'Evangelion Test Type-01 Pseudo DMS Phase' }),
+        matchesName(card, { type: 'exact', value: 'Prototype Test Type-01 Advanced Phase' }),
       ).toBe(true);
     });
 
@@ -62,27 +62,27 @@ describe('matchesName', () => {
     });
 
     it('returns false for non-matching exact values', () => {
-      expect(matchesName(card, { type: 'exact', value: 'Evangelion Test Type-01' })).toBe(false);
+      expect(matchesName(card, { type: 'exact', value: 'Prototype Test Type-01' })).toBe(false);
       expect(matchesName(card, { type: 'exact', value: '' })).toBe(false);
     });
   });
 
   describe('Regex Matches', () => {
     it('matches prefix via regex', () => {
-      expect(matchesName(card, { type: 'regex', value: '^Evangelion Test Type-01' })).toBe(true);
+      expect(matchesName(card, { type: 'regex', value: '^Prototype Test Type-01' })).toBe(true);
     });
 
     it('matches suffix via regex', () => {
-      expect(matchesName(card, { type: 'regex', value: 'Pseudo DMS Phase$' })).toBe(true);
+      expect(matchesName(card, { type: 'regex', value: 'Advanced Phase$' })).toBe(true);
     });
 
     it('matches on aliases via regex', () => {
-      expect(matchesName(card, { type: 'regex', value: '^Shinji Ikari' })).toBe(true);
+      expect(matchesName(card, { type: 'regex', value: '^Pilot One' })).toBe(true);
       expect(matchesName(card, { type: 'regex', value: 'Type-01$' })).toBe(true);
     });
 
     it('returns false for non-matching regex pattern', () => {
-      expect(matchesName(card, { type: 'regex', value: '^Rei Ayanami' })).toBe(false);
+      expect(matchesName(card, { type: 'regex', value: '^Pilot Two' })).toBe(false);
     });
 
     it('safely returns false and logs on invalid regex pattern', () => {
@@ -94,9 +94,9 @@ describe('matchesName', () => {
     it('matches if any pattern in the array matches', () => {
       expect(
         matchesName(card, [
-          'Rei Ayanami',
-          { type: 'exact', value: 'Asuka Langley' },
-          { type: 'regex', value: '^Evangelion Test Type-01' },
+          'Pilot Two',
+          { type: 'exact', value: 'Pilot Three' },
+          { type: 'regex', value: '^Prototype Test Type-01' },
         ]),
       ).toBe(true);
     });
@@ -104,9 +104,9 @@ describe('matchesName', () => {
     it('returns false if no pattern in the array matches', () => {
       expect(
         matchesName(card, [
-          'Rei Ayanami',
-          { type: 'exact', value: 'Asuka Langley' },
-          { type: 'regex', value: '^Evangelion Proto' },
+          'Pilot Two',
+          { type: 'exact', value: 'Pilot Three' },
+          { type: 'regex', value: '^Prototype Proto' },
         ]),
       ).toBe(false);
     });
@@ -120,13 +120,13 @@ describe('matchesName', () => {
 
   describe('matchesAffinity', () => {
     it('matches exact affinity with no special separators', () => {
-      expect(matchesAffinity('GGO', 'GGO')).toBe(true);
+      expect(matchesAffinity('SampleFK', 'SampleFK')).toBe(true);
     });
 
     it('matches comma-separated affinities', () => {
-      expect(matchesAffinity('[GGO], [Student]', 'GGO')).toBe(true);
-      expect(matchesAffinity('[GGO], [Student]', 'Student')).toBe(true);
-      expect(matchesAffinity('[GGO], [Student]', 'Teacher')).toBe(false);
+      expect(matchesAffinity('[SampleFK], [Student]', 'SampleFK')).toBe(true);
+      expect(matchesAffinity('[SampleFK], [Student]', 'Student')).toBe(true);
+      expect(matchesAffinity('[SampleFK], [Student]', 'Teacher')).toBe(false);
     });
 
     it('matches full-width slash separated affinities', () => {
@@ -143,33 +143,33 @@ describe('matchesName', () => {
     });
 
     it('handles empty and undefined inputs gracefully', () => {
-      expect(matchesAffinity(undefined, 'GGO')).toBe(false);
-      expect(matchesAffinity('', 'GGO')).toBe(false);
-      expect(matchesAffinity('GGO', '')).toBe(false);
-      expect(matchesAffinity('GGO', '   ')).toBe(false);
-      expect(matchesAffinity('GGO', '[]')).toBe(false);
+      expect(matchesAffinity(undefined, 'SampleFK')).toBe(false);
+      expect(matchesAffinity('', 'SampleFK')).toBe(false);
+      expect(matchesAffinity('SampleFK', '')).toBe(false);
+      expect(matchesAffinity('SampleFK', '   ')).toBe(false);
+      expect(matchesAffinity('SampleFK', '[]')).toBe(false);
     });
 
     it('matches case-insensitively', () => {
-      expect(matchesAffinity('One For All', 'One for All')).toBe(true);
-      expect(matchesAffinity('One for All', 'One For All')).toBe(true);
-      expect(matchesAffinity('[ONE FOR ALL]', 'one for all')).toBe(true);
-      expect(matchesAffinity('one for all', 'ONE FOR ALL')).toBe(true);
+      expect(matchesAffinity('Shared Power', 'Shared power')).toBe(true);
+      expect(matchesAffinity('Shared power', 'Shared Power')).toBe(true);
+      expect(matchesAffinity('[SHARED POWER]', 'shared power')).toBe(true);
+      expect(matchesAffinity('shared power', 'SHARED POWER')).toBe(true);
     });
 
     it('handles whitespace trimming on card affinities and target affinity', () => {
-      expect(matchesAffinity('  One For All  ', 'One For All')).toBe(true);
-      expect(matchesAffinity('One For All', '  One For All  ')).toBe(true);
-      expect(matchesAffinity(' [One For All] , [UA High] ', 'One For All')).toBe(true);
+      expect(matchesAffinity('  Shared Power  ', 'Shared Power')).toBe(true);
+      expect(matchesAffinity('Shared Power', '  Shared Power  ')).toBe(true);
+      expect(matchesAffinity(' [Shared Power] , [Sample High] ', 'Shared Power')).toBe(true);
     });
 
     it('ignores trailing delimiters and empty tokens', () => {
-      expect(matchesAffinity('One For All,', 'One For All')).toBe(true);
-      expect(matchesAffinity('One For All/', 'One For All')).toBe(true);
-      expect(matchesAffinity('One For All／', 'One For All')).toBe(true);
-      expect(matchesAffinity('One For All, , UA High', 'UA High')).toBe(true);
-      expect(matchesAffinity('One For All,', '')).toBe(false);
-      expect(matchesAffinity('One For All,', ' ')).toBe(false);
+      expect(matchesAffinity('Shared Power,', 'Shared Power')).toBe(true);
+      expect(matchesAffinity('Shared Power/', 'Shared Power')).toBe(true);
+      expect(matchesAffinity('Shared Power／', 'Shared Power')).toBe(true);
+      expect(matchesAffinity('Shared Power, , Sample High', 'Sample High')).toBe(true);
+      expect(matchesAffinity('Shared Power,', '')).toBe(false);
+      expect(matchesAffinity('Shared Power,', ' ')).toBe(false);
     });
   });
 
@@ -262,7 +262,7 @@ describe('matchesName', () => {
       expect(
         isJapaneseCard({
           cardNumber: 'UE14BT/NIK-1-001',
-          imageSrc: 'https://assets.gojosdojo.com/jp/NIK_1-001.webp',
+          imageSrc: 'https://example.invalid/jp/NIK_1-001.webp',
         }),
       ).toBe(true);
     });
@@ -271,7 +271,7 @@ describe('matchesName', () => {
       expect(
         isJapaneseCard({
           cardNumber: 'UE14BT/NIK-1-001',
-          imageSrc: 'https://assets.gojosdojo.com/UE14BT_NIK-1-001.webp',
+          imageSrc: 'https://example.invalid/UE14BT_NIK-1-001.webp',
         }),
       ).toBe(false);
     });
@@ -370,7 +370,7 @@ describe('matchesName', () => {
         expect(isApCardNumber('UAPR/MHA-P-003')).toBe(false);
         expect(isApCardNumber('UAPR/MMM-P-001')).toBe(false);
         expect(isApCardNumber('UAPR-MMM-2-012')).toBe(false);
-        expect(isApCardNumber('UAPB-MMM-001')).toBe(false);
+        expect(isApCardNumber('UAPB-QAO-001')).toBe(false);
         expect(isApCardNumber('UAPR/DST-1-052')).toBe(false);
         expect(isApCardNumber('UAPR/TTG-1-064')).toBe(false);
       });
@@ -381,8 +381,8 @@ describe('matchesName', () => {
         expect(isApCardNumber('DST_1-073')).toBe(false);
         expect(isApCardNumber('EX15BT/BLC-4-065')).toBe(false);
         expect(isApCardNumber('EX15BT/BLC-4-065-ALT1')).toBe(false);
-        expect(isApCardNumber('UEPR/CGH-001')).toBe(false);
-        expect(isApCardNumber('UEPR/HTR-001')).toBe(false);
+        expect(isApCardNumber('UEPR/QAP-001')).toBe(false);
+        expect(isApCardNumber('UEPR/QAS-001')).toBe(false);
       });
 
       it('rejects card numbers where AP is embedded inside a word, series, or token', () => {
@@ -392,11 +392,11 @@ describe('matchesName', () => {
         expect(isApCardNumber('MAP-1-001')).toBe(false);
         expect(isApCardNumber('UA01BT/RAP-1-001')).toBe(false);
         expect(isApCardNumber('APPR-1-001')).toBe(false);
-        expect(isApCardNumber('UE10BT/AOT-1-APPLE')).toBe(false);
+        expect(isApCardNumber('UE10BT/QAQ-1-APPLE')).toBe(false);
       });
 
       it('rejects card numbers that lack numeric AP suffixes', () => {
-        expect(isApCardNumber('UE10BT/AOT-1-AP')).toBe(false);
+        expect(isApCardNumber('UE10BT/QAQ-1-AP')).toBe(false);
       });
 
       it('handles null, undefined, and empty strings safely', () => {

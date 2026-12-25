@@ -122,10 +122,10 @@ describe('getValidTargetsForAction - playCard', () => {
       },
     });
     G.playerField.sidelined = [
-      createTestCard({ gameCardId: 'saved-1', name: 'Aizetsu' }),
-      createTestCard({ gameCardId: 'saved-2', name: 'Urogi' }),
-      createTestCard({ gameCardId: 'saved-3', name: 'Karaku' }),
-      createTestCard({ gameCardId: 'unselected', name: 'Sekido' }),
+      createTestCard({ gameCardId: 'saved-1', name: 'SampleAA' }),
+      createTestCard({ gameCardId: 'saved-2', name: 'SampleEW' }),
+      createTestCard({ gameCardId: 'saved-3', name: 'SampleCD' }),
+      createTestCard({ gameCardId: 'unselected', name: 'SampleEG' }),
     ];
 
     const action: TestAction = {

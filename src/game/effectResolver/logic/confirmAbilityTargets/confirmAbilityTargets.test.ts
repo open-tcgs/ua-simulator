@@ -227,12 +227,12 @@ describe('confirmAbilityTargets Orchestrator', () => {
     expect(executeActionStep).toHaveBeenCalled();
   });
 
-  it.each([{ targets: ['madoka-1'] }, { targets: ['madoka-1', 'madoka-1'] }])(
+  it.each([{ targets: ['fixtureCL-1'] }, { targets: ['fixtureCL-1', 'fixtureCL-1'] }])(
     'rejects a low or duplicated selection: $targets',
     ({ targets }) => {
       vi.clearAllMocks();
-      const lowEnergy = createTestCard({ gameCardId: 'madoka-1', requiredEnergy: 2 });
-      const source = createTestCard({ gameCardId: 'devil-homura' });
+      const lowEnergy = createTestCard({ gameCardId: 'fixtureCL-1', requiredEnergy: 2 });
+      const source = createTestCard({ gameCardId: 'devil-fixtureBH' });
       const G = createTestGameState({
         activeResolution: {
           actionIndex: 0,
@@ -242,7 +242,7 @@ describe('confirmAbilityTargets Orchestrator', () => {
         pendingAbilities: [
           {
             ability: {
-              id: 'move-madoka',
+              id: 'move-fixtureCL',
               timing: 'activateMain',
               actions: [
                 {
@@ -267,19 +267,19 @@ describe('confirmAbilityTargets Orchestrator', () => {
 
   it('allows a selection whose total required energy meets the minimum', () => {
     vi.clearAllMocks();
-    const first = createTestCard({ gameCardId: 'madoka-1', requiredEnergy: 2 });
-    const second = createTestCard({ gameCardId: 'madoka-2', requiredEnergy: 2 });
-    const source = createTestCard({ gameCardId: 'devil-homura' });
+    const first = createTestCard({ gameCardId: 'fixtureCL-1', requiredEnergy: 2 });
+    const second = createTestCard({ gameCardId: 'fixtureCL-2', requiredEnergy: 2 });
+    const source = createTestCard({ gameCardId: 'devil-fixtureBH' });
     const G = createTestGameState({
       activeResolution: {
         actionIndex: 0,
         ability: createTestAbility(),
-        targets: ['madoka-1', 'madoka-2'],
+        targets: ['fixtureCL-1', 'fixtureCL-2'],
       },
       pendingAbilities: [
         {
           ability: {
-            id: 'move-madoka',
+            id: 'move-fixtureCL',
             timing: 'activateMain',
             actions: [
               {

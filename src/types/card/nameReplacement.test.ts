@@ -22,7 +22,7 @@ const card = {
 const replacement = {
   id: 'one-name',
   timing: 'continuous',
-  nameReplacement: { name: 'DARKRAIDER' },
+  nameReplacement: { name: 'SampleAR' },
   actions: [],
 };
 describe('conditional name authoring contract', () => {
@@ -35,20 +35,20 @@ describe('conditional name authoring contract', () => {
     expect(
       CardAbilitySchema.safeParse({
         ...replacement,
-        nameReplacement: { name: 'DARKRAIDER', intrinsic: true },
+        nameReplacement: { name: 'SampleAR', intrinsic: true },
       }).success,
     ).toBe(true);
     expect(
       CardAbilitySchema.safeParse({
         ...replacement,
-        nameReplacement: { name: 'DARKRAIDER', intrinsic: true },
+        nameReplacement: { name: 'SampleAR', intrinsic: true },
         actions: [{ type: 'draw' }],
       }).success,
     ).toBe(false);
     expect(
       CardAbilitySchema.safeParse({
         ...replacement,
-        nameReplacement: { name: 'DARKRAIDER', intrinsic: false },
+        nameReplacement: { name: 'SampleAR', intrinsic: false },
         actions: [{ type: 'draw' }],
       }).success,
     ).toBe(true);

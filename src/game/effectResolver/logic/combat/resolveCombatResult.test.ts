@@ -250,25 +250,25 @@ describe('resolveCombatResult', () => {
   it('should trigger onSidelined when unit is sidelined via combat win', () => {
     const G = createInitialState();
     const attacker = createTestCard({ gameCardId: 'attacker', power: 5000 });
-    const wunder = createTestCard({
-      gameCardId: 'wunder',
+    const sampleVessel = createTestCard({
+      gameCardId: 'sampleVessel',
       power: 4000,
       abilities: [
         {
-          id: 'wunder-sidelined',
+          id: 'sampleVessel-sidelined',
           timing: 'onSidelined',
           actions: [{ type: 'draw', count: 1 }],
         },
       ],
     });
     const defenderField = G.playerField;
-    defenderField.frontLine = [wunder];
+    defenderField.frontLine = [sampleVessel];
 
-    resolveCombatResult(G, attacker, wunder, defenderField, '0', ['0', '1'], undefined);
+    resolveCombatResult(G, attacker, sampleVessel, defenderField, '0', ['0', '1'], undefined);
 
     // Verify pending ability (via our mock)
     expect(G.pendingAbilities).toHaveLength(1);
-    expect(G.pendingAbilities[0].ability.id).toBe('wunder-sidelined');
+    expect(G.pendingAbilities[0].ability.id).toBe('sampleVessel-sidelined');
   });
 
   it('does not treat ability-only sideline protection as battle-defeat protection', () => {

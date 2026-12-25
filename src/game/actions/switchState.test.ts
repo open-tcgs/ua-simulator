@@ -138,22 +138,22 @@ describe('switchStateHandler', () => {
     const G = createTestGameState({
       activeResolution: {
         playerId: '0',
-        savedAffinityResults: { school: 'nekoma high school' },
+        savedAffinityResults: { school: 'northpoint high school' },
       },
     });
     const active = createTestCard({
       gameCardId: 'active',
-      affinities: 'Nekoma High School | Setter',
+      affinities: 'Northpoint High School | Setter',
       restForDuration: 0,
     });
     const rested = createTestCard({
       gameCardId: 'rested',
-      affinities: 'Nekoma High School',
+      affinities: 'Northpoint High School',
       restForDuration: 1,
     });
     const different = createTestCard({
       gameCardId: 'different',
-      affinities: 'Nekoma High School Alumni',
+      affinities: 'Northpoint High School Alumni',
       restForDuration: 0,
     });
     G.playerField.frontLine = [active, rested, different];

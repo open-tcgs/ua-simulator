@@ -12,7 +12,7 @@ describe('sideline replacement effect schemas', () => {
     const action = {
       type: 'replacementEffect',
       effectType: 'sacrificeInstead',
-      restrictions: { name: 'Himari Azuma', targetField: 'self' },
+      restrictions: { name: 'SampleBJ SampleBK', targetField: 'self' },
       departureCauses: ['opponentEvent'],
       replacementCost: { resting: true, placeFromHandToSideline: true, sidelineCount: 2 },
     };

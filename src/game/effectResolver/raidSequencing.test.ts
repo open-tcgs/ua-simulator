@@ -13,21 +13,21 @@ describe('Raid Sequencing (SAO-2-073)', () => {
     // Setup Player 1 field
     const targetCard = createTestCard({
       color: 'green',
-      gameCardId: 'target-sinon',
-      name: 'Sinon',
+      gameCardId: 'target-archer',
+      name: 'Archer',
     });
     G.playerField.energyLine[0] = targetCard;
     G.playerField.energyAvailable = 4;
     G.playerField.apAvailable = 1;
 
-    // Create SAO-2-073 Sinon
-    const raidSinon = createTestCard({ color: 'green' });
-    raidSinon.gameCardId = 'raid-sinon';
-    raidSinon.name = 'Sinon-Raid';
-    raidSinon.raidTargets = ['Sinon'];
-    raidSinon.abilities = [
+    // Create SAO-2-073 Archer
+    const raidArcher = createTestCard({ color: 'green' });
+    raidArcher.gameCardId = 'raid-archer';
+    raidArcher.name = 'Archer-Raid';
+    raidArcher.raidTargets = ['Archer'];
+    raidArcher.abilities = [
       {
-        id: 'sinon-raid-activation',
+        id: 'archer-raid-activation',
         timing: 'onPlayed',
         description: 'Raid: Switch to active. May move to the front line.',
         conditions: [{ type: 'isRaided' }],
@@ -48,24 +48,24 @@ describe('Raid Sequencing (SAO-2-073)', () => {
         ],
       },
       {
-        id: 'when-played-sinon',
+        id: 'when-played-archer',
         timing: 'onPlayed',
         actions: [action],
       },
     ];
-    G.playerField.hand.push(raidSinon);
+    G.playerField.hand.push(raidArcher);
 
     // Perform Raid
     const result = raidMoves.raidCard(G, '0', {
-      handCardId: 'raid-sinon',
-      targetCardId: 'target-sinon',
+      handCardId: 'raid-archer',
+      targetCardId: 'target-archer',
       targetZone: 'energyLine',
     });
 
     // EXPECTATION:
     // Sequence should be:
     // 1. the Raid activation ability (with choices)
-    // 2. onPlayed abilities (when-played-sinon)
+    // 2. onPlayed abilities (when-played-archer)
 
     expect(result).toEqual(
       expect.objectContaining({ status: 'WAITING_FOR_INPUT', stage: 'pickAbilityChoice' }),
@@ -73,9 +73,9 @@ describe('Raid Sequencing (SAO-2-073)', () => {
 
     // Even though we're waiting for input, the remaining abilities should still be in the queue
     // The active ability stays at [0] until resolution completes
-    expect(G.activeResolution?.ability?.id).toBe('sinon-raid-activation');
+    expect(G.activeResolution?.ability?.id).toBe('archer-raid-activation');
     expect(G.pendingAbilities.length).toBe(2);
-    expect(G.pendingAbilities[0].ability.id).toBe('sinon-raid-activation');
-    expect(G.pendingAbilities[1].ability.id).toBe('when-played-sinon');
+    expect(G.pendingAbilities[0].ability.id).toBe('archer-raid-activation');
+    expect(G.pendingAbilities[1].ability.id).toBe('when-played-archer');
   });
 });

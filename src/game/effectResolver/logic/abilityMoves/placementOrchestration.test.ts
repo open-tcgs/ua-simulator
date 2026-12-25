@@ -198,9 +198,9 @@ describe('placementOrchestration', () => {
     it('records a queued play only after placement succeeds', () => {
       const G = createTestGameState({
         activeResolution: {
-          correlationId: 'beta-resolution',
-          sourceCardId: 'beta-source',
-          ability: { id: 'beta-when-played', timing: 'onPlayed', actions: [] },
+          correlationId: 'agent b-resolution',
+          sourceCardId: 'agent b-source',
+          ability: { id: 'agent b-when-played', timing: 'onPlayed', actions: [] },
           savedActionResults: { played: [] },
         },
       });
@@ -213,9 +213,9 @@ describe('placementOrchestration', () => {
         fromZone: 'hand',
         saveResultAs: 'played',
         savedResultOwner: {
-          correlationId: 'beta-resolution',
-          sourceCardId: 'beta-source',
-          abilityId: 'beta-when-played',
+          correlationId: 'agent b-resolution',
+          sourceCardId: 'agent b-source',
+          abilityId: 'agent b-when-played',
         },
       };
       vi.mocked(playCardLogic).mockImplementation(() => {
@@ -231,9 +231,9 @@ describe('placementOrchestration', () => {
     it('does not record a queued play when placement fails', () => {
       const G = createTestGameState({
         activeResolution: {
-          correlationId: 'beta-resolution',
-          sourceCardId: 'beta-source',
-          ability: { id: 'beta-when-played', timing: 'onPlayed', actions: [] },
+          correlationId: 'agent b-resolution',
+          sourceCardId: 'agent b-source',
+          ability: { id: 'agent b-when-played', timing: 'onPlayed', actions: [] },
           savedActionResults: { played: [] },
         },
       });
@@ -246,9 +246,9 @@ describe('placementOrchestration', () => {
         fromZone: 'hand',
         saveResultAs: 'played',
         savedResultOwner: {
-          correlationId: 'beta-resolution',
-          sourceCardId: 'beta-source',
-          abilityId: 'beta-when-played',
+          correlationId: 'agent b-resolution',
+          sourceCardId: 'agent b-source',
+          abilityId: 'agent b-when-played',
         },
       };
 

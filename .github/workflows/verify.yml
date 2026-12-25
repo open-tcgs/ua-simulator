@@ -39,6 +39,8 @@ jobs:
             diff -qr "$GITHUB_WORKSPACE/$path" "$RUNNER_TEMP/unpacked/package/source/$path"
           done
           diff -qr dist "$RUNNER_TEMP/unpacked/package/dist"
+          diff -q LICENSE "$RUNNER_TEMP/unpacked/package/LICENSE"
+          test "$(node -p "require(process.env.RUNNER_TEMP + '/unpacked/package/package.json').license")" = MIT
           cd "$GITHUB_WORKSPACE"
           node scripts/check-installed-runtime.mjs "$RUNNER_TEMP/engine.tgz"
       - uses: actions/upload-artifact@v4
@@ -72,7 +74,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(gh api repos/open-tcgs/ua-simulator --jq .private)" = true
+          # Source visibility is independent of the private package release.
           test "$(gh api orgs/open-tcgs/packages/npm/engine --jq .visibility)" = private
           tar -xzf engine.tgz
           version="$(node -p "require('./package/package.json').version")"
