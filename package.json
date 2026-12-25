@@ -27,6 +27,11 @@
       "browser": "./dist/decks.js",
       "default": "./dist/decks.cjs"
     },
+    "./queries": {
+      "types": "./dist/declarations/game/queries.d.ts",
+      "browser": "./dist/queries.js",
+      "default": "./dist/queries.cjs"
+    },
     "./types": {
       "types": "./dist/declarations/types/production.d.ts",
       "browser": "./dist/types.js",

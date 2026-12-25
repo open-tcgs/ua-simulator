@@ -12,6 +12,7 @@ import {
 import { matchesName } from '@ua/engine/utils/cards';
 import { cardAccess, setEngineLogger } from '@ua/engine/utils';
 import { STANDARD_AP_LINE_SIZE } from '@ua/engine/utils/decks';
+import { findCardContainer } from '@ua/engine/queries';
 
 const require = createRequire(import.meta.url);
 assert.equal(require('@ua/engine').createGame, createGame);
@@ -19,6 +20,7 @@ assert.equal(require('@ua/engine/types').CardSchema, CardSchema);
 assert.equal(require('@ua/engine/types').CardInstanceSchema, CardInstanceSchema);
 assert.equal(CardDefinitionSchema, CardSchema);
 assert.equal(require('@ua/engine/types').getAbilityInstanceId, getAbilityInstanceId);
+assert.equal(require('@ua/engine/queries').findCardContainer, findCardContainer);
 assert.equal(utils.matchesName, matchesName);
 assert.equal(utils.cardAccess, cardAccess);
 assert.equal(require('@ua/engine/utils').cardAccess, cardAccess);
