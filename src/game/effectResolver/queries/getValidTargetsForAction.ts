@@ -88,12 +88,7 @@ export function getValidTargetsForAction(
 ): string[] {
   action = conditionalTargetEffect(G, action, playerId, sourceCardId, context);
   if (!hasActionField(action, 'target')) return [];
-  if (
-    action.type === 'moveToZone' &&
-    action.includeSource &&
-    !canMoveAutomaticLineSource(G, playerId, sourceCardId)
-  )
-    return [];
+  if (hasBlockedAutomaticLineSource(G, action, playerId, sourceCardId)) return [];
   if (action.type === 'swap' && action.target === 'lastChosen') {
     return getValidPreviouslyChosenSwap(G, action, playerId, sourceCardId, context);
   }
@@ -113,6 +108,19 @@ export function getValidTargetsForAction(
     ),
     { playerId, sourceCardId, context },
     taxSelection ?? action.chosenTargets ?? [],
+  );
+}
+
+function hasBlockedAutomaticLineSource(
+  G: GameState,
+  action: TargetAction,
+  playerId: string,
+  sourceCardId?: string,
+): boolean {
+  return (
+    action.type === 'moveToZone' &&
+    action.includeSource === true &&
+    !canMoveAutomaticLineSource(G, playerId, sourceCardId)
   );
 }
 
