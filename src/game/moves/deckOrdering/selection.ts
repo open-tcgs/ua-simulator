@@ -114,6 +114,7 @@ export function handlePlayLookedCardsStep(
       deckWindow.cards,
       G,
       getDeckWindowOwnerId(deckWindow, playerId),
+      active.sourceCardId,
     )
   ) {
     return INVALID_MOVE;
@@ -247,13 +248,14 @@ export function isSelectionValid(
   availableCards: CardInstance[],
   G?: GameState,
   ownerId?: string,
+  sourceCardId?: string,
 ): boolean {
   const rule = getDeckSelectionRule(currentAction, validTargetIds.size);
   return isCompleteSelection(
     selectedIds,
     validTargetIds,
     rule,
-    getDeckSelectionPropertyValues(availableCards, rule, G, ownerId),
+    getDeckSelectionPropertyValues(availableCards, rule, G, ownerId, sourceCardId),
   );
 }
 
@@ -277,6 +279,7 @@ function resolveMoveLookedCardsSelection(
       deckWindow.cards,
       G,
       getDeckWindowOwnerId(deckWindow, playerId),
+      active.sourceCardId,
     )
   ) {
     return INVALID_MOVE;

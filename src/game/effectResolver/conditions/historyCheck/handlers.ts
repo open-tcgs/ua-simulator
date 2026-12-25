@@ -287,6 +287,50 @@ function playedCardMatchesHistoryRestrictions(
   return livePlayedCardMatches(G, event, playedCard, restrictions, sourceCardId, playerId);
 }
 
+function collectRestrictionTypes(
+  restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
+  out = new Set<CardInstance['type']>(),
+): Set<CardInstance['type']> {
+  if (restrictions.type) out.add(restrictions.type);
+  for (const branch of restrictions.anyOf ?? []) {
+    collectRestrictionTypes(branch, out);
+  }
+  return out;
+}
+
+function withScopedPlayedTypes(
+  G: Parameters<ConditionHandler>[0],
+  event: Extract<GameEvent, { type: 'playedCard' }>,
+  playedCard: CardInstance | null | undefined,
+  baseTypes: CardInstance['type'][],
+  restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
+  sourceCardId: string,
+  playerId: string,
+): CardInstance['type'][] {
+  if (!playedCard) return baseTypes;
+  const types = [...baseTypes];
+  for (const requiredType of collectRestrictionTypes(restrictions)) {
+    if (
+      !types.includes(requiredType) &&
+      hasEffectiveCardType(G, playedCard, requiredType, {
+        zone: event.zone,
+        evaluatingSourceCardId: sourceCardId,
+        scopedOnly: true,
+        matchesPrintedRestrictions: (targetCard, targetRestrictions, providerSourceCardId, ownerId) =>
+          checkCardMatch(targetCard, targetRestrictions, {
+            G,
+            playerId: ownerId ?? playerId,
+            sourceCardId: providerSourceCardId,
+            skipEffectiveType: true,
+          }),
+      })
+    ) {
+      types.push(requiredType);
+    }
+  }
+  return types;
+}
+
 function snapshotPlayedCardMatches(
   G: Parameters<ConditionHandler>[0],
   event: Extract<GameEvent, { type: 'playedCard' }>,
@@ -296,7 +340,15 @@ function snapshotPlayedCardMatches(
   playerId: string,
 ): boolean {
   if (!snapshot.name) return false;
-  const playedTypes = [snapshot.type, ...(event.playedAsTypes ?? [])];
+  const playedTypes = withScopedPlayedTypes(
+    G,
+    event,
+    findCardById(G, event.cardId),
+    [snapshot.type, ...(event.playedAsTypes ?? [])],
+    restrictions,
+    sourceCardId,
+    playerId,
+  );
   return playedTypes.some((type) =>
     matchesPlayedSnapshotRestrictions(
       { ...snapshot, type },
@@ -345,25 +397,15 @@ function livePlayedCardMatches(
   sourceCardId: string,
   playerId: string,
 ): boolean {
-  const playedTypes = [playedCard.type, ...(event.playedAsTypes ?? [])];
-  if (
-    restrictions.type &&
-    !playedTypes.includes(restrictions.type) &&
-    hasEffectiveCardType(G, playedCard, restrictions.type, {
-      zone: event.zone,
-      evaluatingSourceCardId: sourceCardId,
-      scopedOnly: true,
-      matchesPrintedRestrictions: (targetCard, targetRestrictions, providerSourceCardId, ownerId) =>
-        checkCardMatch(targetCard, targetRestrictions, {
-          G,
-          playerId: ownerId ?? playerId,
-          sourceCardId: providerSourceCardId,
-          skipEffectiveType: true,
-        }),
-    })
-  ) {
-    playedTypes.push(restrictions.type);
-  }
+  const playedTypes = withScopedPlayedTypes(
+    G,
+    event,
+    playedCard,
+    [playedCard.type, ...(event.playedAsTypes ?? [])],
+    restrictions,
+    sourceCardId,
+    playerId,
+  );
   return playedTypes.some((type) =>
     matchesRestrictions({ ...playedCard, type }, restrictions, {
       G,

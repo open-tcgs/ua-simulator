@@ -188,7 +188,7 @@ function sourceGrantsEffectiveType(
   context: EffectiveTypeMatchContext,
   intrinsicOnly: boolean,
 ): boolean {
-  const turnPlayerId = getTurnPlayerId(G) ?? G.playerId;
+  const turnPlayerId = getTurnPlayerId(G) ?? G.turnPlayerId;
   const providers = liveEffectProviders(
     G,
     sourceCard,

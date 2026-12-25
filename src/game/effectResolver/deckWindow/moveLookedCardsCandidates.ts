@@ -35,7 +35,13 @@ export function getMoveLookedCardsCandidateIds(
           skipProtectionCheck: true,
         }) &&
         (!action.selectionSlots ||
-          getMatchingDeckSelectionSlots(card, action.selectionSlots, G, playerId).length > 0),
+          getMatchingDeckSelectionSlots(
+            card,
+            action.selectionSlots,
+            G,
+            playerId,
+            active.sourceCardId,
+          ).length > 0),
     )
     .map((card) => card.gameCardId);
 }

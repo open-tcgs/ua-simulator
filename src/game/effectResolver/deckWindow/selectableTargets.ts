@@ -52,6 +52,6 @@ export function getSelectableTargets(
     candidates,
     selectedIds,
     rule,
-    getDeckSelectionPropertyValues(deckWindow.cards, rule, G, ownerId),
+    getDeckSelectionPropertyValues(deckWindow.cards, rule, G, ownerId, active.sourceCardId),
   );
 }

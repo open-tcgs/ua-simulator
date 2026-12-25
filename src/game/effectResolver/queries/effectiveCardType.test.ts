@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createTestCard, createTestField, createTestGameState } from '../../test/factories';
 import { lookAtTopDeckHandler } from '../../actions/lookAtTopDeck';
 import { getMoveLookedCardsCandidateIds } from '../deckWindow/moveLookedCardsCandidates';
+import { getDeckSelectionPropertyValues } from '../../queries/deckSelection';
 import { playedThisTurnHandler } from '../conditions/historyCheck/handlers';
 import { matchesPlayCostReduction } from './matchesPlayCostReduction';
 import { matchesRestrictions } from './matchesRestrictions';
@@ -415,6 +416,7 @@ describe('effective card type matching', () => {
 
     const G = createTestGameState({
       playerId: '0',
+      turnPlayerId: '0',
       playerField: createTestField({
         frontLine: [promoTornado, raidTornado, blizzard, genos],
         energyLine: [redTornado],
@@ -469,9 +471,10 @@ describe('effective card type matching', () => {
     expect(matchesPlayCostReduction(G, handChar, tornadoDiscount, '0', 'hand')).toBe(true);
     expect(matchesPlayCostReduction(G, handChar, genosDiscount, '0', 'hand')).toBe(false);
 
-    // Deck window candidate filtering respects active.sourceCardId.
+    // Deck window candidate filtering and selectionSlots respect active.sourceCardId.
     G.activeResolution = {
       playerId: '0',
+      turnPlayerId: '0',
       sourceCardId: blizzard.gameCardId,
       actionIndex: 0,
     };
@@ -481,46 +484,53 @@ describe('effective card type matching', () => {
       blizzard.gameCardId,
       '0',
     );
+    const slotAction = {
+      type: 'moveLookedCards' as const,
+      lookId: 'look-1',
+      destination: 'hand' as const,
+      selectionMin: 0,
+      selectionMax: 1,
+      restrictions: { type: 'event' as const },
+      selectionSlots: [{ type: 'event' }, { type: 'site' }] as [{ type: 'event' }, { type: 'site' }],
+    };
+    expect(getMoveLookedCardsCandidateIds(G, G.activeResolution, slotAction, '0')).toEqual([
+      deckChar.gameCardId,
+    ]);
     expect(
-      getMoveLookedCardsCandidateIds(
+      getDeckSelectionPropertyValues(
+        [deckChar],
+        { min: 0, max: 1, selectionSlots: slotAction.selectionSlots },
         G,
-        G.activeResolution,
-        {
-          type: 'moveLookedCards',
-          lookId: 'look-1',
-          destination: 'hand',
-          selectionMin: 0,
-          selectionMax: 1,
-          restrictions: { type: 'event' },
-        },
         '0',
-      ),
-    ).toEqual([deckChar.gameCardId]);
+        blizzard.gameCardId,
+      ).matchingSlots,
+    ).toEqual({ [deckChar.gameCardId]: [0] });
 
     G.activeResolution.sourceCardId = genos.gameCardId;
+    expect(getMoveLookedCardsCandidateIds(G, G.activeResolution, slotAction, '0')).toEqual([]);
     expect(
-      getMoveLookedCardsCandidateIds(
+      getDeckSelectionPropertyValues(
+        [deckChar],
+        { min: 0, max: 1, selectionSlots: slotAction.selectionSlots },
         G,
-        G.activeResolution,
-        {
-          type: 'moveLookedCards',
-          lookId: 'look-1',
-          destination: 'hand',
-          selectionMin: 0,
-          selectionMax: 1,
-          restrictions: { type: 'event' },
-        },
         '0',
-      ),
-    ).toEqual([]);
+        genos.gameCardId,
+      ).matchingSlots,
+    ).toEqual({ [deckChar.gameCardId]: [] });
 
-    // playedThisTurn historyCheck passes sourceCardId and respects the scope.
+    // playedThisTurn historyCheck respects scope across direct type, anyOf, and snapshot unique-name counts.
     G.turnHistory.events.push({
       type: 'playedCard',
       cardId: genos.gameCardId,
       playerId: '0',
       cardType: 'character',
       zone: 'frontLine',
+      cardSnapshot: {
+        cardNumber: genos.cardNumber,
+        name: genos.name,
+        type: 'character',
+        affinities: genos.affinities,
+      },
     });
     expect(
       playedThisTurnHandler(
@@ -540,15 +550,40 @@ describe('effective card type matching', () => {
         {
           type: 'historyCheck',
           value: 'playedThisTurn',
-          restrictions: { type: 'event' },
+          restrictions: { anyOf: [{ type: 'event' }, { type: 'site' }] },
+        },
+        raidTornado.gameCardId,
+        '0',
+      ),
+    ).toBe(true);
+    expect(
+      playedThisTurnHandler(
+        G,
+        {
+          type: 'historyCheck',
+          value: 'playedThisTurn',
+          restrictions: { type: 'event', uniqueProperty: 'name' },
+        },
+        raidTornado.gameCardId,
+        '0',
+      ),
+    ).toBe(true);
+    expect(
+      playedThisTurnHandler(
+        G,
+        {
+          type: 'historyCheck',
+          value: 'playedThisTurn',
+          restrictions: { type: 'event', uniqueProperty: 'name' },
         },
         genos.gameCardId,
         '0',
       ),
     ).toBe(false);
 
-    // Inactive during opponent's turn.
-    G.playerId = '1';
+    // Turn timing checks actual turn owner (activeResolution.turnPlayerId and G.turnPlayerId),
+    // never mutating G.playerId seat ownership, and fails closed when turn owner is unknown.
+    G.activeResolution.turnPlayerId = '1';
     expect(
       matchesRestrictions(
         handChar,
@@ -556,5 +591,33 @@ describe('effective card type matching', () => {
         { G, playerId: '0', sourceCardId: raidTornado.gameCardId },
       ),
     ).toBe(false);
+
+    G.activeResolution = undefined;
+    G.turnPlayerId = '1';
+    expect(
+      matchesRestrictions(
+        handChar,
+        { type: 'event' },
+        { G, playerId: '0', sourceCardId: raidTornado.gameCardId },
+      ),
+    ).toBe(false);
+
+    G.turnPlayerId = undefined;
+    expect(
+      matchesRestrictions(
+        handChar,
+        { type: 'event' },
+        { G, playerId: '0', sourceCardId: raidTornado.gameCardId },
+      ),
+    ).toBe(false);
+
+    G.turnPlayerId = '0';
+    expect(
+      matchesRestrictions(
+        handChar,
+        { type: 'event' },
+        { G, playerId: '0', sourceCardId: raidTornado.gameCardId },
+      ),
+    ).toBe(true);
   });
 });

@@ -42,9 +42,18 @@ export function getMatchingDeckSelectionSlots(
   slots: NonNullable<DeckSelectionRule['selectionSlots']>,
   G?: GameState,
   playerId?: string,
+  sourceCardId?: string,
 ): number[] {
+  const resolvedSourceCardId = sourceCardId ?? G?.activeResolution?.sourceCardId;
   return slots.flatMap((restrictions, index) =>
-    matchesRestrictions(card, restrictions, { G, playerId }) ? [index] : [],
+    matchesRestrictions(card, restrictions, {
+      G,
+      playerId,
+      sourceCardId: resolvedSourceCardId,
+      skipProtectionCheck: true,
+    })
+      ? [index]
+      : [],
   );
 }
 
@@ -54,6 +63,7 @@ export function getDeckSelectionPropertyValues(
   rule: DeckSelectionRule,
   G?: GameState,
   ownerId?: string,
+  sourceCardId?: string,
 ): DeckSelectionPropertyValues {
   const property = rule.uniqueProperty as keyof CardInstance | undefined;
   const values: Record<string, unknown> = {};
@@ -70,7 +80,13 @@ export function getDeckSelectionPropertyValues(
   }
   if (rule.selectionStatSumMax) values.selectionStatValues = selectionStatValues;
   if (rule.selectionSlots) {
-    values.matchingSlots = getDeckSelectionSlotValues(cards, rule.selectionSlots, G, ownerId);
+    values.matchingSlots = getDeckSelectionSlotValues(
+      cards,
+      rule.selectionSlots,
+      G,
+      ownerId,
+      sourceCardId,
+    );
   }
   return values;
 }
@@ -80,10 +96,15 @@ function getDeckSelectionSlotValues(
   slots: NonNullable<DeckSelectionRule['selectionSlots']>,
   G?: GameState,
   ownerId?: string,
+  sourceCardId?: string,
 ) {
   const playerId = G?.activeResolution?.playerId ?? ownerId;
+  const resolvedSourceCardId = sourceCardId ?? G?.activeResolution?.sourceCardId;
   return Object.fromEntries(
-    cards.map((card) => [card.gameCardId, getMatchingDeckSelectionSlots(card, slots, G, playerId)]),
+    cards.map((card) => [
+      card.gameCardId,
+      getMatchingDeckSelectionSlots(card, slots, G, playerId, resolvedSourceCardId),
+    ]),
   );
 }
 
