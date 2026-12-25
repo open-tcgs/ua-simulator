@@ -21,6 +21,7 @@ export default defineConfig({
         utils: 'src/game/utils/index.ts',
         cards: 'src/game/utils/cards.ts',
         decks: 'src/game/utils/decks.ts',
+        queries: 'src/game/queries.ts',
         types: 'src/types/production.ts',
       },
       formats: ['es', 'cjs'],
