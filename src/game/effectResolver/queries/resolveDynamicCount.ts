@@ -1,3 +1,4 @@
+import { withScopedPlayedTypes } from './withScopedPlayedTypes';
 import { getVirtualZoneCountBonus } from './virtualZoneCountBonus';
 import { CardInstance, GameState, DynamicCount, Field } from '@core-types';
 import { getPlayerField } from './getPlayerField';
@@ -27,6 +28,7 @@ function matchesHistoryEventCard(
   event: GameState['turnHistory']['events'][number],
   restrictions: CardRestrictions,
   playerId: string,
+  sourceCardId?: string,
 ): boolean {
   if (!('cardId' in event)) return true;
 
@@ -43,7 +45,23 @@ function matchesHistoryEventCard(
   }
 
   const card = findCardById(G, event.cardId as string);
-  return card ? matchesRestrictions(card, liveRestrictions, { G, playerId }) : false;
+  if (!card) return false;
+  const context = { G, playerId, sourceCardId, skipProtectionCheck: true };
+  if (event.type !== 'playedCard') return matchesRestrictions(card, liveRestrictions, context);
+  const playedTypes = withScopedPlayedTypes(
+    G,
+    event,
+    card,
+    [event.cardType, ...(event.playedAsTypes ?? [])],
+    liveRestrictions,
+    sourceCardId,
+    playerId,
+  );
+  return matchesRestrictions(card, liveRestrictions, {
+    ...context,
+    playedTypes,
+    skipEffectiveType: true,
+  });
 }
 
 /**
@@ -57,6 +75,7 @@ function resolveHistoryCheck(
   G: GameState,
   playerId: string,
   config: Extract<DynamicCount, { source: 'historyCheck' }>,
+  sourceCardId?: string,
 ): number {
   const targetPlayerId =
     config.historyPlayer === 'opponent'
@@ -73,7 +92,10 @@ function resolveHistoryCheck(
     if (e.type !== historyType) return false;
     if (targetPlayerId !== undefined && e.playerId !== targetPlayerId) return false;
 
-    return !config.restrictions || matchesHistoryEventCard(G, e, config.restrictions, playerId);
+    return (
+      !config.restrictions ||
+      matchesHistoryEventCard(G, e, config.restrictions, playerId, sourceCardId)
+    );
   }).length;
 }
 
@@ -99,6 +121,25 @@ function resolveFieldCount(
   );
 }
 
+function matchesPlayedType(
+  G: GameState,
+  event: Extract<GameState['turnHistory']['events'][number], { type: 'playedCard' }>,
+  type: PlayedCardHistoryCount['cardType'],
+  sourceCardId?: string,
+): boolean {
+  if (event.cardType === type || event.playedAsTypes?.includes(type)) return true;
+  if (!sourceCardId) return false;
+  return withScopedPlayedTypes(
+    G,
+    event,
+    findCardById(G, event.cardId),
+    [],
+    { type },
+    sourceCardId,
+    event.playerId,
+  ).includes(type);
+}
+
 function resolvePlayedCardHistoryCount(
   G: GameState,
   playerId: string,
@@ -116,9 +157,7 @@ function resolvePlayedCardHistoryCount(
       excludedCardId = undefined;
       continue;
     }
-    if (event.cardType === config.cardType || event.playedAsTypes?.includes(config.cardType)) {
-      count++;
-    }
+    if (matchesPlayedType(G, event, config.cardType, sourceCardId)) count++;
   }
   return count;
 }
@@ -128,14 +167,28 @@ function resolveHighestFieldBp(
   playerId: string,
   field: Field,
   config: Extract<DynamicCount, { source: 'highestFieldBp' }>,
+  sourceCardId?: string,
 ): number {
   const allFieldCards = [...field.frontLine, ...field.energyLine];
   const eligibleCards = config.restrictions
     ? allFieldCards.filter((card) =>
-        matchesRestrictions(card, config.restrictions!, { G, playerId }),
+        checkCardMatch(card, config.restrictions!, { G, playerId, sourceCardId }),
       )
     : allFieldCards;
   return Math.max(0, ...eligibleCards.map((c) => c.power || 0));
+}
+
+function getCountedAttachments(
+  G: GameState,
+  id: string | undefined,
+  property?: 'triggeringCardPreviousState',
+) {
+  if (!id) return [];
+  if (!property) return findCardById(G, id)?.cardsUnder ?? [];
+  const context = G.activeResolution?.context;
+  return id === context?.triggeringCardId
+    ? (context.triggeringCardPreviousState?.cardsUnder ?? [])
+    : [];
 }
 
 function resolveCardsUnderCount(
@@ -145,14 +198,13 @@ function resolveCardsUnderCount(
   sourceCardId?: string,
 ): number {
   const resolvedSourceCardId = sourceCardId ?? G.activeResolution?.sourceCardId;
-  const sourceCard = resolvedSourceCardId ? findCardById(G, resolvedSourceCardId) : undefined;
-  const cardsUnder = sourceCard?.cardsUnder ?? [];
-
+  const cardsUnder = getCountedAttachments(G, resolvedSourceCardId, config.checkProperty);
   return config.restrictions
     ? cardsUnder.filter((card) =>
-        matchesRestrictions(card, normalizeUnderCardRestrictions(config.restrictions!), {
+        checkCardMatch(card, normalizeUnderCardRestrictions(config.restrictions!), {
           G,
           playerId,
+          sourceCardId: resolvedSourceCardId,
         }),
       ).length
     : cardsUnder.length;
@@ -226,7 +278,8 @@ function resolveZoneAggregate(
   const context = {
     G,
     playerId,
-    ...(config.distinctBy === 'triggerType' ? { sourceCardId, skipProtectionCheck: true } : {}),
+    sourceCardId,
+    skipProtectionCheck: true,
   };
   const matchingCards = config.restrictions
     ? cards.filter((card) => matchesRestrictions(card, config.restrictions, context))
@@ -367,11 +420,11 @@ function resolveNonFieldDynamicCount(
     case 'cardsUnderCount':
       return resolveCardsUnderCount(G, playerId, config, sourceCardId);
     case 'historyCheck':
-      return resolveHistoryCheck(G, playerId, config);
+      return resolveHistoryCheck(G, playerId, config, sourceCardId);
     case 'playedCardHistory':
       return resolvePlayedCardHistoryCount(G, playerId, config, sourceCardId);
     case 'highestFieldBp':
-      return resolveHighestFieldBp(G, playerId, field, config);
+      return resolveHighestFieldBp(G, playerId, field, config, sourceCardId);
     case 'zoneAggregate':
       return resolveZoneAggregate(G, playerId, config, sourceCardId);
     case 'savedResultZoneAggregate':

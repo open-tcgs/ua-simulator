@@ -36,7 +36,7 @@ describe('deck selection rules (pure)', () => {
 
   it('assigns distinct cards to the two slots regardless of pick order', () => {
     const rule = getDeckSelectionRule(
-      { selectionMax: 2, selectionSlots: [{ affinity: 'Penguin Logistics' }, { bpMin: 2500 }] },
+      { selectionMax: 2, selectionSlots: [{ affinity: 'Sample Logistics' }, { bpMin: 2500 }] },
       4,
     );
     const values = { matchingSlots: { a: [0], b: [0], either: [0, 1], neither: [] } };
@@ -74,7 +74,7 @@ describe('deck selection rules (pure)', () => {
       selectionStatSumMax: { stat: 'currentBp' as const, value: 7500 },
     };
     const values = Object.assign(
-      { a: 'Alpha', b: 'Beta' },
+      { a: 'Alpha', b: 'Agent B' },
       {
         selectionStatValues: { a: 4000, b: 3500 },
       },

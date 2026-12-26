@@ -1,5 +1,6 @@
 import type { GameState } from '../types/gameState/state';
 import type { CardInstance } from './atoms/runtimeCard';
+import { clearPrivateWindowHandEntry } from './movement/cardStorage';
 
 export function hiddenCardBack(index: number, zone?: string): CardInstance {
   return {
@@ -27,47 +28,44 @@ export function hiddenCardBack(index: number, zone?: string): CardInstance {
   };
 }
 
-function hasBlindPick(card: CardInstance) {
-  return card.abilities?.some(
-    (ability) =>
-      'actions' in ability &&
-      ability.actions?.some(
-        (action) => action.type === 'lookAtTopDeck' && action.chooser === 'opponentRandom',
-      ),
-  );
-}
-
-// A private window disappears after ordering. Do not subsequently serialize
-// those same cards and their chosen order through the opponent's deck array.
-export function redactPrivateLookRemainders(G: GameState, viewer: string | null): GameState {
-  const hidden = new Set(G.privateLookRemainders);
-  let state = G;
-  if ('privateLookRemainders' in G) {
-    state = { ...G };
-    delete state.privateLookRemainders;
-  }
+// Deck order is private even to the deck owner. No earlier snapshot may
+// reveal what a later ability, including a modal or granted one, will inspect.
+export function redactOrderedDecks(G: GameState): GameState {
+  const view = { ...G };
+  // Old snapshots may still carry the server's private remainder list.
+  delete view.privateLookRemainders;
   for (const key of ['playerField', 'playerTwoField'] as const) {
-    if (viewer === (key === 'playerField' ? (G.playerId ?? '0') : (G.playerTwoId ?? '1'))) continue;
     const field = G[key];
-    // Protect the incoming window too. Never send an ordered deck in an
-    // earlier snapshot while the blind pick is still available.
-    const protectDeck = [
-      field.hand,
-      field.frontLine,
-      field.energyLine,
-      field.deck,
-      field.life,
-    ].some((zone) => zone.some(hasBlindPick));
-    if (!protectDeck && !hidden.size) continue;
-    if (state === G) state = { ...G };
-    state[key] = {
+    view[key] = {
       ...field,
       deck: field.deck.map((card, i) =>
-        (protectDeck || hidden.has(card.gameCardId)) && card.visibility !== 'public'
-          ? hiddenCardBack(i)
-          : card,
+        card.visibility === 'public' ? card : hiddenCardBack(i, key),
       ),
     };
   }
-  return state;
+  return view;
+}
+
+export function redactPrivateWindowHandSelections(G: GameState, viewer: string | null): GameState {
+  let state = G;
+  const owners = { playerField: G.playerId ?? '0', playerTwoField: G.playerTwoId ?? '1' };
+  for (const key of ['playerField', 'playerTwoField'] as const) {
+    const field = G[key];
+    if (!field.hand.some((card) => card.privateWindowHandEntry)) continue;
+    const isOwner = viewer === owners[key];
+    const hand = field.hand.map((card, i) =>
+      card.privateWindowHandEntry && !isOwner && card.visibility !== 'public'
+        ? hiddenCardBack(i, 'hand')
+        : clearPrivateWindowHandEntry(card),
+    );
+    state = { ...state, [key]: { ...field, hand } };
+  }
+  const history = G.turnHistory;
+  const events = history.events.filter(
+    (event) =>
+      event.type !== 'movedToZone' || !event.privateWindowHandEntry || event.playerId === viewer,
+  );
+  return events.length === history.events.length
+    ? state
+    : { ...state, turnHistory: { ...history, events } };
 }

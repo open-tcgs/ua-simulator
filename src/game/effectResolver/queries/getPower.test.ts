@@ -374,23 +374,23 @@ describe('getPower Query', () => {
   });
 
   describe('Field-wide BP stat modifiers', () => {
-    function setupAstaAura() {
+    function setupMageOneAura() {
       const G = createTestGameState();
       const source = createTestCard({
-        gameCardId: 'asta-source',
-        name: 'Asta',
+        gameCardId: 'auraOrigin-source',
+        name: 'MageOne',
         power: 3500,
         isRaided: true,
         abilities: [
           {
-            id: 'asta-yuno-aura',
+            id: 'auraOrigin-auraRecipient-aura',
             timing: 'duringYourTurn',
             conditions: [
               { type: 'isRaided' },
               {
                 type: 'cardExists',
                 restrictions: {
-                  name: 'Yuno',
+                  name: 'MageTwo',
                   targetField: 'self',
                   zones: ['frontLine', 'energyLine'],
                 },
@@ -411,52 +411,52 @@ describe('getPower Query', () => {
           },
         ],
       });
-      const yuno = createTestCard({ gameCardId: 'yuno', name: 'Yuno', power: 3000 });
+      const auraRecipient = createTestCard({ gameCardId: 'auraRecipient', name: 'MageTwo', power: 3000 });
       const ally = createTestCard({ gameCardId: 'ally', name: 'Ally', power: 2500 });
       const opponent = createTestCard({ gameCardId: 'opponent', name: 'Opponent', power: 3000 });
 
-      G.playerField.frontLine = [source, yuno, ally];
+      G.playerField.frontLine = [source, auraRecipient, ally];
       G.playerTwoField.frontLine = [opponent];
       syncPassiveStatModifierFieldEffects(G, source, '0');
 
-      return { G, source, yuno, ally, opponent };
+      return { G, source, auraRecipient, ally, opponent };
     }
 
     it('applies a source-owned BP aura to own field characters during your turn', () => {
-      const { G, source, yuno, ally, opponent } = setupAstaAura();
+      const { G, source, auraRecipient, ally, opponent } = setupMageOneAura();
 
       expect(getPower(source, G, '0', '0')).toBe(4000);
-      expect(getPower(yuno, G, '0', '0')).toBe(3500);
+      expect(getPower(auraRecipient, G, '0', '0')).toBe(3500);
       expect(getPower(ally, G, '0', '0')).toBe(3000);
       expect(getPower(opponent, G, '1', '0')).toBe(3000);
     });
 
-    it('does not apply a BP aura when the turn or live Yuno condition is invalid', () => {
-      const { G, ally } = setupAstaAura();
+    it('does not apply a BP aura when the turn or live MageTwo condition is invalid', () => {
+      const { G, ally } = setupMageOneAura();
 
       expect(getPower(ally, G, '0', '1')).toBe(2500);
       G.playerField.frontLine = G.playerField.frontLine.filter(
-        (card) => card.gameCardId !== 'yuno',
+        (card) => card.gameCardId !== 'auraRecipient',
       );
       expect(getPower(ally, G, '0', '0')).toBe(2500);
     });
 
     it('does not apply stale or source-suppressed BP auras', () => {
-      const { G, source, ally } = setupAstaAura();
+      const { G, source, ally } = setupMageOneAura();
 
       source.suppressedTimings = ['duringYourTurn'];
       expect(getPower(ally, G, '0', '0')).toBe(2500);
 
       source.suppressedTimings = [];
       G.playerField.frontLine = G.playerField.frontLine.filter(
-        (card) => card.gameCardId !== 'asta-source',
+        (card) => card.gameCardId !== 'auraOrigin-source',
       );
       G.playerField.sidelined.push(source);
       expect(getPower(ally, G, '0', '0')).toBe(2500);
     });
 
     it('still applies incoming BP auras to recipients with suppressed abilities', () => {
-      const { G, ally } = setupAstaAura();
+      const { G, ally } = setupMageOneAura();
       ally.abilitiesSuppressed = true;
 
       expect(getPower(ally, G, '0', '0')).toBe(3000);

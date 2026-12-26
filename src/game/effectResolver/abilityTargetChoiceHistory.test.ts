@@ -44,19 +44,19 @@ describe('ability target-choice history', () => {
   it('fires onChosenByAbility for a target chosen by a matching source ability', () => {
     const G = createTestGameState();
     const source = createTestCard({
-      gameCardId: 'nichirin-source',
-      affinities: 'Nichirin Sword',
+      gameCardId: 'sampleBlade-source',
+      affinities: 'Sample Blade',
     });
     const target = createTestCard({
-      gameCardId: 'tanjiro-target',
+      gameCardId: 'fixtureFN-target',
       abilities: [
         {
-          id: 'chosen-by-nichirin',
+          id: 'chosen-by-sampleBlade',
           timing: 'onChosenByAbility',
           conditions: [
             {
               type: 'causeRestriction',
-              causeRestriction: { affinity: 'Nichirin Sword', targetField: 'self' },
+              causeRestriction: { affinity: 'Sample Blade', targetField: 'self' },
             },
           ],
           actions: [{ type: 'modifyBP', target: 'self', amount: 500, duration: 'turn' }],
@@ -84,22 +84,22 @@ describe('ability target-choice history', () => {
     );
   });
 
-  it('does not satisfy Nichirin source restrictions for a non-matching source', () => {
+  it('does not satisfy SampleBlade source restrictions for a non-matching source', () => {
     const G = createTestGameState();
     const source = createTestCard({
       gameCardId: 'ordinary-source',
-      affinities: 'Hashira',
+      affinities: 'GuardRank',
     });
     const target = createTestCard({
-      gameCardId: 'tanjiro-target',
+      gameCardId: 'fixtureFN-target',
       abilities: [
         {
-          id: 'chosen-by-nichirin',
+          id: 'chosen-by-sampleBlade',
           timing: 'onChosenByAbility',
           conditions: [
             {
               type: 'causeRestriction',
-              causeRestriction: { affinity: 'Nichirin Sword', targetField: 'self' },
+              causeRestriction: { affinity: 'Sample Blade', targetField: 'self' },
             },
           ],
           actions: [{ type: 'modifyBP', target: 'self', amount: 500, duration: 'turn' }],
@@ -121,11 +121,11 @@ describe('ability target-choice history', () => {
 
   it('uses chosenByAbilityThisTurn as an activation gate for the source card', () => {
     const G = createTestGameState();
-    const nichirin = createTestCard({
-      gameCardId: 'nichirin-source',
-      affinities: 'Nichirin Sword',
+    const sampleBlade = createTestCard({
+      gameCardId: 'sampleBlade-source',
+      affinities: 'Sample Blade',
     });
-    const target = createTestCard({ gameCardId: 'muichiro-target' });
+    const target = createTestCard({ gameCardId: 'chosenBladeTarget-target' });
     const gatedAbility: CardAbility = {
       id: 'requires-chosen-this-turn',
       timing: 'activateMain',
@@ -133,13 +133,13 @@ describe('ability target-choice history', () => {
         {
           type: 'historyCheck',
           value: 'chosenByAbilityThisTurn',
-          sourceRestrictions: { affinity: 'Nichirin Sword', targetField: 'self' },
+          sourceRestrictions: { affinity: 'Sample Blade', targetField: 'self' },
         },
       ],
       actions: [{ type: 'modifyBP', target: 'self', amount: 1000, duration: 'turn' }],
     };
 
-    G.playerField.frontLine = [nichirin, target];
+    G.playerField.frontLine = [sampleBlade, target];
 
     resolveEffect(G, gatedAbility, target.gameCardId, '0');
     expect(resolvedBpDelta(G, target)).toBe(0);
@@ -147,7 +147,7 @@ describe('ability target-choice history', () => {
     executeActions(
       G,
       [{ type: 'chooseTarget', target: 'choice', chosenTargets: [target.gameCardId] }],
-      nichirin.gameCardId,
+      sampleBlade.gameCardId,
       '0',
     );
     resolveEffect(G, gatedAbility, target.gameCardId, '0');
@@ -157,24 +157,24 @@ describe('ability target-choice history', () => {
 
   it('filters targets by whether they were chosen by a matching source this turn', () => {
     const G = createTestGameState();
-    const nichirin = createTestCard({
-      gameCardId: 'nichirin-source',
-      affinities: 'Nichirin Sword',
+    const sampleBlade = createTestCard({
+      gameCardId: 'sampleBlade-source',
+      affinities: 'Sample Blade',
     });
     const ordinary = createTestCard({
       gameCardId: 'ordinary-source',
-      affinities: 'Hashira',
+      affinities: 'GuardRank',
     });
-    const chosenByNichirin = createTestCard({ gameCardId: 'chosen-by-nichirin' });
+    const chosenBySampleBlade = createTestCard({ gameCardId: 'chosen-by-sampleBlade' });
     const chosenByOrdinary = createTestCard({ gameCardId: 'chosen-by-ordinary' });
     const unchosen = createTestCard({ gameCardId: 'unchosen' });
 
-    G.playerField.frontLine = [nichirin, ordinary, chosenByNichirin, chosenByOrdinary, unchosen];
+    G.playerField.frontLine = [sampleBlade, ordinary, chosenBySampleBlade, chosenByOrdinary, unchosen];
 
     executeActions(
       G,
-      [{ type: 'chooseTarget', target: 'choice', chosenTargets: [chosenByNichirin.gameCardId] }],
-      nichirin.gameCardId,
+      [{ type: 'chooseTarget', target: 'choice', chosenTargets: [chosenBySampleBlade.gameCardId] }],
+      sampleBlade.gameCardId,
       '0',
     );
     executeActions(
@@ -187,29 +187,29 @@ describe('ability target-choice history', () => {
     const lockRestriction: CardRestrictions = {
       chosenByAbilityThisTurn: {
         expected: false,
-        sourceRestrictions: { affinity: 'Nichirin Sword', targetField: 'self' },
+        sourceRestrictions: { affinity: 'Sample Blade', targetField: 'self' },
       },
     };
 
     expect(
-      matchesRestrictions(chosenByNichirin, lockRestriction, {
+      matchesRestrictions(chosenBySampleBlade, lockRestriction, {
         G,
         playerId: '0',
-        sourceCardId: nichirin.gameCardId,
+        sourceCardId: sampleBlade.gameCardId,
       }),
     ).toBe(false);
     expect(
       matchesRestrictions(chosenByOrdinary, lockRestriction, {
         G,
         playerId: '0',
-        sourceCardId: nichirin.gameCardId,
+        sourceCardId: sampleBlade.gameCardId,
       }),
     ).toBe(true);
     expect(
       matchesRestrictions(unchosen, lockRestriction, {
         G,
         playerId: '0',
-        sourceCardId: nichirin.gameCardId,
+        sourceCardId: sampleBlade.gameCardId,
       }),
     ).toBe(true);
   });

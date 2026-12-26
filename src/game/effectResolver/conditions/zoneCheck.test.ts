@@ -5,6 +5,32 @@ import { zoneCheckHandler } from './zoneCheck';
 import { CardCondition } from '@core-types';
 
 describe('Condition: zoneCheck', () => {
+  it.each(['frontLine', 'energyLine'] as const)(
+    'recognizes only the direct Raid base on %s',
+    (zone) => {
+      const G = createTestGameState();
+      const base = createTestCard({ gameCardId: 'base' });
+      const hidden = createTestCard({ gameCardId: 'hidden', visibility: 'private' });
+      const host = createTestCard({
+        gameCardId: 'top',
+        isRaided: true,
+        raidedCard: 'base',
+        cardsUnder: [hidden, base],
+      });
+      G.playerField[zone].push(host);
+      const condition: CardCondition = { type: 'zoneCheck', value: 'raidBase' };
+      expect(zoneCheckHandler(G, condition, 'base', '0')).toBe(true);
+      expect(zoneCheckHandler(G, condition, 'hidden', '0')).toBe(false);
+      expect(zoneCheckHandler(G, condition, 'top', '0')).toBe(false);
+      expect(zoneCheckHandler(G, condition, 'base', '1')).toBe(false);
+      expect(zoneCheckHandler(G, { ...condition, targetField: 'opponent' }, 'base', '1')).toBe(
+        true,
+      );
+      host.isRaided = false;
+      expect(zoneCheckHandler(G, condition, 'base', '0')).toBe(false);
+    },
+  );
+
   it('should pass if the card is in the specified zone', () => {
     const G = createTestGameState();
     const card = createTestCard({ color: 'blue' });

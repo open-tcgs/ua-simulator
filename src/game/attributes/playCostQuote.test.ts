@@ -66,3 +66,36 @@ it('quotes stacked record identities without spending them during preview', () =
   expect(G.fieldEffects).toEqual([first, later]);
   expect([first.useLimit, later.useLimit]).toEqual([1, 1]);
 });
+
+it('spends a quoted self-sourced discount when a scoped grant qualifies the play', () => {
+  const G = createTestGameState();
+  const card = createTestCard({
+    gameCardId: 'incoming',
+    name: 'Observer',
+    type: 'character',
+    apCost: 1,
+  });
+  G.playerField.hand = [card];
+  const effect: PlayCostReductionEffect = {
+    ...discount(1),
+    sourceCardId: card.gameCardId,
+    restrictions: { type: 'event', zones: ['hand'] },
+  };
+  G.fieldEffects = [effect];
+  expect(quotePlayCost(G, card, '0', 'hand').effects).toEqual([]);
+  G.fieldEffects.push({
+    type: 'effectiveCardType',
+    effectiveType: 'event',
+    targetZones: ['hand'],
+    restrictions: { type: 'character' },
+    abilitySourceRestrictions: { name: 'Observer' },
+    sourceCardId: 'provider',
+    playerId: '0',
+    duration: 'turn',
+  });
+  const quote = quotePlayCost(G, card, '0', 'hand');
+  expect(quote.cost.apCost).toBe(0);
+  expect(quote.effects).toEqual([effect]);
+  consumeQuotedPlayCostReductions(G, quote);
+  expect(G.fieldEffects).not.toContain(effect);
+});

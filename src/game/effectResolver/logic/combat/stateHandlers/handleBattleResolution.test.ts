@@ -140,6 +140,27 @@ describe('handleBattleResolution', () => {
     expect(G.combatState.lifeToTarget).toBe(0);
   });
 
+  it.each([
+    ['departed-blocker', 'RESOLVING_END_TRIGGERS'],
+    [undefined, 'DAMAGE_RESOLUTION'],
+  ] as const)(
+    'routes an attack with no current blocker and blocker ID %s to %s',
+    (blockerCardId, phase) => {
+      const G = createTestGameState();
+      G.combatState.attackerId = '0';
+      G.combatState.targetedPlayer = '1';
+      G.combatState.blockerIndex = null;
+      G.combatState.blockerCardId = blockerCardId;
+      G.combatState.targetedLife = [0];
+
+      handleBattleResolution(G, '0');
+
+      expect(resolveBattle).not.toHaveBeenCalled();
+      expect(G.combatState.phase).toBe(phase);
+      expect(G.combatState.battleResult).toBeUndefined();
+    },
+  );
+
   it('evaluates a conditional continuous Nullify Impact before battle resolution', () => {
     const blocker = createTestCard({
       gameCardId: 'conditional-blocker',

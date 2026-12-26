@@ -1,3 +1,8 @@
+import {
+  findPrintedAbilityById,
+  getPrintedAbilities,
+  resolveCardDefinition,
+} from './cardDefinitionResolver';
 import type { CardAbility, GameState } from '@core-types';
 import type { ResolvedAbilityGrant } from '../../types/gameState/fieldEffects/resolvedAbilityGrant';
 import type { AbilitySuppressionEffect } from '../../types/card/suppression';
@@ -20,7 +25,7 @@ export function getTemporaryBp(card: CardInstance): number {
 }
 
 export function getPrintedPowerWithTemporaryBp(card: CardInstance): number {
-  return (card.power ?? 0) + getTemporaryBp(card);
+  return (resolveCardDefinition(card).power ?? 0) + getTemporaryBp(card);
 }
 
 export function getCardSuppressionEffects(
@@ -73,7 +78,7 @@ export function getKeywordValue(
   card: CardInstance,
   keyword: keyof NonNullable<CardInstance['keywords']>,
 ): number {
-  return card.keywords?.[keyword]?.value ?? 0;
+  return resolveCardDefinition(card).keywords?.[keyword]?.value ?? 0;
 }
 
 export function getTempKeywordValue(
@@ -97,7 +102,9 @@ export function getPreferredKeywordValue(
   card: CardInstance,
   keyword: keyof NonNullable<CardInstance['keywords']>,
 ) {
-  return card.tempKeywords?.[keyword]?.value ?? card.keywords?.[keyword]?.value;
+  return (
+    card.tempKeywords?.[keyword]?.value ?? resolveCardDefinition(card).keywords?.[keyword]?.value
+  );
 }
 
 export function projectGrantedAbility(effect: ResolvedAbilityGrant): CardAbility {
@@ -118,5 +125,18 @@ export function getGrantedAbilities(card: CardInstance, G?: GameState): readonly
 }
 
 export function getAllAbilities(card: CardInstance, G?: GameState): CardAbility[] {
-  return [...(card.abilities ?? []), ...getGrantedAbilities(card, G)];
+  return [...getPrintedAbilities(card), ...getGrantedAbilities(card, G)];
+}
+
+/** Resolve stored instance IDs in the same order as getAllAbilities. */
+export function findCardAbilityById(
+  card: CardInstance | null | undefined,
+  abilityId: string | undefined,
+  G?: GameState,
+): CardAbility | undefined {
+  if (!card) return undefined;
+  return (
+    findPrintedAbilityById(card, abilityId) ??
+    getGrantedAbilities(card, G).find((ability) => ability.id === abilityId)
+  );
 }

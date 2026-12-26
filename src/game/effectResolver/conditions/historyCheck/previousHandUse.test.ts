@@ -18,22 +18,22 @@ function play(cardId: string, handUse: Play['handUse'], playerId = '0'): Play {
   };
 }
 
-const vodka = { name: 'Vodka', requiredEnergy: 3 };
-const daiwa = { name: 'Daiwa Scarlet', requiredEnergy: 3 };
+const fixtureEH = { name: 'SampleEY', requiredEnergy: 3 };
+const daiwa = { name: 'SampleAO', requiredEnergy: 3 };
 
 describe('previous hand use', () => {
   it('anchors the same physical card to its exact play, even after later play records', () => {
     const G = createTestGameState();
     G.turnHistory.events = [
-      play('vodka', vodka),
+      play('fixtureEH', fixtureEH),
       play('same-daiwa', daiwa),
       play('same-daiwa', daiwa),
-      play('later-vodka', vodka),
+      play('later-fixtureEH', fixtureEH),
     ];
     const condition = {
       type: 'historyCheck',
       value: 'previousHandUse',
-      handUseMatch: { name: 'Vodka', beforeSourcePlay: true },
+      handUseMatch: { name: 'SampleEY', beforeSourcePlay: true },
     } as const;
     expect(
       previousHandUseHandler(G, condition, 'same-daiwa', '0', {
@@ -53,14 +53,14 @@ describe('previous hand use', () => {
   it('skips other players and known placements but stops at an ambiguous old play', () => {
     const G = createTestGameState();
     G.turnHistory.events = [
-      play('vodka', vodka),
+      play('fixtureEH', fixtureEH),
       play('placement', false),
       play('other', daiwa, '1'),
     ];
     const condition = {
       type: 'historyCheck',
       value: 'previousHandUse',
-      handUseMatch: { name: 'Vodka' },
+      handUseMatch: { name: 'SampleEY' },
     } as const;
     expect(previousHandUseHandler(G, condition, '', '0')).toBe(true);
     G.turnHistory.events.push(play('ambiguous', undefined));
@@ -76,9 +76,9 @@ describe('previous hand use', () => {
           provenance: { category: 'rule' },
           cardSnapshot: {
             cardNumber: 'test',
-            name: 'Vodka',
-            effectiveName: 'Daiwa Scarlet',
-            aliases: ['Vodka', 'Another name'],
+            name: 'SampleEY',
+            effectiveName: 'SampleAO',
+            aliases: ['SampleEY', 'Another name'],
             type: 'character',
           },
         }),
@@ -96,23 +96,23 @@ describe('previous hand use', () => {
         '',
         '0',
       );
-    expect(check('Vodka')).toBe(false);
-    expect(check('Daiwa Scarlet')).toBe(true);
+    expect(check('SampleEY')).toBe(false);
+    expect(check('SampleAO')).toBe(true);
     expect(check('Another name')).toBe(true);
-    expect(check('Daiwa Scarlet', 3)).toBe(false);
+    expect(check('SampleAO', 3)).toBe(false);
   });
 
   it('uses a placement as the anchor and requires its exact card and controller', () => {
     const G = createTestGameState();
     G.turnHistory.events = [
-      play('vodka', vodka),
+      play('fixtureEH', fixtureEH),
       play('placed-daiwa', false),
       play('placed-daiwa', false, '1'),
     ];
     const condition = {
       type: 'historyCheck',
       value: 'previousHandUse',
-      handUseMatch: { name: 'Vodka', beforeSourcePlay: true },
+      handUseMatch: { name: 'SampleEY', beforeSourcePlay: true },
     } as const;
     expect(
       previousHandUseHandler(G, condition, 'placed-daiwa', '0', {

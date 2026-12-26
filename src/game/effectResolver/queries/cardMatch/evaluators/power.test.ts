@@ -56,6 +56,36 @@ describe('checkPowerRestrictions', () => {
     expect(mockedGetPower).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['0', '1'] as const)(
+    'uses the current turn for BP thresholds against player %s',
+    (owner) => {
+      const opponent = owner === '0' ? '1' : '0';
+      const G = createTestGameState({ turnPlayerId: opponent });
+      const card = createTestCard({
+        power: 3000,
+        tempBP: -1000,
+        abilities: [{ ...bpPassive(), timing: 'duringOpponentsTurn' }],
+      });
+      const field = owner === '0' ? G.playerField : G.playerTwoField;
+      field.frontLine = [card];
+
+      const context = { G, playerId: opponent };
+      expect(checkPowerRestrictions(card, { bpMin: 2500 }, context)).toBe(true);
+      expect(checkPowerRestrictions(card, { bpMax: 2500 }, context)).toBe(false);
+
+      G.activeResolution = { playerId: owner, sourceCardId: 'none' };
+      expect(checkPowerRestrictions(card, { bpMin: 2500 }, context)).toBe(true);
+      G.activeResolution = undefined;
+
+      G.turnPlayerId = owner;
+      expect(checkPowerRestrictions(card, { bpMin: 2500 }, context)).toBe(false);
+      expect(checkPowerRestrictions(card, { bpMax: 2500 }, context)).toBe(true);
+      expect(
+        checkPowerRestrictions(card, { bpMin: 2500 }, { ...context, turnPlayerId: opponent }),
+      ).toBe(true);
+    },
+  );
+
   it('uses derived BP for stat comparisons against printed BP', () => {
     const card = createTestCard({ power: 2000, abilities: [bpPassive()] });
     const G = createTestGameState({

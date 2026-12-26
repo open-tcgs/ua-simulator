@@ -14,14 +14,14 @@ function scenario() {
   const G = createTestGameState();
   const titan = createTestCard({
     gameCardId: 'titan',
-    name: 'Colossal Titan',
+    name: 'SampleAN',
     requiredEnergy: 9,
-    raidTargets: ['Armin'],
+    raidTargets: ['SampleAD'],
     keywords: { raid: { name: 'raid', value: 1 } },
   });
   const base = createTestCard({
     gameCardId: 'base',
-    name: 'Armin',
+    name: 'SampleAD',
     abilities: [
       {
         id: 'base-discount',
@@ -32,7 +32,7 @@ function scenario() {
             amount: 2,
             appliesTo: ['raid'],
             raidBase: 'self',
-            restrictions: { name: 'Colossal Titan' },
+            restrictions: { name: 'SampleAN' },
           },
         ],
       },
@@ -197,7 +197,7 @@ describe('selected Raid base energy', () => {
       { appliesTo: ['play', 'raid'] },
       { raidBase: 'self' },
       { raidBaseRestrictions: {} },
-      { raidBaseRestrictions: { name: 'Gamera' } },
+      { raidBaseRestrictions: { name: 'SampleBA' } },
     ]) {
       expect(ReduceRequiredEnergyActionSchema.safeParse({ ...action, ...invalid }).success).toBe(
         false,

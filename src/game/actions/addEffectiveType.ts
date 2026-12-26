@@ -19,6 +19,9 @@ export const addEffectiveTypeHandler = (
     type: 'effectiveCardType',
     effectiveType: action.effectiveType,
     restrictions: action.restrictions,
+    ...(action.abilitySourceRestrictions
+      ? { abilitySourceRestrictions: action.abilitySourceRestrictions }
+      : {}),
     targetZones: action.targetZones,
     sourceCardId,
     playerId,

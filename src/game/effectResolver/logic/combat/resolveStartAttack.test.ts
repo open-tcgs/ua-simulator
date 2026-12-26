@@ -45,7 +45,7 @@ describe('resolveStartAttack', () => {
     G.fieldEffects.push({
       type: 'attackingRestriction',
       targetCardIds: ['restricted-attacker'],
-      sourceCardId: 'nanami',
+      sourceCardId: 'fixtureEJ',
       playerId: '0',
       duration: 'untilStartOfNextTurn',
     });
@@ -70,7 +70,7 @@ describe('resolveStartAttack', () => {
     G.turnHistory.attackCountByPlayer = { '0': 4 };
     G.fieldEffects.push({
       type: 'attackingRestriction',
-      sourceCardId: 'yoko',
+      sourceCardId: 'attackModifierActor',
       playerId: '0',
       playerAttackLimit: 4,
       duration: 'turn',
@@ -193,7 +193,7 @@ describe('resolveStartAttack', () => {
   it('re-evaluates continuous keyword grants before initializing combat state', () => {
     const attacker = createTestCard({
       gameCardId: 'attacker',
-      name: 'Cha Hae-in',
+      name: 'SampleAH',
       restForDuration: 0,
       abilities: [
         {
@@ -244,7 +244,7 @@ describe('resolveStartAttack', () => {
 
   it('uses history-gated Damage (2) when combat starts', () => {
     const attacker = createTestCard({
-      gameCardId: 'sesshomaru',
+      gameCardId: 'history-gated-attacker',
       restForDuration: 0,
       abilities: [
         {
@@ -286,7 +286,7 @@ describe('resolveStartAttack', () => {
 
   it('uses normal Damage (1) when movement history does not match', () => {
     const attacker = createTestCard({
-      gameCardId: 'sesshomaru',
+      gameCardId: 'history-gated-attacker',
       restForDuration: 0,
       abilities: [
         {

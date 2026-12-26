@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../../../selectors/cardDefinitionResolver';
 import { CardAbility, CardInstance, GameState, TriggerType } from '@core-types';
 import { getAttacker } from '../../queries';
 import { conditionsMet } from '../../queries/conditions';
@@ -55,7 +56,7 @@ export function filterSuppressedLifeDamageTriggers(
 
   return {
     ...revealedCard,
-    abilities: (revealedCard.abilities ?? []).filter(
+    abilities: getPrintedAbilities(revealedCard).filter(
       (ability) => !isSuppressedOnTriggerAbility(ability, suppressedTriggerTypes),
     ),
     tempAbilities: grants.filter(

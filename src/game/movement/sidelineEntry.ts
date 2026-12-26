@@ -1,3 +1,4 @@
+import { cardStorage } from './cardStorage';
 import { getAllAbilities } from '../selectors/cardRuntime';
 import type { CardInstance, Field, GameState } from '@core-types';
 import { setCardVisibilityPublic } from '../visibility';
@@ -50,7 +51,7 @@ export function placeCardInSideline(
   causeCardId?: string,
   underCardMovement?: UnderCardMovement,
 ): void {
-  field.sidelined.push(setCardVisibilityPublic(card));
+  cardStorage.insert(field.sidelined, [setCardVisibilityPublic(card)]);
   const playerId = field === G.playerTwoField ? (G.playerTwoId ?? '1') : (G.playerId ?? '0');
   const context = { playerId, previousZone, causeCardId, underCardMovement };
   triggerSidelineEntry(G, card, context);

@@ -1,3 +1,4 @@
+import { cardStorage } from './cardStorage';
 import type { CardInstance } from '../atoms/runtimeCard';
 import type { GameState } from '../../types/gameState/state';
 import { findCardContainer } from '../effectResolver/queries/findCardContainer';
@@ -29,7 +30,7 @@ function extractCardsFromSource(
   const field = getPlayerField(G, playerId);
   if (count <= 0) return [];
   const takeFromEnd = (cards: CardInstance[]) =>
-    keepInSource ? cards.slice(-count) : cards.splice(-count);
+    keepInSource ? cards.slice(-count) : cardStorage.remove(cards, -count, cards.length);
   switch (sourceZone) {
     case 'deck': {
       const cards = takeFromEnd(field.deck).reverse();
@@ -126,7 +127,7 @@ function removeSelectionsFromContainers(selections: RevealSelection[]) {
       .slice()
       .sort((left, right) => right.sourceIndex - left.sourceIndex)
       .forEach((selection) => {
-        selection.container.splice(selection.sourceIndex, 1);
+        cardStorage.remove(selection.container, selection.sourceIndex, 1);
       });
   }
 }
@@ -169,19 +170,19 @@ function returnCardsToSource(
       placeCardsInDeck(field.deck, cards, 'top');
       break;
     case 'life':
-      field.life.push(...cards.reverse());
+      cardStorage.insert(field.life, cards.reverse());
       break;
     case 'hand':
-      field.hand.push(...cards);
+      cardStorage.restore(field.hand, cards);
       break;
     case 'under': {
       if (sourceCard) {
-        if (!sourceCard.cardsUnder) sourceCard.cardsUnder = [];
+        const attachments = cardStorage.ensureAttachments(sourceCard);
         const toPush: CardInstance[] = cards.map((c) => ({
           ...c,
           visibility: c.visibility === 'hidden' ? 'hidden' : 'public',
         }));
-        sourceCard.cardsUnder.push(...toPush);
+        cardStorage.insert(attachments, toPush);
       }
       break;
     }
@@ -194,7 +195,7 @@ function returnSelectionsToSource(selections: RevealSelection[]) {
       .slice()
       .sort((left, right) => left.sourceIndex - right.sourceIndex)
       .forEach((selection) => {
-        selection.container.splice(selection.sourceIndex, 0, selection.card);
+        cardStorage.restore(selection.container, [selection.card], selection.sourceIndex);
       });
   }
 }
@@ -255,7 +256,7 @@ function restoreExplicitDestination(
 
   if (destinationZone === 'hand' && revealResolution.selections) {
     for (const selection of revealResolution.selections) {
-      getPlayerField(G, selection.ownerId).hand.push(selection.card);
+      cardStorage.restore(getPlayerField(G, selection.ownerId).hand, [selection.card]);
     }
     return true;
   }

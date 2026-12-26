@@ -7,13 +7,14 @@ import type {
   CardInstanceLike as RuntimeCardInstanceLike,
   CardsUnder as RuntimeCardsUnder,
 } from './runtime';
-import { BaseCardDefinitionSchema } from './schemas';
+import { BaseCardDefinitionSchema, CardInstanceRuntimeFieldsSchema } from './schemas';
 import type { CardAbility } from '../actions/publicTypes';
 
 type BaseCardDefinition = z.infer<typeof BaseCardDefinitionSchema>;
 
 export type CardsUnderDefinition = RecursiveCardNode<BaseCardDefinition>;
 export type CardDefinition = RecursiveCardNode<BaseCardDefinition>;
+export type CardInstanceRuntimeFields = z.infer<typeof CardInstanceRuntimeFieldsSchema>;
 export type CardInstance = RuntimeCardInstance<CardAbility, CardDefinition>;
 export type CardsUnder = RuntimeCardsUnder<CardAbility, CardDefinition>;
 export type Card = RuntimeCard<CardAbility, CardDefinition>;

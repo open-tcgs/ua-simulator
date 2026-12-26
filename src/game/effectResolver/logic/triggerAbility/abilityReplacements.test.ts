@@ -43,7 +43,7 @@ function costReplacementAction(options?: {
 
 function riskyDiceAbility(): CardAbility {
   return {
-    id: 'risky-dice-main',
+    id: 'random-token-main',
     timing: 'activateMain',
     actions: [
       {
@@ -85,7 +85,7 @@ function targetReplacementEffect(): Extract<
     activationMatcher: {
       controller: 'self',
       timing: 'activateMain',
-      sourceRestrictions: { name: 'Risky Dice' },
+      sourceRestrictions: { name: 'SampleEA' },
     },
     targetReplacement: {
       replace: riskyDiceAbility().actions[0] as CardAbility['actions'][number] & {
@@ -163,10 +163,10 @@ describe('Trigger Ability Replacements', () => {
   it('wraps AP-cost Activate:Main abilities with original and replacement cost choices', () => {
     const G = createTestGameState();
     const source = createTestCard({
-      gameCardId: 'saiko',
+      gameCardId: 'costReplacementActor',
       abilities: [
         {
-          id: 'saiko-cost-replacement',
+          id: 'costReplacementActor-cost-replacement',
           timing: 'continuous',
           actions: [costReplacementAction({ optional: true })],
         },
@@ -209,10 +209,10 @@ describe('Trigger Ability Replacements', () => {
   it('does not wrap non-Activate:Main abilities with AP cost replacements', () => {
     const G = createTestGameState();
     const source = createTestCard({
-      gameCardId: 'saiko',
+      gameCardId: 'costReplacementActor',
       abilities: [
         {
-          id: 'saiko-cost-replacement',
+          id: 'costReplacementActor-cost-replacement',
           timing: 'continuous',
           actions: [costReplacementAction({ with: { placeFromHandToSideline: true } })],
         },
@@ -237,8 +237,8 @@ describe('Trigger Ability Replacements', () => {
   it('wraps a matching Activate:Main target prompt with original and replacement target choices', () => {
     const G = createTestGameState();
     const riskyDice = createTestCard({
-      gameCardId: 'risky-dice',
-      name: 'Risky Dice',
+      gameCardId: 'random-token',
+      name: 'SampleEA',
     });
     G.playerField.frontLine = [riskyDice, createTestCard({ gameCardId: 'ally-target' })];
     G.playerTwoField.frontLine = [createTestCard({ gameCardId: 'opponent-target' })];
@@ -247,7 +247,7 @@ describe('Trigger Ability Replacements', () => {
     const result = applyAbilityReplacements(G, riskyDice, riskyDiceAbility(), '0', 'activateMain');
 
     expect(result.requiresQueue).toBe(true);
-    expect(result.ability.id).toBe('risky-dice-main');
+    expect(result.ability.id).toBe('random-token-main');
     expect(result.ability.choices?.map((choice) => choice.id)).toEqual([
       CHOICE_USE_ORIGINAL_TARGET,
       CHOICE_USE_REPLACEMENT_TARGET,
@@ -267,8 +267,8 @@ describe('Trigger Ability Replacements', () => {
   it('does not apply a target replacement to non-matching cards or when the replacement has no legal target', () => {
     const G = createTestGameState();
     const notRiskyDice = createTestCard({
-      gameCardId: 'not-risky-dice',
-      name: 'Not Risky Dice',
+      gameCardId: 'not-random-token',
+      name: 'Not SampleEA',
     });
     G.playerField.frontLine = [notRiskyDice, createTestCard({ gameCardId: 'ally-target' })];
     G.fieldEffects = [targetReplacementEffect()];
@@ -282,7 +282,7 @@ describe('Trigger Ability Replacements', () => {
     );
     expect(wrongCardResult.requiresQueue).toBe(false);
 
-    const riskyDice = createTestCard({ gameCardId: 'risky-dice', name: 'Risky Dice' });
+    const riskyDice = createTestCard({ gameCardId: 'random-token', name: 'SampleEA' });
     G.playerField.frontLine = [riskyDice, createTestCard({ gameCardId: 'ally-target-2' })];
     G.playerTwoField.frontLine = [];
 
@@ -299,8 +299,8 @@ describe('Trigger Ability Replacements', () => {
   it('consumes the one-shot field effect after the replacement target is confirmed', () => {
     const G = createTestGameState();
     const riskyDice = createTestCard({
-      gameCardId: 'risky-dice',
-      name: 'Risky Dice',
+      gameCardId: 'random-token',
+      name: 'SampleEA',
       abilities: [riskyDiceAbility()],
     });
     const allyTarget = createTestCard({ gameCardId: 'ally-target' });
@@ -312,7 +312,7 @@ describe('Trigger Ability Replacements', () => {
     triggerAbilities(G, 'activateMain', {
       playerId: '0',
       sourceCardId: riskyDice.gameCardId,
-      specificAbilityId: 'risky-dice-main',
+      specificAbilityId: 'random-token-main',
     });
 
     const choicePrompt = resolvePendingAbilityQueue(G, '0');
@@ -353,8 +353,8 @@ describe('Trigger Ability Replacements', () => {
   it('does not consume the field effect when the original target branch is used', () => {
     const G = createTestGameState();
     const riskyDice = createTestCard({
-      gameCardId: 'risky-dice',
-      name: 'Risky Dice',
+      gameCardId: 'random-token',
+      name: 'SampleEA',
       abilities: [riskyDiceAbility()],
     });
     const allyTarget = createTestCard({ gameCardId: 'ally-target' });
@@ -366,7 +366,7 @@ describe('Trigger Ability Replacements', () => {
     triggerAbilities(G, 'activateMain', {
       playerId: '0',
       sourceCardId: riskyDice.gameCardId,
-      specificAbilityId: 'risky-dice-main',
+      specificAbilityId: 'random-token-main',
     });
 
     resolvePendingAbilityQueue(G, '0');
@@ -382,7 +382,7 @@ describe('Trigger Ability Replacements', () => {
       stage: 'pickAbilityTarget',
     });
     expect(G.activeResolution?.validTargets).toEqual(
-      expect.arrayContaining(['risky-dice', 'ally-target']),
+      expect.arrayContaining(['random-token', 'ally-target']),
     );
     expect(G.activeResolution?.validTargets).not.toContain('opponent-target');
 
@@ -413,9 +413,9 @@ describe('Trigger Ability Replacements', () => {
       gameCardId: 'converter',
       abilities: [
         {
-          id: 'mari-convert-to-get',
+          id: 'fixtureCR-convert-to-get',
           timing: 'duringOpponentsTurn',
-          namedOPT: 'mari-convert-to-get',
+          namedOPT: 'fixtureCR-convert-to-get',
           actions: [
             {
               type: 'replacementEffect',
@@ -675,16 +675,16 @@ describe('Trigger Ability Replacements', () => {
     ).not.toBe(true);
   });
 
-  it('offers Misato play instead for get triggers and consumes named OPT on choice', () => {
+  it('offers ReplacementProvider play instead for get triggers and consumes named OPT on choice', () => {
     const G = setupOpponentTurnState();
 
-    const misato = createTestCard({
-      gameCardId: 'misato',
+    const replacementProvider = createTestCard({
+      gameCardId: 'replacementProvider',
       abilities: [
         {
-          id: 'misato-play-instead',
+          id: 'replacementProvider-play-instead',
           timing: 'duringOpponentsTurn',
-          namedOPT: 'misato-play-instead',
+          namedOPT: 'replacementProvider-play-instead',
           actions: [
             {
               type: 'replacementEffect',
@@ -717,7 +717,7 @@ describe('Trigger Ability Replacements', () => {
       ],
     });
 
-    G.playerField.energyLine = [misato];
+    G.playerField.energyLine = [replacementProvider];
     G.playerField.hand = [createTestCard({ gameCardId: 'hand-cost-card', name: 'Hand Cost Card' })];
     G.playerField.life = [triggerCard];
 
@@ -726,7 +726,7 @@ describe('Trigger Ability Replacements', () => {
     expect(res.status).toBe('WAITING_FOR_INPUT');
     expect(res.stage).toBe('pickAbilityChoice');
 
-    const expectedChoiceId = `${CHOICE_SUBSTITUTE_TRIGGER}-misato`;
+    const expectedChoiceId = `${CHOICE_SUBSTITUTE_TRIGGER}-replacementProvider`;
     expect(G.activeResolution?.choices?.some((c) => c.id === expectedChoiceId)).toBe(true);
     expect(
       G.activeResolution?.ability?.choices?.find((c) => c.id === expectedChoiceId)?.cost,
@@ -739,7 +739,7 @@ describe('Trigger Ability Replacements', () => {
       decisionId: decision!.decisionId,
       revision: decision!.revision,
     });
-    expect(G.turnHistory.usedNamedAbilities).toContain('0:misato-play-instead');
+    expect(G.turnHistory.usedNamedAbilities).toContain('0:replacementProvider-play-instead');
     expect(choiceResult).toEqual({
       status: 'WAITING_FOR_INPUT',
       playerId: '0',
@@ -755,9 +755,9 @@ describe('Trigger Ability Replacements', () => {
       gameCardId: 'converter',
       abilities: [
         {
-          id: 'mari-convert-to-get',
+          id: 'fixtureCR-convert-to-get',
           timing: 'duringOpponentsTurn',
-          namedOPT: 'mari-convert-to-get',
+          namedOPT: 'fixtureCR-convert-to-get',
           actions: [
             {
               type: 'replacementEffect',
@@ -776,15 +776,15 @@ describe('Trigger Ability Replacements', () => {
     });
     const secondConverter = structuredClone(converter);
     secondConverter.gameCardId = 'second-converter';
-    secondConverter.abilities![0]!.id = 'second-mari-convert-to-get';
+    secondConverter.abilities![0]!.id = 'second-fixtureCR-convert-to-get';
 
-    const misato = createTestCard({
-      gameCardId: 'misato',
+    const replacementProvider = createTestCard({
+      gameCardId: 'replacementProvider',
       abilities: [
         {
-          id: 'misato-play-instead',
+          id: 'replacementProvider-play-instead',
           timing: 'duringOpponentsTurn',
-          namedOPT: 'misato-play-instead',
+          namedOPT: 'replacementProvider-play-instead',
           actions: [
             {
               type: 'replacementEffect',
@@ -819,7 +819,7 @@ describe('Trigger Ability Replacements', () => {
     });
 
     G.playerField.frontLine = [converter, secondConverter];
-    G.playerField.energyLine = [misato];
+    G.playerField.energyLine = [replacementProvider];
     G.playerField.hand = [createTestCard({ gameCardId: 'hand-cost-card', name: 'Hand Cost Card' })];
     G.playerField.life = [triggerCard];
 
@@ -827,8 +827,8 @@ describe('Trigger Ability Replacements', () => {
     const res = acceptLifeTrigger(G);
     expect(res.status).toBe('WAITING_FOR_INPUT');
 
-    const expectedChainId = `${CHOICE_CHAINED_SUBSTITUTE}-converter-misato`;
-    const secondChainId = `${CHOICE_CHAINED_SUBSTITUTE}-${secondConverter.gameCardId}-misato`;
+    const expectedChainId = `${CHOICE_CHAINED_SUBSTITUTE}-converter-replacementProvider`;
+    const secondChainId = `${CHOICE_CHAINED_SUBSTITUTE}-${secondConverter.gameCardId}-replacementProvider`;
     const firstDirectId = `${CHOICE_SUBSTITUTE_TRIGGER}-converter`;
     const secondDirectId = `${CHOICE_SUBSTITUTE_TRIGGER}-${secondConverter.gameCardId}`;
     expect(G.activeResolution?.choices?.some((c) => c.id === expectedChainId)).toBe(true);
@@ -895,7 +895,7 @@ describe('Trigger Ability Replacements', () => {
     expect(G.pendingAbilities[0]?.replacementProvenance).toEqual(
       G.activeResolution?.replacementProvenance,
     );
-    expect(G.turnHistory.usedNamedAbilities).toContain('0:misato-play-instead');
-    expect(G.turnHistory.usedNamedAbilities).toContain('0:mari-convert-to-get');
+    expect(G.turnHistory.usedNamedAbilities).toContain('0:replacementProvider-play-instead');
+    expect(G.turnHistory.usedNamedAbilities).toContain('0:fixtureCR-convert-to-get');
   });
 });

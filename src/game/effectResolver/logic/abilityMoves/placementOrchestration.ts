@@ -1,3 +1,5 @@
+import { Immer } from 'immer';
+import { finishEnergyReplacement, resumeFailedEnergyReplacement } from './moveReplacement';
 import { offerLineOverflowReplacement } from '../../../movement/replacements';
 import { validateLineOverflowChoice } from '../../../movement/replacementDecision';
 import { executeActions } from '../../execute';
@@ -5,7 +7,7 @@ import {
   getLineBatchReplacementTargets,
   resolveLineMovementBatch,
 } from '../../../movement/lineMovementBatch';
-import { displaceFieldCard } from '../../../movement/movement';
+import { displaceFieldCard, executeMovement } from '../../../movement/movement';
 import { setTurnPhase } from '../../../turnPhase';
 import { moveCard as moveCardInGameState } from '../../mutators/moveCard';
 import { hasCommittedOptionalCost } from '../../queries/hasCommittedOptionalCost';
@@ -14,6 +16,7 @@ import {
   GameState,
   INVALID_MOVE,
   MovedToZoneEvent,
+  type PendingMoveReplacement,
   ResolutionDecisionToken,
 } from '@core-types';
 import { ResolutionResult } from '../../types';
@@ -35,6 +38,7 @@ import { confirmAbilityTargets } from '../confirmAbilityTargets';
 import { resolvePendingPlaySourceZone } from '../../queries';
 import { settlePendingPlayCardCost } from '../settlePendingPlayCardCost';
 import {
+  type FieldDisplacement,
   canPlaceFieldMovement,
   fieldLineNeedsDisplacement,
   markPendingPlayNeedsReplacement,
@@ -496,6 +500,38 @@ function replaceForDeferredHandPlay(
   return resolvePendingAbilityQueue(G, playerId);
 }
 
+// Displacement can invalidate a movement condition. Commit both changes only
+// after confirmed arrival, keeping the original state available for replay.
+const placementTransaction = new Immer({ autoFreeze: false });
+
+function settleEnergyOverflow(
+  G: GameState,
+  replacement: PendingMoveReplacement,
+  displacement: FieldDisplacement,
+  cause: NonNullable<MovedToZoneEvent['zoneChangeCause']>,
+  acceptedRemoval?: boolean,
+): ResolutionResult | typeof INVALID_MOVE {
+  const draft = placementTransaction.createDraft(G);
+  const pending = draft.pendingPlayCard!;
+  const displaced = displaceFieldCard(draft, displacement, cause, acceptedRemoval);
+  if (!displaced) {
+    placementTransaction.finishDraft(draft);
+    return INVALID_MOVE;
+  }
+  const result = executeMovement(draft, {
+    cardId: pending.cardId,
+    destination: { zone: 'energyLine' },
+    sourceCardId: pending.zoneChangeCause?.sourceCardId,
+    cause: pending.zoneChangeCause,
+  });
+  const arrived = result.kind === 'moved' && result.movement.actualZone === 'energyLine';
+  draft.pendingPlayCard = undefined;
+  const next = placementTransaction.finishDraft(draft);
+  if (!arrived) return resumeFailedEnergyReplacement(G, replacement);
+  Object.assign(G, next);
+  return finishEnergyReplacement(G, replacement);
+}
+
 function replaceForPendingPlacement(
   G: GameState,
   playerId: string,
@@ -511,6 +547,9 @@ function replaceForPendingPlacement(
     pending.originalPlayMode,
     pending.zoneChangeCause,
   );
+  if (pending.energyReplacement) {
+    return settleEnergyOverflow(G, pending.energyReplacement, displacement, cause, acceptedRemoval);
+  }
   const destination = displaceFieldCard(G, displacement, cause, acceptedRemoval, () =>
     recordFieldPlacementDisplacement(G, pending.fieldPlacementContinuation, displacement.cardId),
   );

@@ -13,9 +13,9 @@ function zohakutenStyleAction(): GroupedTargetAction {
     type: 'sideline',
     target: 'choice',
     targetGroups: [
-      { minCount: 0, maxCount: 1, restrictions: { name: 'Aizetsu', zones: ['frontLine'] } },
-      { minCount: 0, maxCount: 1, restrictions: { name: 'Urogi', zones: ['frontLine'] } },
-      { minCount: 0, maxCount: 1, restrictions: { name: 'Karaku', zones: ['energyLine'] } },
+      { minCount: 0, maxCount: 1, restrictions: { name: 'SampleAA', zones: ['frontLine'] } },
+      { minCount: 0, maxCount: 1, restrictions: { name: 'SampleEW', zones: ['frontLine'] } },
+      { minCount: 0, maxCount: 1, restrictions: { name: 'SampleCD', zones: ['energyLine'] } },
     ],
   };
 }
@@ -32,10 +32,10 @@ describe('target group range helpers', () => {
     const G = createTestGameState({
       playerField: createTestField({
         frontLine: [
-          createTestCard({ gameCardId: 'aizetsu', name: 'Aizetsu', type: 'character' }),
-          createTestCard({ gameCardId: 'urogi', name: 'Urogi', type: 'character' }),
+          createTestCard({ gameCardId: 'fixtureAA', name: 'SampleAA', type: 'character' }),
+          createTestCard({ gameCardId: 'fixtureEF', name: 'SampleEW', type: 'character' }),
         ],
-        energyLine: [createTestCard({ gameCardId: 'karaku', name: 'Karaku', type: 'character' })],
+        energyLine: [createTestCard({ gameCardId: 'fixtureBR', name: 'SampleCD', type: 'character' })],
       }),
     });
     const action = zohakutenStyleAction();
@@ -46,13 +46,13 @@ describe('target group range helpers', () => {
         action,
         'source',
         '0',
-        ['urogi', 'aizetsu'],
+        ['fixtureEF', 'fixtureAA'],
         undefined,
         'partial',
       ),
     ).toBe(true);
     expect(
-      isRangeTargetGroupSelectionValid(G, action, 'source', '0', ['karaku', 'urogi', 'aizetsu']),
+      isRangeTargetGroupSelectionValid(G, action, 'source', '0', ['fixtureBR', 'fixtureEF', 'fixtureAA']),
     ).toBe(true);
   });
 
@@ -60,18 +60,18 @@ describe('target group range helpers', () => {
     const G = createTestGameState({
       playerField: createTestField({
         frontLine: [
-          createTestCard({ gameCardId: 'aizetsu-1', name: 'Aizetsu', type: 'character' }),
-          createTestCard({ gameCardId: 'aizetsu-2', name: 'Aizetsu', type: 'character' }),
+          createTestCard({ gameCardId: 'fixtureAA-1', name: 'SampleAA', type: 'character' }),
+          createTestCard({ gameCardId: 'fixtureAA-2', name: 'SampleAA', type: 'character' }),
         ],
       }),
     });
     const action = zohakutenStyleAction();
 
     expect(
-      isRangeTargetGroupSelectionValid(G, action, 'source', '0', ['aizetsu-1', 'aizetsu-1']),
+      isRangeTargetGroupSelectionValid(G, action, 'source', '0', ['fixtureAA-1', 'fixtureAA-1']),
     ).toBe(false);
     expect(
-      isRangeTargetGroupSelectionValid(G, action, 'source', '0', ['aizetsu-1', 'aizetsu-2']),
+      isRangeTargetGroupSelectionValid(G, action, 'source', '0', ['fixtureAA-1', 'fixtureAA-2']),
     ).toBe(false);
   });
 
@@ -81,11 +81,11 @@ describe('target group range helpers', () => {
         frontLine: [
           createTestCard({
             gameCardId: 'flex',
-            name: 'Aizetsu',
+            name: 'SampleAA',
             type: 'character',
             affinities: 'Demon',
           }),
-          createTestCard({ gameCardId: 'strict', name: 'Aizetsu', type: 'character' }),
+          createTestCard({ gameCardId: 'strict', name: 'SampleAA', type: 'character' }),
         ],
       }),
     });
@@ -93,7 +93,7 @@ describe('target group range helpers', () => {
       type: 'sideline',
       target: 'choice',
       targetGroups: [
-        { minCount: 1, maxCount: 1, restrictions: { name: 'Aizetsu' } },
+        { minCount: 1, maxCount: 1, restrictions: { name: 'SampleAA' } },
         { minCount: 1, maxCount: 1, restrictions: { affinity: 'Demon' } },
       ],
     };
@@ -107,19 +107,19 @@ describe('target group range helpers', () => {
     const G = createTestGameState({
       playerField: createTestField({
         frontLine: [
-          createTestCard({ gameCardId: 'aizetsu-1', name: 'Aizetsu', type: 'character' }),
-          createTestCard({ gameCardId: 'aizetsu-2', name: 'Aizetsu', type: 'character' }),
-          createTestCard({ gameCardId: 'urogi', name: 'Urogi', type: 'character' }),
+          createTestCard({ gameCardId: 'fixtureAA-1', name: 'SampleAA', type: 'character' }),
+          createTestCard({ gameCardId: 'fixtureAA-2', name: 'SampleAA', type: 'character' }),
+          createTestCard({ gameCardId: 'fixtureEF', name: 'SampleEW', type: 'character' }),
         ],
       }),
     });
     const action = zohakutenStyleAction();
 
     expect(
-      matchesAnyRangeTargetGroupWithCapacity(G, action, 'source', '0', ['aizetsu-1'], 'aizetsu-2'),
+      matchesAnyRangeTargetGroupWithCapacity(G, action, 'source', '0', ['fixtureAA-1'], 'fixtureAA-2'),
     ).toBe(false);
     expect(
-      matchesAnyRangeTargetGroupWithCapacity(G, action, 'source', '0', ['aizetsu-1'], 'urogi'),
+      matchesAnyRangeTargetGroupWithCapacity(G, action, 'source', '0', ['fixtureAA-1'], 'fixtureEF'),
     ).toBe(true);
   });
 });

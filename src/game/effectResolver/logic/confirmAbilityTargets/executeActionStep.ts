@@ -56,13 +56,19 @@ export function executeActionStep(
   G: GameState,
   pending: NonNullable<GameState['pendingAbilities'][0]>,
 ): ConfirmAbilityTargetsResult {
+  if (!canExecuteActionStep(G, pending)) return { status: 'INVALID' };
+  return executeCommittedActionStep(G, pending);
+}
+
+/** Resume a validated selection without reopening targeting after the chooser paid. */
+export function executeCommittedActionStep(
+  G: GameState,
+  pending: NonNullable<GameState['pendingAbilities'][0]>,
+): ConfirmAbilityTargetsResult {
   if (!G.activeResolution) return { status: 'INVALID' };
   const targets = G.activeResolution.targets || [];
   const actionIndex = G.activeResolution.actionIndex || 0;
   const actionToResolve = { ...pending.ability.actions[actionIndex] };
-
-  if (!revalidateSwitchStateTargets(G, pending, targets)) return { status: 'INVALID' };
-  if (!validateActionTargets(G, pending, actionToResolve, targets)) return { status: 'INVALID' };
 
   settleTargetedLifeTriggerActivation(G, pending, actionIndex, targets.length > 0);
   commitTargetedActivation(G, pending, actionIndex, targets.length > 0);
@@ -95,6 +101,7 @@ export function canExecuteActionStep(
   const actionToResolve = pending.ability.actions[actionIndex];
   return (
     !!actionToResolve &&
+    revalidateSwitchStateTargets(G, pending, G.activeResolution.targets ?? []) &&
     validateActionTargets(G, pending, actionToResolve, G.activeResolution.targets || [])
   );
 }

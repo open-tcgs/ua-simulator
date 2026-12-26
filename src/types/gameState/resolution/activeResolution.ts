@@ -61,6 +61,8 @@ export interface ActiveResolution {
   context?: TriggerContext;
   nestedCount?: number;
   lastMovedCardId?: CardInstanceId;
+  /** Server-only departure context for an explicit activation after a field-to-hand return. */
+  lastReturnedCardDeparture?: { movementIndex: number; context: TriggerContext };
   lastRevealedCardReference?: RevealedCardReference;
   /** Public hand reveals that can qualify a later bottom placement in this resolution. */
   publicHandReveals?: Record<

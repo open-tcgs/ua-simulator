@@ -1,3 +1,4 @@
+import { cardStorage } from '../../movement/cardStorage';
 import { ActiveResolution, GameState } from '@core-types';
 import { finishCurrentAndTryNext } from '../logic/pendingAbility/utils';
 
@@ -13,7 +14,7 @@ export function continueAfterPendingPlaySelection(
   }
 
   if (G.pendingPlayCard.isRaid) {
-    active.revealedCards = undefined;
+    cardStorage.replaceZone(active, 'revealedCards', undefined);
     return {
       selectionCount,
       stage: 'pickRaidTarget',

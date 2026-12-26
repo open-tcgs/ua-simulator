@@ -5,7 +5,7 @@ import { CardInstanceId, GameState } from '@core-types';
  * recent field-line departure recorded in turn history.
  *
  * This provides durable Last Known Information (LKI) semantics for abilities that
- * check the energy of a departed card (e.g. Bazz-B 008 checking a sidelined ally's
+ * check the energy of a departed card (for example, checking a sidelined ally's
  * energy across intervening moves or batch operations).
  */
 export function getLastKnownFieldRequiredEnergy(

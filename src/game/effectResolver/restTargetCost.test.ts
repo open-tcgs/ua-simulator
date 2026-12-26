@@ -42,7 +42,7 @@ describe('restTarget cost', () => {
       const G = createState();
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [
@@ -54,7 +54,7 @@ describe('restTarget cost', () => {
         id: 'rest-target-1',
         cost: {
           restTarget: {
-            restrictions: { name: 'Sanosuke Sagara' },
+            restrictions: { name: 'SampleEC SampleED' },
           },
         },
       });
@@ -70,7 +70,7 @@ describe('restTarget cost', () => {
         id: 'rest-target-2',
         cost: {
           restTarget: {
-            restrictions: { name: 'Sanosuke Sagara' },
+            restrictions: { name: 'SampleEC SampleED' },
           },
         },
       });
@@ -82,7 +82,7 @@ describe('restTarget cost', () => {
       const G = createState();
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 1,
       });
       G.playerField.frontLine = [
@@ -94,7 +94,7 @@ describe('restTarget cost', () => {
         id: 'rest-target-3',
         cost: {
           restTarget: {
-            restrictions: { name: 'Sanosuke Sagara' },
+            restrictions: { name: 'SampleEC SampleED' },
           },
         },
       });
@@ -108,7 +108,7 @@ describe('restTarget cost', () => {
       G.playerField.frontLine = [
         createTestCard({
           gameCardId: sourceCardId,
-          name: 'Sanosuke Sagara',
+          name: 'SampleEC SampleED',
           restForDuration: 0,
         }),
       ];
@@ -117,7 +117,7 @@ describe('restTarget cost', () => {
         id: 'rest-target-4',
         cost: {
           restTarget: {
-            restrictions: { name: 'Sanosuke Sagara' },
+            restrictions: { name: 'SampleEC SampleED' },
           },
         },
       });
@@ -129,12 +129,12 @@ describe('restTarget cost', () => {
       const G = createState();
       const frontTarget = createTestCard({
         gameCardId: 'front-target',
-        name: 'Inuyasha',
+        name: 'Wanderer',
         restForDuration: 0,
       });
       const energyTarget = createTestCard({
         gameCardId: 'energy-target',
-        name: 'Inuyasha',
+        name: 'Wanderer',
         restForDuration: 0,
       });
       G.playerField.frontLine = [
@@ -145,7 +145,7 @@ describe('restTarget cost', () => {
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Inuyasha', zones: ['frontLine' as const] },
+          restrictions: { name: 'Wanderer', zones: ['frontLine' as const] },
         },
       };
 
@@ -161,14 +161,14 @@ describe('restTarget cost', () => {
       const source = createTestCard({ gameCardId: 'source-1', restForDuration: 0 });
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [source, target];
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -181,14 +181,14 @@ describe('restTarget cost', () => {
       const G = createState();
       const source = createTestCard({
         gameCardId: 'source-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [source];
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -200,7 +200,7 @@ describe('restTarget cost', () => {
       const G = createState();
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 1,
       });
       G.playerField.frontLine = [
@@ -210,7 +210,7 @@ describe('restTarget cost', () => {
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -223,14 +223,14 @@ describe('restTarget cost', () => {
       const source = createTestCard({ gameCardId: 'source-1', restForDuration: 0 });
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [source, target];
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -244,14 +244,14 @@ describe('restTarget cost', () => {
       const source = createTestCard({ gameCardId: 'source-1', restForDuration: 0 });
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [source, target];
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -265,7 +265,7 @@ describe('restTarget cost', () => {
       const source = createTestCard({ gameCardId: 'source-1', restForDuration: 0 });
       const target = createTestCard({
         gameCardId: 'target-1',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerField.frontLine = [source];
@@ -273,7 +273,7 @@ describe('restTarget cost', () => {
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -287,14 +287,14 @@ describe('restTarget cost', () => {
       const source = createTestCard({ gameCardId: 'source-p2', restForDuration: 0 });
       const target = createTestCard({
         gameCardId: 'target-p2',
-        name: 'Sanosuke Sagara',
+        name: 'SampleEC SampleED',
         restForDuration: 0,
       });
       G.playerTwoField.frontLine = [source, target];
 
       const cost = {
         restTarget: {
-          restrictions: { name: 'Sanosuke Sagara' },
+          restrictions: { name: 'SampleEC SampleED' },
         },
       };
 
@@ -306,9 +306,9 @@ describe('restTarget cost', () => {
     it('should require ordered distinct targetGroups before paying a restTarget cost', () => {
       const G = createState();
       const source = createTestCard({ gameCardId: 'source-1', restForDuration: 0 });
-      const silverfang = createTestCard({
-        gameCardId: 'silverfang-1',
-        name: 'Silverfang',
+      const fixtureDV = createTestCard({
+        gameCardId: 'fixtureDV-1',
+        name: 'SampleEJ',
         restForDuration: 0,
       });
       const bomb = createTestCard({
@@ -316,19 +316,19 @@ describe('restTarget cost', () => {
         name: 'Bomb',
         restForDuration: 0,
       });
-      G.playerField.frontLine = [source, silverfang, bomb];
+      G.playerField.frontLine = [source, fixtureDV, bomb];
 
       const cost = {
         restTarget: {
           targetGroups: [
-            { label: 'Silverfang', restrictions: { name: 'Silverfang' } },
+            { label: 'SampleEJ', restrictions: { name: 'SampleEJ' } },
             { label: 'Bomb', restrictions: { name: 'Bomb' } },
           ],
         },
       };
 
-      expect(payCost(G, cost, 'source-1', '0', ['silverfang-1', 'bomb-1'])).toBe(true);
-      expect(silverfang.restForDuration).toBe(1);
+      expect(payCost(G, cost, 'source-1', '0', ['fixtureDV-1', 'bomb-1'])).toBe(true);
+      expect(fixtureDV.restForDuration).toBe(1);
       expect(bomb.restForDuration).toBe(1);
       expect(G.turnHistory.events.filter((event) => event.type === 'cardRested')).toHaveLength(2);
     });
@@ -336,9 +336,9 @@ describe('restTarget cost', () => {
     it('should reject wrong order, duplicate, missing, and already-resting targetGroups atomically', () => {
       const createCostState = () => {
         const G = createState();
-        const silverfang = createTestCard({
-          gameCardId: 'silverfang-1',
-          name: 'Silverfang',
+        const fixtureDV = createTestCard({
+          gameCardId: 'fixtureDV-1',
+          name: 'SampleEJ',
           restForDuration: 0,
         });
         const bomb = createTestCard({
@@ -348,43 +348,43 @@ describe('restTarget cost', () => {
         });
         G.playerField.frontLine = [
           createTestCard({ gameCardId: 'source-1', restForDuration: 0 }),
-          silverfang,
+          fixtureDV,
           bomb,
         ];
-        return { G, silverfang, bomb };
+        return { G, fixtureDV, bomb };
       };
       const cost = {
         restTarget: {
           targetGroups: [
-            { label: 'Silverfang', restrictions: { name: 'Silverfang' } },
+            { label: 'SampleEJ', restrictions: { name: 'SampleEJ' } },
             { label: 'Bomb', restrictions: { name: 'Bomb' } },
           ],
         },
       };
 
       const wrongOrder = createCostState();
-      expect(payCost(wrongOrder.G, cost, 'source-1', '0', ['bomb-1', 'silverfang-1'])).toBe(false);
-      expect(wrongOrder.silverfang.restForDuration).toBe(0);
+      expect(payCost(wrongOrder.G, cost, 'source-1', '0', ['bomb-1', 'fixtureDV-1'])).toBe(false);
+      expect(wrongOrder.fixtureDV.restForDuration).toBe(0);
       expect(wrongOrder.bomb.restForDuration).toBe(0);
 
       const duplicate = createCostState();
-      expect(payCost(duplicate.G, cost, 'source-1', '0', ['silverfang-1', 'silverfang-1'])).toBe(
+      expect(payCost(duplicate.G, cost, 'source-1', '0', ['fixtureDV-1', 'fixtureDV-1'])).toBe(
         false,
       );
-      expect(duplicate.silverfang.restForDuration).toBe(0);
+      expect(duplicate.fixtureDV.restForDuration).toBe(0);
       expect(duplicate.bomb.restForDuration).toBe(0);
 
       const missing = createCostState();
       missing.G.playerField.frontLine = missing.G.playerField.frontLine.filter(
         (card) => card.name !== 'Bomb',
       );
-      expect(payCost(missing.G, cost, 'source-1', '0', ['silverfang-1', 'bomb-1'])).toBe(false);
-      expect(missing.silverfang.restForDuration).toBe(0);
+      expect(payCost(missing.G, cost, 'source-1', '0', ['fixtureDV-1', 'bomb-1'])).toBe(false);
+      expect(missing.fixtureDV.restForDuration).toBe(0);
 
       const resting = createCostState();
       resting.bomb.restForDuration = 1;
-      expect(payCost(resting.G, cost, 'source-1', '0', ['silverfang-1', 'bomb-1'])).toBe(false);
-      expect(resting.silverfang.restForDuration).toBe(0);
+      expect(payCost(resting.G, cost, 'source-1', '0', ['fixtureDV-1', 'bomb-1'])).toBe(false);
+      expect(resting.fixtureDV.restForDuration).toBe(0);
       expect(resting.bomb.restForDuration).toBe(1);
     });
   });

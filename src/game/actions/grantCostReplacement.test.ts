@@ -8,21 +8,21 @@ import { moveCard } from '../effectResolver/mutators/moveCard';
 describe('grantCostReplacementHandler and fieldEffect cost replacement', () => {
   it('records a turn-duration costReplacement fieldEffect for chosen targets and allows activation with 0 AP', () => {
     const source = createTestCard({
-      gameCardId: 'akira-1',
-      name: 'Akira Mado',
-      affinities: 'CCG／Mado Squad',
+      gameCardId: 'fixtureAB-1',
+      name: 'SampleAB SampleAC',
+      affinities: 'RGS／SampleAC Squad',
       type: 'character',
     });
     const targetAbility = {
-      id: 'mado-main',
+      id: 'fixtureAC-main',
       timing: 'activateMain' as const,
       cost: { ap: 1 },
       actions: [{ type: 'draw' as const, count: 1 }],
     };
     const target = createTestCard({
       gameCardId: 'target-1',
-      name: 'Toru Mutsuki',
-      affinities: 'CCG／Mado Squad',
+      name: 'SampleEU SampleEV',
+      affinities: 'RGS／SampleAC Squad',
       type: 'character',
       abilities: [targetAbility],
     });

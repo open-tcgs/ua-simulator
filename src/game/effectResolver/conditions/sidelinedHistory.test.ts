@@ -9,25 +9,25 @@ const condition: CardCondition = {
   type: 'historyCheck',
   value: 'sidelinedThisTurn',
   targetField: 'self',
-  restrictions: { name: 'GOCHIZO', zones: ['frontLine', 'energyLine'] },
+  restrictions: { name: 'SampleBD', zones: ['frontLine', 'energyLine'] },
 };
 function event(
   overrides: Partial<Extract<GameEvent, { type: 'sidelined' }>> = {},
 ): Extract<GameEvent, { type: 'sidelined' }> {
   return {
     type: 'sidelined',
-    cardId: 'goch',
+    cardId: 'sampleToken',
     playerId: '0',
     from: 'energyLine',
-    cardSnapshot: { cardNumber: 'KMR-2-013', name: 'GOCHIZO', type: 'character' },
+    cardSnapshot: { cardNumber: 'KMR-2-013', name: 'SampleBD', type: 'character' },
     ...overrides,
   };
 }
 
 describe('filtered sideline history', () => {
   it.each([
-    ['own field GOCHIZO', {}, true],
-    ['opponent GOCHIZO', { playerId: '1' }, false],
+    ['own field SampleBD', {}, true],
+    ['opponent SampleBD', { playerId: '1' }, false],
     ['hand discard', { from: 'hand' }, false],
     [
       'other card',
@@ -47,17 +47,17 @@ describe('filtered sideline history', () => {
 
   it('records departure identity and origin before later movement or renaming', () => {
     const G = createTestGameState();
-    const card = createTestCard({ gameCardId: 'goch', name: 'GOCHIZO' });
+    const card = createTestCard({ gameCardId: 'sampleToken', name: 'SampleBD' });
     G.playerField.energyLine = [card];
-    moveCard(G, 'goch', 'sidelined');
+    moveCard(G, 'sampleToken', 'sidelined');
     card.name = 'Renamed';
-    moveCard(G, 'goch', 'removal');
+    moveCard(G, 'sampleToken', 'removal');
     expect(historyCheckHandler(G, condition, 'sorbet', '0')).toBe(true);
     expect(G.turnHistory.events).toContainEqual(
       expect.objectContaining({
         type: 'sidelined',
         from: 'energyLine',
-        cardSnapshot: expect.objectContaining({ name: 'GOCHIZO' }),
+        cardSnapshot: expect.objectContaining({ name: 'SampleBD' }),
       }),
     );
   });
@@ -72,7 +72,7 @@ describe('filtered sideline history', () => {
     expect(
       historyCheckHandler(
         G,
-        { ...condition, restrictions: { anyOf: [{ zones: ['hand'] }, { name: 'GOCHIZO' }] } },
+        { ...condition, restrictions: { anyOf: [{ zones: ['hand'] }, { name: 'SampleBD' }] } },
         'sorbet',
         '0',
       ),
@@ -91,7 +91,7 @@ describe('filtered sideline history', () => {
     { restrictions: { bpMax: 4000 } },
     { restrictions: { anyOf: [{ hasRaid: true }] } },
     { cause: 'battle' },
-    { sourceRestrictions: { name: 'GOCHIZO' } },
+    { sourceRestrictions: { name: 'SampleBD' } },
   ])('rejects unsupported history surface %j', (extra) => {
     expect(HistoryCheckConditionSchema.safeParse({ ...condition, ...extra }).success).toBe(false);
   });

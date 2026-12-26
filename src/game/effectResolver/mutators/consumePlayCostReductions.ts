@@ -8,12 +8,11 @@ import {
 
 export function consumeQuotedPlayCostReductions(
   G: GameState,
-  { cardId, printedRequiredEnergy, effects }: Omit<PlayCostQuote, 'cost'>,
+  { printedRequiredEnergy, effects }: Omit<PlayCostQuote, 'cost'>,
 ): void {
   const applicable = new Set(effects);
   G.fieldEffects = G.fieldEffects.filter((effect) => {
     if (effect.type !== 'playCostReduction' || !applicable.has(effect)) return true;
-    if (effect.sourceCardId === cardId && !isPairedActiveReduction(effect)) return true;
     if (effect.useLimitPer === 'requiredEnergy') {
       const used = effect.usedRequiredEnergy ?? [];
       // Projected plays share the parent effect's nested arrays.
@@ -47,6 +46,9 @@ export const consumePlayCostReductions = (
   consumeQuotedPlayCostReductions(G, {
     cardId: card.gameCardId,
     printedRequiredEnergy: card.requiredEnergy,
-    effects,
+    // Only a post-play lookup can pick up a new discount created by this play.
+    effects: effects.filter(
+      (effect) => effect.sourceCardId !== card.gameCardId || isPairedActiveReduction(effect),
+    ),
   });
 };

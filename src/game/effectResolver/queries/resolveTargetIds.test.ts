@@ -146,9 +146,9 @@ describe('resolveTargetIds', () => {
   });
 
   it('resolves only the exact causal source before stale chosen targets or last-moved history', () => {
-    const causalSource = createTestCard({ gameCardId: 'causal-source', name: 'Causal Ichigo' });
-    const wrongTarget = createTestCard({ gameCardId: 'wrong-target', name: 'Other Ichigo' });
-    const lastMovedCard = createTestCard({ gameCardId: 'last-moved', name: 'Zangetsu' });
+    const causalSource = createTestCard({ gameCardId: 'causal-source', name: 'Causal Captain' });
+    const wrongTarget = createTestCard({ gameCardId: 'wrong-target', name: 'Other Captain' });
+    const lastMovedCard = createTestCard({ gameCardId: 'last-moved', name: 'SampleFI' });
     const G = createTestGameState({
       playerField: createTestField({ frontLine: [causalSource, wrongTarget, lastMovedCard] }),
       activeResolution: {
@@ -221,8 +221,8 @@ describe('resolveTargetIds', () => {
   });
 
   it('rejects a forged triggeringCard target instead of substituting the event card', () => {
-    const triggering = createTestCard({ gameCardId: 'event-card', name: 'NADESHIKO' });
-    const duplicate = createTestCard({ gameCardId: 'duplicate-name', name: 'NADESHIKO' });
+    const triggering = createTestCard({ gameCardId: 'event-card', name: 'SampleDK' });
+    const duplicate = createTestCard({ gameCardId: 'duplicate-name', name: 'SampleDK' });
     const G = createTestGameState({
       playerField: createTestField({ frontLine: [triggering, duplicate] }),
     });

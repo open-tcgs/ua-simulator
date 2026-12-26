@@ -101,8 +101,8 @@ export function collectDistinctAffinities(
 
 /**
  * Checks if a card has a specific affinity, handling potential brackets and multi-affinities.
- * @param cardAffinities The card's affinities string (e.g., "[GGO], [Student]")
- * @param targetAffinity The affinity to match (e.g., "GGO")
+ * @param cardAffinities The card's affinities string (e.g., "[Sample Group], [Student]")
+ * @param targetAffinity The affinity to match (e.g., "Sample Group")
  * @returns True if the card has the target affinity
  */
 export function matchesAffinity(

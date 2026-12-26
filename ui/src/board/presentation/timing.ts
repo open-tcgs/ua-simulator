@@ -4,12 +4,21 @@ export const PRESENTATION_SPEED_STORAGE_KEY = 'ua-presentation-speed';
 
 export function getPresentationSpeed(): PresentationSpeed {
   if (typeof window === 'undefined') return 'standard';
-  const stored = window.localStorage?.getItem(PRESENTATION_SPEED_STORAGE_KEY);
-  return stored === 'relaxed' || stored === 'fast' ? stored : 'standard';
+  try {
+    const stored = window.localStorage?.getItem(PRESENTATION_SPEED_STORAGE_KEY);
+    return stored === 'relaxed' || stored === 'fast' ? stored : 'standard';
+  } catch {
+    return 'standard';
+  }
 }
 
 export function setPresentationSpeed(speed: PresentationSpeed) {
-  window.localStorage?.setItem(PRESENTATION_SPEED_STORAGE_KEY, speed);
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage?.setItem(PRESENTATION_SPEED_STORAGE_KEY, speed);
+  } catch {
+    // Presentation remains usable when browser preferences cannot be saved.
+  }
 }
 
 function scaled(milliseconds: number): number {

@@ -1,3 +1,4 @@
+import { cardStorage } from './cardStorage';
 import type { CardInstance } from '../atoms/runtimeCard';
 import type { DeckEdge } from '../../types/primitives/deckEdge';
 import type { GameState } from '../../types/gameState/state';
@@ -8,6 +9,8 @@ import { getTurnPlayerId } from '../effectResolver/queries/getTurnPlayerId';
 import { isMovementRestricted } from '../effectResolver/queries/isMovementRestricted';
 import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
 import { placeCardInSideline } from './sidelineEntry';
+import { recordMovedToZoneEvent } from './events';
+import { runCommittedMovementLifecycle } from './lifecycle';
 import { resolveTurnPhase } from '../turnPhase';
 import {
   refreshTopDeckVisibility,
@@ -42,9 +45,9 @@ export function extractWindowCards(
 
 export function stageWindowCardForPlay(G: GameState, request: WindowPlayStagingRequest): void {
   if (request.destination === 'resolution') {
-    G.resolution.push(request.card);
+    cardStorage.insert(G.resolution, [request.card]);
   } else {
-    getPlayerField(G, request.playerId).hand.push(request.card);
+    cardStorage.insert(getPlayerField(G, request.playerId).hand, [request.card]);
   }
 }
 
@@ -57,7 +60,11 @@ export function returnStagedWindowCard(
   const field = getPlayerField(G, pending.playerId);
   const index = field.hand.findIndex((card) => card.gameCardId === pending.cardId);
   if (index < 0) return;
-  placeCardsInDeck(field.deck, field.hand.splice(index, 1), pending.lookedCardReturnEdge);
+  placeCardsInDeck(
+    field.deck,
+    cardStorage.remove(field.hand, index, 1),
+    pending.lookedCardReturnEdge,
+  );
 }
 
 function handleMoveToSidelined(
@@ -105,25 +112,31 @@ function handleMoveToSidelined(
   }
 }
 
-function handleMoveToHand(
-  G: GameState,
-  playerId: string,
-  card: CardInstance,
-  sourceCardId?: string,
-  suppressLegacyReveal: boolean = false,
-) {
+function handleMoveToHand(G: GameState, request: WindowPlacementRequest) {
+  const { playerId, card, sourceCardId, suppressHandReveal, sourceZone, privateWindowHandEntry } =
+    request;
   const field = getPlayerField(G, playerId);
-  field.hand.push(setCardVisibilityForZone(card, 'hand'));
+  const handCard = setCardVisibilityForZone(card, 'hand');
+  cardStorage.insert(field.hand, [handCard]);
+  if (privateWindowHandEntry) {
+    cardStorage.replaceAt(field.hand, field.hand.length - 1, {
+      ...handCard,
+      privateWindowHandEntry: true,
+    });
+  }
+  const zoneChangeCause = getWindowHandMovementCause(G, request);
   G.turnHistory.events.push({
     type: 'movedToZone',
     cardId: card.gameCardId,
     playerId,
-    from: 'revealed',
+    from: sourceZone ?? 'revealed',
     to: 'hand',
     phase: resolveTurnPhase(G),
+    ...(privateWindowHandEntry ? { privateWindowHandEntry: true } : {}),
+    ...(zoneChangeCause ? { zoneChangeCause } : {}),
   });
 
-  if (!suppressLegacyReveal) {
+  if (!suppressHandReveal) {
     G.lastPublicReveal = {
       cardId: card.gameCardId,
       playerId,
@@ -139,11 +152,60 @@ function handleMoveToHand(
   }
 }
 
+function getWindowHandMovementCause(
+  G: GameState,
+  { sourceZone, sourceCardId }: WindowPlacementRequest,
+): ZoneChangeCause | undefined {
+  const active = G.activeResolution;
+  const ability = active?.ability;
+  if (!sourceZone || !sourceCardId || !active || !ability) return undefined;
+  return {
+    category: 'ability',
+    sourceCardId,
+    sourcePlayerId: active.playerId,
+    sourceAbilityId: ability.id,
+    timing: ability.timing,
+  };
+}
+
+function handleMoveToRemoval(
+  G: GameState,
+  playerId: string,
+  card: CardInstance,
+  sourceCardId?: string,
+  sourceZone?: 'deck' | 'life',
+) {
+  const field = getPlayerField(G, playerId);
+  const removedCard = setCardVisibilityPublic(card);
+  cardStorage.insert(field.removal, [removedCard]);
+  const active = G.activeResolution;
+  const ability = active?.ability;
+  const cause: ZoneChangeCause | undefined =
+    sourceCardId && active && ability
+      ? {
+          category: 'ability',
+          sourceCardId,
+          sourcePlayerId: active.playerId,
+          sourceAbilityId: ability.id,
+          timing: ability.timing,
+        }
+      : undefined;
+  const event = recordMovedToZoneEvent(
+    G,
+    card.gameCardId,
+    sourceZone ?? 'revealed',
+    'removal',
+    playerId,
+    cause,
+  );
+  runCommittedMovementLifecycle(G, removedCard, field, { event, sourceCardId });
+}
+
 function restoreCardsToLife(G: GameState, playerId: string, cards: CardInstance[]) {
   const field = getPlayerField(G, playerId);
   const phase = resolveTurnPhase(G);
   for (const card of cards) {
-    field.life.push(setCardVisibilityForZone(card, 'life'));
+    cardStorage.insert(field.life, [setCardVisibilityForZone(card, 'life')]);
     G.turnHistory.events.push({
       type: 'movedToZone',
       cardId: card.gameCardId,
@@ -157,7 +219,7 @@ function restoreCardsToLife(G: GameState, playerId: string, cards: CardInstance[
 
 function handleMoveToEnergyLine(G: GameState, playerId: string, card: CardInstance) {
   const field = getPlayerField(G, playerId);
-  field.energyLine.push(card);
+  cardStorage.insert(field.energyLine, [card]);
   G.turnHistory.events.push({
     type: 'movedToZone',
     cardId: card.gameCardId,
@@ -213,13 +275,13 @@ export function placeDetachedWindowCard(G: GameState, request: WindowPlacementRe
       handleMoveToSidelined(G, playerId, card, sourceCardId, options?.sourceZone);
       break;
     case 'hand':
-      handleMoveToHand(G, playerId, card, sourceCardId, options?.suppressHandReveal);
+      handleMoveToHand(G, request);
       break;
     case 'energyLine':
       handleMoveToEnergyLine(G, playerId, card);
       break;
     case 'removal':
-      getPlayerField(G, playerId).removal.push(setCardVisibilityPublic(card));
+      handleMoveToRemoval(G, playerId, card, sourceCardId, options.sourceZone);
       break;
     default:
       placeCardInSideline(G, getPlayerField(G, playerId), card, 'revealed', sourceCardId);
@@ -336,5 +398,5 @@ function restoreRejectedLifeWindowCards(
     (a, b) =>
       (originalPosition.get(b.gameCardId) ?? -1) - (originalPosition.get(a.gameCardId) ?? -1),
   );
-  field.life = [...untouched, ...restored];
+  cardStorage.replaceZone(field, 'life', [...untouched, ...restored]);
 }

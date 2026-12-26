@@ -322,7 +322,7 @@ function checkMoveBetweenLines(
     return canMoveToFrontLine(G, card, playerId);
   }
 
-  // Effective check so keyword-removal auras (e.g. Aizawa) block retreats and
+  // Effective check so keyword-removal auras block retreats and
   // live passive grants (e.g. raided Step) allow them.
   return hasEffectiveKeyword(card, 'step', G, playerId);
 }
@@ -506,7 +506,7 @@ export function canPlayFromHandToLine(
   return !!card && canStartNormalPlay(G, field, card, playerId, line, 'hand');
 }
 
-function canStartNormalPlay(
+export function canStartNormalPlay(
   G: GameState,
   field: Field,
   card: CardInstance,

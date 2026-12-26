@@ -25,6 +25,13 @@ describe('registry-free board views', () => {
     expect(field.getByTestId('opponent-public-zone-grid').textContent).toBe('RemovalSidelineDeck');
   });
 
+  it('keeps an inactive AP zone accessible', () => {
+    render(<ResourceZoneRail owner="player" apCount={2} ap={<button>Unused AP</button>} life="Life" />);
+    const anchor = screen.getByTestId('player-ap-zone-anchor');
+    expect(anchor).toHaveAttribute('data-active-ap-anchor', 'false');
+    expect(screen.getByRole('button', { name: 'Unused AP' })).toBeInTheDocument();
+  });
+
   it('draws and anchors anonymous backs from a count; recent draws need no card identity', () => {
     const registerSlot = vi.fn();
     const intakeRef = vi.fn();

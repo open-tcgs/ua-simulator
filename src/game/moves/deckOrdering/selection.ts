@@ -1,3 +1,4 @@
+import { cardStorage } from '../../movement/cardStorage';
 import {
   ActiveResolution,
   CardInstance,
@@ -114,6 +115,7 @@ export function handlePlayLookedCardsStep(
       deckWindow.cards,
       G,
       getDeckWindowOwnerId(deckWindow, playerId),
+      active.sourceCardId,
     )
   ) {
     return INVALID_MOVE;
@@ -247,13 +249,14 @@ export function isSelectionValid(
   availableCards: CardInstance[],
   G?: GameState,
   ownerId?: string,
+  sourceCardId?: string,
 ): boolean {
   const rule = getDeckSelectionRule(currentAction, validTargetIds.size);
   return isCompleteSelection(
     selectedIds,
     validTargetIds,
     rule,
-    getDeckSelectionPropertyValues(availableCards, rule, G, ownerId),
+    getDeckSelectionPropertyValues(availableCards, rule, G, ownerId, sourceCardId),
   );
 }
 
@@ -277,6 +280,7 @@ function resolveMoveLookedCardsSelection(
       deckWindow.cards,
       G,
       getDeckWindowOwnerId(deckWindow, playerId),
+      active.sourceCardId,
     )
   ) {
     return INVALID_MOVE;
@@ -375,6 +379,11 @@ function applyMoveLookedCardsDestination(
     destinationCardId,
     cards: orderedSelectedCards,
     suppressHandReveal: isPrivateDeckWindowHandMove(deckWindow, destination),
+    privateWindowHandEntry:
+      (deckWindow.viewerId ?? deckWindow.privateViewerId) === playerId &&
+      playerId !== active.playerId &&
+      currentAction.selectedVisibility === 'private' &&
+      isPrivateDeckWindowHandMove(deckWindow, destination),
     sourceZone: deckWindow.sourceZone,
     sourceEdge: deckWindow.sourceEdge,
     sourcePlayerId: active.playerId ?? playerId,
@@ -457,8 +466,8 @@ function finalizeMoveLookedCardsSelection(
       },
     );
   }
-  deckWindow.cards = selection.remainingCards;
-  deckWindow.selectedCards = selection.orderedSelectedCards;
+  cardStorage.replaceZone(deckWindow, 'cards', selection.remainingCards);
+  cardStorage.replaceZone(deckWindow, 'selectedCards', selection.orderedSelectedCards);
   deckWindow.selectedCardIds = [...selectedIds];
   deckWindow.selectedCount = selectedIds.length;
   deckWindow.remainingCardIds = selection.remainingCards.map((card) => card.gameCardId);

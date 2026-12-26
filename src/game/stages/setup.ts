@@ -1,3 +1,4 @@
+import { cardStorage } from '../movement/cardStorage';
 import { GameState } from '@core-types';
 import { StageConfig } from 'boardgame.io';
 import { INVALID_MOVE } from 'boardgame.io/core';
@@ -56,7 +57,7 @@ export const setupStage: StageConfig<GameState> = {
       const field = getPlayerField(G, playerID);
       const deckWithOpeningHandOnBottom = [...field.deck, ...field.hand];
       moves.mulligan(G, playerID, deckWithOpeningHandOnBottom);
-      field.deck = random.Shuffle(field.deck);
+      cardStorage.replaceZone(field, 'deck', random.Shuffle(field.deck));
       const allReady = moves.confirmHand(G, playerID);
       if (allReady) {
         events.endPhase();
@@ -78,7 +79,7 @@ export const setupStage: StageConfig<GameState> = {
     ...sharedMoves,
     placeDebugUnit: ({ G, playerID }: { G: GameState; playerID: string }, unit: Card) => {
       const field = getPlayerField(G, playerID);
-      field.frontLine.push(unit);
+      cardStorage.insert(field.frontLine, [unit]);
     },
   },
 };

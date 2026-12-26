@@ -6,19 +6,12 @@ import type { UnderCardMovement } from '../../types/gameEvent/underCardMovement'
 import type { CardVisibility } from '../../types/card/visibility';
 import type { MovedToZoneEvent } from '../../types/gameEvent/movedToZone';
 import type { FieldZone } from '../../types/gameState/field';
+import type { CardLocation } from '../../types/gameState/cardLocation';
 import type { DeckEdge } from '../../types/primitives/deckEdge';
 import type { ActionZones } from '../../types/primitives/concepts';
 import type { ZoneChangeCause } from '../../types/primitives/zoneChangeCause';
 import type { CardInstance } from '../atoms/runtimeCard';
 import type { ResolutionResult, ResolverContext } from '../effectResolver/types';
-
-/** The controller and indexed container are observed together before movement. */
-export type CardLocation = Readonly<{
-  zone: string;
-  playerId: string;
-  index: number;
-  parentCardId?: CardInstanceId;
-}>;
 
 export type MovementDestination =
   | { zone: Exclude<FieldZone, 'deck'> | 'otherLine' | 'none'; visibility?: CardVisibility }
@@ -157,6 +150,7 @@ export type WindowPlacementRequest = Readonly<{
   sourceCardId?: CardInstanceId;
   destinationCardId?: CardInstanceId;
   suppressHandReveal?: boolean;
+  privateWindowHandEntry?: boolean;
   sourceZone?: 'deck' | 'life';
   sourcePlayerId?: string;
 }>;

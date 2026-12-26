@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createTestAbility, createTestCard, createTestField, createTestGameState } from '../test/factories';
-import { executeAttachment, executeMovement, executeSwap } from './movement';
+import {
+  createTestAbility,
+  createTestCard,
+  createTestField,
+  createTestGameState,
+} from '../test/factories';
+import { executeAttachment, executeMovement, executeSwap, moveCard } from './movement';
 import { transferDeckDraw } from './piles';
 import { extractWindowCards, placeSelectedWindowCards } from './windows';
 
@@ -10,6 +15,7 @@ describe('typed movement boundary', () => {
       gameCardId: 'leaving',
       power: 3000,
       requiredEnergy: 2,
+      restForDuration: 2,
       tempBP: 1000,
       tempAbilities: [
         createTestAbility({
@@ -47,7 +53,65 @@ describe('typed movement boundary', () => {
     ]);
     expect(G.playerField.energyAvailable).toBe(0);
     expect(G.playerField.hand).toMatchObject([
-      { gameCardId: 'leaving', tempBP: 0, tempAbilities: [], visibility: 'private' },
+      {
+        gameCardId: 'leaving',
+        restForDuration: 1,
+        tempBP: 0,
+        tempAbilities: [],
+        visibility: 'private',
+      },
+    ]);
+  });
+
+  it('keeps freeze during a move between field lines', () => {
+    const card = createTestCard({ gameCardId: 'frozen', restForDuration: 2 });
+    const G = createTestGameState({ playerField: createTestField({ energyLine: [card] }) });
+
+    expect(
+      executeMovement(G, {
+        cardId: 'frozen',
+        destination: { zone: 'frontLine' },
+        cause: { category: 'ability', sourceCardId: 'effect' },
+      }),
+    ).toMatchObject({ kind: 'moved' });
+
+    expect(G.playerField.frontLine).toMatchObject([{ gameCardId: 'frozen', restForDuration: 2 }]);
+  });
+
+  it('clears freeze on the stored attachment', () => {
+    const card = createTestCard({ gameCardId: 'frozen', restForDuration: 2 });
+    const host = createTestCard({ gameCardId: 'host' });
+    const G = createTestGameState({ playerField: createTestField({ frontLine: [card, host] }) });
+
+    expect(executeAttachment(G, { cardId: 'frozen', hostId: 'host' })).toMatchObject({
+      kind: 'moved',
+    });
+    expect(host.cardsUnder).toMatchObject([
+      { gameCardId: 'frozen', restForDuration: 1, visibility: 'private' },
+    ]);
+  });
+
+  it('clears freeze when explicit visibility creates a destination copy', () => {
+    const card = createTestCard({ gameCardId: 'frozen', restForDuration: 2 });
+    const G = createTestGameState({ playerField: createTestField({ frontLine: [card] }) });
+
+    expect(
+      executeMovement(G, { cardId: 'frozen', destination: { zone: 'hand', visibility: 'public' } }),
+    ).toMatchObject({ kind: 'moved' });
+    expect(G.playerField.hand).toMatchObject([
+      { gameCardId: 'frozen', restForDuration: 1, visibility: 'public' },
+    ]);
+  });
+
+  it('clears freeze on a character moved to life face up', () => {
+    const card = createTestCard({ gameCardId: 'frozen', restForDuration: 2 });
+    const G = createTestGameState({ playerField: createTestField({ frontLine: [card] }) });
+
+    moveCard(G, 'frozen', 'life', undefined, undefined, undefined, 'top', true);
+
+    expect(G.playerField.frontLine).toEqual([]);
+    expect(G.playerField.life).toMatchObject([
+      { gameCardId: 'frozen', restForDuration: 1, visibility: 'public' },
     ]);
   });
 
@@ -194,7 +258,7 @@ describe('typed movement boundary', () => {
     'rejects invalid host %s before extracting a stack',
     (hostId) => {
       const child = createTestCard({ gameCardId: 'child', visibility: 'private' });
-      const root = createTestCard({ gameCardId: 'root', cardsUnder: [child] });
+      const root = createTestCard({ gameCardId: 'root', cardsUnder: [child], restForDuration: 2 });
       const G = createTestGameState({ playerField: createTestField({ frontLine: [root] }) });
 
       expect(executeAttachment(G, { cardId: 'root', hostId })).toEqual({
@@ -202,6 +266,7 @@ describe('typed movement boundary', () => {
         reason: 'invalidAttachment',
       });
       expect(G.playerField.frontLine).toEqual([root]);
+      expect(root.restForDuration).toBe(2);
       expect(root.cardsUnder).toEqual([child]);
       expect(G.turnHistory.events).toEqual([]);
     },
@@ -298,6 +363,78 @@ describe('typed movement boundary', () => {
     expect(G.playerField.deck.map((card) => card.gameCardId)).toEqual(['bottom', 'middle', 'top']);
     expect(G.playerField.deck.at(-1)?.visibility).toBe('public');
   });
+
+  it.each(['deck', 'life'] as const)(
+    'queues removal triggers with the %s origin and the ability controller',
+    (sourceZone) => {
+      const card = createTestCard({
+        gameCardId: 'removed',
+        visibility: 'hidden',
+        abilities: [
+          createTestAbility({
+            id: 'removal-trigger',
+            timing: 'onRemoved',
+            actions: [{ type: 'draw', count: 1 }],
+          }),
+        ],
+      });
+      const source = createTestCard({ gameCardId: 'source' });
+      const G = createTestGameState({
+        playerField: createTestField({ frontLine: [source] }),
+        playerTwoField: createTestField({ [sourceZone]: [card] }),
+      });
+      G.activeResolution = {
+        playerId: '0',
+        sourceCardId: source.gameCardId,
+        ability: createTestAbility({ id: 'window', timing: 'onPlayed' }),
+      };
+      const cards = extractWindowCards(G, { playerId: '1', sourceZone, count: 1 })!;
+      placeSelectedWindowCards(G, {
+        playerId: '1',
+        destination: 'removal',
+        sourceZone,
+        sourceCardId: source.gameCardId,
+        cards,
+        originalCardIds: [card.gameCardId],
+      });
+
+      expect(G.playerTwoField.removal).toMatchObject([
+        { gameCardId: 'removed', visibility: 'public' },
+      ]);
+      const causes = {
+        category: 'ability',
+        sourceCardId: 'source',
+        sourcePlayerId: '0',
+        sourceAbilityId: 'window',
+        timing: 'onPlayed',
+      };
+      expect(G.turnHistory.events).toContainEqual(
+        expect.objectContaining({
+          type: 'movedToZone',
+          from: sourceZone,
+          to: 'removal',
+          playerId: '1',
+          zoneChangeCause: causes,
+        }),
+      );
+      const triggers = G.triggerBuffer.filter(
+        (pending) => pending.ability.id === 'removal-trigger',
+      );
+      expect(G.pendingAbilities.map((pending) => pending.ability.id)).not.toContain('removal-trigger');
+      expect(triggers).toMatchObject([
+        {
+          playerId: '1',
+          sourceCardId: 'removed',
+          context: {
+            reason: 'ability',
+            previousZone: sourceZone,
+            destinationZone: 'removal',
+            zoneChangeCause: causes,
+          },
+        },
+      ]);
+    },
+  );
 
   it('draws from the bottom and records the last card drawn without touching the exposed top', () => {
     const field = createTestField({

@@ -1,3 +1,4 @@
+import { cardStorage } from '../movement/cardStorage';
 import {
   ActiveResolution,
   CardInstance,
@@ -57,8 +58,8 @@ export function playLookedCardsHandler(
   );
   if (isRaid === INVALID_MOVE) return INVALID_MOVE;
 
-  deckWindow.cards = remainingCards;
-  deckWindow.selectedCards = [selectedCard];
+  cardStorage.replaceZone(deckWindow, 'cards', remainingCards);
+  cardStorage.replaceZone(deckWindow, 'selectedCards', [selectedCard]);
   deckWindow.selectedCardIds = [selectedCard.gameCardId];
   deckWindow.selectedCount = 1;
   if (currentAction.holdForDisposition) {
@@ -182,7 +183,7 @@ function recordEmptyLookedCardSelection(
   currentAction: PlayLookedCardsAction,
   deckWindow: NonNullable<ActiveResolution['deckWindows']>[string],
 ) {
-  deckWindow.selectedCards = [];
+  cardStorage.replaceZone(deckWindow, 'selectedCards', []);
   deckWindow.selectedCardIds = [];
   deckWindow.selectedCount = 0;
   deckWindow.remainingCardIds = deckWindow.cards.map((card) => card.gameCardId);

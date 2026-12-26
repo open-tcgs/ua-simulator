@@ -9,6 +9,9 @@ import {
 } from '../test/factories';
 import type { ResolverContext } from '../effectResolver/types';
 import { triggerAbilityHandler } from './triggerAbility';
+import { moveCard } from '../movement/movement';
+import { registerDelayedTrigger } from '../effectResolver/reactionRegistrations';
+import { redactPrivateDepartureState } from '../privateDepartureView';
 
 const borrowedAction: TriggerAbilityAction = {
   type: 'triggerAbility',
@@ -170,6 +173,55 @@ describe('triggerAbility', () => {
     },
   );
 
+  it('does not trigger the source when lastMovedCard is missing', () => {
+    const G = setup();
+    const original = G.pendingAbilities.slice();
+    triggerAbilityHandler(
+      G,
+      { type: 'triggerAbility', abilityTiming: 'onAttack', target: 'lastMovedCard' },
+      'borrower',
+      '0',
+      0,
+    );
+    expect(G.pendingAbilities).toEqual(original);
+  });
+
+  it('triggers the last moved card when one is recorded', () => {
+    const G = setup();
+    G.activeResolution!.lastMovedCardId = 'donor';
+    triggerAbilityHandler(
+      G,
+      {
+        type: 'triggerAbility',
+        abilityTiming: 'onAttack',
+        target: 'lastMovedCard',
+        abilityId: 'first',
+      },
+      'borrower',
+      '0',
+      0,
+    );
+    expect(G.pendingAbilities[1]).toMatchObject({
+      sourceCardId: 'donor',
+      ability: { id: 'first' },
+    });
+  });
+
+  it.each([undefined, 'self'] as const)('preserves source activation with target %s', (target) => {
+    const G = setup();
+    triggerAbilityHandler(
+      G,
+      { type: 'triggerAbility', abilityTiming: 'onAttack', target },
+      'borrower',
+      '0',
+      0,
+    );
+    expect(G.pendingAbilities[1]).toMatchObject({
+      sourceCardId: 'borrower',
+      ability: { id: 'borrow' },
+    });
+  });
+
   it('retains the selected card as source for ordinary triggerAbility actions', () => {
     const G = setup();
     const legacy: TriggerAbilityAction = {
@@ -185,5 +237,175 @@ describe('triggerAbility', () => {
       sourceCardId: 'donor',
       ability: { id: 'first', timing: 'onAttack' },
     });
+  });
+});
+
+describe('triggering a returned card’s When Sidelined ability', () => {
+  const triggerReturned: TriggerAbilityAction = {
+    type: 'triggerAbility',
+    target: 'lastMovedCard',
+    abilityTiming: 'onSidelined',
+  };
+
+  function returnCard(raided: boolean) {
+    const source = createTestCard({ gameCardId: 'source' });
+    const base = createTestCard({ gameCardId: 'direct-base', visibility: 'public' });
+    const top = createTestCard({
+      gameCardId: 'returned',
+      isRaided: raided,
+      raidedCard: raided ? base.gameCardId : undefined,
+      cardsUnder: raided
+        ? [base, createTestCard({ gameCardId: 'private-attachment', visibility: 'private' })]
+        : [],
+      abilities: [
+        createTestAbility({
+          id: 'returned-sideline',
+          timing: 'onSidelined',
+          conditions: [
+            { type: 'triggeringCardIsSource' },
+            { type: 'isRaided', checkProperty: 'triggeringCardPreviousState' },
+          ],
+          actions: [{ type: 'draw', count: 1 }],
+        }),
+      ],
+    });
+    const G = createTestGameState({
+      playerField: createTestField({ frontLine: [source, top] }),
+      activeResolution: { sourceCardId: source.gameCardId, playerId: '0' },
+    });
+    moveCard(G, top.gameCardId, 'hand', source.gameCardId, undefined, {
+      category: 'ability',
+      sourceCardId: source.gameCardId,
+      sourcePlayerId: '0',
+    });
+    return G;
+  }
+
+  const queuedReturn = (G: ReturnType<typeof returnCard>) =>
+    G.pendingAbilities.find(({ ability }) => ability.id === 'returned-sideline');
+
+  it('uses the exact departure snapshot without recording a sideline for the returned card', () => {
+    const G = returnCard(true);
+    expect(G.playerField.hand[0]).toMatchObject({ gameCardId: 'returned', isRaided: false });
+    expect(queuedReturn(G)).toBeUndefined();
+    expect(
+      G.activeResolution?.lastReturnedCardDeparture?.context.triggeringCardPreviousState,
+    ).toMatchObject({ privateUnderCardIds: ['private-attachment'] });
+    for (const viewer of ['0', '1', null]) {
+      expect(redactPrivateDepartureState(G, viewer).activeResolution).not.toHaveProperty(
+        'lastReturnedCardDeparture',
+      );
+    }
+    triggerAbilityHandler(G, triggerReturned, 'source', '0', 0);
+    expect(queuedReturn(G)?.context).toMatchObject({
+      triggeringCardId: 'returned',
+      previousZone: 'frontLine',
+      destinationZone: 'hand',
+      triggeringCardPreviousState: {
+        isRaided: true,
+        raidBaseCardId: 'direct-base',
+        privateUnderCardIds: ['private-attachment'],
+      },
+    });
+    expect(G.turnHistory.events).not.toContainEqual(
+      expect.objectContaining({ type: 'sidelined', cardId: 'returned' }),
+    );
+  });
+
+  it('deduplicates the returned card’s abilities by their scoped trigger key', () => {
+    const G = returnCard(true);
+    G.playerField.hand[0].abilities = ['first', 'second'].map((id) =>
+      createTestAbility({
+        id,
+        timing: 'onSidelined',
+        triggerDeduplicationKey: 'same-response',
+        actions: [{ type: 'draw', count: 1 }],
+      }),
+    );
+
+    triggerAbilityHandler(G, triggerReturned, 'source', '0', 0);
+
+    expect(G.pendingAbilities.map(({ ability }) => ability.id)).toEqual(['first']);
+  });
+
+  it('preserves unrelated delayed observers for an actual sideline', () => {
+    const G = returnCard(true);
+    const continuousResponse = createTestAbility({
+      id: 'continuous-response',
+      timing: 'onSidelined',
+      actions: [{ type: 'draw', count: 1 }],
+    });
+    const observer = createTestCard({
+      gameCardId: 'observer',
+      abilities: [
+        createTestAbility({
+          timing: 'continuous',
+          actions: [
+            {
+              type: 'delayedTrigger',
+              abilityTiming: 'onSidelined',
+              conditions: [{ type: 'zoneCheck', checkProperty: 'previousZone', value: 'field' }],
+              delayedAbility: continuousResponse,
+            },
+          ],
+        }),
+      ],
+    });
+    const actualSidelined = createTestCard({ gameCardId: 'actual-sidelined' });
+    G.playerField.frontLine.push(observer, actualSidelined);
+    registerDelayedTrigger(G, {
+      type: 'delayedTrigger',
+      timing: 'onSidelined',
+      ability: { ...continuousResponse, id: 'one-shot-response' },
+      observerId: 'one-shot',
+      sourceCardId: observer.gameCardId,
+      playerId: '0',
+      useLimit: 1,
+    });
+
+    triggerAbilityHandler(G, triggerReturned, 'source', '0', 0);
+
+    expect(G.pendingAbilities.map(({ ability }) => ability.id)).toEqual(['returned-sideline']);
+    expect(G.fieldEffects).toMatchObject([{ type: 'delayedTrigger', observerId: 'one-shot' }]);
+    expect(G.turnHistory.events.some(({ type }) => type === 'sidelined')).toBe(false);
+
+    moveCard(G, actualSidelined.gameCardId, 'sidelined', 'source', undefined, 'ability');
+
+    expect(G.pendingAbilities.map(({ ability }) => ability.id)).toEqual([
+      'returned-sideline',
+      'one-shot-response',
+      'continuous-response',
+    ]);
+    expect(G.fieldEffects).toHaveLength(0);
+  });
+  it('redacts private attachments in the queued departure for the opponent', () => {
+    const G = returnCard(true);
+    triggerAbilityHandler(G, triggerReturned, 'source', '0', 0);
+    const projected = redactPrivateDepartureState(G, '1');
+    expect(queuedReturn(projected)?.context?.triggeringCardPreviousState).toMatchObject({
+      raidBaseCardId: 'direct-base',
+      cardsUnder: [expect.objectContaining({ gameCardId: 'direct-base' })],
+    });
+    expect(
+      queuedReturn(projected)?.context?.triggeringCardPreviousState?.privateUnderCardIds,
+    ).toBeUndefined();
+    expect(queuedReturn(G)?.context?.triggeringCardPreviousState?.privateUnderCardIds).toEqual([
+      'private-attachment',
+    ]);
+  });
+
+  it('does not enable an ability that required the returned card to have been Raided', () => {
+    const G = returnCard(false);
+    triggerAbilityHandler(G, triggerReturned, 'source', '0', 0);
+    expect(queuedReturn(G)).toBeUndefined();
+  });
+
+  it('does not reuse the snapshot after the same card leaves hand and returns by rule', () => {
+    const G = returnCard(true);
+    moveCard(G, 'returned', 'frontLine', undefined, undefined, { category: 'rule' });
+    moveCard(G, 'returned', 'hand', undefined, undefined, { category: 'rule' });
+    expect(G.activeResolution?.lastMovedCardId).toBe('returned');
+    triggerAbilityHandler(G, triggerReturned, 'source', '0', 0);
+    expect(queuedReturn(G)).toBeUndefined();
   });
 });

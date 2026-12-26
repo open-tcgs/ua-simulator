@@ -1,4 +1,6 @@
 import { CardChoice, GameState, PendingAbility } from '@core-types';
+import { sha256 } from '@noble/hashes/sha2';
+import { bytesToHex } from '@noble/hashes/utils';
 import {
   conditionsMet,
   findCardById,
@@ -10,9 +12,15 @@ import {
   getOperationFieldEffects,
   hasOperationEffectUses,
 } from '../../../operationFieldEffects';
-import legacyAbilityIds from './legacyChoiceSelectionOverrideAbilityIds.json';
+import legacyAbilityHashes from './legacyChoiceSelectionOverrideAbilityHashes.json';
 
-const legacyChoiceSelectionOverrideIds = new Set(legacyAbilityIds);
+// Fingerprints retain exact membership for serialized pre-flag ability IDs.
+// The original IDs belong to the host card data.
+const legacyChoiceSelectionOverrideHashes = new Set(legacyAbilityHashes);
+
+function isLegacyChoiceSelectionOverrideId(id: string): boolean {
+  return legacyChoiceSelectionOverrideHashes.has(bytesToHex(sha256(id)));
+}
 export const CHOICE_CONVERSION_ACCEPT_ID = 'accept-choice-conversion';
 export const CHOICE_CONVERSION_DECLINE_ID = 'decline-choice-conversion';
 
@@ -38,7 +46,7 @@ function allowsChoiceSelectionOverride(
     raw = raw.slice(0, -grant.length);
   }
   const id = raw.endsWith(suffix) ? raw.slice(0, -suffix.length) : raw;
-  if (legacyChoiceSelectionOverrideIds.has(id)) return true;
+  if (isLegacyChoiceSelectionOverrideId(id)) return true;
 
   return isLegacyCopiedChoiceOverride(id, sourceCardId);
 }
@@ -56,8 +64,8 @@ function isLegacyCopiedChoiceOverride(id: string, sourceCardId: string): boolean
   if (copiedId.startsWith('base-')) {
     const originalId = copiedId.slice('base-'.length);
     if (
-      legacyChoiceSelectionOverrideIds.has(originalId) ||
-      legacyChoiceSelectionOverrideIds.has(originalId.replace(/-[\w-]{21}$/, ''))
+      isLegacyChoiceSelectionOverrideId(originalId) ||
+      isLegacyChoiceSelectionOverrideId(originalId.replace(/-[\w-]{21}$/, ''))
     ) {
       return true;
     }
@@ -72,9 +80,9 @@ function isLegacyCopiedChoiceOverride(id: string, sourceCardId: string): boolean
 function isLegacyDonorAbility(originalId: string, donor: string) {
   const donorSuffix = '-' + donor;
   return (
-    legacyChoiceSelectionOverrideIds.has(originalId) ||
+    isLegacyChoiceSelectionOverrideId(originalId) ||
     (originalId.endsWith(donorSuffix) &&
-      legacyChoiceSelectionOverrideIds.has(originalId.slice(0, -donorSuffix.length)))
+      isLegacyChoiceSelectionOverrideId(originalId.slice(0, -donorSuffix.length)))
   );
 }
 

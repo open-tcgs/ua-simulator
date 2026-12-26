@@ -49,7 +49,14 @@ function matchesPairedEffect(
   if (effect.untilNextPlayOf === undefined || effect.duration !== 'turn') return false;
   if (!matchesSourceZone(effect.restrictions, sourceZone)) return false;
   if (!matchesSourceZone(effect.untilNextPlayOf, sourceZone)) return false;
-  const context = { G, playerId, zone: sourceZone };
+  const context = {
+    G,
+    playerId,
+    zone: sourceZone,
+    effectiveTypeUse: 'playCost' as const,
+    sourceCardId: effect.sourceCardId,
+    skipProtectionCheck: true,
+  };
   return (
     matchesPairedRestrictions(card, effect.restrictions, context) &&
     matchesPairedRestrictions(card, effect.untilNextPlayOf, context)
@@ -75,7 +82,14 @@ function matchesLegacyEffect(
   if (restrictions.zones && (!sourceZone || !restrictions.zones.includes(sourceZone as Zones))) {
     return false;
   }
-  return matchesRestrictions(card, restrictions, { G, playerId, zone: sourceZone });
+  return matchesRestrictions(card, restrictions, {
+    G,
+    playerId,
+    zone: sourceZone,
+    effectiveTypeUse: 'playCost' as const,
+    sourceCardId: effect.sourceCardId,
+    skipProtectionCheck: true,
+  });
 }
 
 export function matchesPlayCostReduction(

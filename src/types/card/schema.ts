@@ -1,4 +1,4 @@
-import { z, type ZodType } from 'zod';
+import { z } from 'zod';
 import { CardConditionSchema } from '../rules/conditions';
 import { CardRestrictionsSchema } from '../rules/restrictions';
 import { ActionZonesSchema, OperatorSchema, ZonesSchema } from '../primitives';
@@ -6,9 +6,9 @@ import { AggregateCardRestrictionsSchema, AggregateCountSourceSchema } from '../
 import { CardLanguageSchema, IntrinsicColorIdentitySchema } from './properties';
 import { ZoneChangeCauseMatchSchema } from '../primitives';
 import type { RecursiveCardNode } from './types';
-import { AbilitySuppressionEffectSchema } from './suppression';
 import { validateNameReplacementCount } from './nameReplacement';
 import { HandToSidelineRequiredEnergySchema } from './handToSidelineRequiredEnergy';
+import { createCardRuntimeSchemas } from './runtimeSchema';
 
 export const RaidKeywordSchema = z.object({
   name: z.literal('raid'),
@@ -72,6 +72,13 @@ export function createCardSchemas<
   TPartialKeywordSchema,
   TPlayRestrictionSchema
 >) {
+  const {
+    CardInstanceRuntimeFieldsSchema,
+    CardInstantiationFieldsSchema,
+    CardInstantiationInputSchema,
+  } = createCardRuntimeSchemas({ CardAbilitySchema, AbilityTimingSchema, PartialKeywordSchema });
+  const runtime = CardInstanceRuntimeFieldsSchema.shape;
+
   const RuntimeRuleModifiersSchema = z
     .object({
       maxHandSize: z
@@ -198,7 +205,7 @@ export function createCardSchemas<
     power: z.number().nullable(),
     damage: z.number().nullable(),
     energyGeneration: z.number(),
-    restForDuration: z.number(),
+    restForDuration: runtime.restForDuration,
     type: CardTypeSchema,
     canMoveToFrontLine: z.boolean(),
     prohibitedFieldEntryZones: z
@@ -228,66 +235,61 @@ export function createCardSchemas<
     description: z.string().optional(),
     abilities: z.array(CardAbilitySchema).default([]),
     keywords: PartialKeywordSchema,
-    tempKeywords: PartialKeywordSchema.optional(),
-    tempBP: z.number().optional(),
-    tempBPEffects: z
-      .array(
-        z.object({
-          amount: z.number(),
-          duration: z.literal('untilStartOfNextTurn'),
-          sourcePlayerId: z.string().optional(),
-        }),
-      )
-      .optional(),
-    isRaided: z.boolean().optional(),
+    tempKeywords: runtime.tempKeywords.optional(),
+    tempBP: runtime.tempBP.optional(),
+    tempBPEffects: runtime.tempBPEffects,
+    isRaided: runtime.isRaided,
     raidTargets: z.array(z.string()).default([]),
     steppedRaidTargets: z.array(z.string()).optional(),
     raidTargetRestrictions: z.array(CardRestrictionsSchema).optional(),
-    raidedCard: z.string().optional(),
+    raidedCard: runtime.raidedCard,
     aliases: z.array(z.string()).optional(),
     treatedAsNames: z.array(z.string().trim().min(1)).min(1).optional(),
     alternateCardNumbers: z.array(z.string()).optional(),
     ruleModifiers: RuntimeRuleModifiersSchema.optional(),
-    abilitiesSuppressed: z.boolean().optional(),
-    suppressedTimings: z.array(AbilityTimingSchema).optional(),
-    suppressionEffects: z.array(AbilitySuppressionEffectSchema).optional(),
-    cardNumber: z.string(),
+    abilitiesSuppressed: runtime.abilitiesSuppressed,
+    suppressedTimings: runtime.suppressedTimings,
+    suppressionEffects: runtime.suppressionEffects,
+    cardNumber: runtime.cardNumber,
     language: CardLanguageSchema.optional(),
     series: z.string().optional(),
     verified: z.boolean().optional(),
     parsingSource: z.enum(['regex', 'grammar', 'ai', 'manual']).optional(),
     auditLog: z.array(z.string()).optional(),
     imageSrc: z.string().optional(),
-    gameCardId: z.string().optional(),
-    tempEnergyGeneration: z.number().optional(),
-    tempAbilities: z.array(CardAbilitySchema).optional(),
+    gameCardId: runtime.gameCardId.optional(),
+    tempEnergyGeneration: runtime.tempEnergyGeneration,
+    tempAbilities: runtime.tempAbilities,
     combatRestrictions: z.array(CombatRestrictionSchema).optional(),
     allowMixedEnergyFromHand: z.boolean().optional(),
   });
 
   type BaseCardDefinition = z.infer<typeof BaseCardDefinitionSchema>;
-  type CardsUnderDefinition = RecursiveCardNode<BaseCardDefinition>;
   type CardDefinition = RecursiveCardNode<BaseCardDefinition>;
-
-  const CardsUnderDefinitionShape = BaseCardDefinitionSchema.extend({
-    cardsUnder: z.lazy(() => CardsUnderDefinitionSchema.array()).default([]),
+  const CardDefinitionSchema: z.ZodType<CardDefinition> = BaseCardDefinitionSchema.extend({
+    cardsUnder: z.lazy(() => CardDefinitionSchema.array()).default([]),
   })
     .strict()
-    .superRefine(validateNameReplacementCount);
+    .superRefine(validateNameReplacementCount) as z.ZodType<CardDefinition>;
 
-  const CardsUnderDefinitionSchema: z.ZodType<CardsUnderDefinition> =
-    CardsUnderDefinitionShape as z.ZodType<CardsUnderDefinition>;
+  // Preserve the hydrated wire shape, with instance-only fields required as
+  // they are today and existing optional recursive attachments.
+  const BaseCardInstanceSchema = BaseCardDefinitionSchema.extend(runtime);
+  type CardInstance = RecursiveCardNode<z.infer<typeof BaseCardInstanceSchema>>;
+  const CardInstanceSchema: z.ZodType<CardInstance> = BaseCardInstanceSchema.extend({
+    cardsUnder: z.lazy(() => CardInstanceSchema.array()).optional(),
+  }).strict() as z.ZodType<CardInstance>;
 
-  const CardSchema: ZodType<CardDefinition> = BaseCardDefinitionSchema.extend({
-    cardsUnder: z.lazy(() => CardsUnderDefinitionSchema.array()).default([]),
-  })
-    .strict()
-    .superRefine(validateNameReplacementCount) as ZodType<CardDefinition>;
-
+  const baseDefinition = BaseCardDefinitionSchema.superRefine(validateNameReplacementCount);
   return {
-    BaseCardDefinitionSchema: BaseCardDefinitionSchema.superRefine(validateNameReplacementCount),
-    BaseCardSchema: BaseCardDefinitionSchema.superRefine(validateNameReplacementCount),
-    CardsUnderDefinitionSchema,
-    CardSchema,
+    BaseCardDefinitionSchema: baseDefinition,
+    BaseCardSchema: baseDefinition,
+    CardDefinitionSchema,
+    CardsUnderDefinitionSchema: CardDefinitionSchema,
+    CardSchema: CardDefinitionSchema,
+    CardInstanceRuntimeFieldsSchema,
+    CardInstantiationFieldsSchema,
+    CardInstantiationInputSchema,
+    CardInstanceSchema,
   };
 }

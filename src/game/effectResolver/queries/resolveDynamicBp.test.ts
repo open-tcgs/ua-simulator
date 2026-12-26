@@ -86,7 +86,7 @@ describe('resolveDynamicBp', () => {
   });
 
   it('should scale with field count and restrictions', () => {
-    const matchingCard = createTestCard({ affinities: 'Ten Swords' });
+    const matchingCard = createTestCard({ affinities: 'Ten Weapons' });
     const nonMatchingCard = createTestCard({ affinities: 'Other' });
     const G = createTestGameState({
       playerField: createTestField({
@@ -98,7 +98,7 @@ describe('resolveDynamicBp', () => {
       baseValue: 0,
       perCount: 1000,
       source: 'fieldCount' as const,
-      restrictions: { affinity: 'Ten Swords' },
+      restrictions: { affinity: 'Ten Weapons' },
     };
     // 1 in front + 2 in energy = 3 matching cards. 0 + 3 * 1000 = 3000
     expect(resolveDynamicBp(G, '0', config)).toBe(3000);
@@ -159,13 +159,13 @@ describe('resolveDynamicBp', () => {
     const G = createTestGameState({
       playerField: createTestField({
         frontLine: [
-          createTestCard({ affinities: 'Xing' }),
-          createTestCard({ affinities: 'State Military' }),
+          createTestCard({ affinities: 'Sample Nation' }),
+          createTestCard({ affinities: 'Sample Command' }),
         ],
-        energyLine: [createTestCard({ affinities: 'Xing' })],
+        energyLine: [createTestCard({ affinities: 'Sample Nation' })],
         sidelined: [
-          createTestCard({ affinities: 'Xing' }),
-          createTestCard({ affinities: 'Homunculus' }),
+          createTestCard({ affinities: 'Sample Nation' }),
+          createTestCard({ affinities: 'Artificial Unit' }),
         ],
       }),
     });
@@ -177,14 +177,14 @@ describe('resolveDynamicBp', () => {
           zone: 'field' as const,
           targetField: 'self' as const,
           perCount: 1000,
-          restrictions: { affinity: 'Xing' },
+          restrictions: { affinity: 'Sample Nation' },
         },
         {
           source: 'zoneAggregate' as const,
           zone: 'sidelined' as const,
           targetField: 'self' as const,
           perCount: 1000,
-          restrictions: { affinity: 'Xing' },
+          restrictions: { affinity: 'Sample Nation' },
         },
       ],
     };

@@ -124,6 +124,21 @@ function needsOptionalTargetPreflight(ability: PendingAbility['ability']): boole
   return !!ability.optional && !(ability.timing === 'onTrigger' && ability.triggerType === 'raid');
 }
 
+function hasUnavailableRemovalApPayment(
+  G: GameState,
+  pending: PendingAbility,
+  playerId: string,
+): boolean {
+  const { ability, sourceCardId, costPaid } = pending;
+  const ap = ability.cost?.ap;
+  return (
+    ability.timing === 'onRemoved' &&
+    !!ap &&
+    !costPaid &&
+    !payCost(G, { ap }, sourceCardId, playerId, undefined, true)
+  );
+}
+
 /** Skip optional abilities whose initial payment or required target is unavailable. */
 function shouldSkipOptional(
   G: GameState,
@@ -133,7 +148,12 @@ function shouldSkipOptional(
   const { ability } = pending;
   if (!needsOptionalTargetPreflight(ability)) return false;
 
-  if (hasUnavailablePaidContinuation(G, pending, activePlayerId)) return true;
+  if (
+    hasUnavailableRemovalApPayment(G, pending, activePlayerId) ||
+    hasUnavailablePaidContinuation(G, pending, activePlayerId)
+  ) {
+    return true;
+  }
 
   const firstInteractiveIndex = ability.actions.findIndex(isInteractiveAction);
   // Prior automatic actions (e.g. draw) make the optional worth offering, or no interactive actions

@@ -25,14 +25,14 @@ export const BoardShell: FC<BoardShellProps> = ({
 
   const peripheralPortal = (
     <div data-testid="board-peripheral-portal" className={styles.peripheralPortal}>
-      <div data-testid="resolution-frame" className={styles.resolutionFrame}>
+      <div data-testid="resolution-frame" data-resolution-dialog-frame className={styles.resolutionFrame}>
         <div
           ref={setResolutionOutlet}
           data-testid="resolution-overlay-root"
           className={styles.resolutionOutlet}
         />
         <div data-testid="board-hand-portal" className={styles.handPortal}>
-          <div className="h-full">{hand}</div>
+          <div className="h-full pointer-events-auto">{hand}</div>
         </div>
       </div>
     </div>

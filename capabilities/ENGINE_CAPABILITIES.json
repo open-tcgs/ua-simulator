@@ -1,5 +1,5 @@
 {
-  "digestSha256": "ca599159e51a55be5602a2e14f8384d62f3c5e213f4753fba6d77e554258de48",
+  "digestSha256": "aed47115741f1ad710bf4caabf282510615035c9894b9c7ee6fa19195af26eed",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -36,6 +36,8 @@
         "validTargets",
         "targetReplacementEffectId",
         "targetGroup",
+        "abilitySourceRestrictions",
+        "choiceKey",
         "intrinsic",
         "duration"
       ]
@@ -445,6 +447,7 @@
         "chooser",
         "saveResultAs",
         "deckOwner",
+        "viewer",
         "sourceZone",
         "sourceEdge"
       ]
@@ -658,6 +661,7 @@
         "resultKey",
         "replaceIf",
         "simultaneous",
+        "includeSource",
         "destinationCardId",
         "saveRaidBaseAs",
         "saveResultAs",
@@ -1161,6 +1165,24 @@
       ]
     },
     {
+      "type": "setEffectiveTypeChoice",
+      "requiredFields": [
+        "type",
+        "choiceKey",
+        "use",
+        "enabled"
+      ],
+      "optionalFields": [
+        "conditions",
+        "executeIfCount",
+        "isInteractive",
+        "chosenTargets",
+        "validTargets",
+        "targetReplacementEffectId",
+        "targetGroup"
+      ]
+    },
+    {
       "type": "setPlayEntryState",
       "requiredFields": [
         "type",
@@ -1265,6 +1287,7 @@
         "playEvent",
         "resultKey",
         "count",
+        "saveRestedAs",
         "affinityResultKey",
         "restrictions"
       ]
@@ -1893,6 +1916,7 @@
       "addBpReferenceModifier",
       "modifyEnergyGenerationMultiplier",
       "setPlayEntryState",
+      "setEffectiveTypeChoice",
       "lookAtTopDeck",
       "moveLookedCards",
       "playLookedCards",
@@ -2017,6 +2041,7 @@
       "sidelineRaidTopInstead",
       "raidTopReturnToHandInstead",
       "underCardSidelineInstead",
+      "moveToEnergyInstead",
       "placeTopDeckUnderInstead",
       "sidelinedToEnergyLine",
       "specialTriggerHandRedirect",
@@ -4353,7 +4378,7 @@
     },
     {
       "name": "deckWindow",
-      "description": "Use lookAtTopDeck, moveLookedCards/playLookedCards, and placeRemainingLookedCards for deck windows. sourceEdge: bottom opens from the bottom of a deck and preserves the same visibility and decision rules. The draw action also accepts sourceEdge; absent means top. deckOwner: opponent opens a public opponent-owned window; decisionOwner: deckOwner lets that player submit its deck-window decision. Private look-window cards selected into hand are publicly revealed by default; selectedVisibility: private is the hand-only opt-out for printed private selections.",
+      "description": "Use lookAtTopDeck, moveLookedCards/playLookedCards, and placeRemainingLookedCards for deck windows. sourceEdge: bottom opens from the bottom of a deck and preserves the same visibility and decision rules. The draw action also accepts sourceEdge; absent means top. deckOwner selects the source and destinations. viewer selects who sees a private look. Both default independently to self relative to the resolver. Only deck sources accept opponent for either field. For sequential private looks, finish the first window before opening a distinct one with deckOwner and viewer set to opponent. decisionOwner: deckOwner lets that player submit its deck-window decision. For a private opponent deck window, viewer: deckOwner assigns both viewing and decisions to its deck owner. Window moves into hand record the actual origin and resolving ability. Window removals record their original zone and ability cause, then queue removal triggers behind the resolving ability. Selected cards are publicly revealed by default; selectedVisibility: private keeps an opponent-viewed hand entry private until it becomes public or changes zones.",
       "trigger": "lookAtTopDeck",
       "consumers": [
         "moveLookedCards",

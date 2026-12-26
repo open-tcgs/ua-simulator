@@ -147,20 +147,20 @@ describe('consumePlayCostReductions mutator', () => {
 
   it('should not consume a reduction created by the card currently being played', () => {
     const G = createTestGameState();
-    const briggsCard = createTestCard({ gameCardId: 'fort-briggs', affinities: 'Briggs' });
+    const northFortCard = createTestCard({ gameCardId: 'fort-northFort', affinities: 'NorthFort' });
     G.fieldEffects = [
       {
         type: 'playCostReduction',
         reduction: { ap: 1 },
-        restrictions: { affinity: 'Briggs', zones: ['hand'] },
-        untilNextPlayOf: { affinity: 'Briggs', zones: ['hand'] },
-        sourceCardId: 'fort-briggs',
+        restrictions: { affinity: 'NorthFort', zones: ['hand'] },
+        untilNextPlayOf: { affinity: 'NorthFort', zones: ['hand'] },
+        sourceCardId: 'fort-northFort',
         playerId: '0',
         duration: 'turn',
       },
     ];
 
-    consumePlayCostReductions(G, briggsCard, '0', 'hand');
+    consumePlayCostReductions(G, northFortCard, '0', 'hand');
 
     expect(G.fieldEffects).toHaveLength(1);
   });
@@ -332,12 +332,12 @@ describe('consumePlayCostReductions mutator', () => {
 
   it('does not consume a Raid-only reduction for a normal play, then consumes it for Raid', () => {
     const G = createTestGameState();
-    const card = createTestCard({ name: 'Yusuke Urameshi' });
+    const card = createTestCard({ name: 'SampleFG SampleFH' });
     G.fieldEffects = [
       {
         type: 'playCostReduction',
         reduction: { energy: 1 },
-        restrictions: { name: 'Yusuke Urameshi' },
+        restrictions: { name: 'SampleFG SampleFH' },
         sourceCardId: 'source',
         playerId: '0',
         duration: 'turn',

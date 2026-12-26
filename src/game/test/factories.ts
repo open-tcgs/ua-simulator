@@ -113,7 +113,6 @@ export function createTestApCard(overrides?: Partial<ApCard>): ApCard {
     effect: 'Gain 1 AP',
     isAvailable: true,
     isUsed: false,
-    imageSrc: 'https://assets.gojosdojo.com/UEX02BT_JJK-3-AP02.webp',
     cardNumber: 'AP-1',
     ...overrides,
   };

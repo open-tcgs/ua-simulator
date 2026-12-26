@@ -245,11 +245,11 @@ describe('handleIteratingActions', () => {
       phase: 'ITERATING_ACTIONS',
       ability,
       actionIndex: 0,
-      savedActionResults: { chosen: ['aizetsu', 'urogi', 'karaku'] },
+      savedActionResults: { chosen: ['fixtureAA', 'fixtureEF', 'fixtureBR'] },
     };
     const pending = G.pendingAbilities[0];
 
-    vi.mocked(queries.getValidTargetsForAction).mockReturnValue(['aizetsu', 'urogi', 'karaku']);
+    vi.mocked(queries.getValidTargetsForAction).mockReturnValue(['fixtureAA', 'fixtureEF', 'fixtureBR']);
 
     const result = handleIteratingActions(G, pending, '0', 0);
 
@@ -258,7 +258,7 @@ describe('handleIteratingActions', () => {
       stage: 'pickAbilityTarget',
       playerId: '0',
     });
-    expect(G.activeResolution?.validTargets).toEqual(['aizetsu', 'urogi', 'karaku']);
+    expect(G.activeResolution?.validTargets).toEqual(['fixtureAA', 'fixtureEF', 'fixtureBR']);
     expect(execute.executeActions).not.toHaveBeenCalled();
   });
 
@@ -542,7 +542,7 @@ describe('handleIteratingActions', () => {
     expect(queries.matchesRestrictions).toHaveBeenCalledWith(
       matchingCard,
       { type: 'character' },
-      { G, playerId: '0' },
+      { G, playerId: '0', sourceCardId: 's1', skipProtectionCheck: true },
     );
   });
 

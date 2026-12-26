@@ -68,6 +68,7 @@ function getPlayLookedCardsTargets(
   G: GameState,
   action: EffectAction,
   activePlayerId: string,
+  sourceCardId: string,
 ): {
   validTargets: string[];
   revealedCards: CardInstance[];
@@ -88,7 +89,12 @@ function getPlayLookedCardsTargets(
   const validTargets = action.restrictions
     ? deckWindow.cards
         .filter((card) =>
-          matchesRestrictions(card, action.restrictions, { G, playerId: activePlayerId }),
+          matchesRestrictions(card, action.restrictions, {
+            G,
+            playerId: activePlayerId,
+            sourceCardId,
+            skipProtectionCheck: true,
+          }),
         )
         .map((card) => card.gameCardId)
     : deckWindow.cards.map((card) => card.gameCardId);
@@ -141,7 +147,7 @@ function getInteractiveTargets(
   }
 
   if (action.type === 'playLookedCards') {
-    return getPlayLookedCardsTargets(G, action, activePlayerId);
+    return getPlayLookedCardsTargets(G, action, activePlayerId, sourceCardId);
   }
 
   if (
@@ -225,6 +231,7 @@ function getSkippedInteractiveActionCount(_action: EffectAction): number {
 }
 
 function initializeSkippedResults(G: GameState, action: EffectAction): void {
+  if (action.type === 'switchState') return initializeSavedActionResult(G, action.saveRestedAs);
   if (action.type === 'sideline' || action.type === 'moveToZone') {
     initializeSavedActionResult(G, action.saveRaidBaseAs);
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTestAbility, createTestCard, createTestGameState } from '../../test/factories';
+import { placeRemainingLookedCardsStep } from '../../effectResolver/deckWindow/placement';
 import { getSelectableTargets } from '../../effectResolver/deckWindow/selectableTargets';
 import { handleChooseLookedCardsDestinationStep, handleMoveLookedCardsStep } from './selection';
 import type {
@@ -53,6 +54,47 @@ function createPrivateWindowState(
 
   return { G, active, action };
 }
+
+describe('ordered look window placement', () => {
+  it.each(['top', 'bottom'] as const)(
+    'retains staged cards until the selected %s bucket and remainder are placed',
+    (destination) => {
+      const cards = ['looked-one', 'looked-two', 'remainder'].map((gameCardId) =>
+        createTestCard({ gameCardId, visibility: 'private' }),
+      );
+      const { G, active, action } = createPrivateWindowState({ cards });
+      G.playerField.deck = [createTestCard({ gameCardId: 'existing' })];
+      const select = { ...action, destination, orderMode: 'chooseOrder' } as const;
+      const remainder = {
+        type: 'placeRemainingLookedCards',
+        lookId: 'look-1',
+        destination: destination === 'top' ? 'bottom' : 'top',
+      } as const;
+      active.ability = createTestAbility({ actions: [select, remainder] });
+      const selectedIds = ['looked-one', 'looked-two'];
+      const order = ['looked-two', 'looked-one'];
+      const window = active.deckWindows?.['look-1'];
+      if (!window) throw new Error('expected test deck window');
+      const ids = (entries: CardInstance[]) => entries.map((card) => card.gameCardId);
+
+      expect(handleMoveLookedCardsStep(G, '0', active, select, selectedIds, order)).toEqual({
+        selectionCount: 2,
+      });
+      expect(ids(window.selectedCards)).toEqual(order);
+      expect(ids(window.cards)).toEqual(['remainder']);
+      expect(ids(G.playerField.deck)).toEqual(['existing']);
+
+      expect(placeRemainingLookedCardsStep(G, '0', active, remainder, [])).toEqual({
+        selectionCount: 2,
+      });
+      expect(ids(G.playerField.deck)).toEqual(
+        destination === 'top'
+          ? ['remainder', 'existing', 'looked-one', 'looked-two']
+          : ['looked-two', 'looked-one', 'existing', 'remainder'],
+      );
+    },
+  );
+});
 
 describe('moveLookedCards selected hand reveal', () => {
   it('uses the active controller for owner deck-window restriction matching', () => {
@@ -228,19 +270,19 @@ describe('moveLookedCards selected hand reveal', () => {
 
   it('places a private looked card under the saved, revalidated destination', () => {
     const looked = createTestCard({ gameCardId: 'looked-under', visibility: 'private' });
-    const destination = createTestCard({ gameCardId: 'naraku-destination', name: 'Naraku' });
+    const destination = createTestCard({ gameCardId: 'fixtureDB-destination', name: 'SampleDN' });
     const { G, active, action } = createPrivateWindowState({ cards: [looked] });
     G.playerField.frontLine = [destination];
-    active.savedActionResults = { narakuDestination: [destination.gameCardId] };
+    active.savedActionResults = { fixtureDBDestination: [destination.gameCardId] };
     active.targets = [looked.gameCardId];
     const underAction: MoveLookedCardsAction = {
       ...action,
       destination: 'under',
       selectionMin: 1,
       selectionMax: 1,
-      destinationTarget: { type: 'savedResult' as const, resultKey: 'narakuDestination' },
+      destinationTarget: { type: 'savedResult' as const, resultKey: 'fixtureDBDestination' },
       destinationRestrictions: {
-        name: 'Naraku',
+        name: 'SampleDN',
         zones: ['frontLine', 'energyLine'],
         targetField: 'self' as const,
       },
@@ -258,30 +300,30 @@ describe('moveLookedCards selected hand reveal', () => {
   });
 
   it('rejects missing, stale, multiple, or consumed saved destinations atomically', () => {
-    const cases = [undefined, ['not-on-field'], ['first', 'second'], ['consumed-naraku']] as const;
+    const cases = [undefined, ['not-on-field'], ['first', 'second'], ['consumed-fixtureDB']] as const;
 
     for (const savedDestination of cases) {
       const looked = createTestCard({
         gameCardId: `looked-${savedDestination?.join('-') ?? 'missing'}`,
       });
       const { G, active, action } = createPrivateWindowState({ cards: [looked] });
-      const nonNaraku = createTestCard({ gameCardId: 'not-naraku', name: 'Not Naraku' });
-      const consumedNaraku = createTestCard({ gameCardId: 'consumed-naraku', name: 'Naraku' });
-      G.playerField.frontLine = [nonNaraku, consumedNaraku];
+      const nonFixtureDB = createTestCard({ gameCardId: 'not-fixtureDB', name: 'Not SampleDN' });
+      const consumedFixtureDB = createTestCard({ gameCardId: 'consumed-fixtureDB', name: 'SampleDN' });
+      G.playerField.frontLine = [nonFixtureDB, consumedFixtureDB];
       active.savedActionResults = savedDestination
-        ? { narakuDestination: [...savedDestination] }
+        ? { fixtureDBDestination: [...savedDestination] }
         : undefined;
-      if (savedDestination?.[0] === 'consumed-naraku') {
-        active.consumedSavedActionResults = { narakuDestination: ['consumed-naraku'] };
+      if (savedDestination?.[0] === 'consumed-fixtureDB') {
+        active.consumedSavedActionResults = { fixtureDBDestination: ['consumed-fixtureDB'] };
       }
       const underAction: MoveLookedCardsAction = {
         ...action,
         destination: 'under',
         selectionMin: 1,
         selectionMax: 1,
-        destinationTarget: { type: 'savedResult' as const, resultKey: 'narakuDestination' },
+        destinationTarget: { type: 'savedResult' as const, resultKey: 'fixtureDBDestination' },
         destinationRestrictions: {
-          name: 'Naraku',
+          name: 'SampleDN',
           zones: ['frontLine', 'energyLine'],
           targetField: 'self' as const,
         },
@@ -296,20 +338,20 @@ describe('moveLookedCards selected hand reveal', () => {
     }
   });
 
-  it('rejects a saved destination that no longer matches the Naraku restriction atomically', () => {
-    const looked = createTestCard({ gameCardId: 'looked-non-naraku' });
+  it('rejects a saved destination that no longer matches the SampleDN restriction atomically', () => {
+    const looked = createTestCard({ gameCardId: 'looked-non-fixtureDB' });
     const { G, active, action } = createPrivateWindowState({ cards: [looked] });
-    const nonNaraku = createTestCard({ gameCardId: 'saved-non-naraku', name: 'Not Naraku' });
-    G.playerField.frontLine = [nonNaraku];
-    active.savedActionResults = { narakuDestination: [nonNaraku.gameCardId] };
+    const nonFixtureDB = createTestCard({ gameCardId: 'saved-non-fixtureDB', name: 'Not SampleDN' });
+    G.playerField.frontLine = [nonFixtureDB];
+    active.savedActionResults = { fixtureDBDestination: [nonFixtureDB.gameCardId] };
     const underAction: MoveLookedCardsAction = {
       ...action,
       destination: 'under',
       selectionMin: 1,
       selectionMax: 1,
-      destinationTarget: { type: 'savedResult' as const, resultKey: 'narakuDestination' },
+      destinationTarget: { type: 'savedResult' as const, resultKey: 'fixtureDBDestination' },
       destinationRestrictions: {
-        name: 'Naraku',
+        name: 'SampleDN',
         zones: ['frontLine', 'energyLine'],
         targetField: 'self' as const,
       },
@@ -320,7 +362,7 @@ describe('moveLookedCards selected hand reveal', () => {
       'INVALID_MOVE',
     );
     expect(active.deckWindows?.['look-1']).toEqual(beforeWindow);
-    expect(nonNaraku.cardsUnder).toEqual([]);
+    expect(nonFixtureDB.cardsUnder).toEqual([]);
     expect(G.turnHistory.events.filter((event) => event.type === 'movedToZone')).toEqual([]);
   });
 });

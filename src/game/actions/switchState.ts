@@ -1,6 +1,7 @@
 import { hasRequiredSelectionStatSum } from '../effectResolver/queries/hasRequiredSelectionStatSum';
 import { GameState, SwitchStateAction, ApCard } from '@core-types';
 import {
+  getPower,
   findCardById,
   findCardContainer,
   resolveTargetIds,
@@ -18,7 +19,27 @@ import { resolveTurnPhase } from '../turnPhase';
 import { canReadyCard, consumePendingReadySkip } from '../effectResolver/automaticReady';
 import { tryPreventOpponentRest } from '../effectResolver/mutators/preventOpponentRest';
 import { commitReadyTransition } from '../effectResolver/mutators/commitReadyTransition';
-import { setSavedActionResult } from './saveActionResult';
+import {
+  appendSavedActionResultBp,
+  initializeSavedActionResult,
+  setSavedActionResult,
+} from './saveActionResult';
+
+function resolveSwitchState(
+  G: GameState,
+  action: SwitchStateAction,
+  sourceCardId: string,
+  playerId: string,
+): SwitchStateAction['state'] | number {
+  const effectiveValue = getEffectiveActionValue(G, action, sourceCardId, playerId);
+  return effectiveValue === 'active' ||
+    effectiveValue === 'resting' ||
+    effectiveValue === 'freeze' ||
+    typeof effectiveValue === 'number'
+    ? effectiveValue
+    : action.state;
+}
+
 export function switchStateHandler(
   G: GameState,
   action: SwitchStateAction,
@@ -31,14 +52,7 @@ export function switchStateHandler(
     return restDeclaredAffinity(G, action, action.affinityResultKey, sourceCardId, playerId, ctx);
   }
 
-  const effectiveValue = getEffectiveActionValue(G, action, sourceCardId, playerId);
-  const effectiveState =
-    effectiveValue === 'active' ||
-    effectiveValue === 'resting' ||
-    effectiveValue === 'freeze' ||
-    typeof effectiveValue === 'number'
-      ? effectiveValue
-      : action.state;
+  const effectiveState = resolveSwitchState(G, action, sourceCardId, playerId);
 
   // Case 1: AP State Switch
   if (action.restrictions?.name === 'AP') {
@@ -47,11 +61,40 @@ export function switchStateHandler(
 
   // Case 2: Card State Switch
   const targetIds = resolveTargetIds(G, action, sourceCardId, playerId, ctx?.triggerContext);
-  if (!hasRequiredSelectionStatSum(G, action, targetIds, playerId, sourceCardId)) return 0;
-  handleCardStateSwitch(G, action, effectiveState, targetIds, sourceCardId, playerId, ctx);
+  if (!hasRequiredSelectionStatSum(G, action, targetIds, playerId, sourceCardId)) {
+    initializeSavedActionResult(G, action.saveRestedAs);
+    return 0;
+  }
+  const rested = handleCardStateSwitch(
+    G,
+    action,
+    effectiveState,
+    targetIds,
+    sourceCardId,
+    playerId,
+    ctx,
+  );
   recordRestedEnergySum(G, action, effectiveState, targetIds, ctx);
 
+  if (action.saveRestedAs) return saveRestedCards(G, action.saveRestedAs, rested, ctx);
   return targetIds.length;
+}
+
+function saveRestedCards(G: GameState, key: string, rested: string[], ctx?: ResolverContext) {
+  initializeSavedActionResult(G, key);
+  setSavedActionResult(G, key, rested);
+  for (const id of rested) {
+    const card = findCardById(G, id);
+    const owner = findCardContainer(G, id);
+    if (card && owner)
+      appendSavedActionResultBp(
+        G,
+        key,
+        id,
+        getPower(card, G, owner.playerId, ctx?.triggerContext?.turnPlayerId),
+      );
+  }
+  return rested.length;
 }
 
 function restDeclaredAffinity(
@@ -140,6 +183,7 @@ function handleCardStateSwitch(
   ctx?: ResolverContext,
 ) {
   const isArea = isAreaTarget(action.target);
+  const rested: string[] = [];
   targetIds.forEach((id) => {
     const card = findCardById(G, id);
     if (
@@ -158,8 +202,11 @@ function handleCardStateSwitch(
     ) {
       return;
     }
+    const active = card?.restForDuration === 0;
     handleSingleCardStateSwitch(G, id, effectiveState, sourceCardId, playerId, ctx);
+    if (active && card && card.restForDuration > 0) rested.push(id);
   });
+  return rested;
 }
 
 function calculateNewDuration(

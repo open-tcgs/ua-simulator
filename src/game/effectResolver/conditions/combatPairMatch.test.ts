@@ -63,7 +63,7 @@ describe('combatPairMatchHandler', () => {
 
   it('matches a source attacker blocked by a card chosen by that source this turn', () => {
     const G = createTestGameState();
-    const attacker = createTestCard({ gameCardId: 'killua-source', name: 'Killua Zoldyck' });
+    const attacker = createTestCard({ gameCardId: 'fixtureBY-source', name: 'SampleCK SampleCL' });
     const blocker = createTestCard({ gameCardId: 'chosen-blocker', name: 'Chosen Blocker' });
     G.playerField.frontLine = [attacker];
     G.playerTwoField.frontLine = [blocker];
@@ -92,7 +92,7 @@ describe('combatPairMatchHandler', () => {
 
   it('rejects when the chosen blocker blocks a different attacker', () => {
     const G = createTestGameState();
-    const source = createTestCard({ gameCardId: 'killua-source', name: 'Killua Zoldyck' });
+    const source = createTestCard({ gameCardId: 'fixtureBY-source', name: 'SampleCK SampleCL' });
     const otherAttacker = createTestCard({ gameCardId: 'other-attacker' });
     const blocker = createTestCard({ gameCardId: 'chosen-blocker' });
     G.playerField.frontLine = [source, otherAttacker];
@@ -122,7 +122,7 @@ describe('combatPairMatchHandler', () => {
 
   it('rejects when this source is blocked by an unchosen blocker', () => {
     const G = createTestGameState();
-    const source = createTestCard({ gameCardId: 'killua-source', name: 'Killua Zoldyck' });
+    const source = createTestCard({ gameCardId: 'fixtureBY-source', name: 'SampleCK SampleCL' });
     const chosen = createTestCard({ gameCardId: 'chosen-blocker' });
     const unchosen = createTestCard({ gameCardId: 'unchosen-blocker' });
     G.playerField.frontLine = [source];
@@ -152,7 +152,7 @@ describe('combatPairMatchHandler', () => {
 
   it('rejects when the blocker was chosen by a different source', () => {
     const G = createTestGameState();
-    const source = createTestCard({ gameCardId: 'killua-source', name: 'Killua Zoldyck' });
+    const source = createTestCard({ gameCardId: 'fixtureBY-source', name: 'SampleCK SampleCL' });
     const otherSource = createTestCard({ gameCardId: 'other-source' });
     const blocker = createTestCard({ gameCardId: 'chosen-blocker' });
     G.playerField.frontLine = [source, otherSource];
@@ -241,14 +241,14 @@ describe('combatPairMatchHandler', () => {
 
   it('can match attacker and blocker restrictions from combat context', () => {
     const G = createTestGameState();
-    const attacker = createTestCard({ gameCardId: 'attacker', name: 'Hiyuki Kagari' });
+    const attacker = createTestCard({ gameCardId: 'attacker', name: 'SampleBL SampleBM' });
     const blocker = createTestCard({ gameCardId: 'blocker', power: 2500 });
     G.playerField.frontLine = [attacker];
     G.playerTwoField.frontLine = [blocker];
 
     const condition: CardCondition = {
       type: 'combatPairMatch',
-      attacker: { name: 'Hiyuki Kagari' },
+      attacker: { name: 'SampleBL SampleBM' },
       blocker: { bpMax: 3000 },
     };
 
@@ -305,14 +305,14 @@ describe('combatPairMatchHandler', () => {
 
   it('rejects combat participant restriction mismatches', () => {
     const G = createTestGameState();
-    const attacker = createTestCard({ gameCardId: 'attacker', name: 'Hiyuki Kagari' });
+    const attacker = createTestCard({ gameCardId: 'attacker', name: 'SampleBL SampleBM' });
     const blocker = createTestCard({ gameCardId: 'blocker', power: 3500 });
     G.playerField.frontLine = [attacker];
     G.playerTwoField.frontLine = [blocker];
 
     const condition: CardCondition = {
       type: 'combatPairMatch',
-      attacker: { name: 'Hiyuki Kagari' },
+      attacker: { name: 'SampleBL SampleBM' },
       blocker: { bpMax: 3000 },
     };
 
