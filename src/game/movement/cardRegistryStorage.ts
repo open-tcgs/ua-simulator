@@ -1,3 +1,4 @@
+import { RegistryProjection } from './cardRegistryTransition';
 import type { State, StorageAPI } from 'boardgame.io';
 import type { GameState } from '../../types/gameState/state';
 import {
@@ -11,15 +12,15 @@ function encode(state: State): State {
   return { ...state, G: normalizeCardRegistry(state.G) };
 }
 
-function decode(state: State): State<GameState> {
-  const G = hydrateCardRegistry(state.G);
+function decode(state: State, projectForRules = false): State<GameState> {
+  const G = hydrateCardRegistry(state.G, projectForRules ? new RegistryProjection() : undefined);
   return G === state.G ? state : { ...state, G };
 }
 
 function decodeFetch<T extends { state?: State; initialState?: State }>(result: T): T {
   return {
     ...result,
-    ...(result.state && { state: decode(result.state) }),
+    ...(result.state && { state: decode(result.state, true) }),
     ...(result.initialState && { initialState: decode(result.initialState) }),
   };
 }

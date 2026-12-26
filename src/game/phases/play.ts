@@ -1,4 +1,5 @@
-import { PhaseConfig, Ctx } from 'boardgame.io';
+import { registryGameMethod } from '../movement/registryGameMethod';
+import { PhaseConfig, Ctx, FnContext } from 'boardgame.io';
 import { GameState } from '../../types';
 import {
   mainStage,
@@ -40,9 +41,9 @@ export const playPhase: PhaseConfig<GameState> = {
       first: getFirstPlayer,
       next: getNextPlayer,
     },
-    onBegin: ({ G, ctx, events }) => {
+    onBegin: registryGameMethod(({ G, ctx, events }: FnContext<GameState>) => {
       processStartOfTurn({ G, ctx, events });
-    },
+    }),
     stages: {
       main: mainStage,
       combat: combatStage,
