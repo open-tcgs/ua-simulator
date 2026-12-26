@@ -312,6 +312,22 @@ describe('triggering a returned card’s When Sidelined ability', () => {
     );
   });
 
+  it('deduplicates the returned card’s abilities by their scoped trigger key', () => {
+    const G = returnCard(true);
+    G.playerField.hand[0].abilities = ['first', 'second'].map((id) =>
+      createTestAbility({
+        id,
+        timing: 'onSidelined',
+        triggerDeduplicationKey: 'same-response',
+        actions: [{ type: 'draw', count: 1 }],
+      }),
+    );
+
+    triggerAbilityHandler(G, triggerReturned, 'source', '0', 0);
+
+    expect(G.pendingAbilities.map(({ ability }) => ability.id)).toEqual(['first']);
+  });
+
   it('preserves unrelated delayed observers for an actual sideline', () => {
     const G = returnCard(true);
     const continuousResponse = createTestAbility({

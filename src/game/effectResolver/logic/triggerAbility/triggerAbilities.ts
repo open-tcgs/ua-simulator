@@ -65,7 +65,7 @@ export function triggerSourceAbility(
   if (!source) return;
   context.correlationId ??= nanoid(8);
   context.turnPlayerId = resolveTriggerTurnPlayerId(G, timing, context);
-  processCardTriggers(G, source, context.playerId, timing, context, ctx);
+  processCandidateChain(G, [{ card: source, pId: context.playerId }], timing, context, ctx);
 }
 
 /**
