@@ -417,9 +417,10 @@ describe('typed movement boundary', () => {
           zoneChangeCause: causes,
         }),
       );
-      const triggers = [...G.pendingAbilities, ...G.triggerBuffer].filter(
+      const triggers = G.triggerBuffer.filter(
         (pending) => pending.ability.id === 'removal-trigger',
       );
+      expect(G.pendingAbilities.map((pending) => pending.ability.id)).not.toContain('removal-trigger');
       expect(triggers).toMatchObject([
         {
           playerId: '1',
