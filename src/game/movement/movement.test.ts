@@ -364,6 +364,78 @@ describe('typed movement boundary', () => {
     expect(G.playerField.deck.at(-1)?.visibility).toBe('public');
   });
 
+  it.each(['deck', 'life'] as const)(
+    'queues removal triggers with the %s origin and the ability controller',
+    (sourceZone) => {
+      const card = createTestCard({
+        gameCardId: 'removed',
+        visibility: 'hidden',
+        abilities: [
+          createTestAbility({
+            id: 'removal-trigger',
+            timing: 'onRemoved',
+            actions: [{ type: 'draw', count: 1 }],
+          }),
+        ],
+      });
+      const source = createTestCard({ gameCardId: 'source' });
+      const G = createTestGameState({
+        playerField: createTestField({ frontLine: [source] }),
+        playerTwoField: createTestField({ [sourceZone]: [card] }),
+      });
+      G.activeResolution = {
+        playerId: '0',
+        sourceCardId: source.gameCardId,
+        ability: createTestAbility({ id: 'window', timing: 'onPlayed' }),
+      };
+      const cards = extractWindowCards(G, { playerId: '1', sourceZone, count: 1 })!;
+      placeSelectedWindowCards(G, {
+        playerId: '1',
+        destination: 'removal',
+        sourceZone,
+        sourceCardId: source.gameCardId,
+        cards,
+        originalCardIds: [card.gameCardId],
+      });
+
+      expect(G.playerTwoField.removal).toMatchObject([
+        { gameCardId: 'removed', visibility: 'public' },
+      ]);
+      const causes = {
+        category: 'ability',
+        sourceCardId: 'source',
+        sourcePlayerId: '0',
+        sourceAbilityId: 'window',
+        timing: 'onPlayed',
+      };
+      expect(G.turnHistory.events).toContainEqual(
+        expect.objectContaining({
+          type: 'movedToZone',
+          from: sourceZone,
+          to: 'removal',
+          playerId: '1',
+          zoneChangeCause: causes,
+        }),
+      );
+      const triggers = G.triggerBuffer.filter(
+        (pending) => pending.ability.id === 'removal-trigger',
+      );
+      expect(G.pendingAbilities.map((pending) => pending.ability.id)).not.toContain('removal-trigger');
+      expect(triggers).toMatchObject([
+        {
+          playerId: '1',
+          sourceCardId: 'removed',
+          context: {
+            reason: 'ability',
+            previousZone: sourceZone,
+            destinationZone: 'removal',
+            zoneChangeCause: causes,
+          },
+        },
+      ]);
+    },
+  );
+
   it('draws from the bottom and records the last card drawn without touching the exposed top', () => {
     const field = createTestField({
       deck: ['bottom', 'middle', 'top'].map((gameCardId) =>

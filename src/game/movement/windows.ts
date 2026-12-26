@@ -9,6 +9,8 @@ import { getTurnPlayerId } from '../effectResolver/queries/getTurnPlayerId';
 import { isMovementRestricted } from '../effectResolver/queries/isMovementRestricted';
 import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
 import { placeCardInSideline } from './sidelineEntry';
+import { recordMovedToZoneEvent } from './events';
+import { runCommittedMovementLifecycle } from './lifecycle';
 import { resolveTurnPhase } from '../turnPhase';
 import {
   refreshTopDeckVisibility,
@@ -166,6 +168,39 @@ function getWindowHandMovementCause(
   };
 }
 
+function handleMoveToRemoval(
+  G: GameState,
+  playerId: string,
+  card: CardInstance,
+  sourceCardId?: string,
+  sourceZone?: 'deck' | 'life',
+) {
+  const field = getPlayerField(G, playerId);
+  const removedCard = setCardVisibilityPublic(card);
+  cardStorage.insert(field.removal, [removedCard]);
+  const active = G.activeResolution;
+  const ability = active?.ability;
+  const cause: ZoneChangeCause | undefined =
+    sourceCardId && active && ability
+      ? {
+          category: 'ability',
+          sourceCardId,
+          sourcePlayerId: active.playerId,
+          sourceAbilityId: ability.id,
+          timing: ability.timing,
+        }
+      : undefined;
+  const event = recordMovedToZoneEvent(
+    G,
+    card.gameCardId,
+    sourceZone ?? 'revealed',
+    'removal',
+    playerId,
+    cause,
+  );
+  runCommittedMovementLifecycle(G, removedCard, field, { event, sourceCardId });
+}
+
 function restoreCardsToLife(G: GameState, playerId: string, cards: CardInstance[]) {
   const field = getPlayerField(G, playerId);
   const phase = resolveTurnPhase(G);
@@ -246,7 +281,7 @@ export function placeDetachedWindowCard(G: GameState, request: WindowPlacementRe
       handleMoveToEnergyLine(G, playerId, card);
       break;
     case 'removal':
-      cardStorage.insert(getPlayerField(G, playerId).removal, [setCardVisibilityPublic(card)]);
+      handleMoveToRemoval(G, playerId, card, sourceCardId, options.sourceZone);
       break;
     default:
       placeCardInSideline(G, getPlayerField(G, playerId), card, 'revealed', sourceCardId);
