@@ -1,9 +1,37 @@
-import type { AbilityCost, Field, GameState } from '@core-types';
+import type { AbilityCost, Field, GameEvent, GameState } from '@core-types';
+import { resolveTurnPhase } from '../../turnPhase';
 import type { CardInstance } from '../../atoms/runtimeCard';
 import { matchesRestrictions } from './matchesRestrictions';
 import { canPayFieldOperationCost } from './canPayFieldOperationCost';
 
 export type CostOrigin = 'ability' | 'targetingTax';
+
+export function restCostEvent(
+  G: GameState,
+  cardId: string,
+  sourceCardId: string,
+  playerId: string,
+  origin: CostOrigin,
+): GameEvent {
+  return {
+    type: 'cardRested',
+    phase: resolveTurnPhase(G),
+    cardId,
+    causeCardId: sourceCardId,
+    playerId,
+    reason: 'cost',
+    zoneChangeCause:
+      origin === 'targetingTax'
+        ? { category: 'cost' }
+        : {
+            category: 'cost',
+            kind: 'paidCost',
+            sourceCardId,
+            sourcePlayerId: G.activeResolution?.playerId ?? playerId,
+            sourceAbilityId: G.activeResolution?.ability?.id,
+          },
+  };
+}
 
 type RestTargetCost = NonNullable<AbilityCost['restTarget']>;
 type RestTargetGroup = NonNullable<RestTargetCost['targetGroups']>[number];

@@ -3585,8 +3585,9 @@ For a tax that rests one of the chooser's active characters, use a standalone
 `{"mode":"tax","cost":{"restTarget":{"restrictions":{"type":"character","zones":["frontLine"],"targetField":"self","bpMin":3000,"isResting":false}}}}`.
 The acting character can pay if eligible. The picker rechecks effective BP,
 zone and rest protection before committing. For sequential rest taxes, it
-projects each rest and offers only payment orders that preserve a legal
-continuation, including when an active-only BP bonus disappears. Validate
+projects each rest and its cost history event, plus earlier hand payments.
+Only payment orders that keep later payers eligible are offered. This
+includes bonuses from active characters, rest history or cards in hand. Validate
 the action selection before opening the tax picker. After payment, resolve
 the committed targets without reopening selection if the payment changed
 a targeting restriction such as the choosing character's current BP.

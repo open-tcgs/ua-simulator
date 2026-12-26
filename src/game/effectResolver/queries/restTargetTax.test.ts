@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { CardCondition } from '@core-types';
 import type { AbilityCost } from '../../../types/abilities/cost/schema';
 import {
   createTestAbility,
@@ -119,13 +120,17 @@ function prepareChoice(G: ReturnType<typeof scenario>, count = 1, dynamic = fals
   return ward;
 }
 
-function activeAura(G: ReturnType<typeof scenario>, amount: number) {
+function activeAura(
+  G: ReturnType<typeof scenario>,
+  amount: number,
+  condition: CardCondition = { type: 'restCheck', operator: '==', value: 0 },
+) {
   const source = G.playerField.frontLine[0]!;
   source.abilities = [
     {
       id: 'active-aura',
       timing: 'continuous',
-      conditions: [{ type: 'restCheck', operator: '==', value: 0 }],
+      conditions: [condition],
       actions: [
         {
           type: 'modifyBP',
@@ -306,6 +311,65 @@ describe('resting a character as a targeting tax', () => {
     expect(getPower(source, G, '0', '0')).toBe(3000);
     expect(source.restForDuration).toBe(1);
     expect(ward.restForDuration).toBe(1);
+  });
+
+  it('projects rest history when the first payment enables the second payer', () => {
+    const G = scenario();
+    G.playerField.frontLine = G.playerField.frontLine.slice(0, 2);
+    const source = activeAura(G, 500, { type: 'historyCheck', value: 'restedThisTurn' });
+    source.power = 2500;
+    G.activeResolution!.unpaidTaxes = [restTax('first', 2000), restTax('second')];
+    const before = structuredClone(G);
+    expect(getPendingTaxChoices(G, '0', 'source')).toEqual(['source']);
+    expect(G).toEqual(before);
+    G.activeResolution!.targets = ['source'];
+    expect(payCurrentTax(G, payer)).toBe(true);
+    G.activeResolution!.unpaidTaxes!.shift();
+    G.activeResolution!.targets = [];
+    expect(getPendingTaxChoices(G, '0', 'source')).toEqual(['small']);
+  });
+
+  it('refuses to discard the last hand card if it powers the only later rest payer', () => {
+    const G = scenario();
+    G.playerField.frontLine = G.playerField.frontLine.slice(0, 1);
+    const source = activeAura(G, 500, { type: 'handCount', operator: '>=', value: 1 });
+    source.power = 2500;
+    const taxes = [
+      { cardId: 'discard', tax: { cost: { placeFromHandToSideline: true } } },
+      restTax('ward'),
+    ];
+    G.activeResolution!.unpaidTaxes = taxes;
+    G.activeResolution!.targets = ['hand'];
+    const before = structuredClone(G);
+    expect(canAffordTargetingTaxes(G, taxes, payer)).toBe(false);
+    expect(getPendingTaxChoices(G, '0', 'source')).toEqual([]);
+    expect(payCurrentTax(G, payer)).toEqual({ status: 'INVALID' });
+    expect(G).toEqual(before);
+  });
+
+  it('reserves a named hand card across a multi-card discard and a later rest', () => {
+    const G = scenario();
+    G.playerField.frontLine = G.playerField.frontLine.slice(0, 1);
+    const source = activeAura(G, 500, {
+      type: 'cardExists',
+      restrictions: { zones: ['hand'], name: 'Support' },
+    });
+    source.power = 2500;
+    G.playerField.hand.push(
+      createTestCard({ gameCardId: 'keep', name: 'Support' }),
+      createTestCard({ gameCardId: 'other', name: 'Other' }),
+    );
+    G.activeResolution!.unpaidTaxes = [
+      { cardId: 'discard', tax: { cost: { placeFromHandToSideline: true, sidelineCount: 2 } } },
+      restTax('ward'),
+    ];
+    expect(getPendingTaxChoices(G, '0', 'source')).toEqual(['hand', 'other']);
+    G.activeResolution!.targets = ['hand'];
+    expect(getPendingTaxChoices(G, '0', 'source')).toEqual(['hand', 'other']);
+    G.activeResolution!.targets = ['hand', 'other'];
+    expect(payCurrentTax(G, payer)).toBe(true);
+    expect(G.playerField.hand.map((card) => card.gameCardId)).toEqual(['keep']);
+    expect(getPower(source, G, '0', '0')).toBe(3000);
   });
 
   it('rejects unsupported compound payments and grouped rest taxes', () => {

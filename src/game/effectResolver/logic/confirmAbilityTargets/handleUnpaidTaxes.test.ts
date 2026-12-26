@@ -1,5 +1,5 @@
 import * as payments from '../../mutators/payCost';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { handleUnpaidTaxes, processTaxPayment } from './handleUnpaidTaxes';
 import { createTestGameState, createTestAbility } from '../../../test/factories';
 
@@ -9,6 +9,10 @@ vi.mock('./executeActionStep', () => ({
 }));
 
 import { executeCommittedActionStep } from './executeActionStep';
+
+beforeEach(() => {
+  vi.mocked(executeCommittedActionStep).mockClear();
+});
 
 describe('handleUnpaidTaxes', () => {
   it.each([
@@ -151,7 +155,8 @@ describe('processTaxPayment', () => {
 
     processTaxPayment(G, pending);
 
-    expect(executeCommittedActionStep).toHaveBeenCalled();
+    expect(executeCommittedActionStep).toHaveBeenCalledOnce();
+    expect(executeCommittedActionStep).toHaveBeenCalledWith(G, pending);
     expect(G.activeResolution?.targets).toEqual(['t1']);
     expect(G.activeResolution?.selectedTargets).toBeUndefined();
     expect(G.activeResolution?.validTargets).toBeUndefined();

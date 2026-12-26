@@ -2,7 +2,7 @@ import type { AbilityCost } from '../../../types/abilities/cost/schema';
 import type { EffectAction } from '../../../types/actions/publicTypes';
 import type { GameState } from '../../../types/gameState/state';
 import type { TargetingTax } from '../../../types/gameState/resolution/targetingTax';
-import { getValidRestCostTargets } from './restTargetCost';
+import { getValidRestCostTargets, restCostEvent } from './restTargetCost';
 import { canAffordCost } from './canAffordCost';
 import { findCardById } from './findCardById';
 import { evaluateProtectionRulesForTarget } from './isTargetProtected';
@@ -202,20 +202,58 @@ function getTaxSlots(
   );
 }
 
-// A rest can change live field effects. Project only the payer's state, leaving
-// the real field, history and pending resolution untouched during queries.
-function afterRest(G: GameState, playerId: string, id: string): GameState {
+// Project only the resources and history used by the next eligibility query.
+// Never mutate the live field, record a real payment or execute triggers here.
+function afterPayment(
+  G: GameState,
+  playerId: string,
+  entry: TargetingTax,
+  ids: string[],
+): GameState {
   const field = getPlayerField(G, playerId);
+  const key = playerId === G.playerId ? 'playerField' : 'playerTwoField';
+  const cost = entry.tax.cost;
+  if (!cost?.restTarget) {
+    const paid = new Set(ids);
+    const projected = {
+      ...field,
+      apAvailable: field.apAvailable - (cost?.ap ?? 0),
+      hand: field.hand.filter((card) => !paid.has(card.gameCardId)),
+      sidelined: [...field.sidelined, ...field.hand.filter((card) => paid.has(card.gameCardId))],
+    };
+    return { ...G, [key]: projected };
+  }
+
+  const id = ids[0]!;
   const zone = field.frontLine.some((card) => card.gameCardId === id) ? 'frontLine' : 'energyLine';
   const line = field[zone].map((card) =>
     card.gameCardId === id ? { ...card, restForDuration: 1 } : card,
   );
-  const key = playerId === G.playerId ? 'playerField' : 'playerTwoField';
-  return { ...G, [key]: { ...field, [zone]: line } };
+  const event = restCostEvent(G, id, entry.cardId, playerId, 'targetingTax');
+  return {
+    ...G,
+    [key]: { ...field, [zone]: line },
+    turnHistory: { ...G.turnHistory, events: [...G.turnHistory.events, event] },
+  };
 }
 
-// Hand taxes reserve distinct IDs. Rest taxes additionally need a legal order:
-// recompute each later slot on the board produced by earlier payments.
+// Each multi-card hand cost has one restriction set. Enumerate combinations
+// once, keeping any choices the player already made.
+function* paymentOptions(
+  ids: string[],
+  count: number,
+  chosen: string[],
+  start = 0,
+): Generator<string[]> {
+  if (chosen.length === count) {
+    yield chosen;
+    return;
+  }
+  for (let i = start; i <= ids.length - (count - chosen.length); i++) {
+    yield* paymentOptions(ids, count, [...chosen, ids[i]!], i + 1);
+  }
+}
+
 function canFinishPayments(
   G: GameState,
   taxes: TargetingTax[],
@@ -223,31 +261,31 @@ function canFinishPayments(
   selected: string[],
 ): boolean {
   const failed = new Set<string>();
-  function visit(state: GameState, index: number, hand: string[][], rested: string[]): boolean {
-    for (; index < taxes.length; index++) {
-      const entry = taxes[index]!;
-      const slots = getTaxSlots(state, entry, context, index === 0 ? selected : []);
-      if (!entry.tax.cost?.restTarget) {
-        hand = hand.concat(slots);
-        continue;
-      }
-      const candidates = slots[0]!;
-      if (!candidates.length) return false;
-      if (index === taxes.length - 1) break;
-      const key = JSON.stringify([index, [...rested].sort(), hand]);
-      if (failed.has(key)) return false;
-      if (
-        candidates.some((id) =>
-          visit(afterRest(state, context.playerId, id), index + 1, hand, [...rested, id]),
-        )
-      )
-        return true;
-      failed.add(key);
-      return false;
+  function visit(state: GameState, index: number, paid: string[]): boolean {
+    const fixed = index === 0 ? selected : [];
+    // Once no rest costs remain, the ordinary distinct-hand matching suffices.
+    if (index === taxes.length - 1 || !taxes.slice(index).some((t) => t.tax.cost?.restTarget)) {
+      const slots = taxes
+        .slice(index)
+        .flatMap((entry, i) => getTaxSlots(state, entry, context, i === 0 ? fixed : []));
+      return canAssignDistinctCards(slots);
     }
-    return canAssignDistinctCards(hand);
+
+    const key = JSON.stringify([index, [...paid].sort()]);
+    if (failed.has(key)) return false;
+    const entry = taxes[index]!;
+    const slots = getTaxSlots(state, entry, context);
+    const candidates = slots[0] ?? [];
+    if (fixed.length > slots.length || fixed.some((id) => !candidates.includes(id))) return false;
+    const remaining = candidates.filter((id) => !fixed.includes(id));
+    for (const ids of paymentOptions(remaining, slots.length, fixed)) {
+      const next = afterPayment(state, context.playerId, entry, ids);
+      if (visit(next, index + 1, [...paid, ...ids])) return true;
+    }
+    failed.add(key);
+    return false;
   }
-  return visit(G, 0, [], []);
+  return visit(G, 0, []);
 }
 
 export function getPendingTaxChoices(

@@ -12,11 +12,11 @@ import { nanoid } from 'nanoid';
 import { recordApPayment } from './recordApPayment';
 import {
   type CostOrigin,
+  restCostEvent,
   getSelectedRestTargetCards,
   getRestTargetSelectionCount,
 } from '../queries/restTargetCost';
 import { getDetachFromUnderCandidates } from '../queries/detachFromUnderCost';
-import { resolveTurnPhase } from '../../turnPhase';
 import {
   getSidelineRemovalCostCount,
   getValidSidelineRemovalCostCards,
@@ -240,24 +240,7 @@ function restCardForCost(
   card.restForDuration = 1;
   if (!isSwitching) return;
 
-  G.turnHistory.events.push({
-    type: 'cardRested',
-    phase: resolveTurnPhase(G),
-    cardId,
-    causeCardId: sourceCardId,
-    playerId,
-    reason: 'cost',
-    zoneChangeCause:
-      origin === 'targetingTax'
-        ? { category: 'cost' }
-        : {
-            category: 'cost',
-            kind: 'paidCost',
-            sourceCardId,
-            sourcePlayerId: G.activeResolution?.playerId ?? playerId,
-            sourceAbilityId: G.activeResolution?.ability?.id,
-          },
-  });
+  G.turnHistory.events.push(restCostEvent(G, cardId, sourceCardId, playerId, origin));
 }
 
 function executeSidelineSelfPayment(
