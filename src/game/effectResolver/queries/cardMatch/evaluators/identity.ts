@@ -20,16 +20,17 @@ export function checkIdentityRestrictions(
   if (!checkNameRestrictions(card, r, context)) return false;
   if (!checkColorRestrictions(card, r, context.G, context.playerId)) return false;
 
-  if (r.type && card.type !== r.type) {
+  if (r.type && card.type !== r.type && !context.playedTypes?.includes(r.type)) {
     const matchesEffectiveType =
       !context.skipEffectiveType &&
       !!context.G &&
       hasEffectiveCardType(context.G, card, r.type, {
         zone: context.zone,
-        matchesPrintedRestrictions: (targetCard, targetRestrictions, sourceCardId) =>
+        evaluatingSourceCardId: context.sourceCardId,
+        matchesPrintedRestrictions: (targetCard, targetRestrictions, sourceCardId, ownerPlayerId) =>
           checkCardMatch(targetCard, targetRestrictions, {
             G: context.G,
-            playerId: context.playerId,
+            playerId: ownerPlayerId ?? context.playerId,
             sourceCardId,
             skipEffectiveType: true,
           }),

@@ -34,4 +34,46 @@ describe('addEffectiveTypeHandler', () => {
       },
     ]);
   });
+
+  it('preserves abilitySourceRestrictions on materialized effectiveCardType field effects', () => {
+    const G = createTestGameState();
+
+    expect(
+      addEffectiveTypeHandler(
+        G,
+        {
+          type: 'addEffectiveType',
+          effectiveType: 'event',
+          restrictions: { type: 'character' },
+          abilitySourceRestrictions: {
+            targetField: 'self',
+            color: ['yellow'],
+            name: ['Terrible Tornado', 'Hellish Blizzard'],
+          },
+          targetZones: ['hand', 'deck', 'sidelined'],
+          duration: 'turn',
+        },
+        'tornado-promo',
+        '0',
+        0,
+      ),
+    ).toBe(1);
+
+    expect(G.fieldEffects).toEqual([
+      {
+        type: 'effectiveCardType',
+        effectiveType: 'event',
+        restrictions: { type: 'character' },
+        abilitySourceRestrictions: {
+          targetField: 'self',
+          color: ['yellow'],
+          name: ['Terrible Tornado', 'Hellish Blizzard'],
+        },
+        targetZones: ['hand', 'deck', 'sidelined'],
+        sourceCardId: 'tornado-promo',
+        playerId: '0',
+        duration: 'turn',
+      },
+    ]);
+  });
 });

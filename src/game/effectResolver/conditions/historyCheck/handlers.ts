@@ -5,6 +5,7 @@ import { findCardContainer } from '../../queries/findCardContainer';
 import { findCardById } from '../../queries/findCardById';
 import { getLastKnownCardOwner } from '../../queries/getLastKnownCardOwner';
 import { matchesRestrictions } from '../../queries/matchesRestrictions';
+import { withScopedPlayedTypes } from '../../queries/withScopedPlayedTypes';
 import { wasChosenByAbilityThisTurn } from '../../queries/abilityTargetChoiceHistory';
 import { compare } from '../../compare';
 // eslint-disable-next-line no-restricted-imports -- Import the owning Zod contract without duplicating or re-exporting it.
@@ -294,24 +295,28 @@ function snapshotPlayedCardMatches(
   playerId: string,
 ): boolean {
   if (!snapshot.name) return false;
-  const playedTypes = [snapshot.type, ...(event.playedAsTypes ?? [])];
-  return playedTypes.some((type) =>
-    matchesPlayedSnapshotRestrictions(
-      { ...snapshot, type },
-      restrictions,
-      G,
-      sourceCardId,
-      playerId,
-    ),
+  const playedTypes = withScopedPlayedTypes(
+    G,
+    event,
+    findCardById(G, event.cardId),
+    [snapshot.type, ...(event.playedAsTypes ?? [])],
+    restrictions,
+    sourceCardId,
+    playerId,
+  );
+  return matchesPlayedSnapshotRestrictionsWithTypes(
+    snapshot,
+    playedTypes,
+    restrictions,
+    () => findCardContainer(G, event.cardId)?.zone,
   );
 }
 
-function matchesPlayedSnapshotRestrictions(
+function matchesPlayedSnapshotRestrictionsWithTypes(
   snapshot: NonNullable<Extract<GameEvent, { type: 'playedCard' }>['cardSnapshot']>,
+  playedTypes: CardInstance['type'][],
   restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
-  _G: Parameters<ConditionHandler>[0],
-  _sourceCardId: string,
-  _playerId: string,
+  currentZone: () => string | undefined,
 ): boolean {
   const supported = new Set([
     'name',
@@ -323,13 +328,15 @@ function matchesPlayedSnapshotRestrictions(
     'uniqueProperty',
   ]);
   if (Object.keys(restrictions).some((key) => !supported.has(key))) return false;
+  if (restrictions.type && !playedTypes.includes(restrictions.type)) return false;
   if (!matchesSnapshotNames(snapshot, restrictions)) return false;
-  if (!matchesSnapshotAttributes(snapshot, restrictions)) return false;
+  if (!matchesSnapshotAttributes(snapshot, { ...restrictions, type: undefined })) return false;
   if (
     restrictions.anyOf &&
-    !restrictions.anyOf.some((branch) =>
-      matchesPlayedSnapshotRestrictions(snapshot, branch, _G, _sourceCardId, _playerId),
-    )
+    !restrictions.anyOf.some(({ zones, ...branch }) => {
+      if (zones?.length && !zones.some((zone) => zone === currentZone())) return false;
+      return matchesPlayedSnapshotRestrictionsWithTypes(snapshot, playedTypes, branch, currentZone);
+    })
   )
     return false;
   return true;
@@ -343,16 +350,23 @@ function livePlayedCardMatches(
   sourceCardId: string,
   playerId: string,
 ): boolean {
-  const playedTypes = [playedCard.type, ...(event.playedAsTypes ?? [])];
-  return playedTypes.some((type) =>
-    matchesRestrictions({ ...playedCard, type }, restrictions, {
-      G,
-      sourceCardId,
-      playerId,
-      zone: event.zone,
-      skipEffectiveType: true,
-    }),
+  const playedTypes = withScopedPlayedTypes(
+    G,
+    event,
+    playedCard,
+    [playedCard.type, ...(event.playedAsTypes ?? [])],
+    restrictions,
+    sourceCardId,
+    playerId,
   );
+  return matchesRestrictions(playedCard, restrictions, {
+    playedTypes,
+    G,
+    sourceCardId,
+    playerId,
+    zone: event.zone,
+    skipEffectiveType: true,
+  });
 }
 
 function distinctPlayedCardNameCount(

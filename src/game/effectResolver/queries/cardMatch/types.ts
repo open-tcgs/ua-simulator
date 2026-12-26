@@ -17,6 +17,8 @@ export type CardMatchContext = {
   chosenTargets?: string[];
   zone?: string;
   skipEffectiveType?: boolean;
+  /** Play history includes both recorded and source-scoped types. */
+  playedTypes?: readonly CardInstance['type'][];
   effectiveEnergy?: number;
   effectivePower?: number;
   effectiveName?: string;

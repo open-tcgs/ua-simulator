@@ -1869,6 +1869,8 @@ There is no second target prompt and no fallback if the outcome is prevented.
 
 - Purpose: Treat matching cards as an additional type for restriction matching without replacing their printed type or changing normal character/event resolution.
 - Required properties: `effectiveType`, `restrictions`, and explicit `targetZones`.
+- For `playedThisTurn`, scoped grants use the play's `originalSourceZone` for `targetZones`. Older events without an origin fall back to the recorded destination. Explicit `anyOf` branch zones still check the card's current location.
+- Optional `abilitySourceRestrictions`: scopes the added type so only restriction checks evaluated on behalf of a matching ability source card observe it (for example, your yellow `<Terrible Tornado>` and `<Hellish Blizzard>` effects). Evaluated against the evaluating source card's live identity without recursing into effective-type rules. When omitted, the treatment applies globally.
 - For a static `continuous` ability, omit `duration`: the treatment is read from the active source at query time.
 - For a resolving ability, set `duration` to `"turn"` or `"permanent"`; this creates an owner-scoped field effect that expires with the normal field-effect lifecycle.
 - Restrictions are evaluated against printed properties, so use `excludeName: "FixtureFG"` for "other than FixtureFG." Include every affected zone explicitly; the full card-area list is `frontLine`, `energyLine`, `hand`, `deck`, `sidelined`, `removal`, `life`, and `under`.
@@ -2751,6 +2753,7 @@ Computes action repetitions at runtime based on field conditions.
 }
 ```
 
+- Restriction-based dynamic counts use the evaluating ability source. Played-card counts combine recorded types with scoped grants at the original play zone, without changing global history.
 - Supported sources include `fieldCount`, `handCount`, `handCountDifference`, `sidelineCount`, `removalCount`, `energyCount`, `lastActionResultCount`, `cardsUnderCount`, `highestFieldBp`, `historyCheck`, `playedCardHistory`, `savedResultCount`, `zoneAggregate`, and `savedResultZoneAggregate`.
 - For `historyCheck` counts of `playedCard` events, `restrictions.isRaided` uses the
   recorded play's Raid flag. The count survives a card leaving the field. Older

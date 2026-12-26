@@ -13,6 +13,9 @@ export const AddEffectiveTypeActionSchema = shapedObject({
   type: z.literal('addEffectiveType'),
   effectiveType: CardTypeSchema,
   restrictions: z.lazy(() => CardRestrictionsSchema),
+  // Optional scope limiting which evaluating ability source cards observe this
+  // added type (e.g. only your yellow <Terrible Tornado> and <Hellish Blizzard>).
+  abilitySourceRestrictions: z.lazy(() => CardRestrictionsSchema).optional(),
   targetZones: z.array(ZonesSchema).min(1),
   // Intrinsic self-only effects remain active when the source card is outside
   // the field. This must be explicit so ordinary field auras stay field-only.
