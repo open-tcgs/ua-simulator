@@ -1,5 +1,5 @@
 {
-  "digestSha256": "6a5b25f31bcb9c5264e391cfefd237dfd5c5a2e867d5981b46cdec90fda49c8f",
+  "digestSha256": "c0400ee6f605620fd9e0fec57c79a51813facdbe66d435dd27c4e3ce2fa4ebe4",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -4356,7 +4356,7 @@
     },
     {
       "name": "deckWindow",
-      "description": "Use lookAtTopDeck, moveLookedCards/playLookedCards, and placeRemainingLookedCards for deck windows. sourceEdge: bottom opens from the bottom of a deck and preserves the same visibility and decision rules. The draw action also accepts sourceEdge; absent means top. deckOwner selects the source and destinations. viewer selects who sees a private look. Both default independently to self relative to the resolver. Only deck sources accept opponent for either field. For sequential private looks, finish the first window before opening a distinct one with deckOwner and viewer set to opponent. decisionOwner: deckOwner lets that player submit its deck-window decision. For a private opponent deck window, viewer: deckOwner assigns both viewing and decisions to its deck owner. Window moves into hand record the actual origin and resolving ability. Selected cards are publicly revealed by default; selectedVisibility: private keeps an opponent-viewed hand entry private until it becomes public or changes zones.",
+      "description": "Use lookAtTopDeck, moveLookedCards/playLookedCards, and placeRemainingLookedCards for deck windows. sourceEdge: bottom opens from the bottom of a deck and preserves the same visibility and decision rules. The draw action also accepts sourceEdge; absent means top. deckOwner selects the source and destinations. viewer selects who sees a private look. Both default independently to self relative to the resolver. Only deck sources accept opponent for either field. For sequential private looks, finish the first window before opening a distinct one with deckOwner and viewer set to opponent. decisionOwner: deckOwner lets that player submit its deck-window decision. For a private opponent deck window, viewer: deckOwner assigns both viewing and decisions to its deck owner. Window moves into hand record the actual origin and resolving ability. Window removals record their original zone and ability cause, then queue removal triggers behind the resolving ability. Selected cards are publicly revealed by default; selectedVisibility: private keeps an opponent-viewed hand entry private until it becomes public or changes zones.",
       "trigger": "lookAtTopDeck",
       "consumers": [
         "moveLookedCards",

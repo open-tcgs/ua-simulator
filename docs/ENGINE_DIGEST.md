@@ -2423,6 +2423,9 @@ Use this family for new translations that inspect, reveal, choose, or place card
   It does not count as drawing. When the opponent sees their own deck, a
   selection into hand with `selectedVisibility: "private"` stays private until
   that hand entry is publicly revealed or the card changes zones.
+- Moving a window card to removal records its original zone and the resolving
+  ability's cause, then queues removal triggers behind the resolving ability.
+  This applies to selected cards, remaining cards, and destination choices.
 - `sourceZone` defaults to `"deck"`. Use `"life"` with `count: "all"` (or a
   covering count) for printed "look at all cards in your Life Area" text; the
   resolver must be both owner and viewer (omit both or use `"self"`).
