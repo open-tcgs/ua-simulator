@@ -55,6 +55,7 @@ import { scheduleDelayedAbilityHandler } from './scheduleDelayedAbility';
 import { forceBlockPairHandler } from './forceBlockPair';
 import { createStateChangeRestrictionHandler } from './createStateChangeRestriction';
 import { winGameHandler } from './winGame';
+import { setEffectiveTypeChoiceHandler } from './setEffectiveTypeChoice';
 import { addEffectiveTypeHandler } from './addEffectiveType';
 import { modifyEnergyGenerationMultiplierHandler } from './modifyEnergyGenerationMultiplier';
 import { ActionHandler, ActionHandlerRegistry } from './types';
@@ -120,5 +121,6 @@ export const actionHandlers: ActionHandlerRegistry = {
   createStateChangeRestriction: createStateChangeRestrictionHandler,
   winGame: winGameHandler,
   addEffectiveType: addEffectiveTypeHandler,
+  setEffectiveTypeChoice: setEffectiveTypeChoiceHandler,
   modifyEnergyGenerationMultiplier: modifyEnergyGenerationMultiplierHandler,
 };

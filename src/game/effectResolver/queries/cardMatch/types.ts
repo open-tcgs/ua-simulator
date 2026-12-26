@@ -1,3 +1,4 @@
+import type { EffectiveTypeUse } from '../../../../types/actions/effectiveTypeChoice';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import type { ProtectionOperationContext } from '@core-types';
 
@@ -16,6 +17,7 @@ export type CardMatchContext = {
   raidAdmission?: (raidCard: CardInstance, targetZone: 'frontLine' | 'energyLine') => boolean;
   chosenTargets?: string[];
   zone?: string;
+  effectiveTypeUse?: EffectiveTypeUse;
   skipEffectiveType?: boolean;
   /** Play history includes both recorded and source-scoped types. */
   playedTypes?: readonly CardInstance['type'][];

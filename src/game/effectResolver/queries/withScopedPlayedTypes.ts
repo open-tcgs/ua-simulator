@@ -31,6 +31,7 @@ export function withScopedPlayedTypes(
         zone: event.originalSourceZone ?? event.zone,
         evaluatingSourceCardId: sourceCardId,
         scopedOnly: true,
+        use: 'playHistory',
         matchesPrintedRestrictions: (
           targetCard,
           targetRestrictions,

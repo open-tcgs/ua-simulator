@@ -53,6 +53,7 @@ function matchesPairedEffect(
     G,
     playerId,
     zone: sourceZone,
+    effectiveTypeUse: 'playCost' as const,
     sourceCardId: effect.sourceCardId,
     skipProtectionCheck: true,
   };
@@ -85,6 +86,7 @@ function matchesLegacyEffect(
     G,
     playerId,
     zone: sourceZone,
+    effectiveTypeUse: 'playCost' as const,
     sourceCardId: effect.sourceCardId,
     skipProtectionCheck: true,
   });

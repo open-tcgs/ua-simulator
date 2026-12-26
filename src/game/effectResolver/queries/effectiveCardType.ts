@@ -1,3 +1,4 @@
+import type { EffectiveTypeUse } from '../../../types/actions/effectiveTypeChoice';
 import type { CardInstance, CardRestrictions, CardType, Field, GameState } from '@core-types';
 import { conditionsMet } from './conditions';
 import { findCardById } from './findCardById';
@@ -20,6 +21,7 @@ const INTRINSIC_SOURCE_ZONES = [
 type EffectiveTypeMatchContext = {
   zone?: string;
   evaluatingSourceCardId?: string;
+  use?: EffectiveTypeUse;
   scopedOnly?: boolean;
   matchesPrintedRestrictions: (
     card: CardInstance,
@@ -76,7 +78,7 @@ export function hasEffectiveCardType(
   if (!container) return false;
 
   const targetZone = context.zone ?? getEffectiveTypeZone(G, card.gameCardId, container.zone);
-  const queryKey = `${card.gameCardId}:${requiredType}:${targetZone}:${context.evaluatingSourceCardId ?? ''}:${context.scopedOnly ? '1' : '0'}`;
+  const queryKey = `${card.gameCardId}:${requiredType}:${targetZone}:${context.evaluatingSourceCardId ?? ''}:${context.use ?? ''}:${context.scopedOnly ? '1' : '0'}`;
   if (activeEffectiveTypeQueries.has(queryKey)) return false;
   activeEffectiveTypeQueries.add(queryKey);
 
@@ -232,6 +234,16 @@ function sourceGrantsEffectiveType(
       action.type === 'addEffectiveType' &&
       action.effectiveType === requiredType &&
       action.targetZones.includes(targetZone as never) &&
+      (!action.choiceKey ||
+        !context.use ||
+        G.fieldEffects.some(
+          (effect) =>
+            effect.type === 'effectiveTypeChoice' &&
+            effect.sourceCardId === sourceCard.gameCardId &&
+            effect.playerId === playerId &&
+            effect.choiceKey === action.choiceKey &&
+            effect.use === context.use,
+        )) &&
       (!intrinsicOnly || action.intrinsic === true) &&
       matchesAbilitySourceScope(
         G,

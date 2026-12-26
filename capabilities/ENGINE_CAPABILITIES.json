@@ -1,5 +1,5 @@
 {
-  "digestSha256": "4275dc0eb2501a94355fe04be8684d1cfef491175145196a2cd6745d8b8ddce2",
+  "digestSha256": "9604cd754ca6ea4072b6daf766934b2bce8a45be3a8e7c44c8a337b1383a2db8",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -37,6 +37,7 @@
         "targetReplacementEffectId",
         "targetGroup",
         "abilitySourceRestrictions",
+        "choiceKey",
         "intrinsic",
         "duration"
       ]
@@ -1164,6 +1165,24 @@
       ]
     },
     {
+      "type": "setEffectiveTypeChoice",
+      "requiredFields": [
+        "type",
+        "choiceKey",
+        "use",
+        "enabled"
+      ],
+      "optionalFields": [
+        "conditions",
+        "executeIfCount",
+        "isInteractive",
+        "chosenTargets",
+        "validTargets",
+        "targetReplacementEffectId",
+        "targetGroup"
+      ]
+    },
+    {
       "type": "setPlayEntryState",
       "requiredFields": [
         "type",
@@ -1896,6 +1915,7 @@
       "addBpReferenceModifier",
       "modifyEnergyGenerationMultiplier",
       "setPlayEntryState",
+      "setEffectiveTypeChoice",
       "lookAtTopDeck",
       "moveLookedCards",
       "playLookedCards",
