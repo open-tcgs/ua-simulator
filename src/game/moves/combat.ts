@@ -14,10 +14,14 @@ import { beginAttackPhaseEnd } from './attackPhaseEnd';
 import {
   hasAbleMustAttackIfAbleAttacker,
   hasRequiredAttacker,
-  isLegalAttacker,
+  hasCannotAttackEffect,
   hasTemporaryCannotAttackEffect,
 } from '../effectResolver/logic/combat/queries';
-import { canDeclareSnipe, hasGrantedKeyword, hasMustAttackIfAble } from '../effectResolver/queries/cardKeywords';
+import {
+  canDeclareSnipe,
+  hasGrantedKeyword,
+  hasMustAttackIfAble,
+} from '../effectResolver/queries/cardKeywords';
 import { getAttacker } from '../effectResolver/queries/getAttacker';
 import { FieldZone } from '@core-types';
 import { isResting } from '../selectors/cardRuntime';
@@ -156,7 +160,7 @@ export function canStartAttack(
   if (attackerCardId !== undefined || (phase !== undefined && phase !== 'ATTACK_DECLARATION')) {
     return false;
   }
-  if (!attacker || !isLegalAttacker(G, attacker, currentPlayer)) return false;
+  if (!attacker || hasCannotAttackEffect(G, attacker, currentPlayer)) return false;
   if (
     zone === 'energyLine' &&
     !hasGrantedKeyword(attacker, 'attackFromEnergyLine', G, currentPlayer)

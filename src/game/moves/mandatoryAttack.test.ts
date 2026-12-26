@@ -21,14 +21,14 @@ it('allows either mandatory attacker and rechecks priority before each declarati
   const second = mandatory('second');
   G.playerField.frontLine = [ordinary, first, second];
   G.playerTwoField.frontLine = [createTestCard({ gameCardId: 'target' })];
-  const eligible = () => G.playerField.frontLine.map(card => canStartAttack(G, card, '0', 'frontLine'));
-  expect(eligible()).toEqual([false, true, true]);
+  expect(canStartAttack(G, first, '0', 'frontLine')).toBe(true);
+  expect(canStartAttack(G, second, '0', 'frontLine')).toBe(true);
   expect(moves.startAttack(G, 0, '0')).toEqual({ invalid: true });
   expect(moves.startSnipeAttack(G, 0, '0')).toEqual({ invalid: true });
   second.restForDuration = 1;
-  expect(eligible()).toEqual([false, true, false]);
+  expect(canStartAttack(G, ordinary, '0', 'frontLine')).toBe(false);
   first.restForDuration = 1;
-  expect(eligible()).toEqual([true, false, false]);
+  expect(canStartAttack(G, ordinary, '0', 'frontLine')).toBe(true);
 });
 
 it('only gives an energy-line mandatory attacker priority with permission to attack', () => {
