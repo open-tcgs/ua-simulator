@@ -255,6 +255,17 @@ function nextBpReplacement(
   }
 }
 
+function remainingBpTargets(G: GameState, change: NonNullable<PendingMoveReplacement['bpChange']>) {
+  const { targetIds, targetLocations } = change;
+  if (!targetLocations) return targetIds;
+  // Keep the original selection order and never add newly eligible cards.
+  return targetIds.filter((id) => {
+    const original = targetLocations[id];
+    const current = findCardContainer(G, id);
+    return original && current?.playerId === original.playerId && current.zone === original.zone;
+  });
+}
+
 export function continueBpChange(
   G: GameState,
   change: NonNullable<PendingMoveReplacement['bpChange']>,
@@ -263,9 +274,10 @@ export function continueBpChange(
     sourceAbilityId: change.sourceAbilityId,
   },
 ): number | ResolutionResult {
-  const { action: resolvedAction, targetIds, sourceCardId, playerId, amount, lastCount } = change;
+  const { action: resolvedAction, sourceCardId, playerId, amount, lastCount } = change;
   const offer = nextBpReplacement(G, change, ctx);
   if (offer) return offer;
+  const targetIds = remainingBpTargets(G, change);
   const decreasedIds = applyModifyBPToTargets(
     G,
     resolvedAction,

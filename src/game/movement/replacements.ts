@@ -1009,6 +1009,15 @@ function findEnergyReplacement(
   };
 }
 
+function captureBpTargetLocations(G: GameState, ids: string[]) {
+  const locations: Record<string, { playerId: string; zone: string }> = {};
+  for (const id of ids) {
+    const location = findCardContainer(G, id);
+    if (location) locations[id] = { playerId: location.playerId, zone: location.zone };
+  }
+  return locations;
+}
+
 export function offerBpReplacement(
   G: GameState,
   cardId: string,
@@ -1040,7 +1049,10 @@ export function offerBpReplacement(
   );
   // The original operation is a BP change. A decline never replays a zone change.
   const pending = G.activeResolution?.pendingMoveReplacement;
-  if (pending) pending.bpChange = change;
+  if (pending) {
+    change.targetLocations ??= captureBpTargetLocations(G, change.targetIds);
+    pending.bpChange = change;
+  }
   return createMoveReplacementWait(replacement.playerId);
 }
 

@@ -33,7 +33,7 @@ import { isOwnerChosenMove } from '../../queries/isOwnerChosenMove';
 import { isProtectedFromAction } from '../../queries/isProtectedFromAction';
 import { isAreaTarget } from '../../queries/resolveTargetIds';
 import { ResolutionResult } from '../../types';
-import { executeActions } from '../../execute';
+import { dispatchResumedActionEvents, executeActions } from '../../execute';
 import { switchStateHandler } from '../../../actions/switchState';
 import { recordSuccessfulSavedMove } from '../../../actions/saveActionResult';
 import { moveTargetCards } from '../../../actions/moveToZone';
@@ -263,7 +263,11 @@ function continueReplacementAction(
   nextCount: number,
 ): ResolutionResult | number {
   const continuation = pending.continuation;
-  if (pending.bpChange) return continueBpChange(G, pending.bpChange);
+  if (pending.bpChange) {
+    const result = continueBpChange(G, pending.bpChange);
+    dispatchResumedActionEvents(G, pending.bpChange.playerId);
+    return result;
+  }
   if (continuation?.bpRetirement) {
     return continueBpRetirement(
       G,

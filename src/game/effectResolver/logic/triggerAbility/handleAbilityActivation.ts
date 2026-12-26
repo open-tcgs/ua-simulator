@@ -311,7 +311,7 @@ function isPotentiallyReplaceableMovementAction(action: EffectAction): boolean {
   if (action.type === 'sideline') return true;
   if (
     (action.type === 'moveToZone' || action.type === 'reveal') &&
-    ['sidelined', 'removal', 'hand', 'deck', 'life'].includes(action.destinationZone ?? '')
+    ['sidelined', 'removal', 'hand', 'deck', 'life', 'under'].includes(action.destinationZone ?? '')
   )
     return true;
   if (action.type === 'modifyBP') return canReduceBP(action);

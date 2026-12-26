@@ -1542,7 +1542,10 @@ For passive field-wide energy gains, use `gainEnergyGeneration` and `generateEne
     front line. Set `departureCauses: ["opponentAbility"]` and `optional: true`.
     The owner can move the source to energy before it leaves the field or
     receives a negative modifyBP from an opponent, including a conditional or
-    dynamic reduction. Declining resumes the original operation. If displacement
+    dynamic reduction. Automatic effects that attach the source under a card
+    also offer this choice. Declining resumes the original operation. Suspended
+    reductions count only original targets still in their original zones and
+    dispatch BP triggers before the next action. If displacement
     would prevent entry into a full energy line, the displaced card stays in
     place and the original effect resumes. Battle, costs and rule retirements
     do not qualify.

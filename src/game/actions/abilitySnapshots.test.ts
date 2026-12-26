@@ -287,3 +287,114 @@ it('clears a reused rest result before the next prompt when no target qualifies'
   expect(G.activeResolution.savedActionResults?.rested).toEqual([]);
   expect(G.activeResolution.savedActionResultBps?.rested).toEqual({});
 });
+
+function automaticEffect(actions: CardAbility['actions'], extraTarget = false, fullLine = false) {
+  const G = createTestGameState({ activeResolution: undefined });
+  const source = createTestCard({ gameCardId: 'host', power: 4000 });
+  G.playerField.frontLine = [source];
+  G.playerField.deck = [
+    createTestCard({ gameCardId: 'reward' }),
+    createTestCard({ gameCardId: 'next' }),
+  ];
+  G.playerTwoField.frontLine = [
+    createTestCard({ gameCardId: 'target', power: 4000, abilities: [ability] }),
+  ];
+  if (extraTarget)
+    G.playerTwoField.frontLine.push(createTestCard({ gameCardId: 'other', power: 4000 }));
+  if (fullLine)
+    G.playerTwoField.energyLine = ['a', 'b', 'c', 'd'].map((gameCardId) =>
+      createTestCard({ gameCardId, power: 4000 }),
+    );
+  return {
+    G,
+    source,
+    start() {
+      handleAbilityActivation(
+        G,
+        source,
+        { id: 'auto', timing: 'onPlayed', actions },
+        '0',
+        'onPlayed',
+        { playerId: '0' },
+        { executeActions },
+      );
+      expect(resolvePendingAbilityQueue(G, '0')).toMatchObject({
+        stage: 'pickMoveReplacement',
+        playerId: '1',
+      });
+    },
+  };
+}
+it.each([false, true])(
+  'dispatches the surviving reduction before play resumes (accept = %s)',
+  (accept) => {
+    const { G, source, start } = automaticEffect(
+      [{ type: 'modifyBP', target: 'opponentFrontLine', amount: -1000 }],
+      accept,
+    );
+    source.abilities = [
+      {
+        id: 'observe',
+        timing: 'bpDecreased',
+        conditions: [{ type: 'isNotSource' }],
+        actions: [{ type: 'draw', count: 1 }],
+      },
+    ];
+    const before = G.playerField.hand.length;
+    start();
+    const decision = G.activeResolution?.resolutionDecision;
+    const result = accept
+      ? acceptMoveReplacement(G, '1', 'target', decision)
+      : declineMoveReplacement(G, '1', decision);
+    expect(result).toMatchObject({ status: 'COMPLETE' });
+    expect(G.playerField.hand).toHaveLength(before + 1);
+    executeActions(G, [], 'host', '0', 0);
+    expect(G.playerField.hand).toHaveLength(before + 1);
+  },
+);
+it('excludes displaced characters from resumed area reductions and the action count', () => {
+  const { G, start } = automaticEffect(
+    [
+      {
+        type: 'modifyBP',
+        target: 'opponentAll',
+        amount: -1000,
+        restrictions: { zones: ['frontLine', 'energyLine'], targetField: 'opponent' },
+      },
+      { type: 'draw', count: 1, executeIfCount: { operator: '==', value: 4 } },
+    ],
+    true,
+    true,
+  );
+  const before = G.playerField.hand.length;
+  start();
+  expect(
+    acceptMoveReplacement(G, '1', 'target', G.activeResolution?.resolutionDecision),
+  ).toMatchObject({ stage: 'pickFieldReplacement' });
+  expect(replaceFieldCard(G, 'a', G.pendingPlayCard?.resolutionDecision)).toMatchObject({
+    status: 'COMPLETE',
+  });
+  const removed = G.playerTwoField.removal.find((c) => c.gameCardId === 'a')!;
+  expect(removed).toBeDefined();
+  expect(resolvedBpDelta(G, removed)).toBe(0);
+  const events = G.turnHistory.events.filter((e) => e.type === 'bpDecreased');
+  expect(events.map((e) => e.cardId).sort()).toEqual(['b', 'c', 'd', 'other']);
+  expect(G.playerField.hand).toHaveLength(before + 1);
+});
+it.each([false, true])(
+  'offers replacement before an automatic attachment (accept = %s)',
+  (accept) => {
+    const { G, start } = automaticEffect([
+      { type: 'moveToZone', target: 'opponentFrontLine', destinationZone: 'under' },
+    ]);
+    start();
+    expect(G.playerTwoField.frontLine[0]?.gameCardId).toBe('target');
+    const decision = G.activeResolution?.resolutionDecision;
+    if (accept) acceptMoveReplacement(G, '1', 'target', decision);
+    else declineMoveReplacement(G, '1', decision);
+    expect(G.playerField.frontLine[0].cardsUnder?.map((c) => c.gameCardId) ?? []).toEqual(
+      accept ? [] : ['target'],
+    );
+    expect(G.playerTwoField.energyLine.map((c) => c.gameCardId)).toEqual(accept ? ['target'] : []);
+  },
+);

@@ -53,6 +53,8 @@ export interface PendingMoveReplacement {
   bpChange?: {
     action: Extract<EffectAction, { type: 'modifyBP' }>;
     targetIds: CardInstanceId[];
+    /** Original locations, captured only when a BP action pauses. */
+    targetLocations?: Record<CardInstanceId, { playerId: string; zone: string }>;
     nextIndex: number;
     sourceCardId: CardInstanceId;
     playerId: string;
