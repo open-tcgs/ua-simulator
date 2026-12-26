@@ -460,6 +460,15 @@ function finalizeMoveLookedCardsSelection(
         turnPlayerId: active.turnPlayerId,
       },
     );
+  } else if (
+    deckWindow.privateViewerId &&
+    isPrivateDeckWindowHandMove(deckWindow, destination) &&
+    currentAction.selectedVisibility === 'private' &&
+    selectedIds.length
+  ) {
+    G.privateDeckWindowHandCardIds = [
+      ...new Set([...(G.privateDeckWindowHandCardIds ?? []), ...selectedIds]),
+    ];
   }
   cardStorage.replaceZone(deckWindow, 'cards', selection.remainingCards);
   cardStorage.replaceZone(deckWindow, 'selectedCards', selection.orderedSelectedCards);
