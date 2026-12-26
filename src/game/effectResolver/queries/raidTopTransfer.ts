@@ -56,7 +56,10 @@ function isValidTransferTarget(
   sourceCardId: string,
   playerId: string,
 ): boolean {
-  if (target.gameCardId === sourceCardId || target.restForDuration !== 0) return false;
+  if (target.gameCardId === sourceCardId) return false;
+  // An unattacked base can be resting. Explicit posture restrictions still apply below.
+  if (target.restForDuration !== 0 && action.restrictions?.hasAttackedThisTurn !== false)
+    return false;
   if (
     !isRaidTargetMatch(source, target, {
       G,

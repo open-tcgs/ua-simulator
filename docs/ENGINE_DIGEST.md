@@ -253,8 +253,11 @@ extra authored conditions to simulate this timing.
   which selects where the consumed under-card goes.
 - Damage-trigger suppression respects the continuous ability's conditions and
   ability suppression, including temporary abilities.
-- `transferRaidTop` directly Raids the resolving top onto another legal active
-  front-line base. The old base remains with the old unit's rest state; effects
+- `transferRaidTop` directly Raids the resolving top onto another legal
+  front-line base. By default the base must be active. With
+  `hasAttackedThisTurn: false`, a resting base that has not attacked is also
+  eligible. Explicit `isResting` restrictions still apply. A readied attacker
+  fails the history check. The old base remains with the old unit's rest state; effects
   received by the old unit are cleared. The new top gets its on-play timing;
   the restored old base does not. There is no intermediate off-field zone.
 - `handToSidelineRequiredEnergy.alternate` supplies an optional per-instance
