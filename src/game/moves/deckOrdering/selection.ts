@@ -379,6 +379,11 @@ function applyMoveLookedCardsDestination(
     destinationCardId,
     cards: orderedSelectedCards,
     suppressHandReveal: isPrivateDeckWindowHandMove(deckWindow, destination),
+    privateWindowHandEntry:
+      (deckWindow.viewerId ?? deckWindow.privateViewerId) === playerId &&
+      playerId !== active.playerId &&
+      currentAction.selectedVisibility === 'private' &&
+      isPrivateDeckWindowHandMove(deckWindow, destination),
     sourceZone: deckWindow.sourceZone,
     sourceEdge: deckWindow.sourceEdge,
     sourcePlayerId: active.playerId ?? playerId,
@@ -460,15 +465,6 @@ function finalizeMoveLookedCardsSelection(
         turnPlayerId: active.turnPlayerId,
       },
     );
-  } else if (
-    deckWindow.privateViewerId &&
-    isPrivateDeckWindowHandMove(deckWindow, destination) &&
-    currentAction.selectedVisibility === 'private' &&
-    selectedIds.length
-  ) {
-    G.privateDeckWindowHandCardIds = [
-      ...new Set([...(G.privateDeckWindowHandCardIds ?? []), ...selectedIds]),
-    ];
   }
   cardStorage.replaceZone(deckWindow, 'cards', selection.remainingCards);
   cardStorage.replaceZone(deckWindow, 'selectedCards', selection.orderedSelectedCards);

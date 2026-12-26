@@ -20,8 +20,6 @@ import type {
 export interface GameState {
   // ... existing fields ...
   privateLookRemainders?: CardInstanceId[];
-  /** Identities privately selected into hand by a deck-owner window. */
-  privateDeckWindowHandCardIds?: CardInstanceId[];
   playerField: Field;
   playerTwoField: Field;
   turn: number;

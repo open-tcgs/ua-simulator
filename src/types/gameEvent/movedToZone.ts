@@ -10,6 +10,7 @@ export const MovedToZoneEventSchema = z
     cardId: z.string(),
     from: z.string(),
     to: z.string(),
+    privateWindowHandEntry: z.literal(true).optional(),
     playerId: z.string(),
     turnPlayerId: z.string().optional(),
     cardType: CardTypeSchema.optional(),

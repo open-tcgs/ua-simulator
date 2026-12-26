@@ -1,5 +1,6 @@
 import type { GameState } from '../types/gameState/state';
 import type { CardInstance } from './atoms/runtimeCard';
+import { clearPrivateWindowHandEntry } from './movement/cardStorage';
 
 export function hiddenCardBack(index: number, zone?: string): CardInstance {
   return {
@@ -43,4 +44,28 @@ export function redactOrderedDecks(G: GameState): GameState {
     };
   }
   return view;
+}
+
+export function redactPrivateWindowHandSelections(G: GameState, viewer: string | null): GameState {
+  let state = G;
+  const owners = { playerField: G.playerId ?? '0', playerTwoField: G.playerTwoId ?? '1' };
+  for (const key of ['playerField', 'playerTwoField'] as const) {
+    const field = G[key];
+    if (!field.hand.some((card) => card.privateWindowHandEntry)) continue;
+    const isOwner = viewer === owners[key];
+    const hand = field.hand.map((card, i) =>
+      card.privateWindowHandEntry && !isOwner && card.visibility !== 'public'
+        ? hiddenCardBack(i, 'hand')
+        : clearPrivateWindowHandEntry(card),
+    );
+    state = { ...state, [key]: { ...field, hand } };
+  }
+  const history = G.turnHistory;
+  const events = history.events.filter(
+    (event) =>
+      event.type !== 'movedToZone' || !event.privateWindowHandEntry || event.playerId === viewer,
+  );
+  return events.length === history.events.length
+    ? state
+    : { ...state, turnHistory: { ...history, events } };
 }

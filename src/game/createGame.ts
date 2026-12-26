@@ -2,7 +2,7 @@ import { cardStorage } from './movement/cardStorage';
 import { redactHandReservation } from './privateHandView';
 import { OpponentRandomPlugin } from './opponentRandom';
 import { findCardContainer } from './effectResolver/queries/findCardContainer';
-import { redactOrderedDecks } from './privateLookView';
+import { redactOrderedDecks, redactPrivateWindowHandSelections } from './privateLookView';
 import { setTurnPhase } from './turnPhase';
 import { getDecisionOwner } from './decisionOwnership';
 import type { Ctx, Game, PhaseConfig } from 'boardgame.io';
@@ -238,7 +238,7 @@ const playerView: NonNullable<Game<GameState>['playerView']> = ({ G, ctx, player
   const windows = redactPrivateDeckWindowState(hands, playerID, ctx);
   const departures = redactPrivateDepartureState(windows, playerID);
   const view = redactOrderedDecks(redactPrivateMovementPaymentState(departures, playerID));
-  return redactPrivateDrawLabels(view, playerID);
+  return redactPrivateDrawLabels(redactPrivateWindowHandSelections(view, playerID), playerID);
 };
 
 export function createGame(

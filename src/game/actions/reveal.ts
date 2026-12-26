@@ -28,6 +28,7 @@ import { setSavedActionResult } from './saveActionResult';
 import { queuePublicRevealAbilities } from '../effectResolver/logic/queuePublicRevealAbilities';
 import { getDepartedPrivateCards } from '../effectResolver/queries/departedPrivateCards';
 import { recordUnderCardReveal } from './underCardReveal';
+import { clearRevealedWindowHandEntries } from '../movement/cardStorage';
 
 type RevealExecutionContext = {
   sourceZone: string;
@@ -120,6 +121,12 @@ function recordReveals(
   resolvingPlayerId: string,
   context?: ResolverContext,
 ) {
+  if (sourceZone === 'hand') {
+    clearRevealedWindowHandEntries(
+      getPlayerField(G, revealedPlayerId).hand,
+      cards.map((card) => card.gameCardId),
+    );
+  }
   const batchId = (G.publicRevealBatchSequence = (G.publicRevealBatchSequence ?? 0) + 1);
   if (!G.activeResolution) {
     G.activeResolution = {

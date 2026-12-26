@@ -39,7 +39,7 @@ export function getDeckWindowDecisionOwnerId(
   active: ActiveResolution | undefined = G.activeResolution,
 ): string {
   const action = getCurrentAction(active);
-  const lookId = action && getLookId(action);
+  const lookId = getCurrentDeckWindowId(active);
   const deckWindow = lookId ? active?.deckWindows?.[lookId] : undefined;
   if (deckWindow?.privateViewerId) return deckWindow.privateViewerId;
   if (!deckWindow || !isDeckOwnerDecision(action)) {
@@ -47,6 +47,12 @@ export function getDeckWindowDecisionOwnerId(
   }
 
   return getDeckWindowOwnerId(deckWindow, resolverPlayerId);
+}
+
+/** A prompt can refer to an earlier window after another look has opened. */
+export function getCurrentDeckWindowId(active: ActiveResolution | undefined): string | undefined {
+  const action = getCurrentAction(active);
+  return action ? getLookId(action) : active?.activeDeckWindowId;
 }
 
 function getCurrentAction(active: ActiveResolution | undefined): EffectAction | undefined {
