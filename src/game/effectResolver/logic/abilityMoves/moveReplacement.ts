@@ -11,6 +11,7 @@ import {
 } from '@core-types';
 import { captureRaidBaseResult } from '../../../actions/saveRaidBase';
 import { appendSavedSidelineResult } from '../../../actions/saveActionResult';
+import { continueBpChange } from '../../../actions/modifyBP';
 import { continueBpRetirement } from '../../../actions/retireZeroBp';
 import { recordResolvedBp } from '../../../attributes/recordResolvedBp';
 import { moveCard } from '../../../movement/movement';
@@ -261,6 +262,7 @@ function continueReplacementAction(
   nextCount: number,
 ): ResolutionResult | number {
   const continuation = pending.continuation;
+  if (pending.bpChange) return continueBpChange(G, pending.bpChange);
   if (continuation?.bpRetirement) {
     return continueBpRetirement(
       G,
@@ -720,12 +722,37 @@ export function acceptMoveReplacement(
     runPaidReplacementSuccess(G, playerId, pending);
     return continuePaidReplacementCleanup(G, playerId, pending, outcome.positiveFieldCardIds);
   }
+  return finishAcceptedMove(G, playerId, pending, outcome);
+}
+
+function finishAcceptedMove(
+  G: GameState,
+  playerId: string,
+  pending: PendingMoveReplacement,
+  outcome: { runFollowUp: boolean; suppressCountIncrement: boolean },
+) {
+  if (pending.replacement.effectType === 'moveToEnergyInstead')
+    return finishEnergyReplacement(G, pending);
   if (outcome.runFollowUp) applyPostReplacementActions(G, pending, playerId);
   return finishMoveReplacement(
     G,
     playerId,
     pending,
     getReplacementResolutionCount(pending, outcome.suppressCountIncrement),
+  );
+}
+
+export function finishEnergyReplacement(G: GameState, pending: PendingMoveReplacement) {
+  const change = pending.bpChange;
+  if (change) {
+    change.targetIds.splice(change.nextIndex - 1, 1);
+    change.nextIndex--;
+  }
+  return finishMoveReplacement(
+    G,
+    pending.replacement.playerId,
+    pending,
+    getReplacementResolutionCount(pending, true),
   );
 }
 
@@ -780,6 +807,10 @@ function resumeReplayedMove(
   pending: PendingMoveReplacement,
   reason: 'declined' | 'failedPayment',
 ): ResolutionResult | typeof INVALID_MOVE {
+  if (pending.bpChange && G.activeResolution) {
+    G.activeResolution.pendingMoveReplacement = undefined;
+    return finishMoveReplacement(G, playerId, pending, 0);
+  }
   const result = replayOriginalMove(G, pending, reason);
   if (isWaitingResult(result)) return result;
   clearReplayedMovementReplacement(G, pending);

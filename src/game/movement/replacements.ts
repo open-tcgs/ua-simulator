@@ -10,6 +10,7 @@ import {
   canSearchUnderCardMoveReplacement,
   findUnderCardSelfMoveReplacement,
 } from '../effectResolver/mutators/underCardSidelineReplacement';
+import { canMoveAutomaticLineSource } from '../effectResolver/queries/canMoveAutomaticLineSource';
 import { canEnterFieldZone } from '../effectResolver/queries/canEnterFieldZone';
 import { canAffordCost } from '../effectResolver/queries/canAffordCost';
 import { conditionsMet } from '../effectResolver/queries/conditions';
@@ -966,6 +967,83 @@ export function offerLineOverflowReplacement(
   return createMoveReplacementWait(placement.playerId);
 }
 
+function isOpponentAbility(G: GameState, ownerId: string, cause?: ZoneChangeCause) {
+  return (
+    cause?.category === 'ability' &&
+    !!cause.sourcePlayerId &&
+    cause.sourcePlayerId === getOpponentControllerId(G, ownerId)
+  );
+}
+
+function findEnergyReplacement(
+  G: GameState,
+  cardId: string,
+  cause: ZoneChangeCause | undefined,
+): PendingMoveReplacement['replacement'] | undefined {
+  const source = findCardContainer(G, cardId);
+  if (source?.zone !== 'frontLine' || !isOpponentAbility(G, source.playerId, cause)) return;
+  const card = findCardById(G, cardId);
+  if (!card || isCardAbilitiesSuppressed(card, G)) return;
+  const ability = getAllAbilities(card, G).find(
+    (a) =>
+      a.actions.some(
+        (action) =>
+          action.type === 'replacementEffect' && action.effectType === 'moveToEnergyInstead',
+      ) &&
+      canUseMoveReplacementAbility(
+        G,
+        card,
+        a,
+        source,
+        getTurnPlayerId(G, G.activeResolution?.context),
+      ),
+  );
+  if (!ability || !canMoveAutomaticLineSource(G, source.playerId, cardId)) return;
+  return {
+    effectType: 'moveToEnergyInstead',
+    playerId: source.playerId,
+    sourceCardId: cardId,
+    abilityId: ability.id,
+    validReplacementCardIds: [cardId],
+    destinationZone: 'energyLine',
+  };
+}
+
+export function offerBpReplacement(
+  G: GameState,
+  cardId: string,
+  change: NonNullable<PendingMoveReplacement['bpChange']>,
+  ctx?: ResolverContext,
+) {
+  const active = G.activeResolution;
+  if (!active || active.pendingMoveReplacement) return;
+  const cause: ZoneChangeCause = {
+    category: 'ability',
+    sourcePlayerId: change.playerId,
+    sourceCardId: change.sourceCardId,
+  };
+  const replacement = findEnergyReplacement(G, cardId, cause);
+  if (!replacement) return;
+  setPendingMoveReplacement(
+    G,
+    cardId,
+    'energyLine',
+    replacement,
+    change.sourceCardId,
+    cause,
+    ctx,
+    undefined,
+    false,
+    replacement,
+    [],
+    undefined,
+  );
+  // The original operation is a BP change. A decline never replays a zone change.
+  const pending = G.activeResolution?.pendingMoveReplacement;
+  if (pending) pending.bpChange = change;
+  return createMoveReplacementWait(replacement.playerId);
+}
+
 function blindDeckReplacement(
   G: GameState,
   card: CardInstance,
@@ -1125,6 +1203,10 @@ function findSelfMoveReplacement(
     return undefined;
   }
 
+  if (flags.canSearchFieldDeparture && canInterruptDeparture(G, cause)) {
+    const energy = findEnergyReplacement(G, card.gameCardId, cause);
+    if (energy) return energy;
+  }
   const abilities = getAllAbilities(card, G);
   const triggerContext = createSelfMoveTriggerContext(source, toZone, cause, turnPlayerId);
   for (const ability of abilities) {
@@ -1233,15 +1315,17 @@ export function canPayOfferedMovementReplacement(
   const { originalMove, replacement } = pending;
   const source = findCardContainer(G, originalMove.cardId);
   if (!source || source.playerId !== replacement.playerId) return false;
-  const candidate = findMoveReplacement(
-    G,
-    originalMove.cardId,
-    originalMove.toZone,
-    source,
-    originalMove.cause,
-    getTurnPlayerId(G, { turnPlayerId: originalMove.turnPlayerId }),
-    pending.bypassReplacementSourceIds ?? [],
-  );
+  const candidate = pending.bpChange
+    ? findEnergyReplacement(G, originalMove.cardId, originalMove.cause)
+    : findMoveReplacement(
+        G,
+        originalMove.cardId,
+        originalMove.toZone,
+        source,
+        originalMove.cause,
+        getTurnPlayerId(G, { turnPlayerId: originalMove.turnPlayerId }),
+        pending.bypassReplacementSourceIds ?? [],
+      );
   return (
     !!candidate &&
     matchesOfferedReplacement(candidate, replacement) &&

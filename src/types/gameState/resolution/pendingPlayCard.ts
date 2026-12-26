@@ -56,6 +56,7 @@ export interface PendingPlayCard {
   lineMovementBatch?: PendingLineMovementBatch;
   /** The card has already entered and reduced the capacity of its line. */
   correctFrontLineCapacity?: true;
+  energyReplacement?: import('./pendingMoveReplacement').PendingMoveReplacement;
   requiredMovement?: boolean;
   placementKind?: 'movement';
   /** Original top-level play intent, preserved when overflow rewrites playMode to effect. */

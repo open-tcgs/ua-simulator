@@ -1,5 +1,5 @@
 {
-  "digestSha256": "9604cd754ca6ea4072b6daf766934b2bce8a45be3a8e7c44c8a337b1383a2db8",
+  "digestSha256": "1309b6e3abc9317fee8a90021ef683da81007a449d4565866e3488d2bbc8b59c",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -1287,6 +1287,7 @@
         "playEvent",
         "resultKey",
         "count",
+        "saveRestedAs",
         "affinityResultKey",
         "restrictions"
       ]
@@ -2040,6 +2041,7 @@
       "sidelineRaidTopInstead",
       "raidTopReturnToHandInstead",
       "underCardSidelineInstead",
+      "moveToEnergyInstead",
       "placeTopDeckUnderInstead",
       "sidelinedToEnergyLine",
       "specialTriggerHandRedirect",

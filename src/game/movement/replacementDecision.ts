@@ -130,9 +130,11 @@ function commitAcceptedReplacement(
   const underCard = ['underCardSidelineInstead', 'placeTopDeckUnderInstead'].includes(
     pending.replacement.effectType,
   );
-  const replacesSelf =
-    pending.replacement.effectType === 'sidelineRaidTopInstead' ||
-    pending.replacement.effectType === 'removeSelfInstead';
+  const replacesSelf = [
+    'moveToEnergyInstead',
+    'sidelineRaidTopInstead',
+    'removeSelfInstead',
+  ].includes(pending.replacement.effectType);
   const { originalMove, replacement } = pending;
   const ability = getReplacementAbility(G, pending);
   if (!replacesSelf && !payAcceptedSubstitute(G, cardId, pending))
@@ -281,6 +283,18 @@ function commitReplacementMove(
   destinationZone: string,
   pending: PendingMoveReplacement,
 ): ResolutionResult | void {
+  if (pending.replacement.effectType === 'moveToEnergyInstead') {
+    const resolution = commitMoveCard(G, cardId, destinationZone, cardId, undefined, {
+      category: 'ability',
+      sourceCardId: cardId,
+      sourcePlayerId: pending.replacement.playerId,
+    });
+    if (resolution && G.pendingPlayCard) {
+      G.pendingPlayCard.energyReplacement = pending;
+      G.pendingPlayCard.requiredMovement = true;
+    }
+    return resolution;
+  }
   return commitMoveCard(
     G,
     cardId,
@@ -402,6 +416,7 @@ function canDeclineReplacement(pending: PendingMoveReplacement, playerId: string
   const requiresOwner =
     pending.replacement.replacementCost ||
     isPaidSidelineReplacement(pending) ||
+    pending.replacement.effectType === 'moveToEnergyInstead' ||
     pending.replacement.effectType === 'placeTopDeckUnderInstead' ||
     pending.replacement.effectType === 'removeSelfInstead';
   return !requiresOwner || canDeclinePaidReplacement(pending, playerId);

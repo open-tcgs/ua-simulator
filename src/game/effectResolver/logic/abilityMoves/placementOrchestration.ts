@@ -1,3 +1,4 @@
+import { finishEnergyReplacement } from './moveReplacement';
 import { offerLineOverflowReplacement } from '../../../movement/replacements';
 import { validateLineOverflowChoice } from '../../../movement/replacementDecision';
 import { executeActions } from '../../execute';
@@ -608,6 +609,10 @@ function completeMovementPlacement(
     cause,
   );
   if (result) return result;
+  if (pending.energyReplacement) {
+    G.pendingPlayCard = undefined;
+    return finishEnergyReplacement(G, pending.energyReplacement);
+  }
   const count = recordPendingPlacement(G, pending, zone, eventCountBefore);
   return (
     completePendingPlacement(G, pending, 'placed', count) ?? resolvePendingAbilityQueue(G, playerId)

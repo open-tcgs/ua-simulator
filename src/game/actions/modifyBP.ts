@@ -1,4 +1,5 @@
-import { GameState, ModifyBPAction } from '@core-types';
+import { offerBpReplacement } from '../movement/replacements';
+import { GameState, ModifyBPAction, PendingMoveReplacement } from '@core-types';
 import { recordResolvedBp } from '../attributes/recordResolvedBp';
 import {
   findCardById,
@@ -43,17 +44,16 @@ function resolveModifyBPTargetIds(
   return targetIds.length === 0 && !action.target ? [sourceCardId] : targetIds;
 }
 
-function applyBPChange(
+function eligibleBpTarget(
   G: GameState,
   action: ModifyBPAction,
   targetId: string,
   sourceCardId: string,
   playerId: string,
   amount: number,
-  ctx?: ResolverContext,
-): BPChangeResult {
+) {
   const card = findCardById(G, targetId);
-  if (!card) return {};
+  if (!card) return;
   const isArea = isAreaTarget(action.target);
   if (
     isTargetProtected(
@@ -69,8 +69,21 @@ function applyBPChange(
       amount,
     )
   )
-    return {};
-  if (!checkRestrictions(G, card, action, sourceCardId, playerId)) return {};
+    return;
+  return checkRestrictions(G, card, action, sourceCardId, playerId) ? card : undefined;
+}
+
+function applyBPChange(
+  G: GameState,
+  action: ModifyBPAction,
+  targetId: string,
+  sourceCardId: string,
+  playerId: string,
+  amount: number,
+  ctx?: ResolverContext,
+): BPChangeResult {
+  const card = eligibleBpTarget(G, action, targetId, sourceCardId, playerId, amount);
+  if (!card) return {};
 
   recordResolvedBp(G, {
     targetCardId: card.gameCardId,
@@ -210,6 +223,49 @@ export const modifyBPHandler = (
   if (!Number.isFinite(amount)) return action.resultCountMode === 'preserve' ? lastCount : 0;
 
   const resolvedAction = resolveBPDuration(G, action, sourceCardId, playerId, ctx);
+  return continueBpChange(
+    G,
+    {
+      action: resolvedAction,
+      targetIds,
+      nextIndex: 0,
+      sourceCardId,
+      playerId,
+      amount,
+      lastCount,
+      sourceAbilityId: ctx?.sourceAbilityId,
+    },
+    ctx,
+  );
+};
+
+function nextBpReplacement(
+  G: GameState,
+  change: NonNullable<PendingMoveReplacement['bpChange']>,
+  ctx: ResolverContext,
+) {
+  const { action: resolvedAction, targetIds, sourceCardId, playerId, amount } = change;
+  if (amount < 0 && G.activeResolution) {
+    for (let i = change.nextIndex; i < targetIds.length; i++) {
+      const id = targetIds[i];
+      if (!eligibleBpTarget(G, resolvedAction, id, sourceCardId, playerId, amount)) continue;
+      const offer = offerBpReplacement(G, id, { ...change, nextIndex: i + 1 }, ctx);
+      if (offer) return offer;
+    }
+  }
+}
+
+export function continueBpChange(
+  G: GameState,
+  change: NonNullable<PendingMoveReplacement['bpChange']>,
+  ctx: ResolverContext = {
+    triggerContext: G.activeResolution?.context,
+    sourceAbilityId: change.sourceAbilityId,
+  },
+): number | ResolutionResult {
+  const { action: resolvedAction, targetIds, sourceCardId, playerId, amount, lastCount } = change;
+  const offer = nextBpReplacement(G, change, ctx);
+  if (offer) return offer;
   const decreasedIds = applyModifyBPToTargets(
     G,
     resolvedAction,
@@ -219,7 +275,7 @@ export const modifyBPHandler = (
     amount,
     ctx,
   );
-  const resultCount = getFixedResultCount(action, targetIds.length, lastCount);
+  const resultCount = getFixedResultCount(resolvedAction, targetIds.length, lastCount);
   const turnPlayerId = getTurnPlayerId(G, ctx?.triggerContext) ?? G.turnPlayerId;
   if (!decreasedIds.some((id) => isZeroBpFieldCharacter(G, id, turnPlayerId))) {
     return resultCount ?? 0;
@@ -243,7 +299,7 @@ export const modifyBPHandler = (
     0,
     ctx,
   );
-};
+}
 
 function getFixedResultCount(action: ModifyBPAction, targetCount: number, lastCount: number) {
   if (action.resultCountMode === 'preserve') return lastCount;

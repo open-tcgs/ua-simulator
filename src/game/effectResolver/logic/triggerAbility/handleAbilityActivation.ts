@@ -283,7 +283,8 @@ export function mayNeedMoveReplacement(G: GameState, ability: CardAbility): bool
             candidate.actions.some(
               (action) =>
                 action.type === 'replacementEffect' &&
-                (action.effectType === 'placeTopDeckUnderInstead' ||
+                (action.effectType === 'moveToEnergyInstead' ||
+                  action.effectType === 'placeTopDeckUnderInstead' ||
                   action.effectType === 'sidelineHandCardInstead' ||
                   action.effectType === 'raidTopSidelineInstead' ||
                   action.effectType === 'sidelineRaidTopInstead' ||
