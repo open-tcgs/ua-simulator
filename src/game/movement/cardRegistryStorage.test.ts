@@ -62,7 +62,7 @@ describe('card registry storage', () => {
     expect(registry.resolution).toEqual(['resolving']);
     expect(registry.activeResolution?.deckWindows?.window.cards).toEqual(['looked']);
     expect(registry.activeResolution?.deckWindows?.window.selectedCards).toEqual(['selected']);
-    expect(registry.cardsById['__proto__'].cardsUnder).toEqual(['attached']);
+    expect(registry.cardsById['__proto__'].card.cardsUnder).toEqual(['attached']);
     expect(registry.cardsById.attached.location).toEqual({
       kind: 'attached',
       parentId: '__proto__',
@@ -79,7 +79,7 @@ describe('card registry storage', () => {
     });
 
     const hydrated = hydrateCardRegistry(registry);
-    expect(afterJSON(hydrated)).toEqual(afterJSON(G));
+    expect(JSON.stringify(hydrated)).toBe(JSON.stringify(G));
     expect(hydrated.playerField.frontLine).not.toHaveProperty('1');
     expect(hydrateCardRegistry(G)).toBe(G);
 
