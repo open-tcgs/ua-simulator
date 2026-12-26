@@ -2739,6 +2739,7 @@ Computes action repetitions at runtime based on field conditions.
 }
 ```
 
+- Restriction-based dynamic counts use the evaluating ability source. Played-card counts combine recorded types with scoped grants at the original play zone, without changing global history.
 - Supported sources include `fieldCount`, `handCount`, `handCountDifference`, `sidelineCount`, `removalCount`, `energyCount`, `lastActionResultCount`, `cardsUnderCount`, `highestFieldBp`, `historyCheck`, `playedCardHistory`, `savedResultCount`, `zoneAggregate`, and `savedResultZoneAggregate`.
 - For `historyCheck` counts of `playedCard` events, `restrictions.isRaided` uses the
   recorded play's Raid flag. The count survives a card leaving the field. Older

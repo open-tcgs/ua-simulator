@@ -5,8 +5,7 @@ import { findCardContainer } from '../../queries/findCardContainer';
 import { findCardById } from '../../queries/findCardById';
 import { getLastKnownCardOwner } from '../../queries/getLastKnownCardOwner';
 import { matchesRestrictions } from '../../queries/matchesRestrictions';
-import { checkCardMatch } from '../../queries/checkCardMatch';
-import { hasEffectiveCardType } from '../../queries/effectiveCardType';
+import { withScopedPlayedTypes } from '../../queries/withScopedPlayedTypes';
 import { wasChosenByAbilityThisTurn } from '../../queries/abilityTargetChoiceHistory';
 import { compare } from '../../compare';
 // eslint-disable-next-line no-restricted-imports -- Import the owning Zod contract without duplicating or re-exporting it.
@@ -285,55 +284,6 @@ function playedCardMatchesHistoryRestrictions(
 
   if (!playedCard) return false;
   return livePlayedCardMatches(G, event, playedCard, restrictions, sourceCardId, playerId);
-}
-
-function collectRestrictionTypes(
-  restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
-  out = new Set<CardInstance['type']>(),
-): Set<CardInstance['type']> {
-  if (restrictions.type) out.add(restrictions.type);
-  for (const branch of restrictions.anyOf ?? []) {
-    collectRestrictionTypes(branch, out);
-  }
-  return out;
-}
-
-function withScopedPlayedTypes(
-  G: Parameters<ConditionHandler>[0],
-  event: Extract<GameEvent, { type: 'playedCard' }>,
-  playedCard: CardInstance | null | undefined,
-  baseTypes: CardInstance['type'][],
-  restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
-  sourceCardId: string,
-  playerId: string,
-): CardInstance['type'][] {
-  if (!playedCard) return baseTypes;
-  const types = [...baseTypes];
-  for (const requiredType of collectRestrictionTypes(restrictions)) {
-    if (
-      !types.includes(requiredType) &&
-      hasEffectiveCardType(G, playedCard, requiredType, {
-        zone: event.originalSourceZone ?? event.zone,
-        evaluatingSourceCardId: sourceCardId,
-        scopedOnly: true,
-        matchesPrintedRestrictions: (
-          targetCard,
-          targetRestrictions,
-          providerSourceCardId,
-          ownerId,
-        ) =>
-          checkCardMatch(targetCard, targetRestrictions, {
-            G,
-            playerId: ownerId ?? playerId,
-            sourceCardId: providerSourceCardId,
-            skipEffectiveType: true,
-          }),
-      })
-    ) {
-      types.push(requiredType);
-    }
-  }
-  return types;
 }
 
 function snapshotPlayedCardMatches(
