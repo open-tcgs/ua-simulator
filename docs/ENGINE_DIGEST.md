@@ -923,6 +923,8 @@ Every movement action (like `reveal` or `moveToZone`) populates a hidden context
 ]
 ```
 
+If a Character can also count as an Event, both conditions can match. Put the two outcomes in separate ability choices with `resolveActionsBeforeChoice: true` so the controller selects exactly one after seeing the card.
+
 **Why this matters**: Chaining is preferred over bloating individual `ActionHandlers` with branching logic.
 
 `lastMovedCardMatch.baseRequiredEnergyMin` compares the matched card's printed
@@ -1868,12 +1870,21 @@ There is no second target prompt and no fallback if the outcome is prevented.
   { "type": "raid" }
   ```
 
+**`setEffectiveTypeChoice`**
+
+Use an explicit pair of choices on the provider to allow or decline a scoped continuous substitution. Set `choiceKey` to the grant's key, `use` to `playHistory` or `playCost`, and `enabled` to true or false. The decision applies to that controller and provider for this turn until changed. It never overrides the grant's conditions, source restrictions or zones. A Main choice must be made before the relevant play or resolution. It cannot interrupt an effect already resolving.
+
+```json
+{ "type": "setEffectiveTypeChoice", "choiceKey": "substitute", "use": "playCost", "enabled": true }
+```
+
 **`addEffectiveType`**
 
 - Purpose: Treat matching cards as an additional type for restriction matching without replacing their printed type or changing normal character/event resolution.
 - Required properties: `effectiveType`, `restrictions`, and explicit `targetZones`.
 - For `playedThisTurn`, scoped grants use the play's `originalSourceZone` for `targetZones`. Older events without an origin fall back to the recorded destination. Explicit `anyOf` branch zones still check the card's current location.
 - Optional `abilitySourceRestrictions`: scopes the added type so only restriction checks evaluated on behalf of a matching ability source card observe it (for example, your yellow `<Terrible Tornado>` and `<Hellish Blizzard>` effects). Evaluated against the evaluating source card's live identity without recursing into effective-type rules. When omitted, the treatment applies globally.
+- For an optional scoped field grant, supply a nonempty `choiceKey`. Explicit card selections still offer both types. Play history and resolved play cost reductions use printed types by default for this grant. Each can be enabled separately with `setEffectiveTypeChoice`. Other restriction checks retain both types. Model alternative outcomes with mutually exclusive choices, not two sequential conditional actions. Omit the key for mandatory treatment.
 - For a static `continuous` ability, omit `duration`: the treatment is read from the active source at query time.
 - For a resolving ability, set `duration` to `"turn"` or `"permanent"`; this creates an owner-scoped field effect that expires with the normal field-effect lifecycle.
 - Restrictions are evaluated against printed properties, so use `excludeName: "FixtureFG"` for "other than FixtureFG." Include every affected zone explicitly; the full card-area list is `frontLine`, `energyLine`, `hand`, `deck`, `sidelined`, `removal`, `life`, and `under`.

@@ -57,6 +57,7 @@ export const CANONICAL_ACTION_TYPE_VALUES = [
   'addBpReferenceModifier',
   'modifyEnergyGenerationMultiplier',
   'setPlayEntryState',
+  'setEffectiveTypeChoice',
 ] as const;
 
 export const TOP_DECK_ACTION_TYPES = [

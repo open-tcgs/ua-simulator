@@ -1,3 +1,4 @@
+import type { EffectiveTypeUse } from '../../../types/actions/effectiveTypeChoice';
 import type { CardInstance, CardRestrictions, CardType, Field, GameState } from '@core-types';
 import { conditionsMet } from './conditions';
 import { findCardById } from './findCardById';
@@ -17,9 +18,10 @@ const INTRINSIC_SOURCE_ZONES = [
   'life',
 ] as const;
 
-type EffectiveTypeMatchContext = {
+export type EffectiveTypeMatchContext = {
   zone?: string;
   evaluatingSourceCardId?: string;
+  use?: EffectiveTypeUse;
   scopedOnly?: boolean;
   matchesPrintedRestrictions: (
     card: CardInstance,
@@ -76,7 +78,7 @@ export function hasEffectiveCardType(
   if (!container) return false;
 
   const targetZone = context.zone ?? getEffectiveTypeZone(G, card.gameCardId, container.zone);
-  const queryKey = `${card.gameCardId}:${requiredType}:${targetZone}:${context.evaluatingSourceCardId ?? ''}:${context.scopedOnly ? '1' : '0'}`;
+  const queryKey = `${card.gameCardId}:${requiredType}:${targetZone}:${context.evaluatingSourceCardId ?? ''}:${context.use ?? ''}:${context.scopedOnly ? '1' : '0'}`;
   if (activeEffectiveTypeQueries.has(queryKey)) return false;
   activeEffectiveTypeQueries.add(queryKey);
 
@@ -205,6 +207,25 @@ function fieldEffectGrantsEffectiveType(
   });
 }
 
+function allowsTypeChoice(
+  G: GameState,
+  playerId: string,
+  sourceCardId: string,
+  choiceKey: string | undefined,
+  use: EffectiveTypeUse | undefined,
+): boolean {
+  // Selections offer both types. Only automatic checks need prior consent.
+  if (!choiceKey || !use) return true;
+  return G.fieldEffects.some(
+    (effect) =>
+      effect.type === 'effectiveTypeChoice' &&
+      effect.sourceCardId === sourceCardId &&
+      effect.playerId === playerId &&
+      effect.choiceKey === choiceKey &&
+      effect.use === use,
+  );
+}
+
 // A history condition can visit every other play before returning to the first
 // target. Guard only the condition being evaluated, across all targets.
 const evaluatingGrants = new Set<string>();
@@ -232,6 +253,7 @@ function sourceGrantsEffectiveType(
       action.type === 'addEffectiveType' &&
       action.effectiveType === requiredType &&
       action.targetZones.includes(targetZone as never) &&
+      allowsTypeChoice(G, playerId, sourceCard.gameCardId, action.choiceKey, context.use) &&
       (!intrinsicOnly || action.intrinsic === true) &&
       matchesAbilitySourceScope(
         G,

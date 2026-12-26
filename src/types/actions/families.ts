@@ -136,6 +136,7 @@ export const META_ACTION_TYPES = [
   'addBpReferenceModifier',
   'replacementEffect',
   'addEffectiveType',
+  'setEffectiveTypeChoice',
   'reducePlayCost',
   'reduceExtraDrawCost',
   'restandAp',

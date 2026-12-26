@@ -11,7 +11,10 @@ import { ChoiceSelectionModeOverrideFieldEffectSchema } from './choiceSelectionM
 import { CostReplacementFieldEffectSchema } from './costReplacement';
 import { DelayedAbilityFieldEffectSchema } from './delayedAbility';
 import { DelayedTriggerFieldEffectSchema } from './delayedTrigger';
-import { EffectiveCardTypeFieldEffectSchema } from './effectiveCardType';
+import {
+  EffectiveCardTypeFieldEffectSchema,
+  EffectiveTypeChoiceFieldEffectSchema,
+} from './effectiveCardType';
 import { EnergyGenerationMultiplierFieldEffectSchema } from './energyGenerationMultiplier';
 import { ForceBlockPairFieldEffectSchema } from './forceBlockPair';
 import { FirstAttackKeywordFieldEffectSchema } from './firstAttackKeyword';
@@ -106,6 +109,7 @@ export const FieldEffectSchema = z.union([
   SnipeTargetRestrictionFieldEffectSchema,
   DelayedTriggerFieldEffectSchema,
   EffectiveCardTypeFieldEffectSchema,
+  EffectiveTypeChoiceFieldEffectSchema,
   EnergyGenerationMultiplierFieldEffectSchema,
   PlayEntryStateFieldEffectSchema,
 ]);

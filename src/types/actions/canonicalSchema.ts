@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AddBpReferenceModifierActionSchema } from './addBpReferenceModifier';
+import { SetEffectiveTypeChoiceActionSchema } from './effectiveTypeChoice';
 import { AddEffectiveTypeActionSchema } from './addEffectiveType';
 import { SaveBpReferenceActionSchema } from './saveBpReference';
 import { ChooseTargetActionSchema } from './chooseTarget';
@@ -175,6 +176,7 @@ export function createCanonicalEffectActionSchema<
       ModifyEnergyGenerationMultiplierActionSchema,
       PlaceUnderActionSchema,
       SetPlayEntryStateActionSchema,
+      SetEffectiveTypeChoiceActionSchema,
     ])
     .superRefine(validateActionContract)
     .superRefine((action, context) => {
