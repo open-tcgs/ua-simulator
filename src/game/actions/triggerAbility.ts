@@ -110,19 +110,22 @@ function getReturnedCardDeparture(
   )
     return undefined;
 
+  return hasUnchangedHandReturn(G, cardId, departure.movementIndex) ? departure.context : undefined;
+}
+
+function hasUnchangedHandReturn(G: GameState, cardId: string, movementIndex: number): boolean {
   const events = G.turnHistory.events;
-  const movement = events[departure.movementIndex];
+  const movement = events[movementIndex];
   if (movement?.type !== 'movedToZone' || movement.cardId !== cardId || movement.to !== 'hand')
-    return undefined;
+    return false;
 
   // Rule moves do not replace lastMovedCardId, but still invalidate this departure.
-  const movedAgain = events
-    .slice(departure.movementIndex + 1)
+  return !events
+    .slice(movementIndex + 1)
     .some(
       (event) =>
         (event.type === 'movedToZone' || event.type === 'sidelined') && event.cardId === cardId,
     );
-  return movedAgain ? undefined : departure.context;
 }
 
 export const triggerAbilityHandler = (

@@ -309,6 +309,11 @@ describe('triggering a returned card’s When Sidelined ability', () => {
     expect(G.turnHistory.events).not.toContainEqual(
       expect.objectContaining({ type: 'sidelined', cardId: 'returned' }),
     );
+  });
+
+  it('redacts private attachments in the queued departure for the opponent', () => {
+    const G = returnCard(true);
+    triggerAbilityHandler(G, triggerReturned, 'source', '0', 0);
     const projected = redactPrivateDepartureState(G, '1');
     expect(queuedReturn(projected)?.context?.triggeringCardPreviousState).toMatchObject({
       raidBaseCardId: 'direct-base',
