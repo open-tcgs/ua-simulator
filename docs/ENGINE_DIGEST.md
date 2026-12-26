@@ -1399,7 +1399,7 @@ keyword, baseValue: 0, perCount: 1 }` to copy the current `damage+` or `impact+`
 - Supported unblockable keywords include `cantBeBlockedBpMax`, `cantBeBlockedBpMin`, and `cantBeBlockedEnergyMin`.
 - `forceBlock` requires any eligible blocker if one exists. Both Skip and blocker selection use `getRequiredBlockerIdsForCurrentAttack`, which checks the current attacker's live keyword after attack effects. A paired blocker, mandatory defender or narrower BP requirement keeps its priority. With no legal blocker the attack can proceed unblocked. The combat state's `forceBlockActive` records declaration time only.
 - `mustBlockIfAble` is a defender-side keyword for printed text like "This character must block your opponent's attacks if able." Do not confuse it with `forceBlock` / `forceBlockPair`: those represent attacker-side or paired effects that constrain which attacker a blocker must block.
-- `mustAttackIfAble` is an attacker-side keyword for printed text like "This character must attack if able." It prevents ending combat/end turn while the controller has an able attacker with this keyword.
+- `mustAttackIfAble` is an attacker-side keyword for printed text like "This character must attack if able." While any character with this keyword can legally attack, only such characters may declare attacks (including Snipe), in any order. Recheck eligibility after each attack. The controller cannot end combat or the turn while one remains able.
 - Grant `attackFromEnergyLine` in a continuous ability for permission that
   follows the ability's current conditions, or give it a duration on a resolving
   ability for stored permission. The permission applies to normal attacks,
