@@ -121,6 +121,25 @@ function resolveFieldCount(
   );
 }
 
+function matchesPlayedType(
+  G: GameState,
+  event: Extract<GameState['turnHistory']['events'][number], { type: 'playedCard' }>,
+  type: PlayedCardHistoryCount['cardType'],
+  sourceCardId?: string,
+): boolean {
+  if (event.cardType === type || event.playedAsTypes?.includes(type)) return true;
+  if (!sourceCardId) return false;
+  return withScopedPlayedTypes(
+    G,
+    event,
+    findCardById(G, event.cardId),
+    [],
+    { type },
+    sourceCardId,
+    event.playerId,
+  ).includes(type);
+}
+
 function resolvePlayedCardHistoryCount(
   G: GameState,
   playerId: string,
@@ -138,21 +157,7 @@ function resolvePlayedCardHistoryCount(
       excludedCardId = undefined;
       continue;
     }
-    if (event.cardType === config.cardType || event.playedAsTypes?.includes(config.cardType)) {
-      count++;
-      continue;
-    }
-    if (!sourceCardId) continue;
-    const scopedTypes = withScopedPlayedTypes(
-      G,
-      event,
-      findCardById(G, event.cardId),
-      [],
-      { type: config.cardType },
-      sourceCardId,
-      playerId,
-    );
-    if (scopedTypes.includes(config.cardType)) count++;
+    if (matchesPlayedType(G, event, config.cardType, sourceCardId)) count++;
   }
   return count;
 }
