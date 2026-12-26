@@ -3,6 +3,7 @@ import type { EffectAction } from '@core-types';
 import { createTestCard, createTestField, createTestGameState } from '../../test/factories';
 import { resolveCombatState } from '../logic/combat/resolveCombatState';
 import { moveCard } from './moveCard';
+import { triggerAbilityHandler } from '../../actions/triggerAbility';
 
 const mandatoryReturnAction: Extract<
   EffectAction,
@@ -135,6 +136,47 @@ describe('raidTopReturnToHandInstead', () => {
     },
   );
 
+  it('retains the Raid base when an own ability returns the top and activates its sideline ability', () => {
+    const { G, raidTop, directBase } = createReturnState({ includePostReturn: false });
+    G.playerField.frontLine.push(createTestCard({ gameCardId: 'source' }));
+    G.activeResolution = { sourceCardId: 'source', playerId: '0' };
+    raidTop.abilities?.push({
+      id: 'raid-top-sideline',
+      timing: 'onSidelined',
+      conditions: [{ type: 'isRaided', checkProperty: 'triggeringCardPreviousState' }],
+      actions: [{ type: 'draw', count: 1 }],
+    });
+
+    moveCard(G, raidTop.gameCardId, 'hand', 'source', undefined, {
+      category: 'ability',
+      sourceCardId: 'source',
+      sourcePlayerId: '0',
+    });
+
+    expect(G.activeResolution.lastMovedCardId).toBe(raidTop.gameCardId);
+    expect(G.playerField.hand.map(({ gameCardId }) => gameCardId)).toEqual([raidTop.gameCardId]);
+    expect(G.playerField.sidelined.map(({ gameCardId }) => gameCardId)).toContain(
+      directBase.gameCardId,
+    );
+    triggerAbilityHandler(
+      G,
+      { type: 'triggerAbility', target: 'lastMovedCard', abilityTiming: 'onSidelined' },
+      'source',
+      '0',
+      0,
+    );
+
+    expect(G.pendingAbilities).toMatchObject([
+      {
+        ability: { id: 'raid-top-sideline' },
+        context: {
+          previousZone: 'frontLine',
+          destinationZone: 'hand',
+          triggeringCardPreviousState: { isRaided: true, raidBaseCardId: directBase.gameCardId },
+        },
+      },
+    ]);
+  });
   it('also applies atomically for a battle departure', () => {
     const { G, raidTop } = createReturnState();
 

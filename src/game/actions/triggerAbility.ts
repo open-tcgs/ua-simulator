@@ -1,6 +1,9 @@
 import { getAllAbilities } from '../selectors/cardRuntime';
 import { GameState, TriggerAbilityAction, AbilityTiming } from '@core-types';
-import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
+import {
+  triggerAbilities,
+  triggerSourceAbility,
+} from '../effectResolver/logic/triggerAbility/triggerAbilities';
 import { activateBorrowedAbilities } from '../effectResolver/logic/triggerAbility/processCardTriggers';
 import type { ResolverContext, TriggerContext } from '../effectResolver/types';
 import {
@@ -160,6 +163,10 @@ export const triggerAbilityHandler = (
   // If we are already in a resolution phase, we must queue the new ability
   // instead of allowing it to resolve immediately, even if it's non-interactive.
   const fnToPass = G.activeResolution ? undefined : ctx;
-  triggerAbilities(G, timing, context, fnToPass);
+  if (timing === 'onSidelined') {
+    triggerSourceAbility(G, timing, context, fnToPass);
+  } else {
+    triggerAbilities(G, timing, context, fnToPass);
+  }
   return 0; // Usually doesn't return a count
 };

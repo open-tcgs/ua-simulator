@@ -826,6 +826,7 @@ function moveRaidTopToHandWithReplacement(
     currentBpBeforeMove,
     currentRequiredEnergyBeforeMove,
   );
+  recordReturnedCardDeparture(G, extractedTop, source, event, { ctx, previousState });
   runCommittedMovementLifecycle(G, extractedTop, targetField, {
     event,
     sourceCardId,
@@ -1895,7 +1896,7 @@ function recordReturnedCardDeparture(
   card: CardInstance,
   source: { playerId: string; zone: string },
   event: MovedToZoneEvent,
-  options: CardMoveCompletionOptions,
+  options: Pick<CardMoveCompletionOptions, 'ctx' | 'previousState'>,
 ): void {
   const active = G.activeResolution;
   const cause = event.zoneChangeCause;

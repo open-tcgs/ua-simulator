@@ -10,6 +10,7 @@ import {
 import type { ResolverContext } from '../effectResolver/types';
 import { triggerAbilityHandler } from './triggerAbility';
 import { moveCard } from '../movement/movement';
+import { registerDelayedTrigger } from '../effectResolver/reactionRegistrations';
 import { redactPrivateDepartureState } from '../privateDepartureView';
 
 const borrowedAction: TriggerAbilityAction = {
@@ -311,6 +312,56 @@ describe('triggering a returned card’s When Sidelined ability', () => {
     );
   });
 
+  it('preserves unrelated delayed observers for an actual sideline', () => {
+    const G = returnCard(true);
+    const continuousResponse = createTestAbility({
+      id: 'continuous-response',
+      timing: 'onSidelined',
+      actions: [{ type: 'draw', count: 1 }],
+    });
+    const observer = createTestCard({
+      gameCardId: 'observer',
+      abilities: [
+        createTestAbility({
+          timing: 'continuous',
+          actions: [
+            {
+              type: 'delayedTrigger',
+              abilityTiming: 'onSidelined',
+              conditions: [{ type: 'zoneCheck', checkProperty: 'previousZone', value: 'field' }],
+              delayedAbility: continuousResponse,
+            },
+          ],
+        }),
+      ],
+    });
+    const actualSidelined = createTestCard({ gameCardId: 'actual-sidelined' });
+    G.playerField.frontLine.push(observer, actualSidelined);
+    registerDelayedTrigger(G, {
+      type: 'delayedTrigger',
+      timing: 'onSidelined',
+      ability: { ...continuousResponse, id: 'one-shot-response' },
+      observerId: 'one-shot',
+      sourceCardId: observer.gameCardId,
+      playerId: '0',
+      useLimit: 1,
+    });
+
+    triggerAbilityHandler(G, triggerReturned, 'source', '0', 0);
+
+    expect(G.pendingAbilities.map(({ ability }) => ability.id)).toEqual(['returned-sideline']);
+    expect(G.fieldEffects).toMatchObject([{ type: 'delayedTrigger', observerId: 'one-shot' }]);
+    expect(G.turnHistory.events.some(({ type }) => type === 'sidelined')).toBe(false);
+
+    moveCard(G, actualSidelined.gameCardId, 'sidelined', 'source', undefined, 'ability');
+
+    expect(G.pendingAbilities.map(({ ability }) => ability.id)).toEqual([
+      'returned-sideline',
+      'one-shot-response',
+      'continuous-response',
+    ]);
+    expect(G.fieldEffects).toHaveLength(0);
+  });
   it('redacts private attachments in the queued departure for the opponent', () => {
     const G = returnCard(true);
     triggerAbilityHandler(G, triggerReturned, 'source', '0', 0);
