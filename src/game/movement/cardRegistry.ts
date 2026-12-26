@@ -51,12 +51,12 @@ function mapDeckWindows<Cards, MappedCards, Window extends { cards: Cards; selec
 ) {
   if (!windows) return undefined;
   return Object.fromEntries(
-    Object.entries(windows).map(([windowId, { cards, selectedCards, ...window }]) => [
+    Object.entries(windows).map(([windowId, window]) => [
       windowId,
       {
         ...window,
-        cards: map(cards, { kind: 'deckWindow', windowId, bucket: 'cards' }),
-        selectedCards: map(selectedCards, {
+        cards: map(window.cards, { kind: 'deckWindow', windowId, bucket: 'cards' }),
+        selectedCards: map(window.selectedCards, {
           kind: 'deckWindow',
           windowId,
           bucket: 'selectedCards',
@@ -77,23 +77,23 @@ function encodeCards(
   return Array.from(cards, (instance, index) => {
     if (instance == null) return null;
     const address = `${path}/${index}`;
-    const { cardsUnder, ...card } = instance;
-    const entry: RegistryCard = { card, location };
-    if (Object.hasOwn(cardsById, card.gameCardId)) {
+    const { cardsUnder, gameCardId } = instance;
+    const entry: RegistryCard = { card: { ...instance, cardsUnder: undefined }, location };
+    if (Object.hasOwn(cardsById, gameCardId)) {
       cardCopies[address] = entry;
     } else {
-      cardsById[card.gameCardId] = entry;
+      cardsById[gameCardId] = entry;
     }
     if (cardsUnder !== undefined) {
-      entry.cardsUnder = encodeCards(
+      entry.card.cardsUnder = encodeCards(
         cardsUnder,
-        { kind: 'attached', parentId: card.gameCardId },
+        { kind: 'attached', parentId: gameCardId },
         address,
         cardsById,
         cardCopies,
       );
     }
-    return card.gameCardId;
+    return gameCardId;
   });
 }
 
@@ -102,7 +102,7 @@ export function normalizeCardRegistry(G: GameState): CardRegistryGameState {
   const cardCopies: CardCopies = Object.create(null);
   const encode = (cards: CardInstance[], location: CardBucket) =>
     encodeCards(cards, location, bucketPath(location), cardsById, cardCopies);
-  const { activeResolution, playerField, playerTwoField, resolution, ...rest } = G;
+  const { activeResolution, playerField, playerTwoField, resolution } = G;
 
   const first = mapFieldZones(playerField, (cards, zone) =>
     encode(cards, { kind: 'field', playerId: '0', zone }),
@@ -114,13 +114,13 @@ export function normalizeCardRegistry(G: GameState): CardRegistryGameState {
   const deckWindows = mapDeckWindows(activeResolution?.deckWindows, encode);
 
   return {
-    ...rest,
+    ...G,
     cardRegistryVersion: 1,
     cardsById,
     playerField: { ...playerField, ...first },
     playerTwoField: { ...playerTwoField, ...second },
     resolution: resolving,
-    ...(activeResolution && { activeResolution: { ...activeResolution, deckWindows } }),
+    activeResolution: activeResolution && { ...activeResolution, deckWindows },
     ...(Object.keys(cardCopies).length > 0 && { cardCopies }),
   };
 }
@@ -140,20 +140,19 @@ function decodeCards(
     if (!entry || entry.card.gameCardId !== id) {
       throw new Error(`Invalid card registry reference at ${address}: ${id}`);
     }
-    cards[index] =
-      entry.cardsUnder === undefined
-        ? entry.card
-        : {
-            ...entry.card,
-            cardsUnder: decodeCards(entry.cardsUnder, address, cardsById, cardCopies),
-          };
+    const { cardsUnder } = entry.card;
+    cards[index] = {
+      ...entry.card,
+      cardsUnder: cardsUnder && decodeCards(cardsUnder, address, cardsById, cardCopies),
+    };
   });
   return cards;
 }
 
 export function hydrateCardRegistry(G: GameState | CardRegistryGameState): GameState {
   if (!('cardRegistryVersion' in G)) return G;
-  const { cardRegistryVersion, cardsById, cardCopies, activeResolution, ...rest } = G;
+  const { cardRegistryVersion, cardsById, cardCopies, ...rest } = G;
+  const { activeResolution } = rest;
   if (cardRegistryVersion !== 1) throw new Error('Unsupported card registry version');
 
   const decode = (ids: CardIds, location: CardBucket) =>
@@ -173,11 +172,9 @@ export function hydrateCardRegistry(G: GameState | CardRegistryGameState): GameS
       ),
     },
     resolution: decode(rest.resolution, { kind: 'resolution' }),
-    ...(activeResolution && {
-      activeResolution: {
-        ...activeResolution,
-        deckWindows: mapDeckWindows(activeResolution.deckWindows, decode),
-      },
-    }),
+    activeResolution: activeResolution && {
+      ...activeResolution,
+      deckWindows: mapDeckWindows(activeResolution.deckWindows, decode),
+    },
   };
 }

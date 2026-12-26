@@ -4,6 +4,8 @@ import { FieldSchema, FieldZoneSchema } from './field';
 import type { GameState } from './state';
 
 const CardIdsSchema = z.array(z.string().nullable());
+
+type CardIds = z.infer<typeof CardIdsSchema>;
 const RegistryFieldSchema = FieldSchema.extend({
   frontLine: CardIdsSchema,
   energyLine: CardIdsSchema,
@@ -26,9 +28,8 @@ const CardLocationSchema = z.discriminatedUnion('kind', [
 ]);
 
 const RegistryCardSchema = z.object({
-  card: z.custom<Omit<CardInstance, 'cardsUnder'>>(),
+  card: z.custom<Omit<CardInstance, 'cardsUnder'> & { cardsUnder?: CardIds }>(),
   location: CardLocationSchema,
-  cardsUnder: CardIdsSchema.optional(),
 });
 
 const RegistryFieldsSchema = z.object({
