@@ -18,14 +18,17 @@ export const isLegalAttacker = (G: GameState, card: CardInstance, playerId: stri
 };
 
 export function hasAbleMustAttackIfAbleAttacker(G: GameState, playerId: string): boolean {
+  return hasRequiredAttacker(G, playerId, opponentRequiresAttack(G, playerId));
+}
+
+export function hasRequiredAttacker(G: GameState, playerId: string, requireAll = false): boolean {
   const field = getPlayerField(G, playerId);
-  const hasOpposingAttackRequirement = opponentRequiresAttack(G, playerId);
   return [
     ...field.frontLine.map(toAttackerCandidate('frontLine')),
     ...field.energyLine.map(toAttackerCandidate('energyLine')),
   ].some(({ card, zone }) => {
     if (!card || card.type !== 'character') return false;
-    if (!hasOpposingAttackRequirement && !hasMustAttackIfAble(card, G)) return false;
+    if (!requireAll && !hasMustAttackIfAble(card, G)) return false;
     if (zone === 'energyLine' && !hasGrantedKeyword(card, 'attackFromEnergyLine', G, playerId))
       return false;
     return isLegalAttacker(G, card, playerId) && !hasTemporaryCannotAttackEffect(G, card, playerId);

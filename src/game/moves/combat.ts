@@ -13,10 +13,11 @@ import {
 import { beginAttackPhaseEnd } from './attackPhaseEnd';
 import {
   hasAbleMustAttackIfAbleAttacker,
-  hasCannotAttackEffect,
+  hasRequiredAttacker,
+  isLegalAttacker,
   hasTemporaryCannotAttackEffect,
 } from '../effectResolver/logic/combat/queries';
-import { canDeclareSnipe, hasGrantedKeyword } from '../effectResolver/queries/cardKeywords';
+import { canDeclareSnipe, hasGrantedKeyword, hasMustAttackIfAble } from '../effectResolver/queries/cardKeywords';
 import { getAttacker } from '../effectResolver/queries/getAttacker';
 import { FieldZone } from '@core-types';
 import { isResting } from '../selectors/cardRuntime';
@@ -155,13 +156,14 @@ export function canStartAttack(
   if (attackerCardId !== undefined || (phase !== undefined && phase !== 'ATTACK_DECLARATION')) {
     return false;
   }
-  if (!attacker || hasCannotAttackEffect(G, attacker, currentPlayer)) return false;
+  if (!attacker || !isLegalAttacker(G, attacker, currentPlayer)) return false;
   if (
     zone === 'energyLine' &&
     !hasGrantedKeyword(attacker, 'attackFromEnergyLine', G, currentPlayer)
   )
     return false;
-  return !hasTemporaryCannotAttackEffect(G, attacker, currentPlayer);
+  if (hasTemporaryCannotAttackEffect(G, attacker, currentPlayer)) return false;
+  return hasMustAttackIfAble(attacker, G) || !hasRequiredAttacker(G, currentPlayer);
 }
 
 /** Snipe replaces a life attack with an attack against an eligible character. */

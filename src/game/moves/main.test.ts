@@ -912,6 +912,7 @@ describe('main moves', () => {
           createTestCard({ gameCardId: 'middle' }),
           createTestCard({
             gameCardId: 'right',
+            restForDuration: 0,
             keywords: { snipe: { name: 'snipe', value: 1 } },
           }),
         ];
