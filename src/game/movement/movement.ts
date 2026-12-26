@@ -1909,6 +1909,30 @@ function completeCardMove(
     options.currentRequiredEnergyBeforeMove,
     finalToZone === 'under' ? placementCardId : undefined,
   );
+  const active = G.activeResolution;
+  const cause = event.zoneChangeCause;
+  if (
+    active?.sourceCardId &&
+    active.playerId === source.playerId &&
+    cause?.category === 'ability' &&
+    cause.sourceCardId === active.sourceCardId &&
+    isFieldLineZone(source.zone) &&
+    finalToZone === 'hand'
+  ) {
+    active.lastReturnedCardDeparture = {
+      movementIndex: G.turnHistory.events.length - 1,
+      context: buildMovementTriggerContext(
+        G,
+        card,
+        source,
+        finalToZone,
+        cause.sourceCardId,
+        options.ctx,
+        cause,
+        options.previousState,
+      ),
+    };
+  }
   const firstPlacementTrigger = G.triggerBuffer.length;
   placeCardInTarget(G, card, finalToZone, targetField, options);
   // A matching attachment watcher and this host's sideline triggers share the cleanup.

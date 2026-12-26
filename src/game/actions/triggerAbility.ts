@@ -95,6 +95,36 @@ function findChosenDonor(
   if (targets.includes(donorId)) return findCardById(G, donorId);
 }
 
+function getReturnedCardDeparture(
+  G: GameState,
+  cardId: string,
+  sourceCardId: string,
+  playerId: string,
+): TriggerContext | undefined {
+  const departure = G.activeResolution?.lastReturnedCardDeparture;
+  if (
+    !departure ||
+    departure.context.triggeringCardId !== cardId ||
+    departure.context.causeCardId !== sourceCardId ||
+    departure.context.playerId !== playerId
+  )
+    return undefined;
+
+  const events = G.turnHistory.events;
+  const movement = events[departure.movementIndex];
+  if (movement?.type !== 'movedToZone' || movement.cardId !== cardId || movement.to !== 'hand')
+    return undefined;
+
+  // Rule moves do not replace lastMovedCardId, but still invalidate this departure.
+  const movedAgain = events
+    .slice(departure.movementIndex + 1)
+    .some(
+      (event) =>
+        (event.type === 'movedToZone' || event.type === 'sidelined') && event.cardId === cardId,
+    );
+  return movedAgain ? undefined : departure.context;
+}
+
 export const triggerAbilityHandler = (
   G: GameState,
   action: TriggerAbilityAction,
@@ -112,7 +142,12 @@ export const triggerAbilityHandler = (
   const targetCardId = resolveTriggerTargetId(G, action, sourceCardId, playerId);
   if (!targetCardId) return 0;
   const timing = resolveAbilityTiming(G, action, targetCardId);
+  const departure =
+    action.target === 'lastMovedCard' && timing === 'onSidelined'
+      ? getReturnedCardDeparture(G, targetCardId, sourceCardId, playerId)
+      : undefined;
   const context = {
+    ...departure,
     playerId,
     sourceCardId: targetCardId,
     restrictToSource: true,

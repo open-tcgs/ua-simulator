@@ -59,9 +59,13 @@ export function redactPrivateDepartureState(G: GameState, viewerId: string | nul
   const hideQueued = queued.some((pending) =>
     shouldRedact(pending.context, pending.playerId, viewerId),
   );
-  if (!hideActive && !hideQueued) return G;
+  const resolution = G.activeResolution;
+  const publicResolution = resolution?.lastReturnedCardDeparture ? { ...resolution } : undefined;
+  if (publicResolution) delete publicResolution.lastReturnedCardDeparture;
+  const view = publicResolution ? { ...G, activeResolution: publicResolution } : G;
+  if (!hideActive && !hideQueued) return view;
 
-  const projected = structuredClone(G);
+  const projected = structuredClone(view);
   const privateIds = privateDepartureIds(G.activeResolution?.context);
   // Active and queued resolutions may share their context/ability objects.
   redactQueuedContexts(projected, viewerId);
