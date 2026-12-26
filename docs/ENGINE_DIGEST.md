@@ -3594,12 +3594,30 @@ Use `actions: ["snipe"]` to tax a Snipe target declaration. Use
 The attacker pays once before battle. Unaffordable targets are excluded at
 declaration and checked again after attack triggers. Choose alone only taxes abilities.
 
-Targeting taxes reserve AP and distinct hand cards. For a fixed two-card
+Targeting taxes reserve AP, distinct hand cards and distinct active field cards. For a fixed two-card
 payment, use one protection rule with `enforcement: { mode: "tax", cost: { placeFromHandToSideline: true, sidelineCount: 2 } }`.
 A hand tax defaults to one card. Only fixed positive integer counts are supported.
 The picker uses `discardRestrictions` and reserves eligible cards for later taxes.
-The acting card cannot pay its own tax. The full selection commits on confirmation.
-Dynamic hand counts and other payment resources remain unsupported.
+The acting card cannot be discarded for its own hand tax. Confirm the full selection to pay.
+
+For a tax that rests one of the chooser's active characters, use a standalone
+`restTarget` cost. Restrictions apply to the paying player. For example,
+`{"mode":"tax","cost":{"restTarget":{"restrictions":{"type":"character","zones":["frontLine"],"targetField":"self","bpMin":3000,"isResting":false}}}}`.
+The acting character can pay if eligible. The picker rechecks effective BP,
+zone and rest protection before committing. For sequential rest taxes, it
+projects rest events, hand-to-sideline movements and AP payments in order.
+The preview uses the same movement and AP history records as payment,
+including the attack phase and used AP cards. When a later BP limit depends
+on `lastMovedCard`, the picker considers each possible final discard while
+preserving the order already selected. It offers only orders that
+keep later payers eligible under the resulting BP modifiers. Validate
+the action selection before opening the tax picker. After payment, resolve
+the committed targets without reopening selection if the payment changed
+a targeting restriction such as the choosing character's current BP.
+This external cost comes from the protected card and does not count as
+payment for the choosing ability. Ordinary ability rest costs still exclude
+their own source. Grouped rest taxes, additional resources within the same
+rest cost and dynamic hand counts are unsupported.
 
 ### Example: Hard Protection against Opponent Characters/Events
 

@@ -104,6 +104,7 @@ function confirmSelectedAbilityTargets(
   const taxesToPay = calculateTargetingTaxes(G, pending);
   if (taxesToPay.length > 0) {
     if (
+      !canExecuteActionStep(G, pending) ||
       !canAffordTargetingTaxes(G, taxesToPay, {
         sourceCardId: pending.sourceCardId,
         playerId: pending.playerId,
@@ -139,7 +140,11 @@ function canConfirmQueuedTargets(G: GameState, playerId: string) {
   if (activeResolution.unpaidTaxes?.length) return canConfirmTaxPayment(G, pending);
   if (activeResolution.isPayingCost) return canConfirmCostPayment(G, pending);
   if (isActiveLifeRaidBaseSelection(G)) return false;
-  return validateSelectedTargets(G) && canExecuteActionStep(G, pending);
+  return (
+    validateSelectedTargets(G) &&
+    canExecuteActionStep(G, pending) &&
+    canAffordTargetingTaxes(G, calculateTargetingTaxes(G, pending), pending)
+  );
 }
 
 function canConfirmPendingPrePlayEventTarget(G: GameState, playerId: string): boolean {

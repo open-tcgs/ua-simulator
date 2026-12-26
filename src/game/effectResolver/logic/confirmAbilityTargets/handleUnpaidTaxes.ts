@@ -1,7 +1,11 @@
 import { GameState, Stage } from '@core-types';
 import { payCost } from '../../mutators/payCost';
-import { confirmAbilityTargets } from './confirmAbilityTargets';
-import { getPendingTaxChoices, canConfirmTaxPayment } from '../../queries/targetingTaxes';
+import { executeCommittedActionStep } from './executeActionStep';
+import {
+  getPendingTaxChoices,
+  canConfirmTaxPayment,
+  taxPaymentSource,
+} from '../../queries/targetingTaxes';
 import type { ConfirmAbilityTargetsResult } from './types';
 
 function getWaitingStage(stage: GameState['stage']): Stage | null {
@@ -53,7 +57,7 @@ export function payCurrentTax(
   const result = payCost(
     G,
     taxInfo.tax?.cost || {},
-    pending.sourceCardId,
+    taxPaymentSource(taxInfo, pending.sourceCardId),
     pending.playerId,
     selectedCostTargets,
     false,
@@ -97,6 +101,6 @@ export function processTaxPayment(
 
   restoreSelectedTargets(G);
 
-  const result = confirmAbilityTargets(G, pending.playerId);
+  const result = executeCommittedActionStep(G, pending);
   return propagateWaitingResult(result, pending);
 }
