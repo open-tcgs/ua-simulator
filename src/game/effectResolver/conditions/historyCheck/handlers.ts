@@ -316,7 +316,12 @@ function withScopedPlayedTypes(
         zone: event.originalSourceZone ?? event.zone,
         evaluatingSourceCardId: sourceCardId,
         scopedOnly: true,
-        matchesPrintedRestrictions: (targetCard, targetRestrictions, providerSourceCardId, ownerId) =>
+        matchesPrintedRestrictions: (
+          targetCard,
+          targetRestrictions,
+          providerSourceCardId,
+          ownerId,
+        ) =>
           checkCardMatch(targetCard, targetRestrictions, {
             G,
             playerId: ownerId ?? playerId,
@@ -353,9 +358,7 @@ function snapshotPlayedCardMatches(
     snapshot,
     playedTypes,
     restrictions,
-    G,
-    sourceCardId,
-    playerId,
+    () => findCardContainer(G, event.cardId)?.zone,
   );
 }
 
@@ -363,9 +366,7 @@ function matchesPlayedSnapshotRestrictionsWithTypes(
   snapshot: NonNullable<Extract<GameEvent, { type: 'playedCard' }>['cardSnapshot']>,
   playedTypes: CardInstance['type'][],
   restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
-  _G: Parameters<ConditionHandler>[0],
-  _sourceCardId: string,
-  _playerId: string,
+  currentZone: () => string | undefined,
 ): boolean {
   const supported = new Set([
     'name',
@@ -382,16 +383,10 @@ function matchesPlayedSnapshotRestrictionsWithTypes(
   if (!matchesSnapshotAttributes(snapshot, { ...restrictions, type: undefined })) return false;
   if (
     restrictions.anyOf &&
-    !restrictions.anyOf.some((branch) =>
-      matchesPlayedSnapshotRestrictionsWithTypes(
-        snapshot,
-        playedTypes,
-        branch,
-        _G,
-        _sourceCardId,
-        _playerId,
-      ),
-    )
+    !restrictions.anyOf.some(({ zones, ...branch }) => {
+      if (zones?.length && !zones.some((zone) => zone === currentZone())) return false;
+      return matchesPlayedSnapshotRestrictionsWithTypes(snapshot, playedTypes, branch, currentZone);
+    })
   )
     return false;
   return true;

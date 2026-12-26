@@ -894,6 +894,12 @@ describe('effective card type matching', () => {
         zone === 'hand',
       );
       expect(matches({ type: 'event', uniqueProperty: 'name' })).toBe(zone === 'hand');
+      expect(
+        matches({ uniqueProperty: 'name', anyOf: [{ type: 'event', zones: ['sidelined'] }] }),
+      ).toBe(zone === 'hand');
+      expect(
+        matches({ uniqueProperty: 'name', anyOf: [{ type: 'event', zones: ['frontLine'] }] }),
+      ).toBe(false);
     },
   );
 
@@ -949,6 +955,99 @@ describe('effective card type matching', () => {
         handlePlayLookedCardsStep(G, '0', G.activeResolution!, action, [card.gameCardId]),
       ).toEqual({ selectionCount: 1 });
       expect(G.pendingPlayCard?.cardId).toBe(card.gameCardId);
+    },
+  );
+  it('allows an action condition to depend on an independent grant in the same ability', () => {
+    const grant = {
+      type: 'addEffectiveType' as const,
+      effectiveType: 'event' as const,
+      abilitySourceRestrictions: { name: 'Observer' },
+    };
+    const source = createTestCard({
+      gameCardId: 'observer',
+      name: 'Observer',
+      abilities: [
+        {
+          id: 'two-grants',
+          timing: 'continuous',
+          actions: [
+            { ...grant, targetZones: ['hand'], restrictions: { name: 'Alpha' } },
+            {
+              ...grant,
+              targetZones: ['hand'],
+              restrictions: { name: 'Beta' },
+              conditions: [
+                {
+                  type: 'historyCheck',
+                  value: 'playedThisTurn',
+                  restrictions: { type: 'event', name: 'Alpha' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const alpha = createTestCard({ gameCardId: 'alpha', name: 'Alpha', type: 'character' });
+    const beta = createTestCard({ gameCardId: 'beta', name: 'Beta', type: 'character' });
+    const G = createTestGameState({
+      playerField: createTestField({ frontLine: [source, alpha], hand: [beta] }),
+    });
+    const matches = () =>
+      matchesRestrictions(
+        beta,
+        { type: 'event' },
+        { G, playerId: '0', sourceCardId: source.gameCardId },
+      );
+    expect(matches()).toBe(false);
+    G.turnHistory.events.push({
+      type: 'playedCard',
+      cardId: alpha.gameCardId,
+      playerId: '0',
+      cardType: 'character',
+      zone: 'frontLine',
+      originalSourceZone: 'hand',
+    });
+    expect(matches()).toBe(true);
+  });
+
+  it.each(['duringYourTurn', 'duringOpponentsTurn'] as const)(
+    'checks %s timing outside resolution',
+    (timing) => {
+      const source = createTestCard({
+        gameCardId: 'observer',
+        name: 'Observer',
+        abilities: [
+          {
+            id: 'timed-grant',
+            timing,
+            actions: [
+              {
+                type: 'addEffectiveType',
+                effectiveType: 'event',
+                targetZones: ['hand'],
+                restrictions: { type: 'character' },
+                abilitySourceRestrictions: { name: 'Observer' },
+              },
+            ],
+          },
+        ],
+      });
+      const card = createTestCard({ gameCardId: 'target', type: 'character' });
+      const G = createTestGameState({
+        playerId: '0',
+        turnPlayerId: '0',
+        playerField: createTestField({ frontLine: [source], hand: [card] }),
+      });
+      const matches = () =>
+        matchesRestrictions(
+          card,
+          { type: 'event' },
+          { G, playerId: '0', sourceCardId: source.gameCardId },
+        );
+      expect(matches()).toBe(timing === 'duringYourTurn');
+      G.turnPlayerId = '1';
+      expect(matches()).toBe(timing === 'duringOpponentsTurn');
     },
   );
 });

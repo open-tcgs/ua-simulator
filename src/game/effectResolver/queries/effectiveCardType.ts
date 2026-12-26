@@ -1,14 +1,10 @@
 import type { CardInstance, CardRestrictions, CardType, Field, GameState } from '@core-types';
+import { conditionsMet } from './conditions';
 import { findCardById } from './findCardById';
 import { findCardContainer } from './findCardContainer';
 import { getPlayerField } from './getPlayerField';
 import { getTurnPlayerId } from './getTurnPlayerId';
-import {
-  fieldEffectSources,
-  isTimingActive,
-  liveEffectAbilities,
-  liveEffectProvidersForAbility,
-} from './liveEffectProviders';
+import { fieldEffectSources, isTimingActive, liveEffectAbilities } from './liveEffectProviders';
 
 const EFFECTIVE_TYPE_SOURCE_ZONES = ['frontLine', 'energyLine'] as const;
 const INTRINSIC_SOURCE_ZONES = [
@@ -210,7 +206,7 @@ function fieldEffectGrantsEffectiveType(
 }
 
 // A history condition can visit every other play before returning to the first
-// target. Exclude the evaluating ability across targets, leaving other grants live.
+// target. Guard only the condition being evaluated, across all targets.
 const evaluatingGrants = new Set<string>();
 
 function sourceGrantsEffectiveType(
@@ -249,7 +245,8 @@ function sourceGrantsEffectiveType(
     if (
       action.type === 'addEffectiveType' &&
       context.matchesPrintedRestrictions(targetCard, action.restrictions, sourceCardId, playerId)
-    ) return true;
+    )
+      return true;
   }
   return false;
 }
@@ -265,13 +262,31 @@ function* activeTypeGrants(
     conditionBasis: 'declaration',
   });
   for (const ability of declarations) {
-    const key = JSON.stringify([sourceCard.gameCardId, ability.id]);
-    if (evaluatingGrants.has(key)) continue;
-    evaluatingGrants.add(key);
-    try {
-      yield* liveEffectProvidersForAbility(G, sourceCard, ability, scope, selection);
-    } finally {
-      evaluatingGrants.delete(key);
+    const sourceCardId = sourceCard.gameCardId;
+    const key = JSON.stringify([sourceCardId, ability.id]);
+    if (!grantConditionsMet(G, key, ability, sourceCardId, scope)) continue;
+    for (const [index, action] of ability.actions.entries()) {
+      if (!selection.selectAction?.(action)) continue;
+      if (grantConditionsMet(G, key + ':' + index, action, sourceCardId, scope)) {
+        yield { action, sourceCardId };
+      }
     }
+  }
+}
+
+function grantConditionsMet(
+  G: GameState,
+  key: string,
+  item: Parameters<typeof conditionsMet>[1],
+  sourceCardId: string,
+  scope: Parameters<typeof liveEffectAbilities>[2],
+): boolean {
+  if (!item.conditions?.length) return true;
+  if (evaluatingGrants.has(key)) return false;
+  evaluatingGrants.add(key);
+  try {
+    return conditionsMet(G, item, sourceCardId, scope.playerId, scope);
+  } finally {
+    evaluatingGrants.delete(key);
   }
 }
