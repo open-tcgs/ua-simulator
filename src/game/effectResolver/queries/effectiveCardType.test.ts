@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as conditions from './conditions';
+import { handleIteratingActions } from '../logic/pendingAbility/phases/iterateActions';
+import { handlePlayLookedCardsStep } from '../../moves/deckOrdering/selection';
+import type { CardRestrictions, PlayLookedCardsAction } from '@core-types';
 import { createTestCard, createTestField, createTestGameState } from '../../test/factories';
 import { lookAtTopDeckHandler } from '../../actions/lookAtTopDeck';
 import { getMoveLookedCardsCandidateIds } from '../deckWindow/moveLookedCardsCandidates';
@@ -337,7 +341,9 @@ describe('effective card type matching', () => {
       zone: 'frontLine',
     });
 
-    expect(matchesRestrictions(changingTypeUnit, { type: 'event' }, { G, playerId: '0' })).toBe(false);
+    expect(matchesRestrictions(changingTypeUnit, { type: 'event' }, { G, playerId: '0' })).toBe(
+      false,
+    );
   });
 
   it('scopes abilitySourceRestrictions to matching evaluating ability sources across restrictions, play cost reduction, deck windows, and history checks', () => {
@@ -491,7 +497,10 @@ describe('effective card type matching', () => {
       selectionMin: 0,
       selectionMax: 1,
       restrictions: { type: 'event' as const },
-      selectionSlots: [{ type: 'event' }, { type: 'site' }] as [{ type: 'event' }, { type: 'site' }],
+      selectionSlots: [{ type: 'event' }, { type: 'site' }] as [
+        { type: 'event' },
+        { type: 'site' },
+      ],
     };
     expect(getMoveLookedCardsCandidateIds(G, G.activeResolution, slotAction, '0')).toEqual([
       deckChar.gameCardId,
@@ -778,4 +787,168 @@ describe('effective card type matching', () => {
       ),
     ).toBe(true);
   });
+  it.each(['Observer', 'Provider'])('bounds history recursion for scope %s', (name) => {
+    const gate = {
+      type: 'historyCheck' as const,
+      value: 'playedThisTurn' as const,
+      restrictions: { type: 'event' as const },
+    };
+    const provider = createTestCard({
+      gameCardId: 'provider',
+      name: 'Provider',
+      abilities: [
+        {
+          id: 'history-grant',
+          timing: 'continuous',
+          conditions: [gate],
+          actions: [
+            {
+              type: 'addEffectiveType',
+              effectiveType: 'event',
+              restrictions: { type: 'character' },
+              abilitySourceRestrictions: { name },
+              targetZones: ['hand'],
+            },
+          ],
+        },
+      ],
+    });
+    const observer = createTestCard({ gameCardId: 'observer', name: 'Observer' });
+    const cards = Array.from({ length: 6 }, (_, i) =>
+      createTestCard({ gameCardId: String(i), type: 'character' }),
+    );
+    const G = createTestGameState({
+      playerField: createTestField({ frontLine: [provider, observer], sidelined: cards }),
+    });
+    for (const card of cards) {
+      G.turnHistory.events.push({
+        type: 'playedCard',
+        cardId: card.gameCardId,
+        playerId: '0',
+        cardType: 'character',
+        zone: 'sidelined',
+        originalSourceZone: 'hand',
+      });
+    }
+    const spy = vi.spyOn(conditions, 'conditionsMet');
+    try {
+      expect(playedThisTurnHandler(G, gate, observer.gameCardId, '0')).toBe(false);
+      const calls = () => spy.mock.calls.filter(([, item]) => item.conditions?.[0] === gate).length;
+      expect(calls()).toBe(name === 'Observer' ? cards.length : 0);
+      if (name === 'Provider') {
+        expect(playedThisTurnHandler(G, gate, provider.gameCardId, '0')).toBe(false);
+        expect(calls()).toBe(cards.length);
+      }
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it.each(['hand', 'frontLine'] as const)(
+    'checks %s grants at play origin and branch zones live',
+    (zone) => {
+      const source = createTestCard({ gameCardId: 'observer', name: 'Observer' });
+      const card = createTestCard({ gameCardId: 'played', type: 'character' });
+      const G = createTestGameState({
+        playerField: createTestField({ frontLine: [source], sidelined: [card] }),
+        fieldEffects: [
+          {
+            type: 'effectiveCardType',
+            effectiveType: 'event',
+            targetZones: [zone],
+            restrictions: { type: 'character' },
+            abilitySourceRestrictions: { name: 'Observer' },
+            sourceCardId: source.gameCardId,
+            playerId: '0',
+            duration: 'turn',
+          },
+        ],
+      });
+      G.turnHistory.events.push({
+        type: 'playedCard',
+        cardId: card.gameCardId,
+        playerId: '0',
+        cardType: 'character',
+        zone: 'frontLine',
+        originalSourceZone: 'hand',
+        cardSnapshot: {
+          name: card.name,
+          type: card.type,
+          cardNumber: card.cardNumber,
+          affinities: card.affinities,
+        },
+      });
+      const matches = (restrictions: CardRestrictions) =>
+        playedThisTurnHandler(
+          G,
+          { type: 'historyCheck', value: 'playedThisTurn', restrictions },
+          source.gameCardId,
+          '0',
+        );
+      expect(matches({ anyOf: [{ type: 'character', zones: ['frontLine'] }] })).toBe(false);
+      expect(matches({ anyOf: [{ type: 'character', zones: ['sidelined'] }] })).toBe(true);
+      expect(matches({ type: 'character', anyOf: [{ type: 'event', zones: ['frontLine'] }] })).toBe(
+        false,
+      );
+      expect(matches({ type: 'character', anyOf: [{ type: 'event', zones: ['sidelined'] }] })).toBe(
+        zone === 'hand',
+      );
+      expect(matches({ type: 'event', uniqueProperty: 'name' })).toBe(zone === 'hand');
+    },
+  );
+
+  it.each(['Hellish Blizzard', 'Genos'])(
+    'checks %s before offering a looked card for play',
+    (name) => {
+      const source = createTestCard({ gameCardId: 'source', name });
+      const card = createTestCard({ gameCardId: 'looked', type: 'character' });
+      const action: PlayLookedCardsAction = {
+        type: 'playLookedCards',
+        lookId: 'look',
+        selectionMin: 0,
+        selectionMax: 1,
+        restrictions: { type: 'event' },
+      };
+      const pending = {
+        playerId: '0',
+        sourceCardId: source.gameCardId,
+        ability: { id: 'play', timing: 'onPlayed' as const, actions: [action] },
+      };
+      const G = createTestGameState({
+        playerField: createTestField({ frontLine: [source], deck: [card] }),
+        pendingAbilities: [pending],
+        activeResolution: { ...pending, actionIndex: 0, phase: 'ITERATING_ACTIONS' },
+        fieldEffects: [
+          {
+            type: 'effectiveCardType',
+            effectiveType: 'event',
+            targetZones: ['deck'],
+            restrictions: { type: 'character' },
+            abilitySourceRestrictions: { name: 'Hellish Blizzard' },
+            sourceCardId: source.gameCardId,
+            playerId: '0',
+            duration: 'turn',
+          },
+        ],
+      });
+      lookAtTopDeckHandler(
+        G,
+        { type: 'lookAtTopDeck', lookId: 'look', visibility: 'look', count: 1 },
+        source.gameCardId,
+        '0',
+      );
+      const result = handleIteratingActions(G, pending, '0', 0);
+      if (name === 'Genos') {
+        expect(G.activeResolution?.validTargets ?? []).toEqual([]);
+        expect(G.pendingPlayCard).toBeFalsy();
+        return;
+      }
+      expect(result).toMatchObject({ status: 'WAITING_FOR_INPUT', stage: 'orderDeckCards' });
+      expect(G.activeResolution?.validTargets).toEqual([card.gameCardId]);
+      expect(
+        handlePlayLookedCardsStep(G, '0', G.activeResolution!, action, [card.gameCardId]),
+      ).toEqual({ selectionCount: 1 });
+      expect(G.pendingPlayCard?.cardId).toBe(card.gameCardId);
+    },
+  );
 });

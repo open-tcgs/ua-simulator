@@ -542,7 +542,7 @@ describe('handleIteratingActions', () => {
     expect(queries.matchesRestrictions).toHaveBeenCalledWith(
       matchingCard,
       { type: 'character' },
-      { G, playerId: '0' },
+      { G, playerId: '0', sourceCardId: 's1', skipProtectionCheck: true },
     );
   });
 

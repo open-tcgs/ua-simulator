@@ -3,7 +3,12 @@ import { findCardById } from './findCardById';
 import { findCardContainer } from './findCardContainer';
 import { getPlayerField } from './getPlayerField';
 import { getTurnPlayerId } from './getTurnPlayerId';
-import { fieldEffectSources, isTimingActive, liveEffectProviders } from './liveEffectProviders';
+import {
+  fieldEffectSources,
+  isTimingActive,
+  liveEffectAbilities,
+  liveEffectProvidersForAbility,
+} from './liveEffectProviders';
 
 const EFFECTIVE_TYPE_SOURCE_ZONES = ['frontLine', 'energyLine'] as const;
 const INTRINSIC_SOURCE_ZONES = [
@@ -204,6 +209,10 @@ function fieldEffectGrantsEffectiveType(
   });
 }
 
+// A history condition can visit every other play before returning to the first
+// target. Exclude the evaluating ability across targets, leaving other grants live.
+const evaluatingGrants = new Set<string>();
+
 function sourceGrantsEffectiveType(
   G: GameState,
   sourceCard: CardInstance,
@@ -215,38 +224,54 @@ function sourceGrantsEffectiveType(
   intrinsicOnly: boolean,
 ): boolean {
   const turnPlayerId = getTurnPlayerId(G) ?? G.turnPlayerId;
-  const providers = liveEffectProviders(
-    G,
-    sourceCard,
-    { playerId, turnPlayerId },
-    {
-      route: 'cardOnly',
-      selectAbility: (ability) =>
-        (ability.timing === 'continuous' ||
-          ability.timing === 'duringYourTurn' ||
-          ability.timing === 'duringOpponentsTurn') &&
-        isTimingActive(ability, playerId, turnPlayerId),
-      selectAction: (action) =>
-        action.type === 'addEffectiveType' &&
-        action.effectiveType === requiredType &&
-        action.targetZones.includes(targetZone as never) &&
-        (!intrinsicOnly || action.intrinsic === true) &&
-        (!context.scopedOnly || Boolean(action.abilitySourceRestrictions)),
-    },
-  );
-  for (const { action, sourceCardId } of providers) {
-    if (
+  const scope = { playerId, turnPlayerId };
+  const selection: Parameters<typeof liveEffectAbilities>[3] = {
+    route: 'cardOnly',
+    selectAbility: (ability) =>
+      (ability.timing === 'continuous' ||
+        ability.timing === 'duringYourTurn' ||
+        ability.timing === 'duringOpponentsTurn') &&
+      isTimingActive(ability, playerId, turnPlayerId),
+    selectAction: (action) =>
       action.type === 'addEffectiveType' &&
+      action.effectiveType === requiredType &&
+      action.targetZones.includes(targetZone as never) &&
+      (!intrinsicOnly || action.intrinsic === true) &&
       matchesAbilitySourceScope(
         G,
         action.abilitySourceRestrictions,
         playerId,
-        sourceCardId,
+        sourceCard.gameCardId,
         context,
-      ) &&
+      ),
+  };
+  for (const { action, sourceCardId } of activeTypeGrants(G, sourceCard, scope, selection)) {
+    if (
+      action.type === 'addEffectiveType' &&
       context.matchesPrintedRestrictions(targetCard, action.restrictions, sourceCardId, playerId)
-    )
-      return true;
+    ) return true;
   }
   return false;
+}
+
+function* activeTypeGrants(
+  G: GameState,
+  sourceCard: CardInstance,
+  scope: Parameters<typeof liveEffectAbilities>[2],
+  selection: Parameters<typeof liveEffectAbilities>[3],
+) {
+  const declarations = liveEffectAbilities(G, sourceCard, scope, {
+    ...selection,
+    conditionBasis: 'declaration',
+  });
+  for (const ability of declarations) {
+    const key = JSON.stringify([sourceCard.gameCardId, ability.id]);
+    if (evaluatingGrants.has(key)) continue;
+    evaluatingGrants.add(key);
+    try {
+      yield* liveEffectProvidersForAbility(G, sourceCard, ability, scope, selection);
+    } finally {
+      evaluatingGrants.delete(key);
+    }
+  }
 }

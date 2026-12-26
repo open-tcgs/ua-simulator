@@ -313,7 +313,7 @@ function withScopedPlayedTypes(
     if (
       !types.includes(requiredType) &&
       hasEffectiveCardType(G, playedCard, requiredType, {
-        zone: event.zone,
+        zone: event.originalSourceZone ?? event.zone,
         evaluatingSourceCardId: sourceCardId,
         scopedOnly: true,
         matchesPrintedRestrictions: (targetCard, targetRestrictions, providerSourceCardId, ownerId) =>
@@ -397,23 +397,6 @@ function matchesPlayedSnapshotRestrictionsWithTypes(
   return true;
 }
 
-function matchesLivePlayedRestrictionsWithTypes(
-  playedCard: CardInstance,
-  playedTypes: CardInstance['type'][],
-  restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
-  matchContext: Parameters<typeof matchesRestrictions>[2],
-): boolean {
-  const { anyOf, type, ...rest } = restrictions;
-  if (type && !playedTypes.includes(type)) return false;
-  if (Object.keys(rest).length > 0 && !matchesRestrictions(playedCard, rest, matchContext)) {
-    return false;
-  }
-  if (!anyOf || anyOf.length === 0) return true;
-  return anyOf.some((branch) =>
-    matchesLivePlayedRestrictionsWithTypes(playedCard, playedTypes, branch, matchContext),
-  );
-}
-
 function livePlayedCardMatches(
   G: Parameters<ConditionHandler>[0],
   event: Extract<GameEvent, { type: 'playedCard' }>,
@@ -431,7 +414,8 @@ function livePlayedCardMatches(
     sourceCardId,
     playerId,
   );
-  return matchesLivePlayedRestrictionsWithTypes(playedCard, playedTypes, restrictions, {
+  return matchesRestrictions(playedCard, restrictions, {
+    playedTypes,
     G,
     sourceCardId,
     playerId,

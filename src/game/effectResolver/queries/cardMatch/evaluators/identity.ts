@@ -20,7 +20,7 @@ export function checkIdentityRestrictions(
   if (!checkNameRestrictions(card, r, context)) return false;
   if (!checkColorRestrictions(card, r, context.G, context.playerId)) return false;
 
-  if (r.type && card.type !== r.type) {
+  if (r.type && card.type !== r.type && !context.playedTypes?.includes(r.type)) {
     const matchesEffectiveType =
       !context.skipEffectiveType &&
       !!context.G &&
