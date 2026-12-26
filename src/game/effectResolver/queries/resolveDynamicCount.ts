@@ -178,6 +178,19 @@ function resolveHighestFieldBp(
   return Math.max(0, ...eligibleCards.map((c) => c.power || 0));
 }
 
+function getCountedAttachments(
+  G: GameState,
+  id: string | undefined,
+  property?: 'triggeringCardPreviousState',
+) {
+  if (!id) return [];
+  if (!property) return findCardById(G, id)?.cardsUnder ?? [];
+  const context = G.activeResolution?.context;
+  return id === context?.triggeringCardId
+    ? (context.triggeringCardPreviousState?.cardsUnder ?? [])
+    : [];
+}
+
 function resolveCardsUnderCount(
   G: GameState,
   playerId: string,
@@ -185,9 +198,7 @@ function resolveCardsUnderCount(
   sourceCardId?: string,
 ): number {
   const resolvedSourceCardId = sourceCardId ?? G.activeResolution?.sourceCardId;
-  const sourceCard = resolvedSourceCardId ? findCardById(G, resolvedSourceCardId) : undefined;
-  const cardsUnder = sourceCard?.cardsUnder ?? [];
-
+  const cardsUnder = getCountedAttachments(G, resolvedSourceCardId, config.checkProperty);
   return config.restrictions
     ? cardsUnder.filter((card) =>
         checkCardMatch(card, normalizeUnderCardRestrictions(config.restrictions!), {

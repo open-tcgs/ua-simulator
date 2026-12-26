@@ -29,6 +29,7 @@ export const REPLACEMENT_EFFECT_TYPES = [
   'sidelineRaidTopInstead',
   'raidTopReturnToHandInstead',
   'underCardSidelineInstead',
+  'moveToEnergyInstead',
   'placeTopDeckUnderInstead',
   'sidelinedToEnergyLine',
   'specialTriggerHandRedirect',
@@ -284,6 +285,14 @@ const DefenderBattleLossReplacementActionSchema = shapedObject({
   targetReplacement: z.never().optional(),
 });
 
+const MoveToEnergyInsteadSchema = shapedObject({
+  ...SidelineReplacementCommonForbiddenFields,
+  type: z.literal('replacementEffect'),
+  effectType: z.literal('moveToEnergyInstead'),
+  departureCauses: z.tuple([z.literal('opponentAbility')]),
+  optional: z.literal(true),
+});
+
 const PlaceTopDeckUnderInsteadSchema = shapedObject({
   ...SidelineReplacementCommonForbiddenFields,
   type: z.literal('replacementEffect'),
@@ -398,5 +407,6 @@ export function createReplacementEffectActionSchema<TTriggerSubstitutionSchema e
     LegacyReplacementEffectActionSchema,
     SidelineRaidTopReplacementActionSchema,
     DrawRedirectReplacementActionSchema,
+    MoveToEnergyInsteadSchema,
   ]);
 }
