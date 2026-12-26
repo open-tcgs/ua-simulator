@@ -28,6 +28,7 @@ export interface PendingMoveReplacement {
       | 'raidTopSidelineInstead'
       | 'sidelineRaidTopInstead'
       | 'underCardSidelineInstead'
+      | 'moveToEnergyInstead'
       | 'placeTopDeckUnderInstead'
       | 'sidelineLifeCardInstead'
       | 'sidelineSourceInstead'
@@ -47,6 +48,19 @@ export interface PendingMoveReplacement {
     pending: PendingMoveReplacement;
     positiveFieldCardIds: CardInstanceId[];
     attemptedCardIds: CardInstanceId[];
+  };
+  /** Original BP action, paused before any modifiers have been recorded. */
+  bpChange?: {
+    action: Extract<EffectAction, { type: 'modifyBP' }>;
+    targetIds: CardInstanceId[];
+    /** Original locations, captured only when a BP action pauses. */
+    targetLocations?: Record<CardInstanceId, { playerId: string; zone: string }>;
+    nextIndex: number;
+    sourceCardId: CardInstanceId;
+    playerId: string;
+    sourceAbilityId?: string;
+    amount: number;
+    lastCount: number;
   };
   continuation?: {
     actionType: 'sideline' | 'moveToZone' | 'modifyBP' | 'placeUnder';

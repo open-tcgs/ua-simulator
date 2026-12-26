@@ -245,6 +245,15 @@ function settleBpRangeUsesForAction(
   }
 }
 
+/** Resuming a suspended handler bypasses runActionHandler, but its events
+ * must still be dispatched before the resolver advances to the next action. */
+export function dispatchResumedActionEvents(G: GameState, playerId: string): void {
+  processEventsForTriggers(
+    G,
+    createActionResolverContext(G, G.activeResolution?.context, playerId),
+  );
+}
+
 function processEventsForTriggers(G: GameState, ctx?: ResolverContext) {
   const startIdx = G.turnHistory.processedEventCount;
   const endIdx = G.turnHistory.events.length;

@@ -162,6 +162,15 @@ extra authored conditions to simulate this timing.
   for "none of your characters has attacked from that line this turn." Older
   records without a line count only when the line filter is omitted. Restrictions
   can match declaration-time identity fields.
+- `switchState.saveRestedAs` saves only active characters actually switched to
+  resting and their current BP. Use the key with `savedResultCount` and
+  `dynamicBpMax` with source `savedResultBpSum`. A prevented rest saves nothing.
+  A failed selection sum or skipped empty prompt clears earlier IDs and BP
+  snapshots under the same key.
+- For a departing source, `dynamicCount` with source `cardsUnderCount` and
+  `checkProperty: "triggeringCardPreviousState"` reads the matching departure
+  snapshot. Filter face-down cards with `restrictions: { visibility: "private" }`.
+  Without that property the count uses the live stack.
 - `moveToZone.saveResultAs` records exact successful arrivals and their pre-move
   BP. `dynamicBpMax: { source: "savedResultBpSum", resultKey: "..." }` sums that
   resolution's captured moved instances, not a fresh field search.
@@ -1529,6 +1538,17 @@ For passive field-wide energy gains, use `gainEnergyGeneration` and `generateEne
     attachments/count, and direct base resulting zone. Pair it with
     `directReturnedRaidBaseRestriction` and the strict `playCard`
     `directReturnedRaidBase` target above for an optional direct-base replay.
+  - `"moveToEnergyInstead"` is an optional continuous replacement on the
+    front line. Set `departureCauses: ["opponentAbility"]` and `optional: true`.
+    The owner can move the source to energy before it leaves the field or
+    receives a negative modifyBP from an opponent, including a conditional or
+    dynamic reduction. Automatic effects that attach the source under a card
+    also offer this choice. Declining resumes the original operation. Suspended
+    reductions count only original targets still in their original zones and
+    dispatch BP triggers before the next action. If displacement
+    would prevent entry into a full energy line, the displaced card stays in
+    place and the original effect resumes. Battle, costs and rule retirements
+    do not qualify.
   - `"placeTopDeckUnderInstead"` is a passive optional replacement for this
     character being sidelined by an opponent ability. Author `optional: true`
     and `departureCauses: ["opponentAbility"]`. For a face-down count gate use

@@ -231,6 +231,7 @@ function getSkippedInteractiveActionCount(_action: EffectAction): number {
 }
 
 function initializeSkippedResults(G: GameState, action: EffectAction): void {
+  if (action.type === 'switchState') return initializeSavedActionResult(G, action.saveRestedAs);
   if (action.type === 'sideline' || action.type === 'moveToZone') {
     initializeSavedActionResult(G, action.saveRaidBaseAs);
   }

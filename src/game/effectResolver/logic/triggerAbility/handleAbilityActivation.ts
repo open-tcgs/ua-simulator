@@ -283,7 +283,8 @@ export function mayNeedMoveReplacement(G: GameState, ability: CardAbility): bool
             candidate.actions.some(
               (action) =>
                 action.type === 'replacementEffect' &&
-                (action.effectType === 'placeTopDeckUnderInstead' ||
+                (action.effectType === 'moveToEnergyInstead' ||
+                  action.effectType === 'placeTopDeckUnderInstead' ||
                   action.effectType === 'sidelineHandCardInstead' ||
                   action.effectType === 'raidTopSidelineInstead' ||
                   action.effectType === 'sidelineRaidTopInstead' ||
@@ -295,14 +296,25 @@ export function mayNeedMoveReplacement(G: GameState, ability: CardAbility): bool
   );
 }
 
+// The effective value is chosen during resolution, after any preceding actions.
+function canReduceBP(action: Extract<EffectAction, { type: 'modifyBP' }>): boolean {
+  return (
+    action.amount === undefined ||
+    action.amount < 0 ||
+    !!action.dynamicCount ||
+    !!action.dynamicValue ||
+    !!action.conditionalValue?.some((entry) => entry.value < 0)
+  );
+}
+
 function isPotentiallyReplaceableMovementAction(action: EffectAction): boolean {
   if (action.type === 'sideline') return true;
   if (
     (action.type === 'moveToZone' || action.type === 'reveal') &&
-    ['sidelined', 'removal', 'hand', 'deck', 'life'].includes(action.destinationZone ?? '')
+    ['sidelined', 'removal', 'hand', 'deck', 'life', 'under'].includes(action.destinationZone ?? '')
   )
     return true;
-  if (action.type === 'modifyBP') return action.amount === undefined || action.amount < 0;
+  if (action.type === 'modifyBP') return canReduceBP(action);
   return false;
 }
 
