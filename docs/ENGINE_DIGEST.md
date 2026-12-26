@@ -7,6 +7,21 @@ description: Authoritative reference for card engine capabilities and patterns.
 
 # ENGINE_DIGEST.md
 
+## Raid base identity and departure discards
+
+For a source's current location, `zoneCheck` with `value: "raidBase"` requires
+the source to be the exact base of a Raided character on the specified
+player's field. Combine it with `zoneCheck` for `field` using `anyOf` when a
+passive applies in either location. Other attachments and cards being
+inspected in a deck window do not qualify.
+
+For a mandatory discard equal to the departing source's attachment count,
+use `sideline` with `target: "choice"`, `restrictions: { zones: ["hand"] }`
+and `dynamicCount` using `cardsUnderCount` on `triggeringCardPreviousState`.
+Filter attachments on the count itself. With no selection bounds or other
+hand filters, the pending action requires the exact count or the entire
+hand if shorter. Explicit optional selection bounds retain their usual meaning.
+
 ## Rest-only protection and field-operation payments
 
 A protection rule may qualify exact `actions: ["switchState"]` block enforcement

@@ -77,9 +77,21 @@ function sourceMatchesCurrentZone(
   source: ReturnType<typeof findCardContainer>,
   zone: string,
   targetFields: Field[],
+  sourceCardId: string,
 ): boolean {
   return targetFields.some((targetField) => {
     if (zone === 'field') return sourceMatchesFieldZone(source, targetField);
+    if (zone === 'raidBase') {
+      return (
+        source?.zone === 'under' &&
+        [...targetField.frontLine, ...targetField.energyLine].some(
+          (host) =>
+            host?.isRaided &&
+            host.gameCardId === source.parentCardId &&
+            host.raidedCard === sourceCardId,
+        )
+      );
+    }
     return source?.container === getZoneCards(targetField, zone);
   });
 }
@@ -142,7 +154,7 @@ function checkSourceZone(
   if (condition.checkProperty === 'previousZone') {
     return compareZoneMatch(matchesPrevious, condition.operator);
   }
-  const matchesCurrent = sourceMatchesCurrentZone(source, zone, targetFields);
+  const matchesCurrent = sourceMatchesCurrentZone(source, zone, targetFields, sourceCardId);
   const matches = matchesCurrent || matchesPrevious;
 
   return compareZoneMatch(matches, condition.operator);
