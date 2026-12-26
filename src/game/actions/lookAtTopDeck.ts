@@ -46,7 +46,9 @@ export const lookAtTopDeckHandler = (
   const exposedCardIds = cards.map((card) => card.gameCardId);
 
   const active = getOrCreateActiveResolution(G, playerId, sourceCardId);
-  const viewerId = resolveDeckWindowOwnerId(G, playerId, action.viewer);
+  const viewerId = action.viewer === 'deckOwner'
+    ? deckOwnerId
+    : resolveDeckWindowOwnerId(G, playerId, action.viewer);
   openDeckWindow(active, action, deckOwnerId, viewerId, sourceZone, cards, exposedCardIds);
   active.activeDeckWindowId = action.lookId;
 
@@ -149,6 +151,7 @@ function openDeckWindow(
     lookId: action.lookId,
     deckOwnerId,
     ...(visibility === 'look' ? { viewerId } : {}),
+    ...(action.viewer === 'deckOwner' ? { privateViewerId: viewerId } : {}),
     visibility,
     sourceZone,
     ...(action.sourceEdge ? { sourceEdge: action.sourceEdge } : {}),

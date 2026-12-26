@@ -55,7 +55,8 @@ export function hiddenDeckWindowIds(active: Resolution, playerID: string | null)
   return Object.entries(active.deckWindows ?? {})
     .filter(
       ([, window]) =>
-        window.visibility === 'look' && (window.viewerId ?? active.playerId) !== playerID,
+        window.visibility === 'look' &&
+        (window.viewerId ?? window.privateViewerId ?? active.playerId) !== playerID,
     )
     .map(([id]) => id);
 }

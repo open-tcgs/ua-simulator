@@ -4,6 +4,33 @@ import { moveCardToZone, placeRemainingLookedCardsStep } from './placement';
 import { createTestAbility, createTestCard, createTestGameState } from '../../test/factories';
 
 describe('deck window placement', () => {
+  it.each(['deck', 'life'] as const)(
+    'keeps the origin and ability cause of a move from %s to hand',
+    (sourceZone) => {
+      const G = createTestGameState();
+      const card = createTestCard({ gameCardId: 'looked' });
+      const ability = createTestAbility({ id: 'add-card', timing: 'onPlayed' });
+      G.activeResolution = { playerId: '0', sourceCardId: 'source', ability };
+
+      expect(moveCardToZone(G, '0', card, 'hand', 'source', undefined, { sourceZone })).toBe(true);
+      expect(G.turnHistory.events).toContainEqual(
+        expect.objectContaining({
+          type: 'movedToZone',
+          cardId: 'looked',
+          from: sourceZone,
+          to: 'hand',
+          zoneChangeCause: {
+            category: 'ability',
+            sourceCardId: 'source',
+            sourcePlayerId: '0',
+            sourceAbilityId: 'add-card',
+            timing: 'onPlayed',
+          },
+        }),
+      );
+    },
+  );
+
   it('keeps the legacy reveal side effect for existing hand placements', () => {
     const G = createTestGameState();
     const lookedCard = createTestCard({ gameCardId: 'looked-hand-legacy', visibility: 'private' });

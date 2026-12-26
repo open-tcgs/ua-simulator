@@ -116,16 +116,30 @@ function handleMoveToHand(
   card: CardInstance,
   sourceCardId?: string,
   suppressLegacyReveal: boolean = false,
+  sourceZone?: 'deck' | 'life',
 ) {
   const field = getPlayerField(G, playerId);
   cardStorage.insert(field.hand, [setCardVisibilityForZone(card, 'hand')]);
+  const active = G.activeResolution;
+  const ability = active?.ability;
+  const zoneChangeCause: ZoneChangeCause | undefined =
+    sourceZone && sourceCardId && active && ability
+      ? {
+          category: 'ability',
+          sourceCardId,
+          sourcePlayerId: active.playerId,
+          sourceAbilityId: ability.id,
+          timing: ability.timing,
+        }
+      : undefined;
   G.turnHistory.events.push({
     type: 'movedToZone',
     cardId: card.gameCardId,
     playerId,
-    from: 'revealed',
+    from: sourceZone ?? 'revealed',
     to: 'hand',
     phase: resolveTurnPhase(G),
+    ...(zoneChangeCause ? { zoneChangeCause } : {}),
   });
 
   if (!suppressLegacyReveal) {
@@ -218,7 +232,14 @@ export function placeDetachedWindowCard(G: GameState, request: WindowPlacementRe
       handleMoveToSidelined(G, playerId, card, sourceCardId, options?.sourceZone);
       break;
     case 'hand':
-      handleMoveToHand(G, playerId, card, sourceCardId, options?.suppressHandReveal);
+      handleMoveToHand(
+        G,
+        playerId,
+        card,
+        sourceCardId,
+        options.suppressHandReveal,
+        options.sourceZone,
+      );
       break;
     case 'energyLine':
       handleMoveToEnergyLine(G, playerId, card);

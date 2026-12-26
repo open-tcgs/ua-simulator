@@ -38,24 +38,15 @@ export function getDeckWindowDecisionOwnerId(
   resolverPlayerId: string,
   active: ActiveResolution | undefined = G.activeResolution,
 ): string {
-  const deckWindow = getDeckOwnerDecisionWindow(active);
-  if (!deckWindow) {
+  const action = getCurrentAction(active);
+  const lookId = action && getLookId(action);
+  const deckWindow = lookId ? active?.deckWindows?.[lookId] : undefined;
+  if (deckWindow?.privateViewerId) return deckWindow.privateViewerId;
+  if (!deckWindow || !isDeckOwnerDecision(action)) {
     return resolverPlayerId;
   }
 
   return getDeckWindowOwnerId(deckWindow, resolverPlayerId);
-}
-
-function getDeckOwnerDecisionWindow(
-  active: ActiveResolution | undefined,
-): DeckWindowState | undefined {
-  const action = getCurrentAction(active);
-  if (!isDeckOwnerDecision(action)) {
-    return undefined;
-  }
-
-  const lookId = getLookId(action);
-  return lookId ? active?.deckWindows?.[lookId] : undefined;
 }
 
 function getCurrentAction(active: ActiveResolution | undefined): EffectAction | undefined {
