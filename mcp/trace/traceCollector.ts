@@ -8,7 +8,7 @@ import type {
   ResolutionDecisionToken,
 } from '@core-types';
 import { canViewerSeeCardUnderFace, getPower } from '../../src/game/effectResolver';
-import { redactPrivateDeckWindowState } from '../../src/game/createGame';
+import { hiddenDeckWindowIds, redactPrivateDeckWindowState } from '../../src/game/createGame';
 import { redactPrivateDepartureState } from '../../src/game/privateDepartureView';
 import type { ScenarioPlayerId, ScenarioViewer } from '../scenario/contracts';
 
@@ -464,14 +464,18 @@ function collectPrivateWindowIdsFromState(
   hiddenWindowIds: Set<string>,
 ): void {
   const active = G?.activeResolution;
-  if (!active || active.playerId === viewer) return;
-  let hasPrivateWindow = false;
-  for (const [lookId, win] of Object.entries(active.deckWindows ?? {})) {
-    if (win.visibility !== 'look') continue;
-    hasPrivateWindow = true;
-    collectSinglePrivateDeckWindow(lookId, win, publicIds, hiddenIds, hiddenWindowIds);
+  if (!active) return;
+  const hidden = hiddenDeckWindowIds(active, viewer);
+  for (const lookId of hidden) {
+    collectSinglePrivateDeckWindow(
+      lookId,
+      active.deckWindows![lookId],
+      publicIds,
+      hiddenIds,
+      hiddenWindowIds,
+    );
   }
-  if (hasPrivateWindow || active.pendingBpReferenceDecision) {
+  if (hidden.length || (active.pendingBpReferenceDecision && active.playerId !== viewer)) {
     collectPrivateTargets(active, publicIds, hiddenIds);
   }
 }

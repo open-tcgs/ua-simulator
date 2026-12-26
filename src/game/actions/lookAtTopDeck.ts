@@ -7,12 +7,17 @@ import {
   LookAtTopDeckAction,
   TopDeckVisibility,
 } from '@core-types';
+import { supportsLookOwnership } from '../../types/actions/deckWindow';
 import { getOpponentRandomStream } from '../opponentRandom';
 import { setSavedActionResult } from './saveActionResult';
 import { getEffectiveCount } from '../effectResolver/queries';
 import { resolveDeckWindowOwnerId } from '../effectResolver/deckWindow/ownership';
 import { extractWindowCards, stageWindowCardForPlay } from '../movement/windows';
 import { recordPublicRevealBatch } from '../effectResolver/mutators/recordPublicReveal';
+
+function canOpenLook(action: EffectAction): action is LookAtTopDeckAction {
+  return action.type === 'lookAtTopDeck' && !!action.lookId && supportsLookOwnership(action);
+}
 
 export const lookAtTopDeckHandler = (
   G: GameState,
@@ -22,7 +27,7 @@ export const lookAtTopDeckHandler = (
   _lastCount: number = 0,
   context?: import('../effectResolver/types').ResolverContext,
 ): number => {
-  if (action.type !== 'lookAtTopDeck' || !action.lookId) {
+  if (!canOpenLook(action)) {
     return 0;
   }
 
@@ -41,7 +46,8 @@ export const lookAtTopDeckHandler = (
   const exposedCardIds = cards.map((card) => card.gameCardId);
 
   const active = getOrCreateActiveResolution(G, playerId, sourceCardId);
-  openDeckWindow(active, action, deckOwnerId, sourceZone, cards, exposedCardIds);
+  const viewerId = resolveDeckWindowOwnerId(G, playerId, action.viewer);
+  openDeckWindow(active, action, deckOwnerId, viewerId, sourceZone, cards, exposedCardIds);
   active.activeDeckWindowId = action.lookId;
 
   if (action.chooser) {
@@ -80,9 +86,6 @@ function pickRandomWindowCard(
   window.selectedCardIds = [card.gameCardId];
   window.selectedCount = 1;
   window.remainingCardIds = window.cards.map((c) => c.gameCardId);
-  G.privateLookRemainders = [
-    ...new Set([...(G.privateLookRemainders ?? []), ...window.remainingCardIds]),
-  ];
   setSavedActionResult(G, action.saveResultAs, window.selectedCardIds);
   stageWindowCardForPlay(G, { destination: 'resolution', card });
   const batch = recordPublicRevealBatch(G, window.selectedCardIds, owner, {
@@ -135,6 +138,7 @@ function openDeckWindow(
   active: ActiveResolution,
   action: LookAtTopDeckAction,
   deckOwnerId: string,
+  viewerId: string,
   sourceZone: 'deck' | 'life',
   cards: CardInstance[],
   exposedCardIds: string[],
@@ -144,6 +148,7 @@ function openDeckWindow(
   deckWindows[action.lookId] = {
     lookId: action.lookId,
     deckOwnerId,
+    ...(visibility === 'look' ? { viewerId } : {}),
     visibility,
     sourceZone,
     ...(action.sourceEdge ? { sourceEdge: action.sourceEdge } : {}),

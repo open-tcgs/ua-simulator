@@ -1,5 +1,5 @@
 {
-  "digestSha256": "484f3ae9977255b1429a0f0a6ec596d0e7f8103fccacdee5523493fa8be3bd25",
+  "digestSha256": "6cf9935c6230e090174b611aa19267838ec989661f7c829b9dfb8771b6265357",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -445,6 +445,7 @@
         "chooser",
         "saveResultAs",
         "deckOwner",
+        "viewer",
         "sourceZone",
         "sourceEdge"
       ]
@@ -4354,7 +4355,7 @@
     },
     {
       "name": "deckWindow",
-      "description": "Use lookAtTopDeck, moveLookedCards/playLookedCards, and placeRemainingLookedCards for deck windows. sourceEdge: bottom opens from the bottom of a deck and preserves the same visibility and decision rules. The draw action also accepts sourceEdge; absent means top. deckOwner: opponent opens a public opponent-owned window; decisionOwner: deckOwner lets that player submit its deck-window decision. Private look-window cards selected into hand are publicly revealed by default; selectedVisibility: private is the hand-only opt-out for printed private selections.",
+      "description": "Use lookAtTopDeck, moveLookedCards/playLookedCards, and placeRemainingLookedCards for deck windows. sourceEdge: bottom opens from the bottom of a deck and preserves the same visibility and decision rules. The draw action also accepts sourceEdge; absent means top. deckOwner selects the source and destinations. viewer selects who sees a private look. Both default independently to self relative to the resolver. Only deck sources accept opponent for either field. For sequential private looks, finish the first window before opening a distinct one with deckOwner and viewer set to opponent. decisionOwner: deckOwner lets that player submit its deck-window decision. Private look-window cards selected into hand are publicly revealed by default; selectedVisibility: private is the hand-only opt-out for printed private selections.",
       "trigger": "lookAtTopDeck",
       "consumers": [
         "moveLookedCards",

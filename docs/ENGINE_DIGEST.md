@@ -2398,13 +2398,27 @@ Use this family for new translations that inspect, reveal, choose, or place card
 - Purpose: Open a look window over the top of the deck (or, with `sourceZone:
 "life"`, over the owner's Life Area).
 - Properties: `lookId`, `count`, `conditionalCount?`, `visibility`, `deckOwner?`,
-  `sourceZone?`.
-- `deckOwner` defaults to `"self"`; use `"opponent"` only for a public
-  opponent-owned deck window. The resolved owner controls the deck and every
-  later destination for the retained cards.
+  `viewer?`, `sourceZone?`.
+- `deckOwner` selects the source deck and destination zones. `viewer` selects
+  who sees a private look. Each defaults independently to `"self"` relative
+  to the player executing the look, including during an opponent's turn.
+  A replacement chooser executing a look remains its default viewer even
+  when another player owns the interrupted resolution. Public reveals
+  stay public. Blind random picks require the default viewer.
+- Player and spectator snapshots replace every face-down deck entry with a
+  card back, including in the owner's view. A private window grants its viewer
+  only the looked cards and current prompt. Earlier private results remain
+  hidden. Cards moved to a public zone can be targeted by later actions.
+- For each player to look at their own deck, finish the first window before
+  opening the second with a distinct ID, `deckOwner: "opponent"` and
+  `viewer: "opponent"`. Set `decisionOwner: "deckOwner"` on its choice and
+  ordering steps. Viewing alone grants no decision rights.
 - `sourceZone` defaults to `"deck"`. Use `"life"` with `count: "all"` (or a
   covering count) for printed "look at all cards in your Life Area" text; the
-  window opens private (`visibility: "look"`) and pairs with a
+  resolver must be both owner and viewer (omit both or use `"self"`).
+  Cross-player windows require a deck source. The Life pile still uses real
+  card IDs for damage targeting, so private window visibility only applies
+  to the window itself. Use `visibility: "look"` and pair it with a
   `placeRemainingLookedCards` `destination: "life"` remainder. Do not use
   `reveal` visibility with a life source.
 
