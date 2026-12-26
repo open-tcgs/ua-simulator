@@ -80,6 +80,20 @@ export const TopDeckResultSourceSchema = z.enum([
   'revealedCards',
   'topRevealedCard',
 ]);
+const RelativePlayerSchema = TopDeckDeckOwnerSchema.optional();
+
+// Life targeting still uses real card IDs. Cross-player windows require a masked source.
+export function supportsLookOwnership(action: {
+  sourceZone?: TopDeckSourceZone;
+  deckOwner?: TopDeckDeckOwner;
+  viewer?: TopDeckDeckOwner;
+}) {
+  return (
+    action.sourceZone !== 'life' ||
+    (action.deckOwner !== 'opponent' && action.viewer !== 'opponent')
+  );
+}
+
 const LookAtTopDeckActionSchema = z
   .object({
     ...CanonicalActionBaseShape,
@@ -99,7 +113,9 @@ const LookAtTopDeckActionSchema = z
     visibility: TopDeckVisibilitySchema,
     chooser: z.literal('opponentRandom').optional(),
     saveResultAs: z.string().trim().min(1).optional(),
-    deckOwner: TopDeckDeckOwnerSchema.optional(),
+    deckOwner: RelativePlayerSchema,
+    // Relative to the resolver. This does not grant permission to submit a decision.
+    viewer: RelativePlayerSchema,
     sourceZone: TopDeckSourceZoneSchema.optional(),
     sourceEdge: DeckEdgeSchema.optional(),
   })
@@ -110,6 +126,7 @@ const LookAtTopDeckActionSchema = z
         ? !!action.saveResultAs &&
           action.visibility === 'look' &&
           action.deckOwner !== 'opponent' &&
+          action.viewer !== 'opponent' &&
           action.sourceZone !== 'life'
         : action.saveResultAs === undefined,
     {
@@ -117,6 +134,10 @@ const LookAtTopDeckActionSchema = z
       message: 'A random opponent pick requires a private look at your own deck and a saved result',
     },
   )
+  .refine(supportsLookOwnership, {
+    path: ['sourceZone'],
+    message: 'Life windows require the resolver as both owner and viewer',
+  })
   .refine((action) => action.sourceZone !== 'life' || action.sourceEdge !== 'bottom', {
     path: ['sourceEdge'],
     message: 'Only deck windows can open from the bottom',
@@ -294,6 +315,8 @@ export interface DeckWindowState {
   // This is resolved when the window opens. Decision submission never changes
   // which player's deck or destination zones own the retained cards.
   deckOwnerId?: string;
+  /** Private viewer resolved at open time. Older windows belong to the resolver. */
+  viewerId?: string;
   visibility: TopDeckVisibility;
   sourceZone: 'deck' | 'life';
   sourceEdge?: DeckEdge;
