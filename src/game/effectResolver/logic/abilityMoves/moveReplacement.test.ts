@@ -2,10 +2,12 @@ import { resolvedBpDelta } from '../../../attributes/resolvedFieldAttributes';
 import { describe, expect, it } from 'vitest';
 import {
   createTestAbility,
+  createTestCtx,
   createTestCard,
   createTestField,
   createTestGameState,
 } from '../../../test/factories';
+import { createGame } from '../../../createGame';
 import { acceptMoveReplacement, declineMoveReplacement } from './moveReplacement';
 import { isProtectedFromAction } from '../../queries/isProtectedFromAction';
 import { getActiveBpRangeModifiers, retainInterruptedBpRangeUse } from '../../bpRangeModifiers';
@@ -102,6 +104,54 @@ function createReplacementResolution() {
 }
 
 describe('move replacement continuation', () => {
+  it.each([undefined, 'self'] as const)(
+    'keeps a replacement look with its executing player (%s)',
+    (viewer) => {
+      const G = createReplacementResolution();
+      G.playerId = '0';
+      G.playerTwoId = '1';
+      G.playerTwoField = G.playerField;
+      G.playerField = createTestField();
+      G.playerTwoField.deck = [
+        createTestCard({ gameCardId: 'replacement-secret', visibility: 'hidden' }),
+      ];
+      G.playerTwoField.frontLine[0].abilities[0].actions.push({
+        type: 'lookAtTopDeck',
+        lookId: 'replacement-look',
+        count: 1,
+        visibility: 'look',
+        viewer,
+      });
+      const active = G.activeResolution!;
+      const pending = active.pendingMoveReplacement!;
+      pending.replacement.playerId = '1';
+      pending.originalMove.cause = {
+        category: 'ability',
+        kind: 'directSideline',
+        sourcePlayerId: '0',
+      };
+      active.ability!.actions[1] = {
+        type: 'sideline',
+        target: 'opponentChoice',
+        restrictions: { zones: ['frontLine'], minSelection: 1, maxSelection: 1 },
+      };
+      const result = acceptMoveReplacement(G, '1', 'replacement', active.resolutionDecision);
+      expect(result).toMatchObject({ stage: 'pickAbilityTarget', playerId: '0' });
+      expect(G.activeResolution?.playerId).toBe('0');
+      const project = createGame({ playerOne: () => [], playerTwo: () => [] }).playerView!;
+      const ctx = createTestCtx({
+        currentPlayer: '0',
+        activePlayers: { '0': 'pickAbilityTarget' },
+      });
+      const view = (playerID: string | null) => project({ G, ctx, playerID });
+      expect(view('1').activeResolution?.deckWindows?.['replacement-look']?.exposedCardIds).toEqual(
+        ['replacement-secret'],
+      );
+      for (const seat of ['0', null])
+        expect(JSON.stringify(view(seat))).not.toContain('replacement-secret');
+    },
+  );
+
   it('uses the original turn for effective BP when a reduction resumes', () => {
     const G = createReplacementResolution();
     const remaining = G.playerField.frontLine[1];

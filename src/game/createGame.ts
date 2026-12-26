@@ -34,7 +34,7 @@ export function redactPrivateDeckWindowState(
   const active = G.activeResolution;
   if (!active) return G;
   const isResolver = active.playerId === playerID;
-  const hidden = hiddenWindowIds(active, playerID);
+  const hidden = hiddenDeckWindowIds(active, playerID);
   // Seeing a window never grants access to the resolver's earlier results.
   const restrictResults = hidden.length > 0 || (!isResolver && hasPrivateWindow(active));
   if (!restrictResults && !needsResultRedaction(active, isResolver)) return G;
@@ -45,13 +45,13 @@ export function redactPrivateDeckWindowState(
   redactPrivateResultReferences(view, playerID, privateIds);
   if (!restrictResults) return redacted;
   redactMovementResult(view, privateIds, isResolver);
-  redactDeckTargets(view, privateIds, isFollowUp(active) && ownsTargetPrompt(G, playerID, ctx));
+  redactDeckTargets(G, view, privateIds, playerID, ctx);
   return redacted;
 }
 
 type Resolution = NonNullable<GameState['activeResolution']>;
 
-function hiddenWindowIds(active: Resolution, playerID: string | null) {
+export function hiddenDeckWindowIds(active: Resolution, playerID: string | null) {
   return Object.entries(active.deckWindows ?? {})
     .filter(
       ([, window]) =>
@@ -103,36 +103,53 @@ function removeHiddenWindows(G: GameState, view: Resolution, hidden: string[]) {
   return privateIds;
 }
 
-function ownsTargetPrompt(G: GameState, playerID: string | null, ctx?: Ctx) {
-  if (!ctx || G.stage !== 'pickAbilityTarget') return G.activeResolution?.playerId === playerID;
-  const owner = getDecisionOwner(G, ctx, 'pickAbilityTarget');
-  return owner.status === 'owned' && owner.playerID === playerID;
-}
-
-function isFollowUp(active: Resolution) {
+function targetVisibility(G: GameState, playerID: string | null, ctx?: Ctx) {
+  // A direct move can exhaust a window without a remainder step marking it complete.
+  if (ctx && G.stage === 'pickAbilityTarget') {
+    const owner = getDecisionOwner(G, ctx, 'pickAbilityTarget');
+    return owner.status === 'owned' && owner.playerID === playerID ? 'prompt' : 'hidden';
+  }
+  const active = G.activeResolution!;
   const id = active.activeDeckWindowId;
-  return !id || !!active.deckWindows?.[id]?.isComplete;
+  if (id && !active.deckWindows?.[id]?.isComplete) return 'window';
+  return active.playerId === playerID ? 'prompt' : 'hidden';
 }
 
-function redactDeckTargets(view: Resolution, privateIds: Set<string>, followUp: boolean) {
-  // A completed look can remain attached during a later field target prompt.
+function redactDeckTargets(
+  G: GameState,
+  view: Resolution,
+  privateIds: Set<string>,
+  playerID: string | null,
+  ctx?: Ctx,
+) {
+  const visibility = targetVisibility(G, playerID, ctx);
   const currentId = view.activeDeckWindowId;
   const current = currentId && view.deckWindows?.[currentId];
   if (!current) view.activeDeckWindowId = undefined;
-  if (followUp) {
-    filterPromptTargets(view, privateIds);
+  if (visibility === 'prompt') {
+    filterPromptTargets(G, view, privateIds, playerID);
     return;
   }
   view.targets = undefined;
   view.selectedTargets = undefined;
   view.validTargets =
-    current && !current.isComplete
+    visibility === 'window' && current
       ? view.validTargets?.filter((id) => current.exposedCardIds.includes(id))
       : undefined;
 }
 
-function filterPromptTargets(view: Resolution, privateIds: Set<string>) {
-  const visible = (id: string) => !privateIds.has(id);
+function filterPromptTargets(
+  G: GameState,
+  view: Resolution,
+  privateIds: Set<string>,
+  playerID: string | null,
+) {
+  // An owner can target a private addition without making it a public reveal.
+  const visible = (id: string) => {
+    if (!privateIds.has(id)) return true;
+    const location = findCardContainer(G, id);
+    return location?.zone === 'hand' && location.playerId === playerID;
+  };
   view.targets = view.targets?.filter(visible);
   view.selectedTargets = view.selectedTargets?.filter(visible);
   view.validTargets = view.validTargets?.filter(visible);

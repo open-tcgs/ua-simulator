@@ -2401,7 +2401,9 @@ Use this family for new translations that inspect, reveal, choose, or place card
   `viewer?`, `sourceZone?`.
 - `deckOwner` selects the source deck and destination zones. `viewer` selects
   who sees a private look. Each defaults independently to `"self"` relative
-  to the resolving player, including during an opponent's turn. Public reveals
+  to the player executing the look, including during an opponent's turn.
+  A replacement chooser executing a look remains its default viewer even
+  when another player owns the interrupted resolution. Public reveals
   stay public. Blind random picks require the default viewer.
 - Player and spectator snapshots replace every face-down deck entry with a
   card back, including in the owner's view. A private window grants its viewer

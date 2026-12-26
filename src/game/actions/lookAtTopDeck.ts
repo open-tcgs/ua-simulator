@@ -148,7 +148,7 @@ function openDeckWindow(
   deckWindows[action.lookId] = {
     lookId: action.lookId,
     deckOwnerId,
-    ...(visibility === 'look' && action.viewer === 'opponent' ? { viewerId } : {}),
+    ...(visibility === 'look' ? { viewerId } : {}),
     visibility,
     sourceZone,
     ...(action.sourceEdge ? { sourceEdge: action.sourceEdge } : {}),
