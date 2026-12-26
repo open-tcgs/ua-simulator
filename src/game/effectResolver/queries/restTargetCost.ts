@@ -1,7 +1,37 @@
-import type { AbilityCost, Field, GameState } from '@core-types';
+import type { AbilityCost, Field, GameEvent, GameState } from '@core-types';
+import { resolveTurnPhase } from '../../turnPhase';
 import type { CardInstance } from '../../atoms/runtimeCard';
 import { matchesRestrictions } from './matchesRestrictions';
 import { canPayFieldOperationCost } from './canPayFieldOperationCost';
+
+export type CostOrigin = 'ability' | 'targetingTax';
+
+export function restCostEvent(
+  G: GameState,
+  cardId: string,
+  sourceCardId: string,
+  playerId: string,
+  origin: CostOrigin,
+): GameEvent {
+  return {
+    type: 'cardRested',
+    phase: resolveTurnPhase(G),
+    cardId,
+    causeCardId: sourceCardId,
+    playerId,
+    reason: 'cost',
+    zoneChangeCause:
+      origin === 'targetingTax'
+        ? { category: 'cost' }
+        : {
+            category: 'cost',
+            kind: 'paidCost',
+            sourceCardId,
+            sourcePlayerId: G.activeResolution?.playerId ?? playerId,
+            sourceAbilityId: G.activeResolution?.ability?.id,
+          },
+  };
+}
 
 type RestTargetCost = NonNullable<AbilityCost['restTarget']>;
 type RestTargetGroup = NonNullable<RestTargetCost['targetGroups']>[number];
@@ -48,6 +78,7 @@ function getValidRestTargetsForRestrictions(
   sourceCardId: string,
   restrictions: RestTargetGroup['restrictions'] | RestTargetCost['restrictions'],
   excludedIds: Set<string>,
+  origin: CostOrigin = 'ability',
 ): CardInstance[] {
   const payingPlayerId = field === G.playerTwoField ? '1' : '0';
   const context = G.activeResolution?.context;
@@ -55,7 +86,7 @@ function getValidRestTargetsForRestrictions(
     .filter(
       ({ card, zone }) =>
         card.restForDuration === 0 &&
-        card.gameCardId !== sourceCardId &&
+        (origin === 'targetingTax' || card.gameCardId !== sourceCardId) &&
         !excludedIds.has(card.gameCardId) &&
         (!restrictions?.zones || restrictions.zones.includes(zone)) &&
         matchesRestrictions(card, restrictions, {
@@ -104,6 +135,7 @@ export function getValidRestCostTargets(
   cost: AbilityCost,
   sourceCardId: string,
   selectedCardIds: string[] = [],
+  origin: CostOrigin = 'ability',
 ): string[] {
   if (!cost.restTarget) return [];
 
@@ -111,9 +143,14 @@ export function getValidRestCostTargets(
   const currentGroup = getCurrentRestTargetGroup(cost, selectedCardIds);
   const restrictions = currentGroup?.restrictions ?? cost.restTarget.restrictions;
 
-  return getValidRestTargetsForRestrictions(G, field, sourceCardId, restrictions, excludedIds).map(
-    (card) => card.gameCardId,
-  );
+  return getValidRestTargetsForRestrictions(
+    G,
+    field,
+    sourceCardId,
+    restrictions,
+    excludedIds,
+    origin,
+  ).map((card) => card.gameCardId);
 }
 
 function canSatisfyRemainingGroups(
@@ -200,6 +237,7 @@ export function canSatisfyRestTargetCost(
   cost: AbilityCost,
   sourceCardId: string,
   selectedCardId?: string | string[],
+  origin: CostOrigin = 'ability',
 ): boolean {
   if (!cost.restTarget) return true;
 
@@ -207,7 +245,7 @@ export function canSatisfyRestTargetCost(
   const selectedIds = getSelectedIds(selectedCardId);
 
   if (!groups.length) {
-    const validTargets = getValidRestCostTargets(G, field, cost, sourceCardId);
+    const validTargets = getValidRestCostTargets(G, field, cost, sourceCardId, [], origin);
     if (selectedIds.length > 0) {
       return selectedIds.length === 1 && validTargets.includes(selectedIds[0]);
     }
@@ -227,6 +265,7 @@ export function getSelectedRestTargetCards(
   cost: AbilityCost,
   sourceCardId: string,
   selectedCardId?: string | string[],
+  origin: CostOrigin = 'ability',
 ): CardInstance[] {
   if (!cost.restTarget) return [];
 
@@ -239,7 +278,7 @@ export function getSelectedRestTargetCards(
 
   const groups = getRestTargetGroups(cost);
   if (!groups.length) {
-    const targetId = getValidRestCostTargets(G, field, cost, sourceCardId)[0];
+    const targetId = getValidRestCostTargets(G, field, cost, sourceCardId, [], origin)[0];
     const target = getFieldCards(field).find((card) => card.gameCardId === targetId);
     return target ? [target] : [];
   }

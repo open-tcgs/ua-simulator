@@ -2,6 +2,8 @@ import type { AbilityCost } from '../../../types/abilities/cost/schema';
 import type { EffectAction } from '../../../types/actions/publicTypes';
 import type { GameState } from '../../../types/gameState/state';
 import type { TargetingTax } from '../../../types/gameState/resolution/targetingTax';
+import { projectTaxPayment } from './projectTaxPayment';
+import { getValidRestCostTargets } from './restTargetCost';
 import { canAffordCost } from './canAffordCost';
 import { findCardById } from './findCardById';
 import { evaluateProtectionRulesForTarget } from './isTargetProtected';
@@ -105,22 +107,22 @@ export function getTargetingTaxesForTargets(
   );
 }
 
+// A rest tax is imposed by the protected card. The choosing character can
+// itself pay, unlike an ordinary restTarget cost which excludes its source.
+export function taxPaymentSource(tax: TargetingTax, sourceCardId: string): string {
+  return tax.tax.cost?.restTarget ? tax.cardId : sourceCardId;
+}
+
 export function canAffordTargetingTaxes(
   G: GameState,
   taxes: TargetingTax[],
   context: TaxContext,
 ): boolean {
+  if (!taxes.length) return true;
   if (taxes.some(({ tax }) => !isSupportedTargetingTaxCost(tax.cost))) return false;
-  if (
-    !taxes.every(({ tax }) =>
-      canAffordCost(G, tax.cost ?? {}, context.sourceCardId ?? '', context.playerId),
-    )
-  )
-    return false;
   const ap = taxes.reduce((total, { tax }) => total + (tax.cost?.ap ?? 0), 0);
   if (getPlayerField(G, context.playerId).apAvailable < ap) return false;
-  const slots = taxes.flatMap(({ tax }) => getHandTaxSlots(G, tax.cost, context));
-  return canAssignDistinctHandCards(slots);
+  return canFinishPayments(G, taxes, context, []);
 }
 
 export function getTaxPaymentTargets(
@@ -130,6 +132,16 @@ export function getTaxPaymentTargets(
   tax: TargetingTax,
 ): string[] | undefined {
   const cost = tax.tax.cost;
+  if (cost?.restTarget) {
+    return getValidRestCostTargets(
+      G,
+      getPlayerField(G, playerId),
+      cost,
+      taxPaymentSource(tax, sourceCardId),
+      [],
+      'targetingTax',
+    );
+  }
   if (!cost?.placeFromHandToSideline && !cost?.discardRestrictions) return undefined;
   return eligibleTaxHand(G, playerId, sourceCardId, cost);
 }
@@ -155,10 +167,17 @@ function eligibleTaxHand(
     .map((card) => card.gameCardId);
 }
 
-// Targeting-tax payment currently reserves only AP and hand-to-sideline cards.
 // Keep admission fail-closed until other cost resources have reservation semantics.
 function isSupportedTargetingTaxCost(cost: AbilityCost | undefined): boolean {
   if (!cost) return true;
+  if (cost.restTarget) {
+    // A single prompt selects one payer. Composite and grouped rest costs
+    // would need separate selection and reservation rules.
+    return (
+      !cost.restTarget.targetGroups &&
+      Object.entries(cost).every(([key, value]) => value === undefined || key === 'restTarget')
+    );
+  }
   const supportedKeys = new Set([
     'ap',
     'placeFromHandToSideline',
@@ -171,23 +190,84 @@ function isSupportedTargetingTaxCost(cost: AbilityCost | undefined): boolean {
   );
 }
 
-function getHandTaxSlots(
+function getTaxSlots(
   G: GameState,
-  cost: AbilityCost | undefined,
+  entry: TargetingTax,
   context: TaxContext,
+  fixed: string[] = [],
 ): string[][] {
-  if (!cost?.placeFromHandToSideline && !cost?.discardRestrictions) return [];
-  const count = cost.sidelineCount ?? 1;
-  const eligibleIds = eligibleTaxHand(G, context.playerId, context.sourceCardId ?? '', cost);
-  return Array.from({ length: count }, () => eligibleIds);
+  const ids = getTaxPaymentTargets(G, context.playerId, context.sourceCardId ?? '', entry);
+  if (!ids) return [];
+  return Array.from({ length: entry.tax.cost?.sidelineCount ?? 1 }, (_, i) =>
+    fixed[i] === undefined ? ids : ids.filter((id) => id === fixed[i]),
+  );
 }
 
-/** Never spend a card still needed to cover a later restricted tax. */
-function reservesRemainingHand(slots: string[][], selected: string[]): boolean {
-  const spent = new Set(selected);
-  return canAssignDistinctHandCards(
-    slots.slice(selected.length).map((slot) => slot.filter((id) => !spent.has(id))),
-  );
+// Later restrictions can observe the last discard. Keep the selected prefix
+// fixed and try each new card last without permuting the entire combination.
+function* paymentOptions(
+  ids: string[],
+  count: number,
+  chosen: string[],
+  start = 0,
+  fixedCount = chosen.length,
+): Generator<string[]> {
+  if (chosen.length === count) {
+    yield chosen;
+    for (let i = fixedCount; i < count - 1; i++) {
+      yield [...chosen.slice(0, i), ...chosen.slice(i + 1), chosen[i]!];
+    }
+    return;
+  }
+  for (let i = start; i <= ids.length - (count - chosen.length); i++) {
+    yield* paymentOptions(ids, count, [...chosen, ids[i]!], i + 1, fixedCount);
+  }
+}
+
+function paymentStateKey(state: GameState, index: number, paid: string[]): string {
+  // The same paid cards can leave different lastMovedCard BP limits.
+  return JSON.stringify([index, [...paid].sort(), state.activeResolution?.lastMovedCardId]);
+}
+
+function canFinishPayments(
+  G: GameState,
+  taxes: TargetingTax[],
+  context: TaxContext,
+  selected: string[],
+): boolean {
+  const failed = new Set<string>();
+  const source = context.sourceCardId ?? '';
+  function visit(state: GameState, index: number, paid: string[]): boolean {
+    const fixed = index === 0 ? selected : [];
+    // Once no rest costs remain, the ordinary distinct-hand matching suffices.
+    if (index === taxes.length - 1 || !taxes.slice(index).some((t) => t.tax.cost?.restTarget)) {
+      const slots = taxes
+        .slice(index)
+        .flatMap((entry, i) => getTaxSlots(state, entry, context, i === 0 ? fixed : []));
+      return canAssignDistinctCards(slots);
+    }
+
+    const key = paymentStateKey(state, index, paid);
+    if (failed.has(key)) return false;
+    const entry = taxes[index]!;
+    const slots = getTaxSlots(state, entry, context);
+    const candidates = slots[0] ?? [];
+    if (fixed.length > slots.length || fixed.some((id) => !candidates.includes(id))) return false;
+    const remaining = candidates.filter((id) => !fixed.includes(id));
+    for (const ids of paymentOptions(remaining, slots.length, fixed)) {
+      const next = projectTaxPayment(
+        state,
+        context.playerId,
+        taxPaymentSource(entry, source),
+        entry.tax.cost,
+        ids,
+      );
+      if (visit(next, index + 1, [...paid, ...ids])) return true;
+    }
+    failed.add(key);
+    return false;
+  }
+  return visit(G, 0, []);
 }
 
 export function getPendingTaxChoices(
@@ -199,12 +279,10 @@ export function getPendingTaxChoices(
   if (!taxes?.length) return;
   const candidates = getTaxPaymentTargets(G, playerId, sourceCardId, taxes[0]!);
   if (!candidates || taxes.length === 1) return candidates;
-  const slots = taxes.flatMap(({ tax }) =>
-    getHandTaxSlots(G, tax.cost, { playerId, sourceCardId }),
-  );
   const fixed = (taxes[0]!.tax.cost?.sidelineCount ?? 1) > 1 ? selected : [];
   return candidates.filter(
-    (id) => fixed.includes(id) || reservesRemainingHand(slots, [...fixed, id]),
+    (id) =>
+      fixed.includes(id) || canFinishPayments(G, taxes, { playerId, sourceCardId }, [...fixed, id]),
   );
 }
 
@@ -214,14 +292,15 @@ export function canConfirmTaxPayment(
 ): boolean {
   const { targets = [], unpaidTaxes: taxes } = G.activeResolution ?? {};
   if (!taxes?.length || !canAffordTargetingTaxes(G, taxes, pending)) return false;
-  const cost = taxes[0]!.tax.cost ?? {};
-  if (!cost.placeFromHandToSideline && !cost.discardRestrictions) return targets.length === 0;
-  if (!canAffordCost(G, cost, pending.sourceCardId, pending.playerId, targets)) return false;
-  const slots = taxes.flatMap(({ tax }) => getHandTaxSlots(G, tax.cost, pending));
-  return reservesRemainingHand(slots, targets);
+  const current = taxes[0]!;
+  if (targets.length !== getTaxSlots(G, current, pending).length) return false;
+  const source = taxPaymentSource(current, pending.sourceCardId);
+  if (!canAffordCost(G, current.tax.cost ?? {}, source, pending.playerId, targets, 'targetingTax'))
+    return false;
+  return canFinishPayments(G, taxes, pending, targets);
 }
 
-function canAssignDistinctHandCards(slots: string[][]): boolean {
+function canAssignDistinctCards(slots: string[][]): boolean {
   const assigned = new Map<string, number>();
   const assign = (slot: number, seen: Set<string>): boolean => {
     for (const cardId of slots[slot]) {

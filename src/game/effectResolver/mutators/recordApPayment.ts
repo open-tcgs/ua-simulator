@@ -2,6 +2,7 @@ import type {
   AbilityTiming,
   ApPaymentSource,
   CardInstanceId,
+  Field,
   GameState,
   TurnPhase,
 } from '@core-types';
@@ -59,4 +60,23 @@ export function recordApPayment(
     paymentSource,
     timing,
   });
+}
+
+export function payAbilityAp(
+  G: GameState,
+  field: Field,
+  amount: number | undefined,
+  sourceCardId: string,
+  playerId: string,
+) {
+  if (!amount) return;
+  field.apAvailable -= amount;
+  let apToDeduct = amount;
+  for (const apCard of field.apLine) {
+    if (apCard.isAvailable && !apCard.isUsed && apToDeduct > 0) {
+      apCard.isUsed = true;
+      apToDeduct--;
+    }
+  }
+  recordApPayment(G, sourceCardId, playerId, amount, 'abilityCost');
 }
