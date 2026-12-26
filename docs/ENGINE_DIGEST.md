@@ -147,7 +147,10 @@ extra authored conditions to simulate this timing.
   Normal Raid triggers retain their usual decline behavior.
 - `onMainPhaseStart` fires for the incoming turn player after turn-start work
   drains. `onRemoved` records actual entry to removal with previous state and
-  cause. Raid event phase is captured before interactive on-play responses.
+  cause. For an optional `onRemoved` response buffered behind a resolving
+  ability, AP affordability is checked when the response can be offered and
+  again when the player pays. Raid event phase is captured before interactive
+  on-play responses.
 - `scheduleDelayedAbility` has two closed modes: opponent `onTurnStart` with a
   nonempty saved-result key and `untilStartOfNextTurn`, or self
   `onMainPhaseEnd` or `onAttackPhaseStart` with duration `turn`. The schedule survives source departure.

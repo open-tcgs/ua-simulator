@@ -258,6 +258,25 @@ function shouldPrevalidateTrigger(
   );
 }
 
+function abilityForTriggerCollection(
+  G: GameState,
+  ability: CardAbility,
+  useBuffer: boolean,
+): CardAbility {
+  const { cost } = ability;
+  // A pending parent can change the AP available to pay for an optional removal response.
+  if (
+    !useBuffer ||
+    !G.activeResolution ||
+    ability.timing !== 'onRemoved' ||
+    !ability.optional ||
+    !cost?.ap
+  ) {
+    return ability;
+  }
+  return { ...ability, cost: { ...cost, ap: undefined } };
+}
+
 function processSingleTrigger(
   G: GameState,
   card: CardInstance,
@@ -276,8 +295,9 @@ function processSingleTrigger(
   const scopedDedupeKey = getScopedTriggerKey(ability, pId);
   if (scopedDedupeKey && triggerDeduplicationKeys?.has(scopedDedupeKey)) return;
 
+  const collectionAbility = abilityForTriggerCollection(G, ability, useBuffer);
   if (
-    !checkAbilityPreamble(G, ability, card.gameCardId, pId, true, context, undefined, {
+    !checkAbilityPreamble(G, collectionAbility, card.gameCardId, pId, true, context, undefined, {
       isTriggerCollection: true,
     })
   )
