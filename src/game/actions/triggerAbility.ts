@@ -1,6 +1,9 @@
 import { getAllAbilities } from '../selectors/cardRuntime';
 import { GameState, TriggerAbilityAction, AbilityTiming } from '@core-types';
-import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
+import {
+  triggerAbilities,
+  triggerSourceAbility,
+} from '../effectResolver/logic/triggerAbility/triggerAbilities';
 import { activateBorrowedAbilities } from '../effectResolver/logic/triggerAbility/processCardTriggers';
 import type { ResolverContext, TriggerContext } from '../effectResolver/types';
 import {
@@ -95,6 +98,39 @@ function findChosenDonor(
   if (targets.includes(donorId)) return findCardById(G, donorId);
 }
 
+function getReturnedCardDeparture(
+  G: GameState,
+  cardId: string,
+  sourceCardId: string,
+  playerId: string,
+): TriggerContext | undefined {
+  const departure = G.activeResolution?.lastReturnedCardDeparture;
+  if (
+    !departure ||
+    departure.context.triggeringCardId !== cardId ||
+    departure.context.causeCardId !== sourceCardId ||
+    departure.context.playerId !== playerId
+  )
+    return undefined;
+
+  return hasUnchangedHandReturn(G, cardId, departure.movementIndex) ? departure.context : undefined;
+}
+
+function hasUnchangedHandReturn(G: GameState, cardId: string, movementIndex: number): boolean {
+  const events = G.turnHistory.events;
+  const movement = events[movementIndex];
+  if (movement?.type !== 'movedToZone' || movement.cardId !== cardId || movement.to !== 'hand')
+    return false;
+
+  // Rule moves do not replace lastMovedCardId, but still invalidate this departure.
+  return !events
+    .slice(movementIndex + 1)
+    .some(
+      (event) =>
+        (event.type === 'movedToZone' || event.type === 'sidelined') && event.cardId === cardId,
+    );
+}
+
 export const triggerAbilityHandler = (
   G: GameState,
   action: TriggerAbilityAction,
@@ -112,7 +148,12 @@ export const triggerAbilityHandler = (
   const targetCardId = resolveTriggerTargetId(G, action, sourceCardId, playerId);
   if (!targetCardId) return 0;
   const timing = resolveAbilityTiming(G, action, targetCardId);
+  const departure =
+    action.target === 'lastMovedCard' && timing === 'onSidelined'
+      ? getReturnedCardDeparture(G, targetCardId, sourceCardId, playerId)
+      : undefined;
   const context = {
+    ...departure,
     playerId,
     sourceCardId: targetCardId,
     restrictToSource: true,
@@ -122,6 +163,10 @@ export const triggerAbilityHandler = (
   // If we are already in a resolution phase, we must queue the new ability
   // instead of allowing it to resolve immediately, even if it's non-interactive.
   const fnToPass = G.activeResolution ? undefined : ctx;
-  triggerAbilities(G, timing, context, fnToPass);
+  if (timing === 'onSidelined') {
+    triggerSourceAbility(G, timing, context, fnToPass);
+  } else {
+    triggerAbilities(G, timing, context, fnToPass);
+  }
   return 0; // Usually doesn't return a count
 };
