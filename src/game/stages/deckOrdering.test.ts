@@ -37,6 +37,12 @@ type DeckOrderingMove = (
   expectedDecision?: ResolutionDecisionToken,
 ) => unknown;
 
+function getLookedCardPlayMove(): DeckOrderingMove {
+  const config = orderDeckCardsStage.moves!.resolveLookedCardPlay;
+  if (typeof config === 'function') throw new Error('Expected a redacted move');
+  return config.move as unknown as DeckOrderingMove;
+}
+
 function createOpponentOwnedResolution(
   action: EffectAction,
 ): ReturnType<typeof createTestGameState> {
@@ -149,8 +155,7 @@ describe('orderDeckCards stage ownership', () => {
     };
     const G = createOpponentOwnedResolution(action);
     const before = structuredClone(G);
-    const resolveLookedCardPlay = orderDeckCardsStage.moves!
-      .resolveLookedCardPlay as unknown as DeckOrderingMove;
+    const resolveLookedCardPlay = getLookedCardPlayMove();
     const playSpy = vi.spyOn(orchestration, 'resolveLookedCardPlay');
 
     expect(
@@ -184,7 +189,7 @@ describe('orderDeckCards stage ownership', () => {
     });
     G.activeResolution!.resolutionDecision = { decisionId: 'reveal-decision', revision: 3 };
     const before = structuredClone(G);
-    const move = orderDeckCardsStage.moves!.resolveLookedCardPlay as unknown as DeckOrderingMove;
+    const move = getLookedCardPlayMove();
     const playSpy = vi.spyOn(orchestration, 'resolveLookedCardPlay');
     expect(
       move(

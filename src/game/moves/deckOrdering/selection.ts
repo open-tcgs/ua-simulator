@@ -379,6 +379,11 @@ function applyMoveLookedCardsDestination(
     destinationCardId,
     cards: orderedSelectedCards,
     suppressHandReveal: isPrivateDeckWindowHandMove(deckWindow, destination),
+    privateWindowHandEntry:
+      (deckWindow.viewerId ?? deckWindow.privateViewerId) === playerId &&
+      playerId !== active.playerId &&
+      currentAction.selectedVisibility === 'private' &&
+      isPrivateDeckWindowHandMove(deckWindow, destination),
     sourceZone: deckWindow.sourceZone,
     sourceEdge: deckWindow.sourceEdge,
     sourcePlayerId: active.playerId ?? playerId,

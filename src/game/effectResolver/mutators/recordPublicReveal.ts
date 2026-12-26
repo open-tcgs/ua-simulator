@@ -9,6 +9,8 @@ import { queuePublicRevealAbilities } from '../logic/queuePublicRevealAbilities'
 import { getPrintedRaidSnapshot } from '@engine/utils';
 import { getEffectiveCardName } from '../queries/getEffectiveCardName';
 import type { ResolverContext } from '../types';
+import { clearRevealedWindowHandEntries } from '../../movement/cardStorage';
+import { getPlayerField } from '../queries/getPlayerField';
 
 type PublicRevealReason = 'lifeDamage' | 'trigger' | 'revealEffect';
 
@@ -130,6 +132,7 @@ export function recordPublicRevealBatch(
   const batchId = (G.publicRevealBatchSequence = (G.publicRevealBatchSequence ?? 0) + 1);
   const firstTimestamp = Math.max(Date.now(), (G.lastPublicReveal?.timestamp ?? 0) + 1);
   const from = options.from ?? (options.deckWindow ? 'deck' : undefined);
+  if (from === 'hand') clearRevealedWindowHandEntries(getPlayerField(G, playerId).hand, cardIds);
 
   cardIds.forEach((cardId, index) => {
     recordSingleBatchReveal(G, cardId, index, playerId, options, firstTimestamp, batchId, from);
@@ -241,6 +244,9 @@ export function recordPublicReveal(
   (G.publicReveals ??= []).push(reveal);
 
   const effectiveFrom = resolveRevealSource(from, reason);
+  if (effectiveFrom === 'hand') {
+    clearRevealedWindowHandEntries(getPlayerField(G, playerId).hand, [cardId]);
+  }
   const card = findCardById(G, cardId);
   const cardSnapshot = card ? createRevealCardSnapshot(G, card, playerId) : undefined;
 

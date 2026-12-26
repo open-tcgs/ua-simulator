@@ -59,38 +59,41 @@ export const orderDeckCardsStage: StageConfig<GameState> = {
         handleResolutionResult({ ...context, result: res });
       },
     },
-    resolveLookedCardPlay: (
-      context: StageMoveContext & { playerID?: string },
-      args: ResolveLookedCardPlayArgs,
-      expectedDecision?: ResolutionDecisionToken,
-    ) => {
-      const { G, ctx, playerID } = context;
-      if (hasStaleLookedCardDecision(G, expectedDecision)) {
-        return INVALID_MOVE;
-      }
-      const resolverPlayerId = getResolverPlayerId(G, ctx);
-      const submittingPlayerId = playerID ?? resolverPlayerId;
-      if (submittingPlayerId !== getDeckWindowDecisionOwnerId(G, resolverPlayerId)) {
-        return INVALID_MOVE;
-      }
-      const result = orchestration.resolveLookedCardPlay(G, resolverPlayerId, args);
+    resolveLookedCardPlay: {
+      redact: true,
+      move: (
+        context: StageMoveContext & { playerID?: string },
+        args: ResolveLookedCardPlayArgs,
+        expectedDecision?: ResolutionDecisionToken,
+      ) => {
+        const { G, ctx, playerID } = context;
+        if (hasStaleLookedCardDecision(G, expectedDecision)) {
+          return INVALID_MOVE;
+        }
+        const resolverPlayerId = getResolverPlayerId(G, ctx);
+        const submittingPlayerId = playerID ?? resolverPlayerId;
+        if (submittingPlayerId !== getDeckWindowDecisionOwnerId(G, resolverPlayerId)) {
+          return INVALID_MOVE;
+        }
+        const result = orchestration.resolveLookedCardPlay(G, resolverPlayerId, args);
 
-      if (result === INVALID_MOVE) return INVALID_MOVE;
+        if (result === INVALID_MOVE) return INVALID_MOVE;
 
-      if ('stage' in result && result.stage === 'pickRaidTarget') {
-        handleResolutionResult({
-          ...context,
-          result: {
-            status: 'WAITING_FOR_INPUT',
-            stage: 'pickRaidTarget',
-            playerId: G.pendingPlayCard?.playerId ?? resolverPlayerId,
-          },
-        });
-        return;
-      }
+        if ('stage' in result && result.stage === 'pickRaidTarget') {
+          handleResolutionResult({
+            ...context,
+            result: {
+              status: 'WAITING_FOR_INPUT',
+              stage: 'pickRaidTarget',
+              playerId: G.pendingPlayCard?.playerId ?? resolverPlayerId,
+            },
+          });
+          return;
+        }
 
-      const res = resolvePendingAbilityQueue(G, resolverPlayerId, result.selectionCount);
-      handleResolutionResult({ ...context, result: res });
+        const res = resolvePendingAbilityQueue(G, resolverPlayerId, result.selectionCount);
+        handleResolutionResult({ ...context, result: res });
+      },
     },
   },
 };

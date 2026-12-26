@@ -23,6 +23,7 @@ export function createCardRuntimeSchemas<
     gameCardId: z.string(),
     cardNumber: z.string(),
     visibility: CardVisibilitySchema.optional(),
+    privateWindowHandEntry: z.literal(true).optional(),
     drawnThisTurn: z.boolean().optional(),
     tempKeywords: PartialKeywordSchema,
     tempBP: z.number(),
@@ -50,6 +51,7 @@ export function createCardRuntimeSchemas<
   const CardInstantiationFieldsSchema = CardInstanceRuntimeFieldsSchema.pick({
     gameCardId: true,
     visibility: true,
+    privateWindowHandEntry: true,
     drawnThisTurn: true,
     tempKeywords: true,
     tempBP: true,
@@ -62,6 +64,7 @@ export function createCardRuntimeSchemas<
   const CardInstantiationInputSchema = CardInstantiationFieldsSchema.omit({
     gameCardId: true,
     visibility: true,
+    privateWindowHandEntry: true,
     drawnThisTurn: true,
   })
     .partial()

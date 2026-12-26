@@ -150,6 +150,7 @@ export type WindowPlacementRequest = Readonly<{
   sourceCardId?: CardInstanceId;
   destinationCardId?: CardInstanceId;
   suppressHandReveal?: boolean;
+  privateWindowHandEntry?: boolean;
   sourceZone?: 'deck' | 'life';
   sourcePlayerId?: string;
 }>;

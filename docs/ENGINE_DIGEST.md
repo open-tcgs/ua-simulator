@@ -2410,11 +2410,19 @@ Use this family for new translations that inspect, reveal, choose, or place card
 - Player and spectator snapshots replace every face-down deck entry with a
   card back, including in the owner's view. A private window grants its viewer
   only the looked cards and current prompt. Earlier private results remain
-  hidden. Cards moved to a public zone can be targeted by later actions.
+  hidden. Cards publicly moved or visible in the current authorized window can
+  be targeted by later actions. Ordering arguments in deck-window move logs
+  are visible only to the player who submitted the move.
 - For each player to look at their own deck, finish the first window before
   opening the second with a distinct ID, `deckOwner: "opponent"` and
   `viewer: "opponent"`. Set `decisionOwner: "deckOwner"` on its choice and
-  ordering steps. Viewing alone grants no decision rights.
+  ordering steps. The resolver-relative viewer settings grant viewing alone.
+  For a private opponent deck window, `viewer: "deckOwner"` assigns viewing
+  and the window decisions to the deck owner.
+- A window selection into hand records the real source zone and ability cause.
+  It does not count as drawing. When the opponent sees their own deck, a
+  selection into hand with `selectedVisibility: "private"` stays private until
+  that hand entry is publicly revealed or the card changes zones.
 - `sourceZone` defaults to `"deck"`. Use `"life"` with `count: "all"` (or a
   covering count) for printed "look at all cards in your Life Area" text; the
   resolver must be both owner and viewer (omit both or use `"self"`).

@@ -81,13 +81,22 @@ export const TopDeckResultSourceSchema = z.enum([
   'topRevealedCard',
 ]);
 const RelativePlayerSchema = TopDeckDeckOwnerSchema.optional();
+const DeckWindowViewerSchema = z.enum(['self', 'opponent', 'deckOwner']).optional();
 
 // Life targeting still uses real card IDs. Cross-player windows require a masked source.
 export function supportsLookOwnership(action: {
   sourceZone?: TopDeckSourceZone;
   deckOwner?: TopDeckDeckOwner;
-  viewer?: TopDeckDeckOwner;
+  viewer?: z.infer<typeof DeckWindowViewerSchema>;
+  visibility?: TopDeckVisibility;
 }) {
+  if (action.viewer === 'deckOwner') {
+    return (
+      action.visibility === 'look' &&
+      action.deckOwner === 'opponent' &&
+      action.sourceZone !== 'life'
+    );
+  }
   return (
     action.sourceZone !== 'life' ||
     (action.deckOwner !== 'opponent' && action.viewer !== 'opponent')
@@ -114,8 +123,8 @@ const LookAtTopDeckActionSchema = z
     chooser: z.literal('opponentRandom').optional(),
     saveResultAs: z.string().trim().min(1).optional(),
     deckOwner: RelativePlayerSchema,
-    // Relative to the resolver. This does not grant permission to submit a decision.
-    viewer: RelativePlayerSchema,
+    // Self/opponent are relative to the resolver and grant viewing only.
+    viewer: DeckWindowViewerSchema,
     sourceZone: TopDeckSourceZoneSchema.optional(),
     sourceEdge: DeckEdgeSchema.optional(),
   })
@@ -136,7 +145,8 @@ const LookAtTopDeckActionSchema = z
   )
   .refine(supportsLookOwnership, {
     path: ['sourceZone'],
-    message: 'Life windows require the resolver as both owner and viewer',
+    message:
+      'Life windows require the resolver as owner and viewer; deckOwner viewing requires a private opponent deck window',
   })
   .refine((action) => action.sourceZone !== 'life' || action.sourceEdge !== 'bottom', {
     path: ['sourceEdge'],
@@ -317,6 +327,8 @@ export interface DeckWindowState {
   deckOwnerId?: string;
   /** Private viewer resolved at open time. Older windows belong to the resolver. */
   viewerId?: string;
+  /** Owner authorized to submit decisions by viewer: deckOwner. */
+  privateViewerId?: string;
   visibility: TopDeckVisibility;
   sourceZone: 'deck' | 'life';
   sourceEdge?: DeckEdge;

@@ -110,25 +110,31 @@ function handleMoveToSidelined(
   }
 }
 
-function handleMoveToHand(
-  G: GameState,
-  playerId: string,
-  card: CardInstance,
-  sourceCardId?: string,
-  suppressLegacyReveal: boolean = false,
-) {
+function handleMoveToHand(G: GameState, request: WindowPlacementRequest) {
+  const { playerId, card, sourceCardId, suppressHandReveal, sourceZone, privateWindowHandEntry } =
+    request;
   const field = getPlayerField(G, playerId);
-  cardStorage.insert(field.hand, [setCardVisibilityForZone(card, 'hand')]);
+  const handCard = setCardVisibilityForZone(card, 'hand');
+  cardStorage.insert(field.hand, [handCard]);
+  if (privateWindowHandEntry) {
+    cardStorage.replaceAt(field.hand, field.hand.length - 1, {
+      ...handCard,
+      privateWindowHandEntry: true,
+    });
+  }
+  const zoneChangeCause = getWindowHandMovementCause(G, request);
   G.turnHistory.events.push({
     type: 'movedToZone',
     cardId: card.gameCardId,
     playerId,
-    from: 'revealed',
+    from: sourceZone ?? 'revealed',
     to: 'hand',
     phase: resolveTurnPhase(G),
+    ...(privateWindowHandEntry ? { privateWindowHandEntry: true } : {}),
+    ...(zoneChangeCause ? { zoneChangeCause } : {}),
   });
 
-  if (!suppressLegacyReveal) {
+  if (!suppressHandReveal) {
     G.lastPublicReveal = {
       cardId: card.gameCardId,
       playerId,
@@ -142,6 +148,22 @@ function handleMoveToHand(
       sourceCardId,
     });
   }
+}
+
+function getWindowHandMovementCause(
+  G: GameState,
+  { sourceZone, sourceCardId }: WindowPlacementRequest,
+): ZoneChangeCause | undefined {
+  const active = G.activeResolution;
+  const ability = active?.ability;
+  if (!sourceZone || !sourceCardId || !active || !ability) return undefined;
+  return {
+    category: 'ability',
+    sourceCardId,
+    sourcePlayerId: active.playerId,
+    sourceAbilityId: ability.id,
+    timing: ability.timing,
+  };
 }
 
 function restoreCardsToLife(G: GameState, playerId: string, cards: CardInstance[]) {
@@ -218,7 +240,7 @@ export function placeDetachedWindowCard(G: GameState, request: WindowPlacementRe
       handleMoveToSidelined(G, playerId, card, sourceCardId, options?.sourceZone);
       break;
     case 'hand':
-      handleMoveToHand(G, playerId, card, sourceCardId, options?.suppressHandReveal);
+      handleMoveToHand(G, request);
       break;
     case 'energyLine':
       handleMoveToEnergyLine(G, playerId, card);

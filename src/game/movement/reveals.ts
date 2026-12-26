@@ -173,7 +173,7 @@ function returnCardsToSource(
       cardStorage.insert(field.life, cards.reverse());
       break;
     case 'hand':
-      cardStorage.insert(field.hand, cards);
+      cardStorage.restore(field.hand, cards);
       break;
     case 'under': {
       if (sourceCard) {
@@ -195,7 +195,7 @@ function returnSelectionsToSource(selections: RevealSelection[]) {
       .slice()
       .sort((left, right) => left.sourceIndex - right.sourceIndex)
       .forEach((selection) => {
-        cardStorage.insert(selection.container, [selection.card], selection.sourceIndex);
+        cardStorage.restore(selection.container, [selection.card], selection.sourceIndex);
       });
   }
 }
@@ -256,7 +256,7 @@ function restoreExplicitDestination(
 
   if (destinationZone === 'hand' && revealResolution.selections) {
     for (const selection of revealResolution.selections) {
-      cardStorage.insert(getPlayerField(G, selection.ownerId).hand, [selection.card]);
+      cardStorage.restore(getPlayerField(G, selection.ownerId).hand, [selection.card]);
     }
     return true;
   }
