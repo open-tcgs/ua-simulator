@@ -61,7 +61,10 @@ export function switchStateHandler(
 
   // Case 2: Card State Switch
   const targetIds = resolveTargetIds(G, action, sourceCardId, playerId, ctx?.triggerContext);
-  if (!hasRequiredSelectionStatSum(G, action, targetIds, playerId, sourceCardId)) return 0;
+  if (!hasRequiredSelectionStatSum(G, action, targetIds, playerId, sourceCardId)) {
+    initializeSavedActionResult(G, action.saveRestedAs);
+    return 0;
+  }
   const rested = handleCardStateSwitch(
     G,
     action,

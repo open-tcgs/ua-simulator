@@ -296,6 +296,17 @@ export function mayNeedMoveReplacement(G: GameState, ability: CardAbility): bool
   );
 }
 
+// The effective value is chosen during resolution, after any preceding actions.
+function canReduceBP(action: Extract<EffectAction, { type: 'modifyBP' }>): boolean {
+  return (
+    action.amount === undefined ||
+    action.amount < 0 ||
+    !!action.dynamicCount ||
+    !!action.dynamicValue ||
+    !!action.conditionalValue?.some((entry) => entry.value < 0)
+  );
+}
+
 function isPotentiallyReplaceableMovementAction(action: EffectAction): boolean {
   if (action.type === 'sideline') return true;
   if (
@@ -303,7 +314,7 @@ function isPotentiallyReplaceableMovementAction(action: EffectAction): boolean {
     ['sidelined', 'removal', 'hand', 'deck', 'life'].includes(action.destinationZone ?? '')
   )
     return true;
-  if (action.type === 'modifyBP') return action.amount === undefined || action.amount < 0;
+  if (action.type === 'modifyBP') return canReduceBP(action);
   return false;
 }
 

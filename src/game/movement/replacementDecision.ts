@@ -141,7 +141,8 @@ function commitAcceptedReplacement(
     return { kind: 'failedPayment', pending };
   if (!applyRaidTopReplacement(G, pending)) return INVALID_MOVE;
   if (G.activeResolution) G.activeResolution.pendingMoveReplacement = undefined;
-  if (ability) markAbilityUsed(G, ability, replacement.playerId);
+  if (ability && replacement.effectType !== 'moveToEnergyInstead')
+    markAbilityUsed(G, ability, replacement.playerId);
   if (underCard)
     return { kind: 'resume', pending, suppressCountIncrement: true, runFollowUp: false };
   if (replacement.destinationZone) {

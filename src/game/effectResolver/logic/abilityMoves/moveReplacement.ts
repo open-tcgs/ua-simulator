@@ -1,3 +1,4 @@
+import { markAbilityUsed } from '../../mutators/markAbilityUsed';
 import { handleCostPayment } from '../confirmAbilityTargets/handleCostPayment';
 import { resumeOverflowChoice } from './placementOrchestration';
 import { findCardAbilityById } from '../../../selectors/cardRuntime';
@@ -743,6 +744,8 @@ function finishAcceptedMove(
 }
 
 export function finishEnergyReplacement(G: GameState, pending: PendingMoveReplacement) {
+  const ability = getCapturedReplacementAbility(G, pending);
+  if (ability) markAbilityUsed(G, ability, pending.replacement.playerId);
   const change = pending.bpChange;
   if (change) {
     change.targetIds.splice(change.nextIndex - 1, 1);
@@ -799,6 +802,11 @@ function runPaidReplacementSuccess(
     costPaid: true,
     preambleChecked: true,
   });
+}
+
+export function resumeFailedEnergyReplacement(G: GameState, pending: PendingMoveReplacement) {
+  G.pendingPlayCard = undefined;
+  return resumeReplayedMove(G, pending.replacement.playerId, pending, 'failedPayment');
 }
 
 function resumeReplayedMove(

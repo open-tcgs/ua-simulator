@@ -1,3 +1,9 @@
+import { moveCard } from '../movement/movement';
+import { handleIteratingActions } from '../effectResolver/logic/pendingAbility/phases/iterateActions';
+import { handleAbilityActivation } from '../effectResolver/logic/triggerAbility/handleAbilityActivation';
+import { executeActions } from '../effectResolver/execute';
+import { resolvePendingAbilityQueue } from '../effectResolver/logic/pendingAbility/resolvePendingAbilityQueue';
+import { replaceFieldCard } from '../effectResolver/logic/abilityMoves/placementOrchestration';
 import { expect, it } from 'vitest';
 import { createTestCard, createTestGameState } from '../test/factories';
 import { switchStateHandler } from './switchState';
@@ -126,3 +132,158 @@ it.each(['own', 'energy', 'positive', 'suppressed'] as const)(
     expect(resolvedBpDelta(G, card)).toBe(amount);
   },
 );
+
+it.each(['conditional', 'dynamic'] as const)(
+  'queues an automatic %s reduction before applying BP',
+  (mode) => {
+    const G = createTestGameState({ activeResolution: undefined });
+    const source = createTestCard({ gameCardId: 'source' });
+    const target = createTestCard({ gameCardId: 'target', power: 4000, abilities: [ability] });
+    G.playerField.frontLine = [source];
+    G.playerTwoField.frontLine = [target];
+    const effect: CardAbility = {
+      id: 'reduce',
+      timing: 'onPlayed',
+      actions: [
+        {
+          type: 'modifyBP',
+          target: 'opponentFrontLine',
+          amount: 0,
+          ...(mode === 'conditional'
+            ? { conditionalValue: [{ value: -1000 }] }
+            : { dynamicCount: { source: 'handCount', baseValue: -1000, perCount: 0 } }),
+        },
+      ],
+    };
+    handleAbilityActivation(
+      G,
+      source,
+      effect,
+      '0',
+      'onPlayed',
+      { playerId: '0' },
+      { executeActions },
+    );
+    expect(resolvePendingAbilityQueue(G, '0')).toMatchObject({
+      stage: 'pickMoveReplacement',
+      playerId: '1',
+    });
+    expect(resolvedBpDelta(G, target)).toBe(0);
+    acceptMoveReplacement(G, '1', 'target', G.activeResolution?.resolutionDecision);
+    expect(G.playerTwoField.energyLine.map((c) => c.gameCardId)).toContain('target');
+  },
+);
+it('clears the previous rest when the selected group fails its minimum', () => {
+  const G = createTestGameState();
+  G.activeResolution = {
+    playerId: '0',
+    sourceCardId: 'source',
+    savedActionResults: { rested: ['old'] },
+    savedActionResultBps: { rested: { old: 4000 } },
+  };
+  const action: SwitchStateAction = {
+    type: 'switchState',
+    target: 'choice',
+    state: 'resting',
+    saveRestedAs: 'rested',
+    restrictions: { selectionStatSumMin: { stat: 'currentBp', value: 5000 } },
+    chosenTargets: [],
+  };
+  expect(switchStateHandler(G, action, 'source', '0', 0)).toBe(0);
+  expect(G.activeResolution.savedActionResults?.rested).toEqual([]);
+  expect(G.activeResolution.savedActionResultBps?.rested).toEqual({});
+});
+it.each(['reduction', 'sideline'])(
+  'resumes the original %s without displacing the card required for entry',
+  (kind) => {
+    const G = createTestGameState();
+    G.playerTwoField.energyLine = ['gate', 'b', 'c', 'd'].map((name) =>
+      createTestCard({ name, gameCardId: name }),
+    );
+    G.playerTwoField.frontLine = [
+      createTestCard({
+        gameCardId: 'target',
+        power: 4000,
+        abilities: [ability],
+        playRestrictions: [
+          {
+            zone: 'energyLine',
+            appliesToEffectMovement: true,
+            conditions: [
+              {
+                type: 'cardExists',
+                restrictions: { name: 'gate', zones: ['energyLine'], targetField: 'self' },
+              },
+            ],
+          },
+        ],
+      }),
+    ];
+    G.activeResolution = { playerId: '0', sourceCardId: 'source', actionIndex: 0 };
+    const result =
+      kind === 'sideline'
+        ? moveCard(G, 'target', 'sidelined', 'source', undefined, {
+            category: 'ability',
+            sourcePlayerId: '0',
+            sourceCardId: 'source',
+          })
+        : modifyBPHandler(
+            G,
+            { type: 'modifyBP', target: 'opponentFrontLine', amount: -1000 },
+            'source',
+            '0',
+            0,
+          );
+    expect(result).toMatchObject({ stage: 'pickMoveReplacement' });
+    expect(
+      acceptMoveReplacement(G, '1', 'target', G.activeResolution.resolutionDecision),
+    ).toMatchObject({ stage: 'pickFieldReplacement' });
+    expect(replaceFieldCard(G, 'gate', G.pendingPlayCard?.resolutionDecision)).toMatchObject({
+      status: 'COMPLETE',
+    });
+    expect(G.playerTwoField.energyLine.map((c) => c.gameCardId)).toEqual(['gate', 'b', 'c', 'd']);
+    expect(G.playerTwoField.removal).toHaveLength(0);
+    if (kind === 'sideline')
+      expect(G.playerTwoField.sidelined.map((c) => c.gameCardId)).toEqual(['target']);
+    else expect(resolvedBpDelta(G, G.playerTwoField.frontLine[0])).toBe(-1000);
+    expect(G.pendingPlayCard).toBeUndefined();
+  },
+);
+
+it('clears a reused rest result before the next prompt when no target qualifies', () => {
+  const G = createTestGameState();
+  G.playerField.frontLine = [createTestCard({ gameCardId: 'source', restForDuration: 0 })];
+  const effect: CardAbility = {
+    id: 'rest',
+    timing: 'onPlayed',
+    actions: [
+      {
+        type: 'switchState',
+        target: 'choice',
+        state: 'resting',
+        saveRestedAs: 'rested',
+        restrictions: { zones: ['frontLine'], name: 'missing', minSelection: 1 },
+      },
+      {
+        type: 'switchState',
+        target: 'choice',
+        state: 'resting',
+        restrictions: { zones: ['frontLine'], minSelection: 0, maxSelection: 1 },
+      },
+    ],
+  };
+  const pending = { ability: effect, playerId: '0', sourceCardId: 'source' };
+  G.pendingAbilities = [pending];
+  G.activeResolution = {
+    ...pending,
+    pendingActions: effect.actions,
+    actionIndex: 0,
+    phase: 'ITERATING_ACTIONS',
+    savedActionResults: { rested: ['old'] },
+    savedActionResultBps: { rested: { old: 4000 } },
+  };
+  expect(handleIteratingActions(G, pending, '0', 0)).toMatchObject({ stage: 'pickAbilityTarget' });
+  expect(G.activeResolution.actionIndex).toBe(1);
+  expect(G.activeResolution.savedActionResults?.rested).toEqual([]);
+  expect(G.activeResolution.savedActionResultBps?.rested).toEqual({});
+});

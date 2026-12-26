@@ -165,6 +165,8 @@ extra authored conditions to simulate this timing.
 - `switchState.saveRestedAs` saves only active characters actually switched to
   resting and their current BP. Use the key with `savedResultCount` and
   `dynamicBpMax` with source `savedResultBpSum`. A prevented rest saves nothing.
+  A failed selection sum or skipped empty prompt clears earlier IDs and BP
+  snapshots under the same key.
 - For a departing source, `dynamicCount` with source `cardsUnderCount` and
   `checkProperty: "triggeringCardPreviousState"` reads the matching departure
   snapshot. Filter face-down cards with `restrictions: { visibility: "private" }`.
@@ -1539,8 +1541,11 @@ For passive field-wide energy gains, use `gainEnergyGeneration` and `generateEne
   - `"moveToEnergyInstead"` is an optional continuous replacement on the
     front line. Set `departureCauses: ["opponentAbility"]` and `optional: true`.
     The owner can move the source to energy before it leaves the field or
-    receives a negative modifyBP from an opponent. Declining resumes the
-    original operation. Battle, costs and rule retirements do not qualify.
+    receives a negative modifyBP from an opponent, including a conditional or
+    dynamic reduction. Declining resumes the original operation. If displacement
+    would prevent entry into a full energy line, the displaced card stays in
+    place and the original effect resumes. Battle, costs and rule retirements
+    do not qualify.
   - `"placeTopDeckUnderInstead"` is a passive optional replacement for this
     character being sidelined by an opponent ability. Author `optional: true`
     and `departureCauses: ["opponentAbility"]`. For a face-down count gate use
