@@ -21,6 +21,7 @@ const privateLook: LookAtTopDeckAction = {
 };
 const first = 'test-card-one';
 const second = 'test-card-two';
+const viewers = ['0', '1', null] as const;
 
 function matchClients(actions: EffectAction[], deltaState = false) {
   const source = createTestCard({
@@ -61,6 +62,39 @@ async function connect(client: MatchClient) {
   await vi.waitFor(() => expect(client.getState()).not.toBeNull());
 }
 
+async function reconnectDuringPrivateLook(
+  createClient: ReturnType<typeof matchClients>,
+  clients: MatchClient[],
+) {
+  const [resolver, owner, spectator] = clients;
+  const revision = owner.getState()!._stateID;
+  await vi.waitFor(() =>
+    expect(clients.map((client) => client.getState()!._stateID)).toEqual(
+      viewers.map(() => revision),
+    ),
+  );
+  const privateCards =
+    owner.getState()!.G.activeResolution?.deckWindows?.[privateLook.lookId]?.exposedCardIds;
+  expect(privateCards).toHaveLength(2);
+  expect(privateCards).toEqual(expect.arrayContaining([first, second]));
+  for (const client of [resolver, spectator]) {
+    const resolution = client.getState()!.G.activeResolution;
+    expect(resolution?.deckWindows?.[privateLook.lookId]).toBeUndefined();
+    expect(resolution?.activeDeckWindowId).toBeUndefined();
+  }
+
+  const before = clients.map((client) => JSON.stringify(client.getState()!.G));
+  clients.forEach((client) => client.stop());
+  const reconnected = viewers.map(createClient);
+  clients.splice(0, clients.length, ...reconnected);
+  for (const client of reconnected) {
+    await connect(client);
+    expect(client.getState()!._stateID).toBe(revision);
+  }
+  expect(reconnected.map((client) => JSON.stringify(client.getState()!.G))).toEqual(before);
+  return reconnected;
+}
+
 function lookedCardPlayArgs(client: MatchClient) {
   const entry = client
     .getState()!
@@ -73,7 +107,7 @@ function lookedCardPlayArgs(client: MatchClient) {
 }
 
 it.each(['update', 'patch'] as const)(
-  'filters private remainder order from %s and sync logs',
+  'preserves private look visibility across reconnect and filters %s and sync logs',
   async (delivery) => {
     const createClient = matchClients(
       [
@@ -88,16 +122,15 @@ it.each(['update', 'patch'] as const)(
       ],
       delivery === 'patch',
     );
-    const resolver = createClient('0');
-    const owner = createClient('1');
-    const spectator = createClient(null);
-    const clients = [resolver, owner, spectator];
+    const clients = viewers.map(createClient);
+    let [resolver, owner, spectator] = clients;
     try {
       for (const client of clients) await connect(client);
       resolver.moves.playToLine('0', 'window-source', 'frontLine');
       await vi.waitFor(() =>
         expect(owner.getState()!.ctx.activePlayers?.['1']).toBe('orderDeckCards'),
       );
+      [resolver, owner, spectator] = await reconnectDuringPrivateLook(createClient, clients);
       const decision = owner.getState()!.G.activeResolution!.resolutionDecision;
       const args = { lookId: privateLook.lookId, remainderOrder: [second, first] };
       owner.moves.resolveLookedCardPlay(args, decision);
@@ -108,7 +141,7 @@ it.each(['update', 'patch'] as const)(
         'hidden-playerTwoField-0',
         'hidden-playerTwoField-1',
       ]);
-      for (const viewer of ['0', '1', null]) {
+      for (const viewer of viewers) {
         const reconnecting = createClient(viewer);
         clients.push(reconnecting);
         await connect(reconnecting);

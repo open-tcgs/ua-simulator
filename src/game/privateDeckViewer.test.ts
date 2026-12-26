@@ -45,17 +45,23 @@ describe('private deck viewers', () => {
     const active = G.activeResolution!;
     active.validTargets = ['first-secret', 'second-secret'];
     active.savedActionResults = { previous: ['first-secret'] };
-    const view = (id: string | null) => redactPrivateDeckWindowState(G, id).activeResolution!;
-    expect(JSON.stringify(view('0'))).not.toContain('second-secret');
-    expect(view('0').deckWindows?.first).toBeDefined();
-    expect(view('0').activeDeckWindowId).toBeUndefined();
-    expect(JSON.stringify(view('1'))).not.toContain('first-secret');
-    expect(view('1').activeDeckWindowId).toBe('second');
-    expect(view('1').deckWindows?.second.cards[0].gameCardId).toBe('second-secret');
-    expect(view('1').validTargets).toEqual(['second-secret']);
-    expect(JSON.stringify(view(null))).not.toContain('-secret');
-    expect(active.savedActionResults.previous).toEqual(['first-secret']);
-    expect(Object.keys(active.deckWindows!)).toHaveLength(2);
+    const original = structuredClone(G);
+    const views = seats.map((seat) => redactPrivateDeckWindowState(G, seat));
+    for (const view of views) {
+      expect(view.playerField).toBe(G.playerField);
+      expect(view.playerTwoField).toBe(G.playerTwoField);
+      expect(view.activeResolution?.deckWindows).not.toBe(active.deckWindows);
+    }
+    const [resolver, opponent, spectator] = views.map((view) => view.activeResolution!);
+    expect(JSON.stringify(resolver)).not.toContain('second-secret');
+    expect(resolver.deckWindows?.first).toBeDefined();
+    expect(resolver.activeDeckWindowId).toBeUndefined();
+    expect(JSON.stringify(opponent)).not.toContain('first-secret');
+    expect(opponent.activeDeckWindowId).toBe('second');
+    expect(opponent.deckWindows?.second.cards[0].gameCardId).toBe('second-secret');
+    expect(opponent.validTargets).toEqual(['second-secret']);
+    expect(JSON.stringify(spectator)).not.toContain('-secret');
+    expect(G).toEqual(original);
   });
   it('keeps later resolver target prompts usable without leaking the completed look', () => {
     const G = setup();
