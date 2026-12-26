@@ -41,8 +41,10 @@ export const lookAtTopDeckHandler = (
   const exposedCardIds = cards.map((card) => card.gameCardId);
 
   const active = getOrCreateActiveResolution(G, playerId, sourceCardId);
-  openDeckWindow(active, action, deckOwnerId, sourceZone, cards, exposedCardIds);
+  const viewerId = resolveDeckWindowOwnerId(G, playerId, action.viewer);
+  openDeckWindow(active, action, deckOwnerId, viewerId, sourceZone, cards, exposedCardIds);
   active.activeDeckWindowId = action.lookId;
+  rememberPrivateDeckCards(G, active, action);
 
   if (action.chooser) {
     pickRandomWindowCard(G, active, action, deckOwnerId, stream!, context);
@@ -62,6 +64,28 @@ export const lookAtTopDeckHandler = (
 
   return 0;
 };
+
+function rememberPrivateDeckCards(
+  G: GameState,
+  active: ActiveResolution,
+  action: LookAtTopDeckAction,
+) {
+  if (
+    action.visibility === 'look' &&
+    action.sourceZone !== 'life' &&
+    (action.viewer === 'opponent' || action.deckOwner === 'opponent')
+  ) {
+    // Keep returned cards hidden even after the source leaves play.
+    G.privateLookRemainders = [
+      ...new Set([
+        ...(G.privateLookRemainders ?? []),
+        ...Object.values(active.deckWindows ?? {})
+          .filter((window) => window.visibility === 'look' && window.sourceZone === 'deck')
+          .flatMap((window) => window.exposedCardIds),
+      ]),
+    ];
+  }
+}
 
 function pickRandomWindowCard(
   G: GameState,
@@ -135,6 +159,7 @@ function openDeckWindow(
   active: ActiveResolution,
   action: LookAtTopDeckAction,
   deckOwnerId: string,
+  viewerId: string,
   sourceZone: 'deck' | 'life',
   cards: CardInstance[],
   exposedCardIds: string[],
@@ -144,6 +169,7 @@ function openDeckWindow(
   deckWindows[action.lookId] = {
     lookId: action.lookId,
     deckOwnerId,
+    ...(visibility === 'look' && action.viewer === 'opponent' ? { viewerId } : {}),
     visibility,
     sourceZone,
     ...(action.sourceEdge ? { sourceEdge: action.sourceEdge } : {}),

@@ -80,6 +80,8 @@ export const TopDeckResultSourceSchema = z.enum([
   'revealedCards',
   'topRevealedCard',
 ]);
+const RelativePlayerSchema = TopDeckDeckOwnerSchema.optional();
+
 const LookAtTopDeckActionSchema = z
   .object({
     ...CanonicalActionBaseShape,
@@ -99,7 +101,9 @@ const LookAtTopDeckActionSchema = z
     visibility: TopDeckVisibilitySchema,
     chooser: z.literal('opponentRandom').optional(),
     saveResultAs: z.string().trim().min(1).optional(),
-    deckOwner: TopDeckDeckOwnerSchema.optional(),
+    deckOwner: RelativePlayerSchema,
+    // Relative to the resolver. This does not grant permission to submit a decision.
+    viewer: RelativePlayerSchema,
     sourceZone: TopDeckSourceZoneSchema.optional(),
     sourceEdge: DeckEdgeSchema.optional(),
   })
@@ -110,6 +114,7 @@ const LookAtTopDeckActionSchema = z
         ? !!action.saveResultAs &&
           action.visibility === 'look' &&
           action.deckOwner !== 'opponent' &&
+          action.viewer !== 'opponent' &&
           action.sourceZone !== 'life'
         : action.saveResultAs === undefined,
     {
@@ -294,6 +299,8 @@ export interface DeckWindowState {
   // This is resolved when the window opens. Decision submission never changes
   // which player's deck or destination zones own the retained cards.
   deckOwnerId?: string;
+  /** Private viewer resolved at open time. Older windows belong to the resolver. */
+  viewerId?: string;
   visibility: TopDeckVisibility;
   sourceZone: 'deck' | 'life';
   sourceEdge?: DeckEdge;

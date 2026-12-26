@@ -28,14 +28,23 @@ export function hiddenCardBack(index: number, zone?: string): CardInstance {
   };
 }
 
-function hasBlindPick(card: CardInstance) {
+function hasPrivateLook(card: CardInstance, kind: 'shared' | 'blind') {
   return getPrintedAbilities(card).some(
     (ability) =>
       'actions' in ability &&
       ability.actions?.some(
-        (action) => action.type === 'lookAtTopDeck' && action.chooser === 'opponentRandom',
+        (action) =>
+          action.type === 'lookAtTopDeck' &&
+          (kind === 'blind'
+            ? action.chooser === 'opponentRandom'
+            : action.visibility === 'look' &&
+              (action.viewer === 'opponent' || action.deckOwner === 'opponent')),
       ),
   );
+}
+
+function fieldOwner(G: GameState, key: 'playerField' | 'playerTwoField') {
+  return key === 'playerField' ? (G.playerId ?? '0') : (G.playerTwoId ?? '1');
 }
 
 // A private window disappears after ordering. Do not subsequently serialize
@@ -47,18 +56,23 @@ export function redactPrivateLookRemainders(G: GameState, viewer: string | null)
     state = { ...G };
     delete state.privateLookRemainders;
   }
+  // Either side can supply an effect that opens private windows for both decks.
+  // Mask earlier snapshots too, before cards are extracted into the windows.
+  const sharedLook = [G.playerField, G.playerTwoField].some((field) =>
+    [field.hand, field.frontLine, field.energyLine, field.deck, field.life].some((zone) =>
+      zone.some((card) => hasPrivateLook(card, 'shared')),
+    ),
+  );
   for (const key of ['playerField', 'playerTwoField'] as const) {
-    if (viewer === (key === 'playerField' ? (G.playerId ?? '0') : (G.playerTwoId ?? '1'))) continue;
+    if (viewer === fieldOwner(G, key)) continue;
     const field = G[key];
     // Protect the incoming window too. Never send an ordered deck in an
     // earlier snapshot while the blind pick is still available.
-    const protectDeck = [
-      field.hand,
-      field.frontLine,
-      field.energyLine,
-      field.deck,
-      field.life,
-    ].some((zone) => zone.some(hasBlindPick));
+    const protectDeck =
+      sharedLook ||
+      [field.hand, field.frontLine, field.energyLine, field.deck, field.life].some((zone) =>
+        zone.some((card) => hasPrivateLook(card, 'blind')),
+      );
     if (!protectDeck && !hidden.size) continue;
     if (state === G) state = { ...G };
     state[key] = {

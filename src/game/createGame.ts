@@ -26,40 +26,78 @@ import { redactPrivateDrawLabels } from './gameLogCards';
  */
 export function redactPrivateDeckWindowState(G: GameState, playerID: string | null): GameState {
   const active = G.activeResolution;
-  if (!active || active.playerId === playerID) return G;
-
-  const privateWindowIds = Object.entries(active.deckWindows ?? {})
-    .filter(
-      ([, window]) =>
-        // A private look belongs to the player resolving the effect. deckOwnerId
-        // may be the opposing deck, so it is not the authorization boundary.
-        window.visibility === 'look',
-    )
-    .map(([lookId]) => lookId);
-  if (!privateWindowIds.length && !active.savedBpReferences && !active.completedActionResults)
+  if (!active) return G;
+  const isResolver = active.playerId === playerID;
+  const hidden = hiddenWindowIds(active, playerID);
+  if (
+    !hidden.length &&
+    (isResolver || (!active.savedBpReferences && !active.completedActionResults))
+  )
     return G;
 
   const redacted = structuredClone(G);
-  const redactedActive = redacted.activeResolution!;
-  redactPrivateResultReferences(redactedActive);
-  if (privateWindowIds.length === 0) return redacted;
-  for (const lookId of privateWindowIds) {
-    delete redactedActive.deckWindows?.[lookId];
-  }
-
-  // These fields may contain a looked-card ID, a selected destination, or a
-  // reference to a redacted window. They are only needed by the resolving
-  // player and must not be serialized to an opponent or spectator.
-  redactedActive.activeDeckWindowId = undefined;
-  redactedActive.savedActionResults = undefined;
-  redactedActive.consumedSavedActionResults = undefined;
-  redactedActive.targets = undefined;
-  redactedActive.selectedTargets = undefined;
-  redactedActive.validTargets = undefined;
-  redactedActive.targetHistory = undefined;
-  redactedActive.revealedCards = undefined;
-
+  const view = redacted.activeResolution!;
+  redactPrivateResultReferences(view);
+  if (!hidden.length) return redacted;
+  const privateIds = removeHiddenWindows(view, hidden);
+  redactDeckTargets(view, privateIds, isResolver && isFollowUp(active));
   return redacted;
+}
+
+type Resolution = NonNullable<GameState['activeResolution']>;
+
+function hiddenWindowIds(active: Resolution, playerID: string | null) {
+  return Object.entries(active.deckWindows ?? {})
+    .filter(
+      ([, window]) =>
+        window.visibility === 'look' && (window.viewerId ?? active.playerId) !== playerID,
+    )
+    .map(([id]) => id);
+}
+
+function removeHiddenWindows(view: Resolution, hidden: string[]) {
+  const privateIds = new Set(hidden.flatMap((id) => view.deckWindows![id].exposedCardIds));
+  for (const id of hidden) delete view.deckWindows?.[id];
+  if (view.lastMovedCardId && privateIds.has(view.lastMovedCardId))
+    view.lastMovedCardId = undefined;
+  view.targetGroups = undefined;
+
+  // Results and history can outlive their window. A later viewer must not
+  // receive the previous player's private selection or its derived values.
+  view.savedActionResults = undefined;
+  view.savedActionResultBps = undefined;
+  view.consumedSavedActionResults = undefined;
+  view.targetHistory = undefined;
+  view.revealedCards = undefined;
+  return privateIds;
+}
+
+function isFollowUp(active: Resolution) {
+  const id = active.activeDeckWindowId;
+  return !id || !!active.deckWindows?.[id]?.isComplete;
+}
+
+function redactDeckTargets(view: Resolution, privateIds: Set<string>, followUp: boolean) {
+  // A completed look can remain attached during a later field target prompt.
+  const currentId = view.activeDeckWindowId;
+  const current = currentId && view.deckWindows?.[currentId];
+  if (!current) view.activeDeckWindowId = undefined;
+  if (followUp) {
+    filterResolverTargets(view, privateIds);
+    return;
+  }
+  view.targets = undefined;
+  view.selectedTargets = undefined;
+  view.validTargets = current
+    ? view.validTargets?.filter((id) => current.exposedCardIds.includes(id))
+    : undefined;
+}
+
+function filterResolverTargets(view: Resolution, privateIds: Set<string>) {
+  const visible = (id: string) => !privateIds.has(id);
+  view.targets = view.targets?.filter(visible);
+  view.selectedTargets = view.selectedTargets?.filter(visible);
+  view.validTargets = view.validTargets?.filter(visible);
 }
 
 function redactPrivateResultReferences(active: NonNullable<GameState['activeResolution']>): void {

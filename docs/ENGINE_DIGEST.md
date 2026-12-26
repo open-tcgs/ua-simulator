@@ -2398,10 +2398,15 @@ Use this family for new translations that inspect, reveal, choose, or place card
 - Purpose: Open a look window over the top of the deck (or, with `sourceZone:
 "life"`, over the owner's Life Area).
 - Properties: `lookId`, `count`, `conditionalCount?`, `visibility`, `deckOwner?`,
-  `sourceZone?`.
-- `deckOwner` defaults to `"self"`; use `"opponent"` only for a public
-  opponent-owned deck window. The resolved owner controls the deck and every
-  later destination for the retained cards.
+  `viewer?`, `sourceZone?`.
+- `deckOwner` selects the source deck and destination zones. `viewer` selects
+  who sees a private look. Each defaults independently to `"self"` relative
+  to the resolving player, including during an opponent's turn. Public reveals
+  stay public. Blind random picks require the default viewer.
+- For each player to look at their own deck, finish the first window before
+  opening the second with a distinct ID, `deckOwner: "opponent"` and
+  `viewer: "opponent"`. Set `decisionOwner: "deckOwner"` on its choice and
+  ordering steps. Viewing alone grants no decision rights.
 - `sourceZone` defaults to `"deck"`. Use `"life"` with `count: "all"` (or a
   covering count) for printed "look at all cards in your Life Area" text; the
   window opens private (`visibility: "look"`) and pairs with a
