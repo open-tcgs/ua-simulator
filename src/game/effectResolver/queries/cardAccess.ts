@@ -1,3 +1,4 @@
+import { findRegistryMatch, registryFieldZones } from '../../movement/cardRegistryTransition';
 import type { CardInstance, CardInstanceId } from '../../../types/card/publicTypes';
 import type { Field, FieldZone } from '../../../types/gameState/field';
 import type { GameState } from '../../../types/gameState/state';
@@ -27,18 +28,24 @@ export interface CardAccess {
 }
 
 export function getCard(state: GameState, cardId: CardInstanceId): CardInstance | null {
+  const match = findRegistryMatch(state, cardId);
+  if (match !== undefined) return match?.container[match.index] ?? null;
   const result = getContainer(state, cardId);
   return result ? result.container.find((card) => card?.gameCardId === cardId) || null : null;
 }
 
 function getLocation(state: GameState, cardId: CardInstanceId): CardLocation | null {
-  const result = getContainer(state, cardId);
+  const match = findRegistryMatch(state, cardId);
+  if (match === null) return null;
+  const result = match ?? getContainer(state, cardId);
   if (!result) return null;
 
-  const index = result.container.findIndex((card) => card?.gameCardId === cardId);
+  const index = match?.index ?? result.container.findIndex((card) => card?.gameCardId === cardId);
   if (index === -1) return null;
 
-  const { playerId, zone, parentCardId } = result;
+  const { zone, parentCardId } = result;
+  const playerId =
+    zone === 'resolution' && match ? getResolutionCardOwner(state, cardId) : result.playerId;
   return { playerId, zone, index, ...(parentCardId === undefined ? {} : { parentCardId }) };
 }
 
@@ -81,18 +88,13 @@ export function getFieldCards(field: Field, zone: FieldZone): CardInstance[] {
   return zoneMap[zone](field) || [];
 }
 
-const FIELD_ZONES: readonly FieldZone[] = [
-  'frontLine',
-  'energyLine',
-  'hand',
-  'deck',
-  'sidelined',
-  'removal',
-  'life',
-];
-
 export function getContainer(G: GameState, cardId: CardInstanceId): CardContainer {
-  return decisionCardContainer(G, cardId, locateCard);
+  const match = findRegistryMatch(G, cardId);
+  if (match === undefined) return decisionCardContainer(G, cardId, locateCard);
+  if (match === null) return null;
+  const { container, zone, parentCardId } = match;
+  const playerId = zone === 'resolution' ? getResolutionCardOwner(G, cardId) : match.playerId;
+  return { container, zone, playerId, ...(parentCardId !== undefined && { parentCardId }) };
 }
 
 function locateCard(G: GameState, cardId: CardInstanceId): CardContainer {
@@ -146,7 +148,7 @@ function findInResolution(G: GameState, cardId: CardInstanceId): CardContainer {
 }
 
 function findInField(field: Field, playerId: string, cardId: CardInstanceId): CardContainer {
-  for (const zone of FIELD_ZONES) {
+  for (const zone of registryFieldZones) {
     const result = findInZone(field, zone, playerId, cardId);
     if (result) return result;
   }
