@@ -1,3 +1,4 @@
+import { RegistryProjection } from './cardRegistryTransition';
 import type { State, StorageAPI } from 'boardgame.io';
 import type { GameState } from '../../types/gameState/state';
 import {
@@ -6,21 +7,21 @@ import {
   normalizeCardRegistry,
 } from './cardRegistry';
 
-function encode(state: State): State {
+export function encodeCardRegistrySnapshot(state: State): State {
   if (isCardRegistryGameState(state.G)) return state;
   return { ...state, G: normalizeCardRegistry(state.G) };
 }
 
-function decode(state: State): State<GameState> {
-  const G = hydrateCardRegistry(state.G);
+export function decodeCardRegistrySnapshot(state: State, projectForRules = false): State<GameState> {
+  const G = hydrateCardRegistry(state.G, projectForRules ? new RegistryProjection() : undefined);
   return G === state.G ? state : { ...state, G };
 }
 
 function decodeFetch<T extends { state?: State; initialState?: State }>(result: T): T {
   return {
     ...result,
-    ...(result.state && { state: decode(result.state) }),
-    ...(result.initialState && { initialState: decode(result.initialState) }),
+    ...(result.state && { state: decodeCardRegistrySnapshot(result.state, true) }),
+    ...(result.initialState && { initialState: decodeCardRegistrySnapshot(result.initialState) }),
   };
 }
 
@@ -46,9 +47,9 @@ export function createCardRegistryStorage(
       createMatch: (id, options) =>
         sync.createMatch(id, {
           ...options,
-          initialState: encode(options.initialState),
+          initialState: encodeCardRegistrySnapshot(options.initialState),
         }),
-      setState: (id, state, log) => sync.setState(id, encode(state), log),
+      setState: (id, state, log) => sync.setState(id, encodeCardRegistrySnapshot(state), log),
       fetch: (id, options) => decodeFetch(sync.fetch(id, options)),
       setMetadata: (id, metadata) => sync.setMetadata(id, metadata),
       listMatches: (options) => sync.listMatches(options),
@@ -63,9 +64,9 @@ export function createCardRegistryStorage(
     createMatch: (id, options) =>
       async.createMatch(id, {
         ...options,
-        initialState: encode(options.initialState),
+        initialState: encodeCardRegistrySnapshot(options.initialState),
       }),
-    setState: (id, state, log) => async.setState(id, encode(state), log),
+    setState: (id, state, log) => async.setState(id, encodeCardRegistrySnapshot(state), log),
     fetch: async (id, options) => decodeFetch(await async.fetch(id, options)),
     setMetadata: (id, metadata) => async.setMetadata(id, metadata),
     listMatches: (options) => async.listMatches(options),
