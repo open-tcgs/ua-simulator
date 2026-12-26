@@ -9,7 +9,7 @@ import { resolveDynamicCount } from '../queries/resolveDynamicCount';
 import { moveCard } from './moveCard';
 import { ResolutionResult } from '../types';
 import { nanoid } from 'nanoid';
-import { recordApPayment } from './recordApPayment';
+import { payAbilityAp } from './recordApPayment';
 import {
   type CostOrigin,
   restCostEvent,
@@ -125,7 +125,7 @@ function payFieldCosts(
     playerId,
   );
   if (wait) return wait;
-  executeApPayment(G, field, cost, sourceCardId, playerId);
+  payAbilityAp(G, field, cost.ap, sourceCardId, playerId);
   executeRestingPayment(G, cost, sourceCardId, playerId);
 
   let result: ResolutionResult | false | void;
@@ -194,25 +194,6 @@ function getFrozenSidelineTargetIds(
     return undefined;
   }
   return targetIds;
-}
-
-function executeApPayment(
-  G: GameState,
-  field: Field,
-  cost: NonNullable<CardAbility['cost']>,
-  sourceCardId: string,
-  playerId: string,
-) {
-  if (!cost.ap) return;
-  field.apAvailable -= cost.ap;
-  let apToDeduct = cost.ap;
-  for (const apCard of field.apLine) {
-    if (apCard.isAvailable && !apCard.isUsed && apToDeduct > 0) {
-      apCard.isUsed = true;
-      apToDeduct--;
-    }
-  }
-  recordApPayment(G, sourceCardId, playerId, cost.ap, 'abilityCost');
 }
 
 function executeRestingPayment(

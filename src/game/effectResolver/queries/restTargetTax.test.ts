@@ -3,19 +3,21 @@ import type { CardCondition } from '@core-types';
 import type { AbilityCost } from '../../../types/abilities/cost/schema';
 import {
   createTestAbility,
+  createTestApCard,
   createTestCard,
   createTestField,
   createTestGameState,
 } from '../../test/factories';
 import { syncPassiveStatModifierFieldEffects } from '../passiveFieldEffects';
 import { orchestration } from '../../moves/ability';
+import { projectTaxPayment } from './projectTaxPayment';
 import { getPower } from './getPower';
 import {
   canConfirmAbilityTargets,
   confirmAbilityTargets,
 } from '../logic/confirmAbilityTargets/confirmAbilityTargets';
 import { selectAbilityTarget } from '../logic/abilityMoves/abilityInputHandlers';
-import { payCurrentTax } from '../logic/confirmAbilityTargets/handleUnpaidTaxes';
+import { handleUnpaidTaxes, payCurrentTax } from '../logic/confirmAbilityTargets/handleUnpaidTaxes';
 import {
   canAffordTargetingTaxes,
   canConfirmTaxPayment,
@@ -147,6 +149,39 @@ function activeAura(
   ];
   syncPassiveStatModifierFieldEffects(G, source, '0');
   return source;
+}
+
+function historyScenario(kind: 'discard' | 'AP', count: number) {
+  const G = scenario();
+  G.playerField.frontLine = G.playerField.frontLine.slice(0, 1);
+  G.playerField.apLine = [createTestApCard({ isAvailable: false }), createTestApCard()];
+  const ability = createTestAbility({ timing: 'onAttack' });
+  G.pendingAbilities = [{ ...payer, ability }];
+  G.activeResolution!.ability = ability;
+  const condition: CardCondition =
+    kind === 'discard'
+      ? {
+          type: 'historyCheck',
+          value: 'movedToZoneThisTurn',
+          from: 'hand',
+          to: 'sidelined',
+          targetField: 'self',
+          operator: '==',
+          count,
+        }
+      : {
+          type: 'historyCheck',
+          value: 'paidApCostThisTurn',
+          phase: 'attack',
+          paymentSource: 'abilityCost',
+          operator: '==',
+          count,
+        };
+  activeAura(G, 500, condition).power = 2500;
+  const cost: AbilityCost = kind === 'discard' ? { placeFromHandToSideline: true } : { ap: 1 };
+  G.activeResolution!.unpaidTaxes = [{ cardId: 'first', tax: { cost } }, restTax('ward')];
+  G.activeResolution!.targets = kind === 'discard' ? ['hand'] : [];
+  return G;
 }
 
 describe('resting a character as a targeting tax', () => {
@@ -370,6 +405,73 @@ describe('resting a character as a targeting tax', () => {
     expect(payCurrentTax(G, payer)).toBe(true);
     expect(G.playerField.hand.map((card) => card.gameCardId)).toEqual(['keep']);
     expect(getPower(source, G, '0', '0')).toBe(3000);
+  });
+
+  it.each(['discard', 'AP'] as const)(
+    'rejects the %s tax before payment if its history would disable the last rest payer',
+    (kind) => {
+      const G = historyScenario(kind, 0);
+      const before = structuredClone(G);
+      expect(getPower(G.playerField.frontLine[0]!, G, '0', '0')).toBe(3000);
+      expect(canAffordTargetingTaxes(G, G.activeResolution!.unpaidTaxes!, payer)).toBe(false);
+      if (kind === 'discard') expect(getPendingTaxChoices(G, '0', 'source')).toEqual([]);
+      expect(canConfirmTaxPayment(G, payer)).toBe(false);
+      expect(payCurrentTax(G, payer)).toEqual({ status: 'INVALID' });
+      expect(G).toEqual(before);
+    },
+  );
+
+  it.each(['discard', 'AP'] as const)(
+    'allows the %s payment that enables a later rest through history without mutating the preview',
+    (kind) => {
+      const G = historyScenario(kind, 1);
+      const before = structuredClone(G);
+      expect(getPower(G.playerField.frontLine[0]!, G, '0', '0')).toBe(2500);
+      expect(canAffordTargetingTaxes(G, G.activeResolution!.unpaidTaxes!, payer)).toBe(true);
+      if (kind === 'discard') expect(getPendingTaxChoices(G, '0', 'source')).toEqual(['hand']);
+      expect(canConfirmTaxPayment(G, payer)).toBe(true);
+      expect(G).toEqual(before);
+      expect(handleUnpaidTaxes(G, G.pendingAbilities[0]!).status).toBe('WAITING_FOR_INPUT');
+      expect(G.activeResolution?.validTargets).toEqual(['source']);
+      expect(getPower(G.playerField.frontLine[0]!, G, '0', '0')).toBe(3000);
+      if (kind === 'AP') {
+        expect(G.playerField.apLine.map((card) => card.isUsed)).toEqual([false, true]);
+        expect(G.playerField.apAvailable).toBe(0);
+      }
+      G.activeResolution!.targets = ['source'];
+      expect(payCurrentTax(G, payer)).toBe(true);
+      expect(G.playerField.frontLine[0]!.restForDuration).toBe(1);
+    },
+  );
+
+  it('previews the same AP line and ordered movement receipts as a real combined tax', () => {
+    const G = scenario();
+    G.playerField.apLine = [createTestApCard({ isAvailable: false }), createTestApCard()];
+    G.playerField.hand.push(createTestCard({ gameCardId: 'second', type: 'event' }));
+    const cost = { ap: 1, placeFromHandToSideline: true, sidelineCount: 2 };
+    const ids = ['second', 'hand'];
+    G.activeResolution!.unpaidTaxes = [{ cardId: 'ward', tax: { cost } }];
+    G.activeResolution!.targets = ids;
+    const before = structuredClone(G);
+    const preview = projectTaxPayment(G, '0', 'source', cost, ids);
+    expect(G).toEqual(before);
+    expect(payCurrentTax(G, payer)).toBe(true);
+    expect(preview.playerField.apLine).toEqual(G.playerField.apLine);
+    expect(preview.playerField.apAvailable).toBe(G.playerField.apAvailable);
+    expect(preview.playerField.sidelined.map((card) => card.gameCardId)).toEqual(
+      G.playerField.sidelined.map((card) => card.gameCardId),
+    );
+    expect(preview.activeResolution?.lastMovedCardId).toBe(G.activeResolution?.lastMovedCardId);
+    const receipts = (state: typeof G) =>
+      state.turnHistory.events.map((event) => {
+        if (event.type !== 'movedToZone' && event.type !== 'sidelined') return event;
+        return {
+          ...event,
+          zoneChangeCause: { ...event.zoneChangeCause, movementBatchId: expect.any(String) },
+        };
+      });
+    expect(G.turnHistory.events).toEqual(receipts(preview));
+    expect(preview.turnHistory.events).toEqual(receipts(G));
   });
 
   it('rejects unsupported compound payments and grouped rest taxes', () => {

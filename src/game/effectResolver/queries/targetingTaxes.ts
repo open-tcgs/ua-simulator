@@ -2,7 +2,8 @@ import type { AbilityCost } from '../../../types/abilities/cost/schema';
 import type { EffectAction } from '../../../types/actions/publicTypes';
 import type { GameState } from '../../../types/gameState/state';
 import type { TargetingTax } from '../../../types/gameState/resolution/targetingTax';
-import { getValidRestCostTargets, restCostEvent } from './restTargetCost';
+import { projectTaxPayment } from './projectTaxPayment';
+import { getValidRestCostTargets } from './restTargetCost';
 import { canAffordCost } from './canAffordCost';
 import { findCardById } from './findCardById';
 import { evaluateProtectionRulesForTarget } from './isTargetProtected';
@@ -202,41 +203,6 @@ function getTaxSlots(
   );
 }
 
-// Project only the resources and history used by the next eligibility query.
-// Never mutate the live field, record a real payment or execute triggers here.
-function afterPayment(
-  G: GameState,
-  playerId: string,
-  entry: TargetingTax,
-  ids: string[],
-): GameState {
-  const field = getPlayerField(G, playerId);
-  const key = playerId === G.playerId ? 'playerField' : 'playerTwoField';
-  const cost = entry.tax.cost;
-  if (!cost?.restTarget) {
-    const paid = new Set(ids);
-    const projected = {
-      ...field,
-      apAvailable: field.apAvailable - (cost?.ap ?? 0),
-      hand: field.hand.filter((card) => !paid.has(card.gameCardId)),
-      sidelined: [...field.sidelined, ...field.hand.filter((card) => paid.has(card.gameCardId))],
-    };
-    return { ...G, [key]: projected };
-  }
-
-  const id = ids[0]!;
-  const zone = field.frontLine.some((card) => card.gameCardId === id) ? 'frontLine' : 'energyLine';
-  const line = field[zone].map((card) =>
-    card.gameCardId === id ? { ...card, restForDuration: 1 } : card,
-  );
-  const event = restCostEvent(G, id, entry.cardId, playerId, 'targetingTax');
-  return {
-    ...G,
-    [key]: { ...field, [zone]: line },
-    turnHistory: { ...G.turnHistory, events: [...G.turnHistory.events, event] },
-  };
-}
-
 // Each multi-card hand cost has one restriction set. Enumerate combinations
 // once, keeping any choices the player already made.
 function* paymentOptions(
@@ -261,6 +227,7 @@ function canFinishPayments(
   selected: string[],
 ): boolean {
   const failed = new Set<string>();
+  const source = context.sourceCardId ?? '';
   function visit(state: GameState, index: number, paid: string[]): boolean {
     const fixed = index === 0 ? selected : [];
     // Once no rest costs remain, the ordinary distinct-hand matching suffices.
@@ -279,7 +246,13 @@ function canFinishPayments(
     if (fixed.length > slots.length || fixed.some((id) => !candidates.includes(id))) return false;
     const remaining = candidates.filter((id) => !fixed.includes(id));
     for (const ids of paymentOptions(remaining, slots.length, fixed)) {
-      const next = afterPayment(state, context.playerId, entry, ids);
+      const next = projectTaxPayment(
+        state,
+        context.playerId,
+        taxPaymentSource(entry, source),
+        entry.tax.cost,
+        ids,
+      );
       if (visit(next, index + 1, [...paid, ...ids])) return true;
     }
     failed.add(key);
