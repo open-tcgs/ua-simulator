@@ -12,7 +12,7 @@ import {
   isLiveFieldSourceSuppressed,
 } from '../queries/isAbilitySuppressed';
 import { matchesFieldEffectTarget } from '../queries/matchesFieldEffectTarget';
-import { getAllAbilities, getGameCardId } from '../../selectors/cardRuntime';
+import { findCardAbilityById, getGameCardId } from '../../selectors/cardRuntime';
 import { liveFieldEffectDeclarations } from '../queries/liveEffectProviders';
 import {
   AbilitySuppressionFieldEffect,
@@ -209,7 +209,7 @@ function isSourceCardBattleSuppressionReady(
   if (!sourceHasActiveAbility(sourceCard, effect.sourceAbilityId, effect.sourceTiming, G)) {
     return false;
   }
-  const sourceAbility = getAllAbilities(sourceCard, G).find((a) => a.id === effect.sourceAbilityId);
+  const sourceAbility = findCardAbilityById(sourceCard, effect.sourceAbilityId, G);
   if (!sourceAbility) return false;
   if (isPassiveAbilitySuppressed(G, sourceCard, sourceAbility)) return false;
   const activeTurnPlayer = resolveBattleTurnPlayerId(G, turnPlayerId);

@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from './selectors/cardDefinitionResolver';
 import type { GameState } from '../types/gameState/state';
 import type { CardInstance } from './atoms/runtimeCard';
 
@@ -28,7 +29,7 @@ export function hiddenCardBack(index: number, zone?: string): CardInstance {
 }
 
 function hasBlindPick(card: CardInstance) {
-  return card.abilities?.some(
+  return getPrintedAbilities(card).some(
     (ability) =>
       'actions' in ability &&
       ability.actions?.some(

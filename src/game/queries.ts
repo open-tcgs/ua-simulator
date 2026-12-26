@@ -55,8 +55,15 @@ export { isTimingActive } from './effectResolver/queries/liveEffectProviders';
 export { matchesFieldEffectTarget } from './effectResolver/queries/matchesFieldEffectTarget';
 export { matchesRestrictions } from './effectResolver/queries/matchesRestrictions';
 export {
+  findCardAbilityById,
   getAllAbilities,
   getGrantedAbilities,
   isCardAbilitiesSuppressed,
   isCardBaseSuppressed,
 } from './selectors/cardRuntime';
+export {
+  findPrintedAbilityById,
+  getPrintedAbilities,
+  resolveCardDefinition,
+  resolveDefinitionAbility,
+} from './selectors/cardDefinitionResolver';

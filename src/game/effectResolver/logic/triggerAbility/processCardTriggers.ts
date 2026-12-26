@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../../../selectors/cardDefinitionResolver';
 import { passiveAttackGrants, printedSelfAttackGrants } from '../../queries/passiveAttackGrants';
 import { AbilityTiming, CardAbility, CardInstance, GameState } from '@core-types';
 import { ResolutionResult, ResolverContext, TriggerContext } from '../../types';
@@ -27,11 +28,11 @@ export function activateBorrowedAbilities(
   };
   const abilities =
     timing === 'onPlayed'
-      ? (donor.abilities ?? [])
+      ? getPrintedAbilities(donor)
           .filter((ability) => ability.timing === 'onPlayed')
           .flatMap(getReplayableOnPlayed)
       : [
-          ...(donor.abilities ?? []),
+          ...getPrintedAbilities(donor),
           ...printedSelfAttackGrants(G, donor, playerId, {
             ...context,
             sourceCardId: donor.gameCardId,

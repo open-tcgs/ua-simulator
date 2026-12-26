@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
 import { AbilityTiming, CardInstanceId, GameState } from '@core-types';
 import type { CardInstance } from '../../../types/card';
 import type { RevealCardSnapshot, RevealEvent } from '../../../types/gameEvent/reveal';
@@ -209,7 +210,7 @@ function buildPublicRevealHistoryEvent(
 
 function getLifeTriggerTypes(card: CardInstance | null, timing?: AbilityTiming) {
   if (timing !== 'onTrigger' || !card) return undefined;
-  const types = card.abilities?.flatMap((ability) =>
+  const types = getPrintedAbilities(card).flatMap((ability) =>
     ability.timing === 'onTrigger' && ability.triggerType ? [ability.triggerType] : [],
   );
   return [...new Set(types)];

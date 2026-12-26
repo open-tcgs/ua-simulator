@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../selectors/cardDefinitionResolver';
 import {
   AbilityTiming,
   CardAbility,
@@ -182,7 +183,7 @@ function buildCopiedAbilities(
   timings: Set<AbilityTiming>,
 ): CardAbility[] {
   return sourceCards.flatMap((card) =>
-    (card.abilities ?? []).flatMap((ability) => {
+    getPrintedAbilities(card).flatMap((ability) => {
       if (!timings.has(ability.timing)) return [];
       const copy =
         action.source === 'matchingCards' ? bindDonorRaidConditions(ability, card) : ability;

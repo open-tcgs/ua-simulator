@@ -1,6 +1,6 @@
 import { handleCostPayment } from '../confirmAbilityTargets/handleCostPayment';
 import { resumeOverflowChoice } from './placementOrchestration';
-import { getAllAbilities } from '../../../selectors/cardRuntime';
+import { findCardAbilityById } from '../../../selectors/cardRuntime';
 import {
   ActionZones,
   EffectAction,
@@ -656,9 +656,7 @@ function applyPostReplacementActions(
   playerId: string,
 ): void {
   const source = findCardById(G, pending.replacement.sourceCardId);
-  const ability = source
-    ? getAllAbilities(source, G).find((candidate) => candidate.id === pending.replacement.abilityId)
-    : undefined;
+  const ability = findCardAbilityById(source, pending.replacement.abilityId, G);
   if (!ability) return;
 
   const replIndex = ability.actions.findIndex((a) => a.type === 'replacementEffect');
@@ -734,9 +732,7 @@ export function acceptMoveReplacement(
 function getCapturedReplacementAbility(G: GameState, pending: PendingMoveReplacement) {
   if (pending.replacement.providerAbility) return pending.replacement.providerAbility;
   const source = findCardById(G, pending.replacement.sourceCardId);
-  return source
-    ? getAllAbilities(source, G).find((candidate) => candidate.id === pending.replacement.abilityId)
-    : undefined;
+  return findCardAbilityById(source, pending.replacement.abilityId, G);
 }
 
 function runPaidReplacementSuccess(

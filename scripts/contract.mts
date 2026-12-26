@@ -19,7 +19,15 @@ import type { SetupData, DeckDefaults } from '@ua/engine/game/setupGame';
 import { matchesName } from '@ua/engine/utils/cards';
 import { cardAccess, logger, setEngineLogger } from '@ua/engine/utils';
 import { STANDARD_AP_LINE_SIZE } from '@ua/engine/utils/decks';
-import { findCardContainer, getPowerBreakdown, hasCombatReplacementRestriction } from '@ua/engine/queries';
+import {
+  findCardAbilityById,
+  findCardContainer,
+  getPowerBreakdown,
+  getPrintedAbilities,
+  hasCombatReplacementRestriction,
+  resolveCardDefinition,
+  resolveDefinitionAbility,
+} from '@ua/engine/queries';
 
 export function checkContract() {
   const defaults: DeckDefaults = { playerOne: () => [], playerTwo: () => [] };
@@ -65,6 +73,13 @@ export function checkContract() {
     Reflect.set(cardAccess, 'getFieldCards', () => [])
   )
     throw new Error('Card access methods must be immutable');
+  if (
+    getPrintedAbilities(undefined).length ||
+    findCardAbilityById(undefined, 'absent') !== undefined ||
+    typeof resolveCardDefinition !== 'function' ||
+    typeof resolveDefinitionAbility !== 'function'
+  )
+    throw new Error('Missing card definition and ability resolver exports');
   const previous = utils.logger;
   try {
     setEngineLogger(console);

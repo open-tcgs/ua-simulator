@@ -6,7 +6,7 @@ import {
 } from '../queries/isAbilitySuppressed';
 import { matchesFieldEffectTarget } from '../queries/matchesFieldEffectTarget';
 import { liveFieldEffectDeclarations } from '../queries/liveEffectProviders';
-import { getAllAbilities, getGameCardId } from '../../selectors/cardRuntime';
+import { findCardAbilityById, getGameCardId } from '../../selectors/cardRuntime';
 import {
   assertFieldEffectSafeConditions,
   assertFieldEffectSafeRestrictions,
@@ -200,9 +200,7 @@ function isBattleOpponentKeywordRemovalActive(
     !sourceHasActiveAbility(sourceCard, effect.sourceAbilityId, effect.sourceTiming, G)
   )
     return false;
-  const sourceAbility = getAllAbilities(sourceCard, G).find(
-    (ability) => ability.id === effect.sourceAbilityId,
-  );
+  const sourceAbility = findCardAbilityById(sourceCard, effect.sourceAbilityId, G);
   if (!sourceAbility || isPassiveAbilitySuppressed(G, sourceCard, sourceAbility)) return false;
   if (!isTimingActive(effect.sourceTiming, effect.playerId, turnPlayerId)) return false;
   return conditionsMet(
