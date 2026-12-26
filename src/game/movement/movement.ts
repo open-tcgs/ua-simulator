@@ -826,6 +826,7 @@ function moveRaidTopToHandWithReplacement(
     currentBpBeforeMove,
     currentRequiredEnergyBeforeMove,
   );
+  recordReturnedCardDeparture(G, extractedTop, source, event, { ctx, previousState });
   runCommittedMovementLifecycle(G, extractedTop, targetField, {
     event,
     sourceCardId,
@@ -1890,6 +1891,39 @@ type CardMoveCompletionOptions = {
   formerUnderCardHost?: FormerUnderCardHost;
 };
 
+function recordReturnedCardDeparture(
+  G: GameState,
+  card: CardInstance,
+  source: { playerId: string; zone: string },
+  event: MovedToZoneEvent,
+  options: Pick<CardMoveCompletionOptions, 'ctx' | 'previousState'>,
+): void {
+  const active = G.activeResolution;
+  const cause = event.zoneChangeCause;
+  if (
+    active?.sourceCardId &&
+    active.playerId === source.playerId &&
+    cause?.category === 'ability' &&
+    cause.sourceCardId === active.sourceCardId &&
+    isFieldLineZone(source.zone) &&
+    event.to === 'hand'
+  ) {
+    active.lastReturnedCardDeparture = {
+      movementIndex: G.turnHistory.events.length - 1,
+      context: buildMovementTriggerContext(
+        G,
+        card,
+        source,
+        event.to,
+        cause.sourceCardId,
+        options.ctx,
+        cause,
+        options.previousState,
+      ),
+    };
+  }
+}
+
 function completeCardMove(
   G: GameState,
   card: CardInstance,
@@ -1909,6 +1943,7 @@ function completeCardMove(
     options.currentRequiredEnergyBeforeMove,
     finalToZone === 'under' ? placementCardId : undefined,
   );
+  recordReturnedCardDeparture(G, card, source, event, options);
   const firstPlacementTrigger = G.triggerBuffer.length;
   placeCardInTarget(G, card, finalToZone, targetField, options);
   // A matching attachment watcher and this host's sideline triggers share the cleanup.

@@ -54,6 +54,20 @@ function resolveTriggerTurnPlayerId(
   return G.combatState?.attackerId ?? G.activeResolution?.turnPlayerId;
 }
 
+/** Activates a card's own timing without dispatching an event to observers. */
+export function triggerSourceAbility(
+  G: GameState,
+  timing: AbilityTiming,
+  context: TriggerContext & { sourceCardId: string },
+  ctx?: ResolverContext,
+): void {
+  const source = findCardById(G, context.sourceCardId);
+  if (!source) return;
+  context.correlationId ??= nanoid(8);
+  context.turnPlayerId = resolveTriggerTurnPlayerId(G, timing, context);
+  processCandidateChain(G, [{ card: source, pId: context.playerId }], timing, context, ctx);
+}
+
 /**
  * Scans for and triggers abilities based on a specific timing.
  * orchestrates between scanning (collectCandidates) and per-card processing.
