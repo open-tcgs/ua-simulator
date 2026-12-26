@@ -4,7 +4,8 @@ import { OpponentRandomPlugin } from './opponentRandom';
 import { findCardContainer } from './effectResolver/queries/findCardContainer';
 import { redactOrderedDecks } from './privateLookView';
 import { setTurnPhase } from './turnPhase';
-import type { Game, PhaseConfig } from 'boardgame.io';
+import { getDecisionOwner } from './decisionOwnership';
+import type { Ctx, Game, PhaseConfig } from 'boardgame.io';
 import type { GameState } from '../types/gameState';
 import { setupStage, ensureTurnOrderRolls } from './stages';
 import { playPhase } from './phases/play';
@@ -25,7 +26,11 @@ import { redactPrivateDrawLabels } from './gameLogCards';
  * this client. Resolution state remains authoritative on the server; this is
  * solely a player-view projection and never mutates the supplied game state.
  */
-export function redactPrivateDeckWindowState(G: GameState, playerID: string | null): GameState {
+export function redactPrivateDeckWindowState(
+  G: GameState,
+  playerID: string | null,
+  ctx?: Ctx,
+): GameState {
   const active = G.activeResolution;
   if (!active) return G;
   const isResolver = active.playerId === playerID;
@@ -36,11 +41,11 @@ export function redactPrivateDeckWindowState(G: GameState, playerID: string | nu
 
   const redacted = structuredClone(G);
   const view = redacted.activeResolution!;
-  redactPrivateResultReferences(view);
+  const privateIds = restrictResults ? removeHiddenWindows(G, view, hidden) : new Set<string>();
+  redactPrivateResultReferences(view, playerID, privateIds);
   if (!restrictResults) return redacted;
-  const privateIds = removeHiddenWindows(G, view, hidden);
   redactMovementResult(view, privateIds, isResolver);
-  redactDeckTargets(view, privateIds, isResolver && isFollowUp(active));
+  redactDeckTargets(view, privateIds, isFollowUp(active) && ownsTargetPrompt(G, playerID, ctx));
   return redacted;
 }
 
@@ -98,6 +103,12 @@ function removeHiddenWindows(G: GameState, view: Resolution, hidden: string[]) {
   return privateIds;
 }
 
+function ownsTargetPrompt(G: GameState, playerID: string | null, ctx?: Ctx) {
+  if (!ctx || G.stage !== 'pickAbilityTarget') return G.activeResolution?.playerId === playerID;
+  const owner = getDecisionOwner(G, ctx, 'pickAbilityTarget');
+  return owner.status === 'owned' && owner.playerID === playerID;
+}
+
 function isFollowUp(active: Resolution) {
   const id = active.activeDeckWindowId;
   return !id || !!active.deckWindows?.[id]?.isComplete;
@@ -109,7 +120,7 @@ function redactDeckTargets(view: Resolution, privateIds: Set<string>, followUp: 
   const current = currentId && view.deckWindows?.[currentId];
   if (!current) view.activeDeckWindowId = undefined;
   if (followUp) {
-    filterResolverTargets(view, privateIds);
+    filterPromptTargets(view, privateIds);
     return;
   }
   view.targets = undefined;
@@ -120,16 +131,33 @@ function redactDeckTargets(view: Resolution, privateIds: Set<string>, followUp: 
       : undefined;
 }
 
-function filterResolverTargets(view: Resolution, privateIds: Set<string>) {
+function filterPromptTargets(view: Resolution, privateIds: Set<string>) {
   const visible = (id: string) => !privateIds.has(id);
   view.targets = view.targets?.filter(visible);
   view.selectedTargets = view.selectedTargets?.filter(visible);
   view.validTargets = view.validTargets?.filter(visible);
 }
 
-function redactPrivateResultReferences(active: NonNullable<GameState['activeResolution']>): void {
+function redactPrivateResultReferences(
+  active: Resolution,
+  playerID: string | null,
+  privateIds: Set<string>,
+): void {
   active.completedActionResults = undefined;
-  if (!active.savedBpReferences) return;
+  const decision = active.pendingBpReferenceDecision;
+  const reference = decision && active.savedBpReferences?.[decision.resultKey];
+  if (
+    decision &&
+    reference &&
+    decision.playerId === playerID &&
+    reference.ownerId === playerID &&
+    active.playerId === playerID &&
+    !privateIds.has(reference.cardId) &&
+    !privateIds.has(decision.modifierSourceCardId)
+  ) {
+    active.savedBpReferences = { [decision.resultKey]: reference };
+    return;
+  }
   active.savedBpReferences = undefined;
   active.pendingBpReferenceDecision = undefined;
 }
@@ -189,7 +217,7 @@ function createSetupPhase(): PhaseConfig<GameState> {
 const playerView: NonNullable<Game<GameState>['playerView']> = ({ G, ctx, playerID }) => {
   const projected = projectLegacyResolvedEffects(G, playerID, ctx.currentPlayer);
   const hands = redactHandReservation(projected, playerID);
-  const windows = redactPrivateDeckWindowState(hands, playerID);
+  const windows = redactPrivateDeckWindowState(hands, playerID, ctx);
   const departures = redactPrivateDepartureState(windows, playerID);
   const view = redactOrderedDecks(redactPrivateMovementPaymentState(departures, playerID));
   return redactPrivateDrawLabels(view, playerID);

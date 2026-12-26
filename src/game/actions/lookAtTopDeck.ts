@@ -7,12 +7,17 @@ import {
   LookAtTopDeckAction,
   TopDeckVisibility,
 } from '@core-types';
+import { supportsLookOwnership } from '../../types/actions/deckWindow';
 import { getOpponentRandomStream } from '../opponentRandom';
 import { setSavedActionResult } from './saveActionResult';
 import { getEffectiveCount } from '../effectResolver/queries';
 import { resolveDeckWindowOwnerId } from '../effectResolver/deckWindow/ownership';
 import { extractWindowCards, stageWindowCardForPlay } from '../movement/windows';
 import { recordPublicRevealBatch } from '../effectResolver/mutators/recordPublicReveal';
+
+function canOpenLook(action: EffectAction): action is LookAtTopDeckAction {
+  return action.type === 'lookAtTopDeck' && !!action.lookId && supportsLookOwnership(action);
+}
 
 export const lookAtTopDeckHandler = (
   G: GameState,
@@ -22,7 +27,7 @@ export const lookAtTopDeckHandler = (
   _lastCount: number = 0,
   context?: import('../effectResolver/types').ResolverContext,
 ): number => {
-  if (action.type !== 'lookAtTopDeck' || !action.lookId) {
+  if (!canOpenLook(action)) {
     return 0;
   }
 

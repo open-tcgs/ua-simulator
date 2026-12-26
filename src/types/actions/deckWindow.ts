@@ -82,6 +82,18 @@ export const TopDeckResultSourceSchema = z.enum([
 ]);
 const RelativePlayerSchema = TopDeckDeckOwnerSchema.optional();
 
+// Life targeting still uses real card IDs. Cross-player windows require a masked source.
+export function supportsLookOwnership(action: {
+  sourceZone?: TopDeckSourceZone;
+  deckOwner?: TopDeckDeckOwner;
+  viewer?: TopDeckDeckOwner;
+}) {
+  return (
+    action.sourceZone !== 'life' ||
+    (action.deckOwner !== 'opponent' && action.viewer !== 'opponent')
+  );
+}
+
 const LookAtTopDeckActionSchema = z
   .object({
     ...CanonicalActionBaseShape,
@@ -122,6 +134,10 @@ const LookAtTopDeckActionSchema = z
       message: 'A random opponent pick requires a private look at your own deck and a saved result',
     },
   )
+  .refine(supportsLookOwnership, {
+    path: ['sourceZone'],
+    message: 'Life windows require the resolver as both owner and viewer',
+  })
   .refine((action) => action.sourceZone !== 'life' || action.sourceEdge !== 'bottom', {
     path: ['sourceEdge'],
     message: 'Only deck windows can open from the bottom',

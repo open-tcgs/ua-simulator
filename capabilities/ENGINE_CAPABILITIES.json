@@ -1,5 +1,5 @@
 {
-  "digestSha256": "74f6a170c5d87d7d8b90b0e90f65af99da142bd236a42d15343b37a47a2bf9db",
+  "digestSha256": "85b9bcebfd1b728047dcdd5857d618691d1af0954331a265cca061bd96719278",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -4355,7 +4355,7 @@
     },
     {
       "name": "deckWindow",
-      "description": "Use lookAtTopDeck, moveLookedCards/playLookedCards, and placeRemainingLookedCards for deck windows. sourceEdge: bottom opens from the bottom of a deck and preserves the same visibility and decision rules. The draw action also accepts sourceEdge; absent means top. deckOwner selects the source and destinations. viewer selects who sees a private look. Both default independently to self relative to the resolver and accept opponent. For sequential private looks, finish the first window before opening a distinct one with deckOwner and viewer set to opponent. decisionOwner: deckOwner lets that player submit its deck-window decision. Private look-window cards selected into hand are publicly revealed by default; selectedVisibility: private is the hand-only opt-out for printed private selections.",
+      "description": "Use lookAtTopDeck, moveLookedCards/playLookedCards, and placeRemainingLookedCards for deck windows. sourceEdge: bottom opens from the bottom of a deck and preserves the same visibility and decision rules. The draw action also accepts sourceEdge; absent means top. deckOwner selects the source and destinations. viewer selects who sees a private look. Both default independently to self relative to the resolver. Only deck sources accept opponent for either field. For sequential private looks, finish the first window before opening a distinct one with deckOwner and viewer set to opponent. decisionOwner: deckOwner lets that player submit its deck-window decision. Private look-window cards selected into hand are publicly revealed by default; selectedVisibility: private is the hand-only opt-out for printed private selections.",
       "trigger": "lookAtTopDeck",
       "consumers": [
         "moveLookedCards",

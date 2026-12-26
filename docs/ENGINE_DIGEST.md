@@ -2413,7 +2413,10 @@ Use this family for new translations that inspect, reveal, choose, or place card
   ordering steps. Viewing alone grants no decision rights.
 - `sourceZone` defaults to `"deck"`. Use `"life"` with `count: "all"` (or a
   covering count) for printed "look at all cards in your Life Area" text; the
-  window opens private (`visibility: "look"`) and pairs with a
+  resolver must be both owner and viewer (omit both or use `"self"`).
+  Cross-player windows require a deck source. The Life pile still uses real
+  card IDs for damage targeting, so private window visibility only applies
+  to the window itself. Use `visibility: "look"` and pair it with a
   `placeRemainingLookedCards` `destination: "life"` remainder. Do not use
   `reveal` visibility with a life source.
 
