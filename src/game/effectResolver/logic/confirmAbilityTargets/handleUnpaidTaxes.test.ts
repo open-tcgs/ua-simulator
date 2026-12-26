@@ -3,12 +3,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { handleUnpaidTaxes, processTaxPayment } from './handleUnpaidTaxes';
 import { createTestGameState, createTestAbility } from '../../../test/factories';
 
-// Mock recursion
-vi.mock('./confirmAbilityTargets', () => ({
-  confirmAbilityTargets: vi.fn(() => ({ status: 'CONTINUE', initialCount: 0 })),
+// Observe the committed selection at the execution boundary.
+vi.mock('./executeActionStep', () => ({
+  executeCommittedActionStep: vi.fn(() => ({ status: 'CONTINUE', initialCount: 0 })),
 }));
 
-import { confirmAbilityTargets } from './confirmAbilityTargets';
+import { executeCommittedActionStep } from './executeActionStep';
 
 describe('handleUnpaidTaxes', () => {
   it.each([
@@ -131,7 +131,7 @@ describe('processTaxPayment', () => {
     expect(G.activeResolution?.isPayingCost).toBe(true);
   });
 
-  it('should call confirmAbilityTargets if no more taxes remain', () => {
+  it('should call executeCommittedActionStep if no more taxes remain', () => {
     const G = createTestGameState({
       activeResolution: {
         ability: createTestAbility(),
@@ -151,7 +151,7 @@ describe('processTaxPayment', () => {
 
     processTaxPayment(G, pending);
 
-    expect(confirmAbilityTargets).toHaveBeenCalled();
+    expect(executeCommittedActionStep).toHaveBeenCalled();
     expect(G.activeResolution?.targets).toEqual(['t1']);
     expect(G.activeResolution?.selectedTargets).toBeUndefined();
     expect(G.activeResolution?.validTargets).toBeUndefined();

@@ -1,6 +1,6 @@
 import { GameState, Stage } from '@core-types';
 import { payCost } from '../../mutators/payCost';
-import { confirmAbilityTargets } from './confirmAbilityTargets';
+import { executeCommittedActionStep } from './executeActionStep';
 import {
   getPendingTaxChoices,
   canConfirmTaxPayment,
@@ -101,6 +101,6 @@ export function processTaxPayment(
 
   restoreSelectedTargets(G);
 
-  const result = confirmAbilityTargets(G, pending.playerId);
+  const result = executeCommittedActionStep(G, pending);
   return propagateWaitingResult(result, pending);
 }

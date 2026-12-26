@@ -3583,7 +3583,12 @@ For a tax that rests one of the chooser's active characters, use a standalone
 `restTarget` cost. Restrictions apply to the paying player. For example,
 `{"mode":"tax","cost":{"restTarget":{"restrictions":{"type":"character","zones":["frontLine"],"targetField":"self","bpMin":3000,"isResting":false}}}}`.
 The acting character can pay if eligible. The picker rechecks effective BP,
-zone, rest protection and availability for later taxes before committing.
+zone and rest protection before committing. For sequential rest taxes, it
+projects each rest and offers only payment orders that preserve a legal
+continuation, including when an active-only BP bonus disappears. Validate
+the action selection before opening the tax picker. After payment, resolve
+the committed targets without reopening selection if the payment changed
+a targeting restriction such as the choosing character's current BP.
 This external cost comes from the protected card and does not count as
 payment for the choosing ability. Ordinary ability rest costs still exclude
 their own source. Grouped rest taxes, additional resources within the same

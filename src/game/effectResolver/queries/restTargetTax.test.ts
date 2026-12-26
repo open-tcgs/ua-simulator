@@ -6,7 +6,13 @@ import {
   createTestField,
   createTestGameState,
 } from '../../test/factories';
-import { confirmAbilityTargets } from '../logic/confirmAbilityTargets/confirmAbilityTargets';
+import { syncPassiveStatModifierFieldEffects } from '../passiveFieldEffects';
+import { orchestration } from '../../moves/ability';
+import { getPower } from './getPower';
+import {
+  canConfirmAbilityTargets,
+  confirmAbilityTargets,
+} from '../logic/confirmAbilityTargets/confirmAbilityTargets';
 import { selectAbilityTarget } from '../logic/abilityMoves/abilityInputHandlers';
 import { payCurrentTax } from '../logic/confirmAbilityTargets/handleUnpaidTaxes';
 import {
@@ -56,6 +62,86 @@ function scenario() {
     unpaidTaxes: [restTax('ward')],
   };
   return G;
+}
+
+function prepareChoice(G: ReturnType<typeof scenario>, count = 1, dynamic = false) {
+  const ward = G.playerTwoField.frontLine[0]!;
+  ward.abilities = [
+    {
+      id: 'protect',
+      timing: 'continuous',
+      actions: [],
+      protection: [
+        {
+          actions: ['choose'],
+          sourceOwner: 'opponent',
+          enforcement: { mode: 'tax', cost: restTax('ward').tax.cost },
+        },
+      ],
+    },
+  ];
+  ward.power = 4000;
+  if (count === 2)
+    G.playerTwoField.frontLine.push(
+      createTestCard({
+        ...ward,
+        gameCardId: 'second-ward',
+      }),
+    );
+  const targets = G.playerTwoField.frontLine.map((card) => card.gameCardId);
+  const ability = createTestAbility({
+    timing: 'activateMain',
+    actions: [
+      {
+        type: 'switchState',
+        target: 'opponentChoice',
+        state: 'resting',
+        restrictions: {
+          zones: ['frontLine'],
+          targetField: 'opponent',
+          type: 'character',
+          minSelection: count,
+          maxSelection: count,
+          ...(dynamic ? { dynamicBpMax: { source: 'sourceCurrentBp' as const } } : {}),
+        },
+      },
+    ],
+  });
+  G.stage = 'pickAbilityTarget';
+  G.pendingAbilities = [{ ...payer, ability }];
+  G.activeResolution = {
+    ...payer,
+    ability,
+    actionIndex: 0,
+    targets,
+    validTargets: [...targets],
+  };
+  return ward;
+}
+
+function activeAura(G: ReturnType<typeof scenario>, amount: number) {
+  const source = G.playerField.frontLine[0]!;
+  source.abilities = [
+    {
+      id: 'active-aura',
+      timing: 'continuous',
+      conditions: [{ type: 'restCheck', operator: '==', value: 0 }],
+      actions: [
+        {
+          type: 'modifyBP',
+          target: 'all',
+          amount,
+          restrictions: {
+            targetField: 'self',
+            type: 'character',
+            zones: ['frontLine'],
+          },
+        },
+      ],
+    },
+  ];
+  syncPassiveStatModifierFieldEffects(G, source, '0');
+  return source;
 }
 
 describe('resting a character as a targeting tax', () => {
@@ -142,47 +228,7 @@ describe('resting a character as a targeting tax', () => {
 
   it('restores the original action target after choosing a different payer', () => {
     const G = scenario();
-    const ward = G.playerTwoField.frontLine[0]!;
-    ward.abilities = [
-      {
-        id: 'protect',
-        timing: 'continuous',
-        actions: [],
-        protection: [
-          {
-            actions: ['choose'],
-            sourceOwner: 'opponent',
-            enforcement: { mode: 'tax', cost: restTax('ward').tax.cost },
-          },
-        ],
-      },
-    ];
-    const ability = createTestAbility({
-      timing: 'activateMain',
-      actions: [
-        {
-          type: 'switchState',
-          target: 'opponentChoice',
-          state: 'resting',
-          restrictions: {
-            zones: ['frontLine'],
-            targetField: 'opponent',
-            type: 'character',
-            minSelection: 1,
-            maxSelection: 1,
-          },
-        },
-      ],
-    });
-    G.stage = 'pickAbilityTarget';
-    G.pendingAbilities = [{ ...payer, ability }];
-    G.activeResolution = {
-      ...payer,
-      ability,
-      actionIndex: 0,
-      targets: ['ward'],
-      validTargets: ['ward'],
-    };
+    const ward = prepareChoice(G);
     expect(confirmAbilityTargets(G, '0')).toMatchObject({
       status: 'WAITING_FOR_INPUT',
       playerId: '0',
@@ -197,6 +243,69 @@ describe('resting a character as a targeting tax', () => {
     expect(ward.restForDuration).toBe(1);
     expect(G.playerField.frontLine[3]!.restForDuration).toBe(1);
     expect(G.playerField.frontLine[0]!.restForDuration).toBe(0);
+  });
+
+  it('offers only the order that keeps a live BP aura until the dependent payer rests', () => {
+    const G = scenario();
+    G.playerField.frontLine = G.playerField.frontLine.slice(0, 2);
+    const source = activeAura(G, 500);
+    const small = G.playerField.frontLine[1]!;
+    prepareChoice(G, 2);
+    expect(getPower(small, G, '0', '0')).toBe(3000);
+    expect(confirmAbilityTargets(G, '0').status).toBe('WAITING_FOR_INPUT');
+    expect(G.activeResolution?.validTargets).toEqual(['small']);
+    G.activeResolution!.targets = ['source'];
+    const before = structuredClone(G);
+    expect(canConfirmAbilityTargets(G, '0')).toBe(false);
+    expect(confirmAbilityTargets(G, '0').status).toBe('INVALID');
+    expect(G).toEqual(before);
+    G.activeResolution!.targets = [];
+    selectAbilityTarget(G, 'small');
+    expect(canConfirmAbilityTargets(G, '0')).toBe(true);
+    expect(confirmAbilityTargets(G, '0').status).toBe('WAITING_FOR_INPUT');
+    expect(G.activeResolution?.validTargets).toEqual(['source']);
+    selectAbilityTarget(G, 'source');
+    expect(confirmAbilityTargets(G, '0').status).toBe('CONTINUE');
+    expect(source.restForDuration).toBe(1);
+    expect(getPower(small, G, '0', '0')).toBe(2500);
+    expect(G.playerTwoField.frontLine.map((c) => c.restForDuration)).toEqual([1, 1]);
+  });
+
+  it('rejects a pair before opening payment when either rest disables the other payer', () => {
+    const G = scenario();
+    G.playerField.frontLine = G.playerField.frontLine.slice(0, 2);
+    const source = activeAura(G, 500);
+    source.power = 2000;
+    const small = G.playerField.frontLine[1]!;
+    small.power = 2000;
+    small.abilities = structuredClone(source.abilities);
+    syncPassiveStatModifierFieldEffects(G, small, '0');
+    prepareChoice(G, 2);
+    expect(getPower(small, G, '0', '0')).toBe(3000);
+    expect(getPower(source, G, '0', '0')).toBe(3000);
+    const before = structuredClone(G);
+    expect(canConfirmAbilityTargets(G, '0')).toBe(false);
+    expect(confirmAbilityTargets(G, '0').status).toBe('INVALID');
+    expect(G).toEqual(before);
+  });
+
+  it('commits the legal dynamic BP choice before resting its source as payment', () => {
+    const G = scenario();
+    G.playerField.frontLine = G.playerField.frontLine.slice(0, 1);
+    const source = activeAura(G, 1000);
+    const ward = prepareChoice(G, 1, true);
+    expect(getPower(source, G, '0', '0')).toBe(4000);
+    expect(canConfirmAbilityTargets(G, '0')).toBe(true);
+    expect(orchestration.confirmAbilityTargets(G, '0')).toMatchObject({
+      status: 'WAITING_FOR_INPUT',
+    });
+    selectAbilityTarget(G, 'source');
+    expect(canConfirmAbilityTargets(G, '0')).toBe(true);
+    expect(orchestration.confirmAbilityTargets(G, '0')).toMatchObject({ status: 'COMPLETE' });
+    expect(G.pendingAbilities).toHaveLength(0);
+    expect(getPower(source, G, '0', '0')).toBe(3000);
+    expect(source.restForDuration).toBe(1);
+    expect(ward.restForDuration).toBe(1);
   });
 
   it('rejects unsupported compound payments and grouped rest taxes', () => {

@@ -20,6 +20,7 @@ vi.mock('./handleCostPayment', () => ({
 }));
 
 vi.mock('./executeActionStep', () => ({
+  canExecuteActionStep: vi.fn(() => true),
   executeActionStep: vi.fn(() => ({ status: 'CONTINUE', initialCount: 10 })),
 }));
 
