@@ -3607,7 +3607,9 @@ The acting character can pay if eligible. The picker rechecks effective BP,
 zone and rest protection before committing. For sequential rest taxes, it
 projects rest events, hand-to-sideline movements and AP payments in order.
 The preview uses the same movement and AP history records as payment,
-including the attack phase and used AP cards. It offers only orders that
+including the attack phase and used AP cards. When a later BP limit depends
+on `lastMovedCard`, the picker considers each possible final discard while
+preserving the order already selected. It offers only orders that
 keep later payers eligible under the resulting BP modifiers. Validate
 the action selection before opening the tax picker. After payment, resolve
 the committed targets without reopening selection if the payment changed

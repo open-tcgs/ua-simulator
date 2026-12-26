@@ -203,21 +203,30 @@ function getTaxSlots(
   );
 }
 
-// Each multi-card hand cost has one restriction set. Enumerate combinations
-// once, keeping any choices the player already made.
+// Later restrictions can observe the last discard. Keep the selected prefix
+// fixed and try each new card last without permuting the entire combination.
 function* paymentOptions(
   ids: string[],
   count: number,
   chosen: string[],
   start = 0,
+  fixedCount = chosen.length,
 ): Generator<string[]> {
   if (chosen.length === count) {
     yield chosen;
+    for (let i = fixedCount; i < count - 1; i++) {
+      yield [...chosen.slice(0, i), ...chosen.slice(i + 1), chosen[i]!];
+    }
     return;
   }
   for (let i = start; i <= ids.length - (count - chosen.length); i++) {
-    yield* paymentOptions(ids, count, [...chosen, ids[i]!], i + 1);
+    yield* paymentOptions(ids, count, [...chosen, ids[i]!], i + 1, fixedCount);
   }
+}
+
+function paymentStateKey(state: GameState, index: number, paid: string[]): string {
+  // The same paid cards can leave different lastMovedCard BP limits.
+  return JSON.stringify([index, [...paid].sort(), state.activeResolution?.lastMovedCardId]);
 }
 
 function canFinishPayments(
@@ -238,7 +247,7 @@ function canFinishPayments(
       return canAssignDistinctCards(slots);
     }
 
-    const key = JSON.stringify([index, [...paid].sort()]);
+    const key = paymentStateKey(state, index, paid);
     if (failed.has(key)) return false;
     const entry = taxes[index]!;
     const slots = getTaxSlots(state, entry, context);

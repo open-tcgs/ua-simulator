@@ -382,6 +382,42 @@ describe('resting a character as a targeting tax', () => {
     expect(G).toEqual(before);
   });
 
+  it.each([1, 2])('checks the last discard for a later BP cap with %i hand payments', (n) => {
+    const G = scenario();
+    G.playerField.frontLine = G.playerField.frontLine.slice(0, 1);
+    G.playerField.hand = [
+      createTestCard({ gameCardId: 'high', power: 4000 }),
+      createTestCard({ gameCardId: 'low', power: 2000 }),
+    ];
+    G.pendingAbilities = [{ ...payer, ability: createTestAbility() }];
+    const rest = restTax('ward');
+    rest.tax.cost.restTarget!.restrictions!.dynamicBpMax = {
+      source: 'lastMovedCard',
+      attribute: 'power',
+    };
+    const taxes = [
+      ...Array.from({ length: n }, (_, i) => ({
+        cardId: `discard-${i}`,
+        tax: { cost: { placeFromHandToSideline: true, sidelineCount: 2 / n } },
+      })),
+      rest,
+      // A nonterminal rest visits the failed-state cache after both discards.
+      ...(n === 2 ? [{ cardId: 'ap', tax: { cost: { ap: 1 } } }] : []),
+    ];
+    G.activeResolution!.unpaidTaxes = taxes;
+    expect(canAffordTargetingTaxes(G, taxes, payer)).toBe(true);
+    expect(getPendingTaxChoices(G, '0', 'source')).toEqual(['low']);
+    G.activeResolution!.targets = n === 1 ? ['high', 'low'] : ['high'];
+    expect(payCurrentTax(G, payer)).toEqual({ status: 'INVALID' });
+    expect(G.playerField.hand).toHaveLength(2);
+    for (const targets of n === 1 ? [['low', 'high']] : [['low'], ['high']]) {
+      G.activeResolution!.targets = targets;
+      expect(handleUnpaidTaxes(G, G.pendingAbilities[0]!).status).toBe('WAITING_FOR_INPUT');
+    }
+    expect(G.activeResolution!.lastMovedCardId).toBe('high');
+    expect(G.activeResolution!.validTargets).toEqual(['source']);
+  });
+
   it('reserves a named hand card across a multi-card discard and a later rest', () => {
     const G = scenario();
     G.playerField.frontLine = G.playerField.frontLine.slice(0, 1);
