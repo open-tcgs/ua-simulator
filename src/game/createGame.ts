@@ -1,7 +1,8 @@
 import { cardStorage } from './movement/cardStorage';
 import { redactHandReservation } from './privateHandView';
 import { OpponentRandomPlugin } from './opponentRandom';
-import { redactPrivateLookRemainders } from './privateLookView';
+import { findCardContainer } from './effectResolver/queries/findCardContainer';
+import { redactOrderedDecks } from './privateLookView';
 import { setTurnPhase } from './turnPhase';
 import type { Game, PhaseConfig } from 'boardgame.io';
 import type { GameState } from '../types/gameState';
@@ -29,17 +30,16 @@ export function redactPrivateDeckWindowState(G: GameState, playerID: string | nu
   if (!active) return G;
   const isResolver = active.playerId === playerID;
   const hidden = hiddenWindowIds(active, playerID);
-  if (
-    !hidden.length &&
-    (isResolver || (!active.savedBpReferences && !active.completedActionResults))
-  )
-    return G;
+  // Seeing a window never grants access to the resolver's earlier results.
+  const restrictResults = hidden.length > 0 || (!isResolver && hasPrivateWindow(active));
+  if (!restrictResults && !needsResultRedaction(active, isResolver)) return G;
 
   const redacted = structuredClone(G);
   const view = redacted.activeResolution!;
   redactPrivateResultReferences(view);
-  if (!hidden.length) return redacted;
-  const privateIds = removeHiddenWindows(view, hidden);
+  if (!restrictResults) return redacted;
+  const privateIds = removeHiddenWindows(G, view, hidden);
+  redactMovementResult(view, privateIds, isResolver);
   redactDeckTargets(view, privateIds, isResolver && isFollowUp(active));
   return redacted;
 }
@@ -55,11 +55,35 @@ function hiddenWindowIds(active: Resolution, playerID: string | null) {
     .map(([id]) => id);
 }
 
-function removeHiddenWindows(view: Resolution, hidden: string[]) {
-  const privateIds = new Set(hidden.flatMap((id) => view.deckWindows![id].exposedCardIds));
+function hasPrivateWindow(active: Resolution) {
+  return Object.values(active.deckWindows ?? {}).some((window) => window.visibility === 'look');
+}
+
+function needsResultRedaction(active: Resolution, isResolver: boolean) {
+  return !isResolver && (active.savedBpReferences || active.completedActionResults);
+}
+
+function redactMovementResult(view: Resolution, privateIds: Set<string>, isResolver: boolean) {
+  if (isResolver && (!view.lastMovedCardId || !privateIds.has(view.lastMovedCardId))) return;
+  view.lastMovedCardId = undefined;
+  view.lastMovedCardSourceZone = undefined;
+  view.lastMovedCardSourceVisibility = undefined;
+  view.lastMovedCardCurrentBp = undefined;
+  view.lastMovedCardCurrentRequiredEnergy = undefined;
+}
+
+function isPublicCandidate(G: GameState, id: string) {
+  const location = findCardContainer(G, id);
+  if (!location) return false;
+  if (['frontLine', 'energyLine', 'sidelined', 'removal'].includes(location.zone)) return true;
+  if (location.zone === 'hand') return G.publicReveals.some((reveal) => reveal.cardId === id);
+  return location.container.some((card) => card.gameCardId === id && card.visibility === 'public');
+}
+
+function removeHiddenWindows(G: GameState, view: Resolution, hidden: string[]) {
+  const ids = hidden.flatMap((id) => view.deckWindows![id].exposedCardIds);
+  const privateIds = new Set(ids.filter((id) => !isPublicCandidate(G, id)));
   for (const id of hidden) delete view.deckWindows?.[id];
-  if (view.lastMovedCardId && privateIds.has(view.lastMovedCardId))
-    view.lastMovedCardId = undefined;
   view.targetGroups = undefined;
 
   // Results and history can outlive their window. A later viewer must not
@@ -68,6 +92,8 @@ function removeHiddenWindows(view: Resolution, hidden: string[]) {
   view.savedActionResultBps = undefined;
   view.consumedSavedActionResults = undefined;
   view.targetHistory = undefined;
+  view.savedAffinityResults = undefined;
+  view.savedScalarResults = undefined;
   view.revealedCards = undefined;
   return privateIds;
 }
@@ -88,9 +114,10 @@ function redactDeckTargets(view: Resolution, privateIds: Set<string>, followUp: 
   }
   view.targets = undefined;
   view.selectedTargets = undefined;
-  view.validTargets = current
-    ? view.validTargets?.filter((id) => current.exposedCardIds.includes(id))
-    : undefined;
+  view.validTargets =
+    current && !current.isComplete
+      ? view.validTargets?.filter((id) => current.exposedCardIds.includes(id))
+      : undefined;
 }
 
 function filterResolverTargets(view: Resolution, privateIds: Set<string>) {
@@ -160,22 +187,11 @@ function createSetupPhase(): PhaseConfig<GameState> {
 }
 
 const playerView: NonNullable<Game<GameState>['playerView']> = ({ G, ctx, playerID }) => {
-  const view = redactPrivateMovementPaymentState(
-    redactPrivateDepartureState(
-      redactPrivateDeckWindowState(
-        redactPrivateLookRemainders(
-          redactHandReservation(
-            projectLegacyResolvedEffects(G, playerID, ctx.currentPlayer),
-            playerID,
-          ),
-          playerID,
-        ),
-        playerID,
-      ),
-      playerID,
-    ),
-    playerID,
-  );
+  const projected = projectLegacyResolvedEffects(G, playerID, ctx.currentPlayer);
+  const hands = redactHandReservation(projected, playerID);
+  const windows = redactPrivateDeckWindowState(hands, playerID);
+  const departures = redactPrivateDepartureState(windows, playerID);
+  const view = redactOrderedDecks(redactPrivateMovementPaymentState(departures, playerID));
   return redactPrivateDrawLabels(view, playerID);
 };
 

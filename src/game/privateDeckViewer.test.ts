@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { TopDeckActionSchema } from '../types/actions/deckWindow';
 import { lookAtTopDeckHandler } from './actions/lookAtTopDeck';
-import { redactPrivateDeckWindowState } from './createGame';
-import { redactPrivateLookRemainders } from './privateLookView';
-import { createTestGameState } from './test/factories';
+import { createGame, redactPrivateDeckWindowState } from './createGame';
+import { revealHandler } from './actions/reveal';
+import { placeRemainingLookedCardsStep } from './effectResolver/deckWindow/placement';
+import { createTestCtx, createTestGameState } from './test/factories';
 
+const project = createGame({ playerOne: () => [], playerTwo: () => [] }).playerView!;
+const seats = ['0', '1', null] as const;
 const look = { type: 'lookAtTopDeck', lookId: 'first', visibility: 'look', count: 1 } as const;
 function setup() {
   const G = createTestGameState({ playerId: '0', playerTwoId: '1' });
@@ -85,34 +88,104 @@ describe('private deck viewers', () => {
         .gameCardId,
     ).toBe('first-secret');
   });
-  it.each([undefined, 'self', 'opponent'] as const)(
-    'hides opposing decks before the look and returned cards after the source leaves (%s)',
-    (viewer) => {
+  describe.each(['0', '1'])('full player view with resolver %s', (resolver) => {
+    const opponent = resolver === '0' ? '1' : '0';
+    const ctx = createTestCtx({ currentPlayer: opponent });
+    it.each([
+      ['self', 'opponent'],
+      ['opponent', 'self'],
+      ['opponent', undefined],
+    ] as const)('keeps deck owner %s and viewer %s independent', (deckOwner, viewer) => {
       const G = setup();
-      const action = { ...look, viewer, deckOwner: 'opponent' } as const;
-      G.playerField.frontLine.push({
-        ...G.playerField.deck[0],
-        gameCardId: 'source',
-        abilities: [{ id: 'ability', timing: 'activateMain', actions: [action] }],
-      });
-      expect(redactPrivateLookRemainders(G, '0').playerTwoField.deck[0].gameCardId).not.toBe(
-        'second-secret',
+      const owner = deckOwner === 'self' ? resolver : opponent;
+      const allowed = viewer === 'opponent' ? opponent : resolver;
+      const key = owner === '0' ? 'playerField' : 'playerTwoField';
+      const card = G[key].deck[0];
+      card.visibility = 'hidden';
+      const secret = card.gameCardId;
+      G[key].deck.unshift({ ...card, gameCardId: 'also-private' });
+      const view = (playerID: string | null) => project({ G, ctx, playerID });
+      function checkMasked() {
+        for (const seat of seats) {
+          const snapshot = JSON.stringify(view(seat));
+          expect(snapshot).not.toContain(secret);
+          expect(snapshot).not.toContain('also-private');
+        }
+      }
+      checkMasked();
+      lookAtTopDeckHandler(G, { ...look, count: 2, deckOwner, viewer }, 'source', resolver);
+      for (const seat of seats) {
+        const snapshot = view(seat);
+        if (seat === allowed)
+          expect(snapshot.activeResolution?.deckWindows?.first.exposedCardIds).toEqual([
+            secret,
+            'also-private',
+          ]);
+        else expect(JSON.stringify(snapshot)).not.toContain(secret);
+      }
+      const placed = placeRemainingLookedCardsStep(
+        G,
+        resolver,
+        G.activeResolution!,
+        {
+          type: 'placeRemainingLookedCards',
+          lookId: 'first',
+          destination: 'top',
+          orderMode: 'chooseOrder',
+        },
+        ['also-private', secret],
       );
-      expect(redactPrivateLookRemainders(G, '1').playerField.deck[0].gameCardId).not.toBe(
-        'first-secret',
-      );
-      lookAtTopDeckHandler(G, action, 'source', '0');
-      G.playerTwoField.deck.push(...G.activeResolution!.deckWindows!.first.cards);
-      G.playerField.frontLine = [];
+      expect(placed).not.toBe('INVALID_MOVE');
+      expect(G[key].deck).toHaveLength(2);
       G.activeResolution = undefined;
-      expect(redactPrivateLookRemainders(G, '0').playerTwoField.deck[0].gameCardId).not.toBe(
-        'second-secret',
+      checkMasked();
+      G[key].deck[1].visibility = 'public';
+      for (const seat of seats) expect(view(seat)[key].deck[1]).toEqual(G[key].deck[1]);
+    });
+    it('does not expose prior private results to the sole window viewer', () => {
+      const G = setup();
+      G.activeResolution = { playerId: resolver, sourceCardId: 'source' };
+      const prior = (resolver === '0' ? G.playerField : G.playerTwoField).deck[0];
+      revealHandler(
+        G,
+        {
+          type: 'reveal',
+          sourceZone: 'deck',
+          destinationZone: 'deck',
+          count: 1,
+          isPublic: false,
+          saveResultAs: 'prior',
+        },
+        'source',
+        resolver,
+        0,
       );
-      expect(redactPrivateLookRemainders(G, '1').playerTwoField.deck[0].gameCardId).toBe(
-        'second-secret',
+      const active = G.activeResolution!;
+      expect(active.savedActionResults?.prior).toEqual([prior.gameCardId]);
+      active.targetHistory = [[prior.gameCardId]];
+      active.savedActionResultBps = { prior: { [prior.gameCardId]: 3000 } };
+      active.revealedCards = [prior];
+      active.lastMovedCardId = prior.gameCardId;
+      lookAtTopDeckHandler(
+        G,
+        { ...look, viewer: 'opponent', deckOwner: 'opponent' },
+        'source',
+        resolver,
       );
-    },
-  );
+      const current = active.deckWindows!.first.exposedCardIds[0];
+      active.validTargets = [current, prior.gameCardId];
+      for (const playerID of [opponent, null]) {
+        const snapshot = project({ G, ctx, playerID });
+        expect(JSON.stringify(snapshot)).not.toContain(prior.gameCardId);
+        expect(snapshot.activeResolution?.savedActionResults).toBeUndefined();
+        if (playerID === opponent) {
+          expect(snapshot.activeResolution?.deckWindows?.first.cards[0].gameCardId).toBe(current);
+          expect(snapshot.activeResolution?.validTargets).toEqual([current]);
+        } else expect(JSON.stringify(snapshot)).not.toContain(current);
+      }
+      expect(active.savedActionResults?.prior).toEqual([prior.gameCardId]);
+    });
+  });
   it('rejects unknown viewers and exposing a blind pick to its chooser', () => {
     expect(TopDeckActionSchema.safeParse({ ...look, viewer: 'both' }).success).toBe(false);
     expect(

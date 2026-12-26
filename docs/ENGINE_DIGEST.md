@@ -2403,6 +2403,10 @@ Use this family for new translations that inspect, reveal, choose, or place card
   who sees a private look. Each defaults independently to `"self"` relative
   to the resolving player, including during an opponent's turn. Public reveals
   stay public. Blind random picks require the default viewer.
+- Player and spectator snapshots replace every face-down deck entry with a
+  card back, including in the owner's view. A private window grants its viewer
+  only the looked cards and current prompt. Earlier private results remain
+  hidden. Cards moved to a public zone can be targeted by later actions.
 - For each player to look at their own deck, finish the first window before
   opening the second with a distinct ID, `deckOwner: "opponent"` and
   `viewer: "opponent"`. Set `decisionOwner: "deckOwner"` on its choice and
