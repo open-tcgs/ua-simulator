@@ -349,7 +349,10 @@ describe('private deck windows', () => {
       G.playerTwoField.deck = cards;
 
       const assertProtected = (order: typeof cards) => {
-        expectOpponentDeckProtected(G, order.map((card) => card.gameCardId));
+        expectOpponentDeckProtected(
+          G,
+          order.map((card) => card.gameCardId),
+        );
       };
       assertProtected(cards);
 

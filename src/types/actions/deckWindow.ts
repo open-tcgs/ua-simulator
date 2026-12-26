@@ -91,8 +91,11 @@ export function supportsLookOwnership(action: {
   visibility?: TopDeckVisibility;
 }) {
   if (action.viewer === 'deckOwner') {
-    return action.visibility === 'look' && action.deckOwner === 'opponent' &&
-      action.sourceZone !== 'life';
+    return (
+      action.visibility === 'look' &&
+      action.deckOwner === 'opponent' &&
+      action.sourceZone !== 'life'
+    );
   }
   return (
     action.sourceZone !== 'life' ||
@@ -142,7 +145,8 @@ const LookAtTopDeckActionSchema = z
   )
   .refine(supportsLookOwnership, {
     path: ['sourceZone'],
-    message: 'Life windows require the resolver as owner and viewer; deckOwner viewing requires a private opponent deck window',
+    message:
+      'Life windows require the resolver as owner and viewer; deckOwner viewing requires a private opponent deck window',
   })
   .refine((action) => action.sourceZone !== 'life' || action.sourceEdge !== 'bottom', {
     path: ['sourceEdge'],

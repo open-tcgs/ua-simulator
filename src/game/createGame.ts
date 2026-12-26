@@ -20,6 +20,11 @@ import { projectLegacyResolvedEffects } from './attributes/projectLegacyResolved
 import { LegacyKeywordStatePlugin } from './attributes/legacyKeywordState';
 import { FlatRaidUndoPlugin } from './flatRaidUndo';
 import { redactPrivateDrawLabels } from './gameLogCards';
+import {
+  getCurrentDeckWindowId,
+  getDeckWindowDecisionOwnerId,
+} from './effectResolver/deckWindow/ownership';
+import type { DeckWindowState } from '../types/actions/deckWindow';
 
 /**
  * Removes an opponent's private deck-window identities from the state sent to
@@ -37,19 +42,26 @@ export function redactPrivateDeckWindowState(
   const hidden = hiddenDeckWindowIds(active, playerID);
   // Seeing a window never grants access to the resolver's earlier results.
   const restrictResults = hidden.length > 0 || (!isResolver && hasPrivateWindow(active));
-  if (!restrictResults && !needsResultRedaction(active, isResolver)) return G;
+  if (!restrictResults && !needsResultRedaction(active, isResolver)) return projectPromptWindow(G);
 
   const redacted = structuredClone(G);
   const view = redacted.activeResolution!;
   const privateIds = restrictResults ? removeHiddenWindows(G, view, hidden) : new Set<string>();
   redactPrivateResultReferences(view, playerID, privateIds);
-  if (!restrictResults) return redacted;
-  redactMovementResult(view, privateIds, isResolver);
+  if (!restrictResults) return projectPromptWindow(redacted);
+  redactMovementResult(view, privateIds, isResolver, playerID);
   redactDeckTargets(G, view, privateIds, playerID, ctx);
   return redacted;
 }
 
 type Resolution = NonNullable<GameState['activeResolution']>;
+
+function projectPromptWindow(G: GameState): GameState {
+  const active = G.activeResolution!;
+  const id = getCurrentDeckWindowId(active);
+  if (!id || id === active.activeDeckWindowId || !active.deckWindows?.[id]) return G;
+  return { ...G, activeResolution: { ...active, activeDeckWindowId: id } };
+}
 
 export function hiddenDeckWindowIds(active: Resolution, playerID: string | null) {
   return Object.entries(active.deckWindows ?? {})
@@ -69,8 +81,27 @@ function needsResultRedaction(active: Resolution, isResolver: boolean) {
   return !isResolver && (active.savedBpReferences || active.completedActionResults);
 }
 
-function redactMovementResult(view: Resolution, privateIds: Set<string>, isResolver: boolean) {
-  if (isResolver && (!view.lastMovedCardId || !privateIds.has(view.lastMovedCardId))) return;
+function canSeeWindowMovement(
+  view: Resolution,
+  window: DeckWindowState | undefined,
+  playerID: string | null,
+): boolean {
+  return (
+    !!window &&
+    window.privateViewerId === playerID &&
+    visibleWindowCardIds(window).has(view.lastMovedCardId ?? '')
+  );
+}
+
+function redactMovementResult(
+  view: Resolution,
+  privateIds: Set<string>,
+  isResolver: boolean,
+  playerID: string | null,
+) {
+  const window = view.deckWindows?.[getCurrentDeckWindowId(view) ?? ''];
+  const canSeeMovement = isResolver || canSeeWindowMovement(view, window, playerID);
+  if (canSeeMovement && (!view.lastMovedCardId || !privateIds.has(view.lastMovedCardId))) return;
   view.lastMovedCardId = undefined;
   view.lastMovedCardSourceZone = undefined;
   view.lastMovedCardSourceVisibility = undefined;
@@ -82,7 +113,11 @@ function isPublicCandidate(G: GameState, id: string) {
   const location = findCardContainer(G, id);
   if (!location) return false;
   if (['frontLine', 'energyLine', 'sidelined', 'removal'].includes(location.zone)) return true;
-  if (location.zone === 'hand') return G.publicReveals.some((reveal) => reveal.cardId === id);
+  if (location.zone === 'hand')
+    return (
+      location.container.some((card) => card.gameCardId === id && !card.privateWindowHandEntry) &&
+      G.publicReveals.some((reveal) => reveal.cardId === id)
+    );
   return location.container.some((card) => card.gameCardId === id && card.visibility === 'public');
 }
 
@@ -111,9 +146,25 @@ function targetVisibility(G: GameState, playerID: string | null, ctx?: Ctx) {
     return owner.status === 'owned' && owner.playerID === playerID ? 'prompt' : 'hidden';
   }
   const active = G.activeResolution!;
-  const id = active.activeDeckWindowId;
+  const id = getCurrentDeckWindowId(active);
   if (id && !active.deckWindows?.[id]?.isComplete) return 'window';
   return active.playerId === playerID ? 'prompt' : 'hidden';
+}
+
+function visibleWindowCardIds(window?: DeckWindowState): Set<string> {
+  return new Set(
+    window && [...window.cards, ...window.selectedCards].map((card) => card.gameCardId),
+  );
+}
+
+function canSubmitWindowDecision(G: GameState, viewer: string | null, ctx?: Ctx): boolean {
+  if (!viewer) return false;
+  if (ctx && G.stage === 'orderDeckCards') {
+    const owner = getDecisionOwner(G, ctx, 'orderDeckCards');
+    return owner.status === 'owned' && owner.playerID === viewer;
+  }
+  const resolver = G.activeResolution?.playerId;
+  return !!resolver && getDeckWindowDecisionOwnerId(G, resolver) === viewer;
 }
 
 function redactDeckTargets(
@@ -124,19 +175,30 @@ function redactDeckTargets(
   ctx?: Ctx,
 ) {
   const visibility = targetVisibility(G, playerID, ctx);
-  const currentId = view.activeDeckWindowId;
-  const current = currentId && view.deckWindows?.[currentId];
-  if (!current) view.activeDeckWindowId = undefined;
+  const currentId = getCurrentDeckWindowId(G.activeResolution);
+  const current = view.deckWindows?.[currentId ?? ''];
+  view.activeDeckWindowId = current?.lookId;
   if (visibility === 'prompt') {
-    filterPromptTargets(G, view, privateIds, playerID);
+    filterPromptTargets(G, view, privateIds, playerID, visibleWindowCardIds(current));
     return;
   }
-  view.targets = undefined;
-  view.selectedTargets = undefined;
-  view.validTargets =
-    visibility === 'window' && current
-      ? view.validTargets?.filter((id) => current.exposedCardIds.includes(id))
-      : undefined;
+  const visible = visibleWindowCardIds(visibility === 'window' ? current : undefined);
+  view.validTargets = visible.size ? view.validTargets?.filter((id) => visible.has(id)) : undefined;
+  filterWindowSelection(G, view, visible, playerID, ctx);
+}
+
+function filterWindowSelection(
+  G: GameState,
+  view: Resolution,
+  visible: Set<string>,
+  viewer: string | null,
+  ctx?: Ctx,
+) {
+  const canSelect = visible.size > 0 && canSubmitWindowDecision(G, viewer, ctx);
+  view.targets = canSelect ? view.targets?.filter((id) => visible.has(id)) : undefined;
+  view.selectedTargets = canSelect
+    ? view.selectedTargets?.filter((id) => visible.has(id))
+    : undefined;
 }
 
 function filterPromptTargets(
@@ -144,10 +206,11 @@ function filterPromptTargets(
   view: Resolution,
   privateIds: Set<string>,
   playerID: string | null,
+  currentWindowIds: Set<string>,
 ) {
   // An owner can target a private addition without making it a public reveal.
   const visible = (id: string) => {
-    if (!privateIds.has(id)) return true;
+    if (currentWindowIds.has(id) || !privateIds.has(id)) return true;
     const location = findCardContainer(G, id);
     return location?.zone === 'hand' && location.playerId === playerID;
   };
