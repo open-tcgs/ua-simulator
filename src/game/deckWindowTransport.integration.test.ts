@@ -73,7 +73,7 @@ function lookedCardPlayArgs(client: MatchClient) {
 }
 
 it.each(['update', 'patch'] as const)(
-  'filters private remainder order from %s and sync logs',
+  'preserves private look visibility across reconnect and filters %s and sync logs',
   async (delivery) => {
     const createClient = matchClients(
       [
@@ -88,15 +88,39 @@ it.each(['update', 'patch'] as const)(
       ],
       delivery === 'patch',
     );
-    const resolver = createClient('0');
-    const owner = createClient('1');
-    const spectator = createClient(null);
+    const viewers = ['0', '1', null] as const;
+    let [resolver, owner, spectator] = viewers.map(createClient);
     const clients = [resolver, owner, spectator];
     try {
       for (const client of clients) await connect(client);
       resolver.moves.playToLine('0', 'window-source', 'frontLine');
       await vi.waitFor(() =>
         expect(owner.getState()!.ctx.activePlayers?.['1']).toBe('orderDeckCards'),
+      );
+      const revision = owner.getState()!._stateID;
+      await vi.waitFor(() => {
+        for (const client of clients) expect(client.getState()!._stateID).toBe(revision);
+      });
+      const privateCards =
+        owner.getState()!.G.activeResolution?.deckWindows?.[privateLook.lookId]?.exposedCardIds;
+      expect(privateCards).toHaveLength(2);
+      expect(privateCards).toEqual(expect.arrayContaining([first, second]));
+      for (const client of [resolver, spectator]) {
+        const resolution = client.getState()!.G.activeResolution;
+        expect(resolution?.deckWindows?.[privateLook.lookId]).toBeUndefined();
+        expect(resolution?.activeDeckWindowId).toBeUndefined();
+      }
+      const beforeReconnect = clients.map((client) => JSON.stringify(client.getState()!.G));
+      for (const client of clients) client.stop();
+      [resolver, owner, spectator] = viewers.map(createClient);
+      const reconnected = [resolver, owner, spectator];
+      clients.push(...reconnected);
+      for (const client of reconnected) {
+        await connect(client);
+        expect(client.getState()!._stateID).toBe(revision);
+      }
+      expect(reconnected.map((client) => JSON.stringify(client.getState()!.G))).toEqual(
+        beforeReconnect,
       );
       const decision = owner.getState()!.G.activeResolution!.resolutionDecision;
       const args = { lookId: privateLook.lookId, remainderOrder: [second, first] };
