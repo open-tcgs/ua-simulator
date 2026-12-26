@@ -2,6 +2,7 @@ import type { AbilityCost } from '../../../types/abilities/cost/schema';
 import type { EffectAction } from '../../../types/actions/publicTypes';
 import type { GameState } from '../../../types/gameState/state';
 import type { TargetingTax } from '../../../types/gameState/resolution/targetingTax';
+import { getValidRestCostTargets } from './restTargetCost';
 import { canAffordCost } from './canAffordCost';
 import { findCardById } from './findCardById';
 import { evaluateProtectionRulesForTarget } from './isTargetProtected';
@@ -105,6 +106,12 @@ export function getTargetingTaxesForTargets(
   );
 }
 
+// A rest tax is imposed by the protected card. The choosing character can
+// itself pay, unlike an ordinary restTarget cost which excludes its source.
+export function taxPaymentSource(tax: TargetingTax, sourceCardId: string): string {
+  return tax.tax.cost?.restTarget ? tax.cardId : sourceCardId;
+}
+
 export function canAffordTargetingTaxes(
   G: GameState,
   taxes: TargetingTax[],
@@ -112,15 +119,22 @@ export function canAffordTargetingTaxes(
 ): boolean {
   if (taxes.some(({ tax }) => !isSupportedTargetingTaxCost(tax.cost))) return false;
   if (
-    !taxes.every(({ tax }) =>
-      canAffordCost(G, tax.cost ?? {}, context.sourceCardId ?? '', context.playerId),
+    !taxes.every((entry) =>
+      canAffordCost(
+        G,
+        entry.tax.cost ?? {},
+        taxPaymentSource(entry, context.sourceCardId ?? ''),
+        context.playerId,
+        undefined,
+        'targetingTax',
+      ),
     )
   )
     return false;
   const ap = taxes.reduce((total, { tax }) => total + (tax.cost?.ap ?? 0), 0);
   if (getPlayerField(G, context.playerId).apAvailable < ap) return false;
-  const slots = taxes.flatMap(({ tax }) => getHandTaxSlots(G, tax.cost, context));
-  return canAssignDistinctHandCards(slots);
+  const slots = taxes.flatMap((entry) => getTaxSlots(G, entry, context));
+  return canAssignDistinctCards(slots);
 }
 
 export function getTaxPaymentTargets(
@@ -130,6 +144,16 @@ export function getTaxPaymentTargets(
   tax: TargetingTax,
 ): string[] | undefined {
   const cost = tax.tax.cost;
+  if (cost?.restTarget) {
+    return getValidRestCostTargets(
+      G,
+      getPlayerField(G, playerId),
+      cost,
+      taxPaymentSource(tax, sourceCardId),
+      [],
+      'targetingTax',
+    );
+  }
   if (!cost?.placeFromHandToSideline && !cost?.discardRestrictions) return undefined;
   return eligibleTaxHand(G, playerId, sourceCardId, cost);
 }
@@ -155,10 +179,17 @@ function eligibleTaxHand(
     .map((card) => card.gameCardId);
 }
 
-// Targeting-tax payment currently reserves only AP and hand-to-sideline cards.
 // Keep admission fail-closed until other cost resources have reservation semantics.
 function isSupportedTargetingTaxCost(cost: AbilityCost | undefined): boolean {
   if (!cost) return true;
+  if (cost.restTarget) {
+    // A single prompt selects one payer. Composite and grouped rest costs
+    // would need separate selection and reservation rules.
+    return (
+      !cost.restTarget.targetGroups &&
+      Object.entries(cost).every(([key, value]) => value === undefined || key === 'restTarget')
+    );
+  }
   const supportedKeys = new Set([
     'ap',
     'placeFromHandToSideline',
@@ -171,21 +202,16 @@ function isSupportedTargetingTaxCost(cost: AbilityCost | undefined): boolean {
   );
 }
 
-function getHandTaxSlots(
-  G: GameState,
-  cost: AbilityCost | undefined,
-  context: TaxContext,
-): string[][] {
-  if (!cost?.placeFromHandToSideline && !cost?.discardRestrictions) return [];
-  const count = cost.sidelineCount ?? 1;
-  const eligibleIds = eligibleTaxHand(G, context.playerId, context.sourceCardId ?? '', cost);
-  return Array.from({ length: count }, () => eligibleIds);
+function getTaxSlots(G: GameState, entry: TargetingTax, context: TaxContext): string[][] {
+  const ids = getTaxPaymentTargets(G, context.playerId, context.sourceCardId ?? '', entry);
+  if (!ids) return [];
+  return Array.from({ length: entry.tax.cost?.sidelineCount ?? 1 }, () => ids);
 }
 
 /** Never spend a card still needed to cover a later restricted tax. */
-function reservesRemainingHand(slots: string[][], selected: string[]): boolean {
+function reservesRemainingPayments(slots: string[][], selected: string[]): boolean {
   const spent = new Set(selected);
-  return canAssignDistinctHandCards(
+  return canAssignDistinctCards(
     slots.slice(selected.length).map((slot) => slot.filter((id) => !spent.has(id))),
   );
 }
@@ -199,12 +225,10 @@ export function getPendingTaxChoices(
   if (!taxes?.length) return;
   const candidates = getTaxPaymentTargets(G, playerId, sourceCardId, taxes[0]!);
   if (!candidates || taxes.length === 1) return candidates;
-  const slots = taxes.flatMap(({ tax }) =>
-    getHandTaxSlots(G, tax.cost, { playerId, sourceCardId }),
-  );
+  const slots = taxes.flatMap((entry) => getTaxSlots(G, entry, { playerId, sourceCardId }));
   const fixed = (taxes[0]!.tax.cost?.sidelineCount ?? 1) > 1 ? selected : [];
   return candidates.filter(
-    (id) => fixed.includes(id) || reservesRemainingHand(slots, [...fixed, id]),
+    (id) => fixed.includes(id) || reservesRemainingPayments(slots, [...fixed, id]),
   );
 }
 
@@ -214,14 +238,16 @@ export function canConfirmTaxPayment(
 ): boolean {
   const { targets = [], unpaidTaxes: taxes } = G.activeResolution ?? {};
   if (!taxes?.length || !canAffordTargetingTaxes(G, taxes, pending)) return false;
-  const cost = taxes[0]!.tax.cost ?? {};
-  if (!cost.placeFromHandToSideline && !cost.discardRestrictions) return targets.length === 0;
-  if (!canAffordCost(G, cost, pending.sourceCardId, pending.playerId, targets)) return false;
-  const slots = taxes.flatMap(({ tax }) => getHandTaxSlots(G, tax.cost, pending));
-  return reservesRemainingHand(slots, targets);
+  const current = taxes[0]!;
+  if (targets.length !== getTaxSlots(G, current, pending).length) return false;
+  const source = taxPaymentSource(current, pending.sourceCardId);
+  if (!canAffordCost(G, current.tax.cost ?? {}, source, pending.playerId, targets, 'targetingTax'))
+    return false;
+  const slots = taxes.flatMap((entry) => getTaxSlots(G, entry, pending));
+  return reservesRemainingPayments(slots, targets);
 }
 
-function canAssignDistinctHandCards(slots: string[][]): boolean {
+function canAssignDistinctCards(slots: string[][]): boolean {
   const assigned = new Map<string, number>();
   const assign = (slot: number, seen: Set<string>): boolean => {
     for (const cardId of slots[slot]) {

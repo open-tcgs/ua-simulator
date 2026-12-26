@@ -5,7 +5,7 @@ import { findCardContainer } from './findCardContainer';
 import { getReturnToHandCostTargets } from './returnToHandCost';
 import { resolveDynamicCount } from './resolveDynamicCount';
 import { isResting } from '../../selectors/cardRuntime';
-import { canSatisfyRestTargetCost } from './restTargetCost';
+import { type CostOrigin, canSatisfyRestTargetCost } from './restTargetCost';
 import { getDetachFromUnderCandidates } from './detachFromUnderCost';
 import { canPayFieldOperationCost } from './canPayFieldOperationCost';
 import { canSatisfySidelineRemovalCost, canSatisfySidelineTargetCost } from './targetedCost';
@@ -20,6 +20,7 @@ export function canAffordCost(
   sourceCardId: string,
   playerId: string,
   selectedCardId?: string | string[],
+  origin?: CostOrigin,
 ): boolean {
   const field = getPlayerField(G, playerId);
 
@@ -34,7 +35,7 @@ export function canAffordCost(
   if (!canAffordHandRequirement(G, field, cost, sourceCardId, playerId, selectedCardId))
     return false;
   if (!canAffordReturnToHand(G, field, cost, sourceCardId, playerId, selectedCardId)) return false;
-  if (!canAffordRestTarget(G, field, cost, sourceCardId, selectedCardId)) return false;
+  if (!canSatisfyRestTargetCost(G, field, cost, sourceCardId, selectedCardId, origin)) return false;
   if (!canAffordDetachFromUnder(G, cost, sourceCardId, playerId, selectedCardId)) return false;
 
   return true;
@@ -227,15 +228,4 @@ function canAffordDetachFromUnder(
   }
 
   return validTargets.length >= requiredCount;
-}
-
-function canAffordRestTarget(
-  G: GameState,
-  field: Field,
-  cost: NonNullable<CardAbility['cost']>,
-  sourceCardId: string,
-  selectedCardId?: string | string[],
-): boolean {
-  if (!cost.restTarget) return true;
-  return canSatisfyRestTargetCost(G, field, cost, sourceCardId, selectedCardId);
 }

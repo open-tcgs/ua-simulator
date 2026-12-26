@@ -10,7 +10,11 @@ import { moveCard } from './moveCard';
 import { ResolutionResult } from '../types';
 import { nanoid } from 'nanoid';
 import { recordApPayment } from './recordApPayment';
-import { getSelectedRestTargetCards, getRestTargetSelectionCount } from '../queries/restTargetCost';
+import {
+  type CostOrigin,
+  getSelectedRestTargetCards,
+  getRestTargetSelectionCount,
+} from '../queries/restTargetCost';
 import { getDetachFromUnderCandidates } from '../queries/detachFromUnderCost';
 import { resolveTurnPhase } from '../../turnPhase';
 import {
@@ -21,8 +25,6 @@ import {
 import { payLastSidelinedCard } from '../../movement/ruleTransfers';
 import { prepareHandToSidelineEnergyDecision } from '../queries/handToSidelineEnergy';
 import type { ZoneChangeCause } from '../../../types/primitives/zoneChangeCause';
-
-type CostOrigin = 'ability' | 'targetingTax';
 
 /**
  * Mutator that handles paying the cost for an ability.
@@ -50,7 +52,7 @@ export function payCost(
     if (profileDecision) return profileDecision;
   }
 
-  if (!canAffordCost(G, cost, sourceCardId, playerId, selectedCardId)) {
+  if (!canAffordCost(G, cost, sourceCardId, playerId, selectedCardId, origin)) {
     return false;
   }
 
@@ -64,9 +66,10 @@ function getCompleteRestPayment(
   field: Field,
   cost: NonNullable<CardAbility['cost']>,
   sourceCardId: string,
-  selectedCardId?: string | string[],
+  selectedCardId: string | string[] | undefined,
+  origin: CostOrigin,
 ): CardInstance[] | undefined {
-  const targets = getSelectedRestTargetCards(G, field, cost, sourceCardId, selectedCardId);
+  const targets = getSelectedRestTargetCards(G, field, cost, sourceCardId, selectedCardId, origin);
   if (cost.restTarget && targets.length !== getRestTargetSelectionCount(cost)) return undefined;
   return targets;
 }
@@ -80,7 +83,15 @@ function executeCostPayment(
   origin: CostOrigin,
 ): boolean | ResolutionResult {
   const field = getPlayerField(G, playerId);
-  const payment = prepareCostPayment(G, field, cost, sourceCardId, playerId, selectedCardId);
+  const payment = prepareCostPayment(
+    G,
+    field,
+    cost,
+    sourceCardId,
+    playerId,
+    selectedCardId,
+    origin,
+  );
   if (!payment) return false;
   const first = payFieldCosts(G, field, cost, sourceCardId, playerId, payment.sidelineTargetIds);
   if (first !== undefined) return first;
@@ -89,7 +100,7 @@ function executeCostPayment(
   if (result) return result;
   result = executeReturnToHandPayment(G, field, cost, sourceCardId, playerId, selectedCardId);
   if (result) return result;
-  executeRestTargetPayment(G, payment.restTargets, sourceCardId, playerId);
+  executeRestTargetPayment(G, payment.restTargets, sourceCardId, playerId, origin);
   result = executeDetachFromUnderPayment(G, cost, sourceCardId, playerId, selectedCardId);
   if (result) return result;
   if (cost.placeFromHandToSideline || cost.discardRestrictions) {
@@ -140,12 +151,13 @@ function prepareCostPayment(
   cost: NonNullable<CardAbility['cost']>,
   sourceCardId: string,
   playerId: string,
-  selectedCardId?: string | string[],
+  selectedCardId: string | string[] | undefined,
+  origin: CostOrigin,
 ): { restTargets: CardInstance[]; sidelineTargetIds: string[] } | undefined {
   // Freeze the complete rest payment before AP, source rest or other costs mutate
   // conditions that could change the candidate set during this transaction.
-  const restTargets = getCompleteRestPayment(G, field, cost, sourceCardId, selectedCardId);
-  if (!restTargets || !canAffordCost(G, cost, sourceCardId, playerId, selectedCardId)) {
+  const restTargets = getCompleteRestPayment(G, field, cost, sourceCardId, selectedCardId, origin);
+  if (!restTargets || !canAffordCost(G, cost, sourceCardId, playerId, selectedCardId, origin)) {
     return undefined;
   }
   const sidelineTargetIds = getFrozenSidelineTargetIds(
@@ -222,6 +234,7 @@ function restCardForCost(
   cardId: string,
   sourceCardId: string,
   playerId: string,
+  origin: CostOrigin = 'ability',
 ) {
   const isSwitching = card.restForDuration === 0;
   card.restForDuration = 1;
@@ -234,13 +247,16 @@ function restCardForCost(
     causeCardId: sourceCardId,
     playerId,
     reason: 'cost',
-    zoneChangeCause: {
-      category: 'cost',
-      kind: 'paidCost',
-      sourceCardId,
-      sourcePlayerId: G.activeResolution?.playerId ?? playerId,
-      sourceAbilityId: G.activeResolution?.ability?.id,
-    },
+    zoneChangeCause:
+      origin === 'targetingTax'
+        ? { category: 'cost' }
+        : {
+            category: 'cost',
+            kind: 'paidCost',
+            sourceCardId,
+            sourcePlayerId: G.activeResolution?.playerId ?? playerId,
+            sourceAbilityId: G.activeResolution?.ability?.id,
+          },
   });
 }
 
@@ -469,9 +485,10 @@ function executeRestTargetPayment(
   targets: CardInstance[],
   sourceCardId: string,
   playerId: string,
+  origin: CostOrigin,
 ) {
   for (const target of targets) {
-    restCardForCost(G, target, target.gameCardId, sourceCardId, playerId);
+    restCardForCost(G, target, target.gameCardId, sourceCardId, playerId, origin);
   }
 }
 
