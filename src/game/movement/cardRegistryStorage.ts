@@ -1,4 +1,4 @@
-import { RegistryProjection } from './cardRegistryTransition';
+import { RegistryProjection, withoutRegistryProjection } from './cardRegistryTransition';
 import type { State, StorageAPI } from 'boardgame.io';
 import type { GameState } from '../../types/gameState/state';
 import {
@@ -7,21 +7,28 @@ import {
   normalizeCardRegistry,
 } from './cardRegistry';
 
-function encode(state: State): State {
+export function encodeCardRegistrySnapshot(state: State): State {
   if (isCardRegistryGameState(state.G)) return state;
   return { ...state, G: normalizeCardRegistry(state.G) };
 }
 
-function decode(state: State, projectForRules = false): State<GameState> {
-  const G = hydrateCardRegistry(state.G, projectForRules ? new RegistryProjection() : undefined);
+export function decodeCardRegistrySnapshot(
+  state: State,
+  projectForRules = false,
+): State<GameState> {
+  const hydrated = hydrateCardRegistry(
+    state.G,
+    projectForRules ? new RegistryProjection() : undefined,
+  );
+  const G = projectForRules ? hydrated : withoutRegistryProjection(hydrated);
   return G === state.G ? state : { ...state, G };
 }
 
 function decodeFetch<T extends { state?: State; initialState?: State }>(result: T): T {
   return {
     ...result,
-    ...(result.state && { state: decode(result.state, true) }),
-    ...(result.initialState && { initialState: decode(result.initialState) }),
+    ...(result.state && { state: decodeCardRegistrySnapshot(result.state, true) }),
+    ...(result.initialState && { initialState: decodeCardRegistrySnapshot(result.initialState) }),
   };
 }
 
@@ -49,7 +56,7 @@ export function createCardRegistryStorage(
   storage: StorageAPI.Sync | StorageAPI.Async,
   { writeRegistry = true }: CardRegistryStorageOptions = {},
 ): StorageAPI.Sync | StorageAPI.Async {
-  const prepareWrite = writeRegistry ? encode : decode;
+  const prepareWrite = writeRegistry ? encodeCardRegistrySnapshot : decodeCardRegistrySnapshot;
   if (storage.type() === 0) {
     const sync = storage as StorageAPI.Sync;
     return {
