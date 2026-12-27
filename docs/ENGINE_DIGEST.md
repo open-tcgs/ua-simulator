@@ -1843,6 +1843,13 @@ There is no second target prompt and no fallback if the outcome is prevented.
 
 **`gainAbility`**
 
+- For a passive grant that triggers only when an attack goes unblocked, use
+  `grantedAbility.timing: "onAttackUnblocked"` with no duration. Use `target: "self"`
+  on the attacker or `target: "all"` with recipient restrictions on a field provider.
+  The engine checks current conditions when the attack is confirmed unblocked,
+  before damage. The attacker is the source. Borrowing [When Attacking] abilities
+  at declaration does not include this later trigger.
+
 - For a field provider that gives your characters a [When Attacking] ability,
   use a passive timing (such as `duringYourTurn`), `target: "all"`, no duration
   and `grantedAbility.timing: "onAttack"`. Put recipient filters on the grant.
