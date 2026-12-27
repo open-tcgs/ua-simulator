@@ -172,6 +172,40 @@ describe('registry-backed card moves', () => {
     });
   });
 
+  it('preserves a private hand entry on restore and clears it on transfer', () => {
+    const game = createTestGameState();
+    game.playerField.hand = [
+      createTestCard({
+        gameCardId: 'private-card',
+        privateWindowHandEntry: true,
+      }),
+    ];
+    const projected = hydrateCardRegistry(normalizeCardRegistry(game), new RegistryProjection());
+
+    produce(projected, (draft) => {
+      withCardRegistryTransition(draft, () => {
+        const field = draft.playerField;
+        expect(cardAccess.getLocation(draft, 'private-card')?.zone).toBe('hand');
+        const picked = cardStorage.remove(field.hand, 0);
+        expect(cardAccess.getCard(draft, 'private-card')).toBeNull();
+        cardStorage.restore(field.hand, picked, 0);
+
+        expect(cardAccess.getLocation(draft, 'private-card')).toMatchObject({
+          zone: 'hand',
+          index: 0,
+        });
+        expect(cardAccess.getCard(draft, 'private-card')?.privateWindowHandEntry).toBe(true);
+        cardStorage.insert(field.sidelined, cardStorage.remove(field.hand, 0));
+
+        expect(cardAccess.getLocation(draft, 'private-card')).toMatchObject({
+          zone: 'sidelined',
+          index: 0,
+        });
+        expect(cardAccess.getCard(draft, 'private-card')?.privateWindowHandEntry).toBeUndefined();
+      });
+    });
+  });
+
   it('shares the updated index with a nested transition on the same draft', () => {
     const game = createTestGameState();
     game.playerField.hand = ['first-in-hand', 'second-in-hand'].map((gameCardId) =>
