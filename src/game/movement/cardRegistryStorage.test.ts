@@ -168,7 +168,10 @@ describe('card registry storage', () => {
     expect(loaded.state.G).not.toHaveProperty('cardsById');
     expect(afterJSON(loaded.initialState.G)).toEqual(afterJSON(G));
 
+    expect(Object.getOwnPropertySymbols(loaded.state.G)).not.toEqual([]);
     await restarted.setState('legacy', { ...loaded.state, _stateID: 12 }, []);
+    const written = vi.mocked(backing.setState).mock.lastCall?.[1];
+    expect(written && Object.getOwnPropertySymbols(written.G)).toEqual([]);
     expect(saved.G.playerField.hand).toEqual([afterJSON(drawn)]);
     expect(saved.G).not.toHaveProperty('cardsById');
     expect(initialState.G.cardsById).toBeDefined();
