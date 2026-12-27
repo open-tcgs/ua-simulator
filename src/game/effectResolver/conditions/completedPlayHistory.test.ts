@@ -317,6 +317,27 @@ describe('completed play and Raid history', () => {
     expect(historyCheckHandler(G, condition, 'source', '0')).toBe(false);
   });
 
+  it('counts repeated plays of one source across the turn even with a trigger context', () => {
+    const G = createTestGameState();
+    G.playerField.frontLine.push(createTestCard({ gameCardId: 'source' }));
+    const condition: ConditionBranch<'historyCheck'> = {
+      type: 'historyCheck',
+      value: 'playedThisTurn',
+      from: 'deck',
+      restrictions: { cardId: 'source' },
+      count: 2,
+    };
+    G.turnHistory.events = [
+      played({ cardId: 'source', originalSourceZone: 'deck' }),
+      played({ cardId: 'source', originalSourceZone: 'deck' }),
+    ];
+    const context = { playerId: '0', triggeringCardId: 'source', playedCardOccurrence: 1 };
+    expect(historyCheckHandler(G, condition, 'source', '0', context)).toBe(true);
+    expect(
+      historyCheckHandler(G, { ...condition, countMode: 'sourcePlay' }, 'source', '0', context),
+    ).toBe(false);
+  });
+
   it.each(['deck', 'hand'] as const)(
     'checks source origin for each play, starting in %s',
     (first) => {
@@ -325,6 +346,7 @@ describe('completed play and Raid history', () => {
       const condition: ConditionBranch<'historyCheck'> = {
         type: 'historyCheck',
         value: 'playedThisTurn',
+        countMode: 'sourcePlay',
         from: 'deck',
         restrictions: { cardId: 'source' },
       };
@@ -344,7 +366,7 @@ describe('completed play and Raid history', () => {
       expect(check(1)).toBe(false);
       expect(check(2)).toBe(first === 'hand');
       expect(check(3)).toBe(false);
-      expect(historyCheckHandler(G, condition, 'source', '0')).toBe(true);
+      expect(historyCheckHandler(G, condition, 'source', '0')).toBe(false);
     },
   );
 

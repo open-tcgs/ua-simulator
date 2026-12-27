@@ -397,9 +397,9 @@ excludedDestinations: ["hand"], sourceOwner: "opponent" }` grant redirects field
   with the printed duration, such as `untilStartOfNextTurn`; leaving clears it.
 - `historyCheck` with `value: "playedThisTurn", from: "deck"` uses the play event's
   `originalSourceZone`, including cards staged through hand by a reveal/window.
-  With `restrictions.cardId: "source"` on the source's own recorded play, check
-  just that occurrence. A replay retains its instance ID but may have a different
-  origin. Unrestricted turn history and hand-use count modes keep their scope.
+  Use `countMode: "sourcePlay"` to check only the source's triggering play.
+  Missing or mismatched occurrences fail closed. Without this mode even a
+  `cardId: "source"` restriction counts all matching plays of that instance.
   `value: "restedThisTurn", cause: "ability", sourceOwner: "self"` uses recorded
   controller/ability provenance and includes ability costs, excluding attack rests.
 

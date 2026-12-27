@@ -147,7 +147,9 @@ export const HistoryCheckConditionSchema = shapedObject({
   timing: AbilityTimingSchema.optional(),
   originalCostIncludes: AbilityCostIncludesSchema.optional(),
   apCostPaid: z.number().optional(),
-  countMode: z.enum(['occurrences', 'handUses', 'handUsesBeforeSourcePlay']).optional(),
+  countMode: z
+    .enum(['occurrences', 'handUses', 'handUsesBeforeSourcePlay', 'sourcePlay'])
+    .optional(),
   handUseMatch: z
     .strictObject({
       name: z.string().min(1),
@@ -230,7 +232,7 @@ export const HistoryCheckConditionSchema = shapedObject({
     ctx.addIssue({
       code: 'custom',
       path: ['countMode'],
-      message: 'Use occurrences for movedToZoneThisTurn or a hand-use mode for playedThisTurn',
+      message: 'Use occurrences for movedToZoneThisTurn or a play mode for playedThisTurn',
     });
   }
   if (condition.value === 'sidelinedThisTurn' || condition.value === 'noSidelinedThisTurn') {

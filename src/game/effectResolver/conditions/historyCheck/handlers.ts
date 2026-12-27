@@ -11,7 +11,7 @@ import { compare } from '../../compare';
 // eslint-disable-next-line no-restricted-imports -- Import the owning Zod contract without duplicating or re-exporting it.
 import { sidelinedHistoryRestrictionsAreSupported } from '../../../../types/rules/conditions/history/historyCheck';
 import { getEffectiveCardName } from '../../queries/getEffectiveCardName';
-import { getPlayedCardEvents, isHandUse } from '../../mutators/playedCardHistory';
+import { getPlayedCardEvents, getRecordedPlay, isHandUse } from '../../mutators/playedCardHistory';
 
 export const sidelinedThisTurnHandler: ConditionHandler = (
   G,
@@ -195,20 +195,6 @@ export const sidelinedByCardNameHandler: ConditionHandler<ConditionBranch<'histo
   return condition.operator === '!=' ? !match : match;
 };
 
-function checksTriggeringOrigin(
-  condition: ConditionBranch<'historyCheck'>,
-  sourceCardId: string,
-  context: Parameters<ConditionHandler>[4],
-): boolean {
-  return (
-    !condition.countMode &&
-    condition.from !== undefined &&
-    condition.restrictions?.cardId === 'source' &&
-    context?.triggeringCardId === sourceCardId &&
-    context.playedCardOccurrence !== undefined
-  );
-}
-
 function getHistoryPlayCandidates(
   G: GameState,
   condition: ConditionBranch<'historyCheck'>,
@@ -216,15 +202,27 @@ function getHistoryPlayCandidates(
   playerId: string,
   context: Parameters<ConditionHandler>[4],
 ) {
-  const plays = getPlayedCardEvents(G);
   const occurrence = context?.playedCardOccurrence;
-  const beforeSource = condition.countMode === 'handUsesBeforeSourcePlay';
-  const sourceOrigin = checksTriggeringOrigin(condition, sourceCardId, context);
-  if (!beforeSource && !sourceOrigin) return plays;
+  if (condition.countMode === 'sourcePlay') {
+    if (context?.triggeringCardId !== sourceCardId) return undefined;
+    const play = getRecordedPlay(G, sourceCardId, occurrence);
+    return play?.playerId === playerId ? [play] : undefined;
+  }
+  const plays = getPlayedCardEvents(G);
+  if (condition.countMode !== 'handUsesBeforeSourcePlay') return plays;
+  return playsBeforeSource(plays, occurrence, sourceCardId, playerId);
+}
+
+function playsBeforeSource(
+  plays: ReturnType<typeof getPlayedCardEvents>,
+  occurrence: number | undefined,
+  sourceCardId: string,
+  playerId: string,
+) {
   if (occurrence === undefined) return undefined;
   const anchor = plays[occurrence];
   if (anchor?.cardId !== sourceCardId || anchor.playerId !== playerId) return undefined;
-  return beforeSource ? plays.slice(0, occurrence) : [anchor];
+  return plays.slice(0, occurrence);
 }
 
 export const playedThisTurnHandler: ConditionHandler<ConditionBranch<'historyCheck'>> = (
