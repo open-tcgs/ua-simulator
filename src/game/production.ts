@@ -1,3 +1,7 @@
 export { createGame, redactPrivateDeckWindowState } from './createGame';
 export * as utils from './utils';
-export { createCardRegistryStorage } from './movement/cardRegistryStorage';
+export {
+  createCardRegistryStorage,
+  decodeCardRegistrySnapshot,
+  encodeCardRegistrySnapshot,
+} from './movement/cardRegistryStorage';

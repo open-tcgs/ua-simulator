@@ -1,3 +1,5 @@
+import { registryGameMethod, withRegistryMoves } from './movement/registryGameMethod';
+import { withoutRegistryProjection } from './movement/cardRegistryTransition';
 import { cardStorage } from './movement/cardStorage';
 import { redactHandReservation } from './privateHandView';
 import { OpponentRandomPlugin } from './opponentRandom';
@@ -275,7 +277,7 @@ function createSetupPhase(): PhaseConfig<GameState> {
         setup: setupStage,
       },
     },
-    onEnd: ({ G }: { G: GameState }) => {
+    onEnd: registryGameMethod(({ G }: { G: GameState }) => {
       // Move 7 cards from deck to life for both players
       cardStorage.replaceZone(G.playerField, 'life', cardStorage.remove(G.playerField.deck, 0, 7));
       setCardsVisibilityForZone(G.playerField.life, 'life');
@@ -292,12 +294,12 @@ function createSetupPhase(): PhaseConfig<GameState> {
       G.setupComplete = true;
       G.stage = 'start';
       setTurnPhase(G, 'start');
-    },
+    }),
   };
 }
 
 const playerView: NonNullable<Game<GameState>['playerView']> = ({ G, ctx, playerID }) => {
-  const projected = projectLegacyResolvedEffects(G, playerID, ctx.currentPlayer);
+  const projected = projectLegacyResolvedEffects(withoutRegistryProjection(G), playerID, ctx.currentPlayer);
   const hands = redactHandReservation(projected, playerID);
   const windows = redactPrivateDeckWindowState(hands, playerID, ctx);
   const departures = redactPrivateDepartureState(windows, playerID);
@@ -341,5 +343,6 @@ export function createGame(
       return gameEnd ? { winner: gameEnd.winner } : false;
     },
   };
-  return options.localMoves ? game : withoutLocalMoves(game);
+  const registryGame = withRegistryMoves(game);
+  return options.localMoves ? registryGame : withoutLocalMoves(registryGame);
 }

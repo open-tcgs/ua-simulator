@@ -1,3 +1,8 @@
+import {
+  RegistryProjection,
+  bindRegistryProjection,
+  withoutRegistryProjection,
+} from './cardRegistryTransition';
 import type { CardInstance } from '../../types/card/publicTypes';
 import type { FieldZone } from '../../types/gameState/field';
 import type {
@@ -114,7 +119,7 @@ export function normalizeCardRegistry(G: GameState): CardRegistryGameState {
   const deckWindows = mapDeckWindows(activeResolution?.deckWindows, encode);
 
   return {
-    ...G,
+    ...withoutRegistryProjection(G),
     cardRegistryVersion: 1,
     cardsById,
     playerField: { ...playerField, ...first },
@@ -130,6 +135,7 @@ function decodeCards(
   path: string,
   cardsById: CardsById,
   cardCopies?: CardCopies,
+  projection?: RegistryProjection,
 ): CardInstance[] {
   const cards: CardInstance[] = new Array(ids.length);
   ids.forEach((id, index) => {
@@ -143,21 +149,25 @@ function decodeCards(
     const { cardsUnder } = entry.card;
     cards[index] = {
       ...entry.card,
-      cardsUnder: cardsUnder && decodeCards(cardsUnder, address, cardsById, cardCopies),
+      cardsUnder: cardsUnder && decodeCards(cardsUnder, address, cardsById, cardCopies, projection),
     };
   });
+  projection?.register(cards, ids);
   return cards;
 }
 
-export function hydrateCardRegistry(G: GameState | CardRegistryGameState): GameState {
+export function hydrateCardRegistry(
+  G: GameState | CardRegistryGameState,
+  projection?: RegistryProjection,
+): GameState {
   if (!('cardRegistryVersion' in G)) return G;
   const { cardRegistryVersion, cardsById, cardCopies, ...rest } = G;
   const { activeResolution } = rest;
   if (cardRegistryVersion !== 1) throw new Error('Unsupported card registry version');
 
   const decode = (ids: CardIds, location: CardBucket) =>
-    decodeCards(ids, bucketPath(location), cardsById, cardCopies);
-  return {
+    decodeCards(ids, bucketPath(location), cardsById, cardCopies, projection);
+  const legacy: GameState = {
     ...rest,
     playerField: {
       ...rest.playerField,
@@ -177,4 +187,5 @@ export function hydrateCardRegistry(G: GameState | CardRegistryGameState): GameS
       deckWindows: mapDeckWindows(activeResolution.deckWindows, decode),
     },
   };
+  return projection ? bindRegistryProjection(legacy, projection) : legacy;
 }

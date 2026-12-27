@@ -1,3 +1,4 @@
+import { editRegistryBucket, replaceRegistryBucket } from './cardRegistryTransition';
 import type { CardInstance } from '../../types/card/publicTypes';
 import type { FieldZone } from '../../types/gameState/field';
 
@@ -59,14 +60,24 @@ export function clearRevealedWindowHandEntries(
 }
 
 function insertAt(container: CardInstance[], cards: readonly CardInstance[], index?: number): void {
-  if (index === undefined) container.push(...cards);
-  else container.splice(index, 0, ...cards);
+  editRegistryBucket(
+    container,
+    (ids) => ids.splice(index ?? ids.length, 0, ...cards.map((card) => card?.gameCardId ?? null)),
+    () => {
+      if (index === undefined) container.push(...cards);
+      else container.splice(index, 0, ...cards);
+    },
+  );
 }
 
 /** Internal writes preserve live draft references and existing zone ordering. */
 export const cardStorage: Readonly<CardStorage> = Object.freeze({
   ensureAttachments(card) {
-    return (card.cardsUnder ??= []);
+    if (card.cardsUnder) return card.cardsUnder;
+    const attachments: CardInstance[] = [];
+    card.cardsUnder = attachments;
+    replaceRegistryBucket(card, undefined, attachments);
+    return attachments;
   },
   insert(container, cards, index) {
     // A private hand entry ends when the instance is inserted into a new zone.
@@ -78,12 +89,26 @@ export const cardStorage: Readonly<CardStorage> = Object.freeze({
   // A temporary extraction can return cards to the same entrance state.
   restore: insertAt,
   remove(container, index, count = 1) {
-    return container.splice(index, count);
+    return editRegistryBucket(
+      container,
+      (ids) => ids.splice(index, count),
+      () => container.splice(index, count),
+    );
   },
   replaceAt(container, index, card) {
-    container[index] = card;
+    editRegistryBucket(
+      container,
+      (ids) => {
+        ids[index] = card.gameCardId;
+      },
+      () => {
+        container[index] = card;
+      },
+    );
   },
   replaceZone(owner, zone, cards) {
+    const previous = owner[zone];
     owner[zone] = cards;
+    replaceRegistryBucket(owner, previous, owner[zone]);
   },
 } satisfies CardStorage);
