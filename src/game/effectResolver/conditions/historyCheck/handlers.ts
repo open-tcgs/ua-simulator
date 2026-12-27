@@ -388,19 +388,32 @@ function playedCardMatchesSnapshot(
   G: Parameters<ConditionHandler>[0],
   condition: ConditionBranch<'historyCheck'>,
   event: Extract<GameEvent, { type: 'playedCard' }>,
-  _sourceCardId: string,
+  sourceCardId: string,
   _playerId: string,
 ): boolean {
+  const restrictions = condition.sourceRestrictions;
+  if (restrictions) {
+    const supportedKeys = new Set(['name', 'type']);
+    if (condition.value === 'completedRaidThisTurn') {
+      supportedKeys.add('excludeSource');
+      if (restrictions.excludeSource && event.cardId === sourceCardId) return false;
+    }
+    if (Object.keys(restrictions).some((key) => !supportedKeys.has(key))) return false;
+    // An instance-only filter needs no snapshot or surviving field object.
+    if (restrictions.name === undefined && restrictions.type === undefined) {
+      if (restrictions.excludeSource === true) return true;
+      if (restrictions.excludeSource !== false) return false;
+      // Explicit false uses the same card lookup as an unrestricted check.
+    }
+  }
   const card = event.cardSnapshot ?? findCardById(G, event.cardId);
   if (!card) return false;
-  const restrictions = condition.sourceRestrictions;
   if (!restrictions) return true;
-  const supportedKeys = new Set(['name', 'type']);
-  if (Object.keys(restrictions).some((key) => !supportedKeys.has(key))) return false;
   const snapshot = { ...card, effectiveName: event.cardSnapshot?.effectiveName };
-  if (!matchesSnapshotNames(snapshot, restrictions)) return false;
-  if (!matchesSnapshotAttributes(snapshot, restrictions)) return false;
-  return restrictions.name !== undefined || restrictions.type !== undefined;
+  return (
+    matchesSnapshotNames(snapshot, restrictions) &&
+    matchesSnapshotAttributes(snapshot, restrictions)
+  );
 }
 
 export const abilityPlayedOrRaidedCharacterThisTurnHandler: ConditionHandler<
@@ -448,6 +461,7 @@ export const completedRaidThisTurnHandler: ConditionHandler<ConditionBranch<'his
       event.type === 'playedCard' &&
       event.playerId === playerId &&
       event.isRaid &&
+      (condition.apCostPaid === undefined || event.apCostPaid === condition.apCostPaid) &&
       (condition.phase === undefined || event.phase === condition.phase) &&
       playedCardMatchesSnapshot(G, condition, event, sourceCardId, playerId),
   );

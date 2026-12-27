@@ -470,6 +470,19 @@ export const EXECUTION_PATTERNS: readonly ExecutionPattern[] = [
     },
   },
   {
+    name: 'completedRaidPayment',
+    description:
+      'Match the AP paid for a completed Raid by this player from any zone. Use zero for a free Raid and excludeSource to count only other instances.',
+    trigger: 'completed Raid with a specific AP payment',
+    consumers: ['historyCheck'],
+    example: {
+      type: 'historyCheck',
+      value: 'completedRaidThisTurn',
+      apCostPaid: 0,
+      sourceRestrictions: { name: 'Mentor', excludeSource: true },
+    },
+  },
+  {
     name: 'ownCharacterDealtLifeDamage',
     description:
       'Tests committed Life damage dealt to the opponent this turn by a Character on the ability controller’s field. It includes attacks, Impact and that Character’s effects. The default is at least one Life card removed.',

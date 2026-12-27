@@ -71,7 +71,7 @@ function attackHistoryRestrictionsAreSupported(value: unknown): boolean {
 function completedRaidSourceRestrictionsAreSupported(value: unknown): boolean {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   return Object.keys(value as Record<string, unknown>).every(
-    (key) => key === 'name' || key === 'type',
+    (key) => key === 'name' || key === 'type' || key === 'excludeSource',
   );
 }
 
@@ -282,7 +282,18 @@ export const HistoryCheckConditionSchema = shapedObject({
     return;
   }
   if (condition.value === 'completedRaidThisTurn') {
+    if (
+      condition.apCostPaid !== undefined &&
+      (!Number.isInteger(condition.apCostPaid) || condition.apCostPaid < 0)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['apCostPaid'],
+        message: 'Raid AP paid must be a nonnegative integer',
+      });
+    }
     const allowedKeys = new Set([
+      'apCostPaid',
       'type',
       'value',
       'sourceRestrictions',
@@ -314,7 +325,8 @@ export const HistoryCheckConditionSchema = shapedObject({
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['sourceRestrictions'],
-        message: 'completedRaidThisTurn sourceRestrictions support only name and type',
+        message:
+          'completedRaidThisTurn sourceRestrictions support only name, type and excludeSource',
       });
     }
     return;

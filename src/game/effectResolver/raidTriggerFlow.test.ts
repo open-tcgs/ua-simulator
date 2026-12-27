@@ -1,6 +1,7 @@
 import { resolvedBpDelta } from '../attributes/resolvedFieldAttributes';
 import { getActiveResolutionDecisionToken, INVALID_MOVE } from '@core-types';
 import { describe, it, expect } from 'vitest';
+import { historyCheckHandler } from './conditions/historyCheck';
 import { triggerAbilities } from './logic';
 import { resolvePendingAbilityQueue } from './logic';
 import {
@@ -197,6 +198,20 @@ describe('Raid Trigger Flow', () => {
 
     // Execute the raid via orchestrateRaidTarget
     orchestrateRaidTarget(G, '0', 'target-card', '0');
+
+    expect(
+      historyCheckHandler(
+        G,
+        {
+          type: 'historyCheck',
+          value: 'completedRaidThisTurn',
+          apCostPaid: 0,
+          sourceRestrictions: { name: 'Raid Unit', excludeSource: true },
+        },
+        'another-copy',
+        '0',
+      ),
+    ).toBe(true);
 
     // After the raid, the onPlayed ability should have executed (modifyBP +1000 to self)
     const raidedUnit = G.playerField.frontLine.find((c) => c.gameCardId === 'raid-card');

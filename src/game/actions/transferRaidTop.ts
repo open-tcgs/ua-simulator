@@ -119,6 +119,7 @@ function recordTransferHistory(
     zone: 'frontLine',
     cardType: completed.type,
     isRaid: true,
+    apCostPaid: 0,
     phase,
     originalSourceZone: originZone,
     provenance: zoneChangeCause,
