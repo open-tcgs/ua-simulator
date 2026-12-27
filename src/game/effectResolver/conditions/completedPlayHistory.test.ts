@@ -233,6 +233,21 @@ describe('completed play and Raid history', () => {
     expect(historyCheckHandler(G, namedRaid, 'observer', '0')).toBe(false);
   });
 
+  it('treats disabled instance exclusion like an unfiltered free Raid', () => {
+    const G = createTestGameState();
+    const freeRaid: ConditionBranch<'historyCheck'> = {
+      type: 'historyCheck',
+      value: 'completedRaidThisTurn',
+      apCostPaid: 0,
+    };
+    const unrestricted = { ...freeRaid, sourceRestrictions: { excludeSource: false } };
+    G.turnHistory.events = [played({ cardId: 'raid', isRaid: true, apCostPaid: 0 })];
+    for (const source of ['raid', 'observer']) {
+      expect(historyCheckHandler(G, freeRaid, source, '0')).toBe(true);
+      expect(historyCheckHandler(G, unrestricted, source, '0')).toBe(true);
+    }
+  });
+
   it('compares recorded IDs without requiring a snapshot or a live card', () => {
     const G = createTestGameState();
     const otherRaid: ConditionBranch<'historyCheck'> = {

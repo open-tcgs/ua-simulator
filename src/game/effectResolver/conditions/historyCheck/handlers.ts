@@ -400,8 +400,11 @@ function playedCardMatchesSnapshot(
     }
     if (Object.keys(restrictions).some((key) => !supportedKeys.has(key))) return false;
     // An instance-only filter needs no snapshot or surviving field object.
-    if (restrictions.name === undefined && restrictions.type === undefined)
-      return restrictions.excludeSource === true;
+    if (restrictions.name === undefined && restrictions.type === undefined) {
+      if (restrictions.excludeSource === true) return true;
+      if (restrictions.excludeSource !== false) return false;
+      // Explicit false uses the same card lookup as an unrestricted check.
+    }
   }
   const card = event.cardSnapshot ?? findCardById(G, event.cardId);
   if (!card) return false;
