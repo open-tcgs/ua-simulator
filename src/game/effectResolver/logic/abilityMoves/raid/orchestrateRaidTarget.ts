@@ -232,6 +232,10 @@ function hasAdvancedRaidProducer(G: GameState, pending: GameState['pendingPlayCa
   return (G.activeResolution?.actionIndex ?? 0) > pending.raidProducerActionIndex;
 }
 
+function raidSourceZone(pending: GameState['pendingPlayCard']) {
+  return pending?.originalSourceZone ?? pending?.fromZone ?? 'resolution';
+}
+
 function recordQueuedRaidPlay(
   G: GameState,
   playerId: string,
@@ -260,8 +264,7 @@ function recordQueuedRaidPlay(
     // A completed Life or effect Raid without a selected-card payment is free.
     apCostPaid: pendingPlayCard?.apCostPaid ?? 0,
     provenance: pendingPlayCard?.zoneChangeCause,
-    originalSourceZone:
-      pendingPlayCard?.originalSourceZone ?? pendingPlayCard?.fromZone ?? 'resolution',
+    originalSourceZone: raidSourceZone(pendingPlayCard),
   });
   appendPendingSavedActionResult(G, pendingPlayCard, raidCard.gameCardId, playEventStart);
   return occurrence;
