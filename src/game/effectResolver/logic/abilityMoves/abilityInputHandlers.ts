@@ -28,7 +28,7 @@ import {
   hasRangeTargetGroups,
   matchesAnyRangeTargetGroupWithCapacity,
 } from '../../queries/targetGroups';
-import { ActionWithField, hasActionField, TargetAction } from '../../queries/actionLike';
+import { GroupedTargetAction, hasActionField, TargetAction } from '../../queries/actionLike';
 import { normalizeUnderCardRestrictions } from '../../queries/underCardVisibility';
 import { matchesHandToSidelineRestrictions } from '../../queries/handToSidelineEnergy';
 import { advanceOptionalFallback } from '../pendingAbility/optionalFallback';
@@ -625,7 +625,7 @@ function matchesSelectedCardRestrictions(
 function validateRangeTargetGroupMatch(
   G: GameState,
   card: CardInstance,
-  action: TargetAction & ActionWithField<'targetGroups'>,
+  action: GroupedTargetAction,
   targets: string[],
   playerId: string,
   sourceCardId: string,

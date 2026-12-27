@@ -19,6 +19,7 @@ import { getTargetSelectionMinimum } from '../../queries/targetSelectionMinimum'
 import { isPlaceUnderDestinationSelectionValid } from '../../queries/getValidPlaceUnderTargetIds';
 import {
   ActionWithField,
+  GroupedTargetAction,
   hasActionField,
   TargetAction,
   withActionFields,
@@ -37,8 +38,7 @@ import { clearResolvedFieldEffects } from '../../resolvedFieldEffects';
 import { isDamageLifeSelectionValid } from '../../queries/damageLifeSelection';
 
 type ActionStepResult = ReturnType<typeof handleActionResult>;
-type GroupedTargetAction = TargetAction & ActionWithField<'targetGroups'>;
-type SelectionRelationAction = TargetAction & ActionWithField<'selectionRelation'>;
+type SelectionRelationAction = ActionWithField<'selectionRelation', TargetAction>;
 const ACTION_TYPES_WITH_CONFIRMED_TARGETS = new Set<EffectAction['type']>([
   'moveToZone',
   'lineMove',
@@ -748,7 +748,7 @@ function isSavedResultTarget(action: EffectAction): boolean {
   return action.target === 'savedResult' || action.target === 'savedResultRemainder';
 }
 
-type SavableTargetAction = EffectAction & ActionWithField<'resultKey'> & { resultKey: string };
+type SavableTargetAction = ActionWithField<'resultKey', EffectAction> & { resultKey: string };
 
 function isSavableTargetAction(action: EffectAction): action is SavableTargetAction {
   if (!hasActionField(action, 'resultKey') || !action.resultKey) {
