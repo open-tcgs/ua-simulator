@@ -44,8 +44,9 @@ export function redactPrivateDeckWindowState(
   const restrictResults = hidden.length > 0 || (!isResolver && hasPrivateWindow(active));
   if (!restrictResults && !needsResultRedaction(active, isResolver)) return projectPromptWindow(G);
 
-  const redacted = structuredClone(G);
-  const view = redacted.activeResolution!;
+  const view = { ...active };
+  if (hidden.length > 0) view.deckWindows = { ...active.deckWindows };
+  const redacted = { ...G, activeResolution: view };
   const privateIds = restrictResults ? removeHiddenWindows(G, view, hidden) : new Set<string>();
   redactPrivateResultReferences(view, playerID, privateIds);
   if (!restrictResults) return projectPromptWindow(redacted);
