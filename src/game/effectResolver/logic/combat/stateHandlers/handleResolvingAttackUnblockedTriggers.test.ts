@@ -46,13 +46,15 @@ describe('handleResolvingAttackUnblockedTriggers', () => {
   });
 
   it.each([
-    { suppressed: false, expected: ['unblocked'] },
-    { suppressed: true, expected: [] },
+    { restForDuration: 1, suppressed: false, expected: ['unblocked'] },
+    { restForDuration: 0, suppressed: false, expected: [] },
+    { restForDuration: 1, suppressed: true, expected: [] },
   ])(
-    'reads live grants only for the unblocked attacker (suppressed=$suppressed)',
-    ({ suppressed, expected }) => {
+    'reads live grants only for the unblocked attacker (rest=$restForDuration, suppressed=$suppressed)',
+    ({ restForDuration, suppressed, expected }) => {
       const passive = createTestAbility({
         timing: 'duringYourTurn',
+        conditions: [{ type: 'restCheck', operator: '==', value: 1 }],
         actions: [
           {
             type: 'gainAbility',
@@ -78,6 +80,7 @@ describe('handleResolvingAttackUnblockedTriggers', () => {
         gameCardId: 'attacker',
         abilities: [passive],
         abilitiesSuppressed: suppressed,
+        restForDuration,
       });
       const G = createTestGameState();
       G.playerField.frontLine = [
