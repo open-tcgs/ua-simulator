@@ -2238,7 +2238,8 @@ damage and subsequent attacks still resolve.
 
 **`generateEnergyFromFrontLine`**
 
-- Purpose: Let front-line cards generate energy.
+- Purpose: Let front-line cards generate energy. The action updates aggregate energy immediately,
+  so subsequent actions in the same resolution can check the new total.
 - Properties: `target?`, `restrictions?`, `duration?`, `onlyTurnPlayed?`, `color?`.
 
 ```json

@@ -56,6 +56,7 @@ describe('generateEnergyFromFrontLine implementation', () => {
       expect(result).toBe(count);
       expect(G.fieldEffects).toHaveLength(count);
       expect(calculateAvailableEnergy(G, G.playerField, '0')).toBe(energy);
+      expect(G.playerField.energyAvailable).toBe(energy);
     },
   );
 
