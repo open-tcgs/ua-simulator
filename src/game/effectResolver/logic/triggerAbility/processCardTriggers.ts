@@ -33,11 +33,17 @@ export function activateBorrowedAbilities(
           .flatMap(getReplayableOnPlayed)
       : [
           ...getPrintedAbilities(donor),
-          ...printedSelfAttackGrants(G, donor, playerId, {
-            ...context,
-            sourceCardId: donor.gameCardId,
-            triggeringCardId: donor.gameCardId,
-          }),
+          ...printedSelfAttackGrants(
+            G,
+            donor,
+            playerId,
+            {
+              ...context,
+              sourceCardId: donor.gameCardId,
+              triggeringCardId: donor.gameCardId,
+            },
+            'onAttack',
+          ),
         ];
   for (const ability of abilities) {
     if (getPrintedAbilityTiming(ability) !== timing) continue;
@@ -206,7 +212,9 @@ function getRelevantAbilities(
 ): CardAbility[] {
   const { specificAbilityId, completedRaidCardId } = context;
   const combined = getAllAbilities(card, G);
-  if (G && timing === 'onAttack') combined.push(...passiveAttackGrants(G, card, context));
+  if (G && (timing === 'onAttack' || timing === 'onAttackUnblocked')) {
+    combined.push(...passiveAttackGrants(G, card, context, timing));
+  }
   let filtered = combined.filter((a) => a.timing === timing);
   if (specificAbilityId) {
     filtered = filtered.filter((a) => a.id.startsWith(specificAbilityId));

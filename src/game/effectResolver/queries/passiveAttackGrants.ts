@@ -3,6 +3,8 @@ import type { TriggerContext } from '../types';
 import { fieldEffectSources, liveEffectProviders } from './liveEffectProviders';
 import { matchesRestrictions } from './matchesRestrictions';
 
+type AttackTiming = 'onAttack' | 'onAttackUnblocked';
+
 // A printed self-grant belongs to the character that meets its passive
 // condition. Only the resulting attack ability can change source when borrowed.
 export function printedSelfAttackGrants(
@@ -10,6 +12,7 @@ export function printedSelfAttackGrants(
   card: CardInstance,
   playerId: string,
   context: TriggerContext,
+  timing: AttackTiming,
 ): CardAbility[] {
   const grants: CardAbility[] = [];
   const providers = liveEffectProviders(
@@ -24,30 +27,31 @@ export function printedSelfAttackGrants(
         a.type === 'gainAbility' &&
         a.target === 'self' &&
         !a.duration &&
-        a.grantedAbility?.timing === 'onAttack',
+        a.grantedAbility?.timing === timing,
     },
   );
   for (const { action } of providers) {
     if (action.type !== 'gainAbility' || !Array.isArray(action.grantedAbility?.actions)) continue;
     grants.push({
       ...action.grantedAbility,
-      timing: 'onAttack',
+      timing,
       actions: action.grantedAbility.actions,
     });
   }
   return grants;
 }
 
-// Evaluate the field at attack declaration. Queue the result as an ability of
+// Evaluate the field at the requested attack window. Queue the result as an ability of
 // the attacker, without copying a lasting grant onto the character.
 export function passiveAttackGrants(
   G: GameState,
   attacker: CardInstance,
   context: TriggerContext,
+  timing: AttackTiming,
 ): CardAbility[] {
   const { playerId, turnPlayerId, triggeringCardId } = context;
   if (!playerId || triggeringCardId !== attacker.gameCardId) return [];
-  const grants = printedSelfAttackGrants(G, attacker, playerId, context);
+  const grants = printedSelfAttackGrants(G, attacker, playerId, context, timing);
   for (const source of fieldEffectSources(G, playerId, ['frontLine', 'energyLine'])) {
     const providers = liveEffectProviders(
       G,
@@ -60,7 +64,7 @@ export function passiveAttackGrants(
           a.type === 'gainAbility' &&
           a.target === 'all' &&
           !a.duration &&
-          a.grantedAbility?.timing === 'onAttack',
+          a.grantedAbility?.timing === timing,
       },
     );
     for (const { action, sourceCardId } of providers) {
@@ -80,7 +84,7 @@ export function passiveAttackGrants(
       const ability = action.grantedAbility;
       grants.push({
         ...ability,
-        timing: 'onAttack',
+        timing,
         actions: action.grantedAbility.actions,
         id: `${ability.id}-from-${sourceCardId}-to-${attacker.gameCardId}`,
       });

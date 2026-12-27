@@ -1,5 +1,5 @@
 {
-  "digestSha256": "aed47115741f1ad710bf4caabf282510615035c9894b9c7ee6fa19195af26eed",
+  "digestSha256": "2f1b66a2395355ec5dfb20c28fca2975a5aa5b95eaa4cfaebe9292954306d8a2",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -2753,8 +2753,8 @@
     },
     {
       "name": "passiveAttackGrant",
-      "description": "At attack declaration, an eligible field provider grants its matching allied attacker an onAttack ability. The attacker is the source. Author gainAbility targeting all without a duration. A printed passive self grant uses target self instead. Its conditions apply to the donor before borrowing, while nested attack conditions apply to the attacker.",
-      "trigger": "onAttack",
+      "description": "Check passive grants on the matching allied attacker at declaration (onAttack) or when confirmed unblocked before damage (onAttackUnblocked). The attacker is the source. Author gainAbility targeting all without a duration. A printed passive self grant uses target self instead. Its conditions apply to the donor before borrowing, while nested attack conditions apply to the attacker.",
+      "trigger": "onAttack or onAttackUnblocked",
       "consumers": [
         "gainAbility"
       ],
