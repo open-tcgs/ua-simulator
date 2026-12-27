@@ -384,6 +384,25 @@ function distinctPlayedCardNameCount(
   return names.size;
 }
 
+function matchPlayIdentity(
+  condition: ConditionBranch<'historyCheck'>,
+  cardId: string,
+  sourceCardId: string,
+): boolean | undefined {
+  const restrictions = condition.sourceRestrictions;
+  if (!restrictions) return undefined;
+  const raid = condition.value === 'completedRaidThisTurn';
+  const unsupported = Object.keys(restrictions).some(
+    (key) => key !== 'name' && key !== 'type' && !(raid && key === 'excludeSource'),
+  );
+  if (unsupported) return false;
+  if (restrictions.excludeSource && cardId === sourceCardId) return false;
+  // Defer attribute filters and explicitly disabled exclusion to the usual card lookup.
+  if (restrictions.name !== undefined || restrictions.type !== undefined) return undefined;
+  if (restrictions.excludeSource === false) return undefined;
+  return restrictions.excludeSource === true;
+}
+
 function playedCardMatchesSnapshot(
   G: Parameters<ConditionHandler>[0],
   condition: ConditionBranch<'historyCheck'>,
@@ -391,21 +410,9 @@ function playedCardMatchesSnapshot(
   sourceCardId: string,
   _playerId: string,
 ): boolean {
+  const identity = matchPlayIdentity(condition, event.cardId, sourceCardId);
+  if (identity !== undefined) return identity;
   const restrictions = condition.sourceRestrictions;
-  if (restrictions) {
-    const supportedKeys = new Set(['name', 'type']);
-    if (condition.value === 'completedRaidThisTurn') {
-      supportedKeys.add('excludeSource');
-      if (restrictions.excludeSource && event.cardId === sourceCardId) return false;
-    }
-    if (Object.keys(restrictions).some((key) => !supportedKeys.has(key))) return false;
-    // An instance-only filter needs no snapshot or surviving field object.
-    if (restrictions.name === undefined && restrictions.type === undefined) {
-      if (restrictions.excludeSource === true) return true;
-      if (restrictions.excludeSource !== false) return false;
-      // Explicit false uses the same card lookup as an unrestricted check.
-    }
-  }
   const card = event.cardSnapshot ?? findCardById(G, event.cardId);
   if (!card) return false;
   if (!restrictions) return true;
