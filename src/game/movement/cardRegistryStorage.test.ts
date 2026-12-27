@@ -105,7 +105,7 @@ describe('card registry storage', () => {
     expect(() => hydrateCardRegistry(registry)).toThrow(/Invalid card registry reference.*missing/);
   });
 
-  it('reads legacy async snapshots and writes the next snapshot using IDs', async () => {
+  it('can stop registry writes and still read current and initial snapshots', async () => {
     const G = createTestGameState();
     const deck = G.playerField.deck;
     const drawn = deck[0];
@@ -118,6 +118,7 @@ describe('card registry storage', () => {
       plugins: {},
     };
     let saved = state;
+    const initialState = { ...state, G: normalizeCardRegistry(G) };
     const backing: StorageAPI.Async = {
       type: () => 1,
       connect: vi.fn(),
@@ -126,7 +127,10 @@ describe('card registry storage', () => {
         saved = afterJSON(update);
       }),
       async fetch<O extends StorageAPI.FetchOpts>(_id: string, opts: O) {
-        return (opts.state ? { state: saved } : {}) as StorageAPI.FetchResult<O>;
+        return {
+          ...(opts.state && { state: saved }),
+          ...(opts.initialState && { initialState }),
+        } as StorageAPI.FetchResult<O>;
       },
       setMetadata: vi.fn(),
       listMatches: vi.fn(),
@@ -157,10 +161,17 @@ describe('card registry storage', () => {
     });
     expect(saved.G.playerField.deck).not.toContain(drawn.gameCardId);
     expect(backing.setState).toHaveBeenCalledWith('legacy', expect.anything(), []);
-    const loaded = await db.fetch('legacy', { state: true });
+    const restarted = createCardRegistryStorage(backing, { writeRegistry: false });
+    const loaded = await restarted.fetch('legacy', { state: true, initialState: true });
     expect(loaded.state._stateID).toBe(11);
     expect(loaded.state.G.playerField.hand).toEqual([afterJSON(drawn)]);
     expect(loaded.state.G).not.toHaveProperty('cardsById');
+    expect(afterJSON(loaded.initialState.G)).toEqual(afterJSON(G));
+
+    await restarted.setState('legacy', { ...loaded.state, _stateID: 12 }, []);
+    expect(saved.G.playerField.hand).toEqual([afterJSON(drawn)]);
+    expect(saved.G).not.toHaveProperty('cardsById');
+    expect(initialState.G.cardsById).toBeDefined();
   });
 
   it('commits ordered IDs through the boardgame.io master and syncs legacy payloads', async () => {

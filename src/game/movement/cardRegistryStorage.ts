@@ -24,20 +24,31 @@ function decodeFetch<T extends { state?: State; initialState?: State }>(result: 
   };
 }
 
+type CardRegistryStorageOptions = { writeRegistry?: boolean };
+
 /**
- * Store Union Arena snapshots in registry form while exposing legacy snapshots
- * to the master, including the initial state that boardgame.io sends on sync.
- * The backing store must treat G as opaque and this wrapper must be the reader
- * for every snapshot written through it.
+ * Hydrates current and initial snapshots on every read. To stop registry
+ * writes, keep the adapter installed and pass { writeRegistry: false }.
+ * Existing registry snapshots still require a compatible reader, including
+ * initial snapshots which the backing store may never rewrite.
  */
-export function createCardRegistryStorage(storage: StorageAPI.Sync): StorageAPI.Sync;
-export function createCardRegistryStorage(storage: StorageAPI.Async): StorageAPI.Async;
+export function createCardRegistryStorage(
+  storage: StorageAPI.Sync,
+  options?: CardRegistryStorageOptions,
+): StorageAPI.Sync;
+export function createCardRegistryStorage(
+  storage: StorageAPI.Async,
+  options?: CardRegistryStorageOptions,
+): StorageAPI.Async;
 export function createCardRegistryStorage(
   storage: StorageAPI.Sync | StorageAPI.Async,
+  options?: CardRegistryStorageOptions,
 ): StorageAPI.Sync | StorageAPI.Async;
 export function createCardRegistryStorage(
   storage: StorageAPI.Sync | StorageAPI.Async,
+  { writeRegistry = true }: CardRegistryStorageOptions = {},
 ): StorageAPI.Sync | StorageAPI.Async {
+  const prepareWrite = writeRegistry ? encode : decode;
   if (storage.type() === 0) {
     const sync = storage as StorageAPI.Sync;
     return {
@@ -46,9 +57,9 @@ export function createCardRegistryStorage(
       createMatch: (id, options) =>
         sync.createMatch(id, {
           ...options,
-          initialState: encode(options.initialState),
+          initialState: prepareWrite(options.initialState),
         }),
-      setState: (id, state, log) => sync.setState(id, encode(state), log),
+      setState: (id, state, log) => sync.setState(id, prepareWrite(state), log),
       fetch: (id, options) => decodeFetch(sync.fetch(id, options)),
       setMetadata: (id, metadata) => sync.setMetadata(id, metadata),
       listMatches: (options) => sync.listMatches(options),
@@ -63,9 +74,9 @@ export function createCardRegistryStorage(
     createMatch: (id, options) =>
       async.createMatch(id, {
         ...options,
-        initialState: encode(options.initialState),
+        initialState: prepareWrite(options.initialState),
       }),
-    setState: (id, state, log) => async.setState(id, encode(state), log),
+    setState: (id, state, log) => async.setState(id, prepareWrite(state), log),
     fetch: async (id, options) => decodeFetch(await async.fetch(id, options)),
     setMetadata: (id, metadata) => async.setMetadata(id, metadata),
     listMatches: (options) => async.listMatches(options),
