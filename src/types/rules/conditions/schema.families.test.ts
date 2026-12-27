@@ -80,11 +80,21 @@ describe('CardCondition family schemas', () => {
         value: 'completedRaidThisTurn',
         phase: 'attack',
         targetField: 'self',
-        sourceRestrictions: { name: 'UPGRADED MODE', type: 'character' },
+        apCostPaid: 0,
+        sourceRestrictions: { name: 'UPGRADED MODE', type: 'character', excludeSource: true },
         count: 1,
         operator: '>=',
       }).success,
     ).toBe(true);
+    for (const apCostPaid of [-1, 0.5]) {
+      expect(
+        CardConditionSchema.safeParse({
+          type: 'historyCheck',
+          value: 'completedRaidThisTurn',
+          apCostPaid,
+        }).success,
+      ).toBe(false);
+    }
     for (const field of ['from', 'to', 'cause', 'restrictions']) {
       expect(
         CardConditionSchema.safeParse({

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { build } from 'vite';
-import { createGame, utils } from '@ua/engine';
+import { createGame, decodeCardRegistrySnapshot, encodeCardRegistrySnapshot, utils } from '@ua/engine';
 import {
   CardSchema,
   CardDefinitionSchema,
@@ -16,6 +16,8 @@ import { findCardAbilityById, findCardContainer, resolveCardDefinition } from '@
 
 const require = createRequire(import.meta.url);
 assert.equal(require('@ua/engine').createGame, createGame);
+assert.equal(require('@ua/engine').decodeCardRegistrySnapshot, decodeCardRegistrySnapshot);
+assert.equal(require('@ua/engine').encodeCardRegistrySnapshot, encodeCardRegistrySnapshot);
 assert.equal(require('@ua/engine/types').CardSchema, CardSchema);
 assert.equal(require('@ua/engine/types').CardInstanceSchema, CardInstanceSchema);
 assert.equal(CardDefinitionSchema, CardSchema);

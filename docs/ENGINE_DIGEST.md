@@ -125,7 +125,8 @@ extra authored conditions to simulate this timing.
 - `historyCheck.value: "completedRaidThisTurn"` accepts an optional captured
   completion `phase`, counts durable successful Raid events even after the top
   leaves, and does not infer completion from movement. Its closed filters are
-  `sourceRestrictions` (name/type), `targetField: "self"`, count/operator and phase.
+  `sourceRestrictions` (name/type/excludeSource), `targetField: "self"`,
+  `apCostPaid`, count/operator and phase.
   `abilityPlayedExactInstanceThisTurn` checks the exact resolving character's
   completed play/Raid events for controller ability provenance. When the
   character's play supplied the trigger, only that play occurrence counts.
@@ -2245,7 +2246,8 @@ damage and subsequent attacks still resolve.
 
 **`generateEnergyFromFrontLine`**
 
-- Purpose: Let front-line cards generate energy.
+- Purpose: Let front-line cards generate energy. The action updates aggregate energy immediately,
+  so subsequent actions in the same resolution can check the new total.
 - Properties: `target?`, `restrictions?`, `duration?`, `onlyTurnPlayed?`, `color?`.
 
 ```json
@@ -3032,8 +3034,12 @@ choose a target or apply targeting protection.
   ability plays/Raids record source ownership before on-play triggers.
 - `historyCheck` / `completedRaidThisTurn`: a successful Raid by the evaluating
   player, including normal Raid. `sourceRestrictions` supports `name` (including
-  aliases) and `type` against the completion snapshot; other restriction keys
-  fail closed. This remains true after the Raided card leaves play. Example:
+  aliases) and `type` against the completion snapshot. Use `excludeSource: true`
+  to omit the evaluating instance by card ID. Other restriction keys fail closed.
+  Optional `apCostPaid` matches the nonnegative integer AP paid for that Raid
+  after discounts, independently of zone and any ability cost. Use zero for
+  free Raids, including Life triggers. A missing payment on a historical
+  event does not establish a specific amount. This remains true after the Raided card leaves play. Example:
   `{ "type": "historyCheck", "value": "completedRaidThisTurn",
 "sourceRestrictions": { "name": ["FixtureFC", "FixtureFD"] } }`.
   A Raid trigger activation, declined Raid, failed Raid, or Get fallback is not

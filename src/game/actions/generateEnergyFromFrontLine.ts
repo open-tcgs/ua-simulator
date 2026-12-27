@@ -1,5 +1,7 @@
 import { GameState, GenerateEnergyFromFrontLineAction } from '@core-types';
 import { getSourceCard, getSourceCardId } from './sourceCard';
+import { updateEnergyAvailable } from '../effectResolver/mutators/updateEnergyAvailable';
+import { getPlayerField } from '../effectResolver/queries/getPlayerField';
 
 /**
  * Handler for the 'generateEnergyFromFrontLine' action.
@@ -35,5 +37,14 @@ export const generateEnergyFromFrontLineHandler = (
     duration: duration as 'turn' | 'permanent' | 'untilStartOfNextTurn',
   });
 
+  // A later action in this resolution may check the new aggregate energy.
+  refreshEnergyForBothPlayers(G);
+
   return selectedIds?.length ?? 1;
 };
+
+function refreshEnergyForBothPlayers(G: GameState): void {
+  for (const ownerId of [G.playerId, G.playerTwoId]) {
+    if (ownerId) updateEnergyAvailable(G, getPlayerField(G, ownerId), ownerId);
+  }
+}
