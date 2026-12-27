@@ -391,23 +391,25 @@ function playedCardMatchesSnapshot(
   sourceCardId: string,
   _playerId: string,
 ): boolean {
+  const restrictions = condition.sourceRestrictions;
+  if (restrictions) {
+    const supportedKeys = new Set(['name', 'type']);
+    if (condition.value === 'completedRaidThisTurn') {
+      supportedKeys.add('excludeSource');
+      if (restrictions.excludeSource && event.cardId === sourceCardId) return false;
+    }
+    if (Object.keys(restrictions).some((key) => !supportedKeys.has(key))) return false;
+    // An instance-only filter needs no snapshot or surviving field object.
+    if (restrictions.name === undefined && restrictions.type === undefined)
+      return restrictions.excludeSource === true;
+  }
   const card = event.cardSnapshot ?? findCardById(G, event.cardId);
   if (!card) return false;
-  const restrictions = condition.sourceRestrictions;
   if (!restrictions) return true;
-  const supportedKeys = new Set(['name', 'type']);
-  if (condition.value === 'completedRaidThisTurn') {
-    supportedKeys.add('excludeSource');
-    if (restrictions.excludeSource && event.cardId === sourceCardId) return false;
-  }
-  if (Object.keys(restrictions).some((key) => !supportedKeys.has(key))) return false;
   const snapshot = { ...card, effectiveName: event.cardSnapshot?.effectiveName };
-  if (!matchesSnapshotNames(snapshot, restrictions)) return false;
-  if (!matchesSnapshotAttributes(snapshot, restrictions)) return false;
   return (
-    restrictions.name !== undefined ||
-    restrictions.type !== undefined ||
-    restrictions.excludeSource === true
+    matchesSnapshotNames(snapshot, restrictions) &&
+    matchesSnapshotAttributes(snapshot, restrictions)
   );
 }
 

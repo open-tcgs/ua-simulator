@@ -233,6 +233,18 @@ describe('completed play and Raid history', () => {
     expect(historyCheckHandler(G, namedRaid, 'observer', '0')).toBe(false);
   });
 
+  it('compares recorded IDs without requiring a snapshot or a live card', () => {
+    const G = createTestGameState();
+    const otherRaid: ConditionBranch<'historyCheck'> = {
+      ...namedRaid,
+      sourceRestrictions: { excludeSource: true },
+    };
+    G.turnHistory.events = [played({ cardId: 'gone', isRaid: true, cardSnapshot: undefined })];
+    expect(historyCheckHandler(G, otherRaid, 'observer', '0')).toBe(true);
+    expect(historyCheckHandler(G, otherRaid, 'gone', '0')).toBe(false);
+    expect(historyCheckHandler(G, namedRaid, 'observer', '0')).toBe(false);
+  });
+
   it('matches payment and another instance on the same completed Raid, from any zone', () => {
     const G = createTestGameState();
     const freeRaid: ConditionBranch<'historyCheck'> = {
@@ -254,8 +266,12 @@ describe('completed play and Raid history', () => {
     ];
     expect(historyCheckHandler(G, freeRaid, 'observer', '0')).toBe(false);
     expect(historyCheckHandler(G, { ...freeRaid, apCostPaid: 1 }, 'observer', '0')).toBe(true);
-    G.turnHistory.events.push(played({ isRaid: true, originalSourceZone: 'life', apCostPaid: 0 }));
+    G.turnHistory.events.push(played({ isRaid: true, originalSourceZone: 'hand', apCostPaid: 0 }));
     expect(historyCheckHandler(G, { ...freeRaid, operator: '==', count: 1 }, 'observer', '0')).toBe(
+      true,
+    );
+    G.turnHistory.events.push(played({ isRaid: true, originalSourceZone: 'life', apCostPaid: 0 }));
+    expect(historyCheckHandler(G, { ...freeRaid, operator: '==', count: 2 }, 'observer', '0')).toBe(
       true,
     );
   });
