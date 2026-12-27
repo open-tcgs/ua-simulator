@@ -317,6 +317,37 @@ describe('completed play and Raid history', () => {
     expect(historyCheckHandler(G, condition, 'source', '0')).toBe(false);
   });
 
+  it.each(['deck', 'hand'] as const)(
+    'checks source origin for each play, starting in %s',
+    (first) => {
+      const G = createTestGameState();
+      G.playerField.frontLine.push(createTestCard({ gameCardId: 'source' }));
+      const condition: ConditionBranch<'historyCheck'> = {
+        type: 'historyCheck',
+        value: 'playedThisTurn',
+        from: 'deck',
+        restrictions: { cardId: 'source' },
+      };
+      // Both plays are caused by abilities. Only the recorded origin distinguishes them.
+      G.turnHistory.events = [
+        played({ cardId: 'source', originalSourceZone: first }),
+        played({ cardId: 'other', originalSourceZone: 'deck' }),
+        played({ cardId: 'source', originalSourceZone: first === 'deck' ? 'hand' : 'deck' }),
+      ];
+      const check = (playedCardOccurrence: number) =>
+        historyCheckHandler(G, condition, 'source', '0', {
+          playerId: '0',
+          triggeringCardId: 'source',
+          playedCardOccurrence,
+        });
+      expect(check(0)).toBe(first === 'deck');
+      expect(check(1)).toBe(false);
+      expect(check(2)).toBe(first === 'hand');
+      expect(check(3)).toBe(false);
+      expect(historyCheckHandler(G, condition, 'source', '0')).toBe(true);
+    },
+  );
+
   it('uses the triggering play occurrence when an instance is played more than once', () => {
     const G = createTestGameState();
     const condition: ConditionBranch<'historyCheck'> = {

@@ -195,19 +195,36 @@ export const sidelinedByCardNameHandler: ConditionHandler<ConditionBranch<'histo
   return condition.operator === '!=' ? !match : match;
 };
 
+function checksTriggeringOrigin(
+  condition: ConditionBranch<'historyCheck'>,
+  sourceCardId: string,
+  context: Parameters<ConditionHandler>[4],
+): boolean {
+  return (
+    !condition.countMode &&
+    condition.from !== undefined &&
+    condition.restrictions?.cardId === 'source' &&
+    context?.triggeringCardId === sourceCardId &&
+    context.playedCardOccurrence !== undefined
+  );
+}
+
 function getHistoryPlayCandidates(
   G: GameState,
-  countMode: ConditionBranch<'historyCheck'>['countMode'],
+  condition: ConditionBranch<'historyCheck'>,
   sourceCardId: string,
   playerId: string,
-  occurrence: number | undefined,
+  context: Parameters<ConditionHandler>[4],
 ) {
   const plays = getPlayedCardEvents(G);
-  if (countMode !== 'handUsesBeforeSourcePlay') return plays;
+  const occurrence = context?.playedCardOccurrence;
+  const beforeSource = condition.countMode === 'handUsesBeforeSourcePlay';
+  const sourceOrigin = checksTriggeringOrigin(condition, sourceCardId, context);
+  if (!beforeSource && !sourceOrigin) return plays;
   if (occurrence === undefined) return undefined;
   const anchor = plays[occurrence];
   if (anchor?.cardId !== sourceCardId || anchor.playerId !== playerId) return undefined;
-  return plays.slice(0, occurrence);
+  return beforeSource ? plays.slice(0, occurrence) : [anchor];
 }
 
 export const playedThisTurnHandler: ConditionHandler<ConditionBranch<'historyCheck'>> = (
@@ -218,13 +235,7 @@ export const playedThisTurnHandler: ConditionHandler<ConditionBranch<'historyChe
   context,
 ) => {
   const { countMode } = condition;
-  const candidates = getHistoryPlayCandidates(
-    G,
-    countMode,
-    sourceCardId,
-    playerId,
-    context?.playedCardOccurrence,
-  );
+  const candidates = getHistoryPlayCandidates(G, condition, sourceCardId, playerId, context);
   if (!candidates) return false;
   const handUsesOnly = countMode === 'handUses' || countMode === 'handUsesBeforeSourcePlay';
   const restrictions =

@@ -1500,7 +1500,7 @@ export const EXECUTION_PATTERNS: readonly ExecutionPattern[] = [
   {
     name: 'historyProvenance',
     description:
-      'sidelinedThisTurn/noSidelinedThisTurn filters match departure snapshots: name/excludeName/type, original zones, controller, anyOf and counts. Unsupported predicates are rejected by Zod. Unfiltered legacy boolean behavior remains. playedThisTurn.from matches recorded originalSourceZone, including deck cards staged through hand. playedThisTurn.cause matches recorded play provenance. Use rule for ordinary play and Raid. restedThisTurn cause/sourceOwner uses recorded ability controller and ability-cost provenance; attack rests do not match ability rests.',
+      'sidelinedThisTurn/noSidelinedThisTurn filters match departure snapshots: name/excludeName/type, original zones, controller, anyOf and counts. Unsupported predicates are rejected by Zod. Unfiltered legacy boolean behavior remains. playedThisTurn.from matches recorded originalSourceZone, including deck cards staged through hand. With cardId source on its own play, from checks the triggering occurrence. playedThisTurn.cause matches recorded play provenance. Use rule for ordinary play and Raid. restedThisTurn cause/sourceOwner uses recorded ability controller and ability-cost provenance; attack rests do not match ability rests.',
     trigger: 'playedCard and cardRested events',
     consumers: ['historyCheck'],
     example: { type: 'historyCheck', value: 'playedThisTurn', from: 'deck' },
