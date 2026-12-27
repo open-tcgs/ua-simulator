@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { triggerAbilities } from '../../triggerAbility';
 import { handleResolvingAttackUnblockedTriggers } from './handleResolvingAttackUnblockedTriggers';
 import {
   createTestAbility,
@@ -98,15 +99,18 @@ describe('handleResolvingAttackUnblockedTriggers', () => {
     },
   );
 
-  it('applies a field grant only to a matching unblocked attacker', () => {
-    const G = createTestGameState();
-    G.playerField.frontLine = [createTestCard({ gameCardId: 'attacker', color: 'yellow' })];
-    G.playerField.energyLine = [
-      createTestCard({
+  it.each([true, false])(
+    'rechecks the field provider at the unblocked window (active=%s)',
+    (active) => {
+      const G = createTestGameState();
+      G.playerField.frontLine = [createTestCard({ gameCardId: 'attacker', color: 'yellow' })];
+      const provider = createTestCard({
         gameCardId: 'provider',
+        restForDuration: active ? 1 : 0,
         abilities: [
           createTestAbility({
             timing: 'continuous',
+            conditions: [{ type: 'restCheck', operator: '==', value: 0 }],
             actions: [
               {
                 type: 'gainAbility',
@@ -131,25 +135,40 @@ describe('handleResolvingAttackUnblockedTriggers', () => {
             ],
           }),
         ],
-      }),
-    ];
-    G.combatState = createTestCombatState({
-      attackerIndex: 0,
-      attackerId: '0',
-      attackerCardId: 'attacker',
-      targetedPlayer: '1',
-      battleResult: 'notBlocked',
-    });
+      });
+      G.playerField.energyLine = [provider];
+      G.combatState = createTestCombatState({
+        attackerIndex: 0,
+        attackerId: '0',
+        attackerCardId: 'attacker',
+        targetedPlayer: '1',
+        battleResult: 'notBlocked',
+      });
 
-    handleResolvingAttackUnblockedTriggers(G, '0');
+      triggerAbilities(
+        G,
+        'onAttack',
+        { playerId: '0', triggeringCardId: 'attacker' },
+        undefined,
+        [],
+        true,
+      );
+      expect(G.triggerBuffer).toHaveLength(0);
+      provider.restForDuration = active ? 0 : 1;
+      handleResolvingAttackUnblockedTriggers(G, '0');
 
-    expect(G.triggerBuffer).toMatchObject([
-      {
-        sourceCardId: 'attacker',
-        ability: { id: 'match-from-provider-to-attacker', timing: 'onAttackUnblocked' },
-      },
-    ]);
-  });
+      expect(G.triggerBuffer).toMatchObject(
+        active
+          ? [
+              {
+                sourceCardId: 'attacker',
+                ability: { id: 'match-from-provider-to-attacker', timing: 'onAttackUnblocked' },
+              },
+            ]
+          : [],
+      );
+    },
+  );
 
   it('resumes Snipe at battle resolution after its unblocked window', () => {
     const attacker = createTestCard({ gameCardId: 'attacker' });
