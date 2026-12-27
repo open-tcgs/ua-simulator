@@ -12,6 +12,8 @@ export type ActionByType<Type extends CanonicalAction['type']> = Extract<
   { type: Type }
 >;
 
+// Filter the current union one member at a time. Intersecting two large action
+// unions makes TypeScript compare every pair when field guards are chained.
 export type ActionWithField<
   Field extends PropertyKey,
   Action extends CanonicalAction = CanonicalAction,
@@ -43,14 +45,14 @@ export type RestrictionAction =
 
 export type TargetAction = ActionWithField<'target'>;
 
-export type GroupedTargetAction = TargetAction & ActionWithField<'targetGroups'>;
+export type GroupedTargetAction = ActionWithField<'targetGroups', TargetAction>;
 
 export type InteractiveAction = CanonicalAction;
 
 export function hasActionField<Action extends CanonicalAction, Field extends PropertyKey>(
   action: Action,
   field: Field,
-): action is Action & ActionWithField<Field> {
+): action is ActionWithField<Field, Action> {
   return field in action;
 }
 
