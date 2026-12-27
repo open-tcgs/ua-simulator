@@ -1,5 +1,5 @@
 {
-  "digestSha256": "311514321d880ed0fd52fa9ddfdf64bcdcebc3edfe920427b4b6df1d225d5a96",
+  "digestSha256": "72c9f4649e8b2338263db6cdd3517afc5b242c7bb2b8f614b7911be4a861ff62",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -4225,7 +4225,7 @@
     },
     {
       "name": "historyProvenance",
-      "description": "sidelinedThisTurn/noSidelinedThisTurn filters match departure snapshots: name/excludeName/type, original zones, controller, anyOf and counts. Unsupported predicates are rejected by Zod. Unfiltered legacy boolean behavior remains. playedThisTurn.from matches recorded originalSourceZone, including deck cards staged through hand. playedThisTurn.cause matches recorded play provenance. Use rule for ordinary play and Raid. restedThisTurn cause/sourceOwner uses recorded ability controller and ability-cost provenance; attack rests do not match ability rests.",
+      "description": "sidelinedThisTurn/noSidelinedThisTurn filters match departure snapshots: name/excludeName/type, original zones, controller, anyOf and counts. Unsupported predicates are rejected by Zod. Unfiltered legacy boolean behavior remains. playedThisTurn.from matches recorded originalSourceZone, including deck cards staged through hand. Use countMode sourcePlay to filter only the triggering play of the source. Other origin checks remain turn-wide. playedThisTurn.cause matches recorded play provenance. Use rule for ordinary play and Raid. restedThisTurn cause/sourceOwner uses recorded ability controller and ability-cost provenance; attack rests do not match ability rests.",
       "trigger": "playedCard and cardRested events",
       "consumers": [
         "historyCheck"

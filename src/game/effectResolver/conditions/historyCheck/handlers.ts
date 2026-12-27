@@ -11,7 +11,7 @@ import { compare } from '../../compare';
 // eslint-disable-next-line no-restricted-imports -- Import the owning Zod contract without duplicating or re-exporting it.
 import { sidelinedHistoryRestrictionsAreSupported } from '../../../../types/rules/conditions/history/historyCheck';
 import { getEffectiveCardName } from '../../queries/getEffectiveCardName';
-import { getPlayedCardEvents, isHandUse } from '../../mutators/playedCardHistory';
+import { getPlayedCardEvents, getRecordedPlay, isHandUse } from '../../mutators/playedCardHistory';
 
 export const sidelinedThisTurnHandler: ConditionHandler = (
   G,
@@ -197,13 +197,28 @@ export const sidelinedByCardNameHandler: ConditionHandler<ConditionBranch<'histo
 
 function getHistoryPlayCandidates(
   G: GameState,
-  countMode: ConditionBranch<'historyCheck'>['countMode'],
+  condition: ConditionBranch<'historyCheck'>,
   sourceCardId: string,
   playerId: string,
-  occurrence: number | undefined,
+  context: Parameters<ConditionHandler>[4],
 ) {
+  const occurrence = context?.playedCardOccurrence;
+  if (condition.countMode === 'sourcePlay') {
+    if (context?.triggeringCardId !== sourceCardId) return undefined;
+    const play = getRecordedPlay(G, sourceCardId, occurrence);
+    return play?.playerId === playerId ? [play] : undefined;
+  }
   const plays = getPlayedCardEvents(G);
-  if (countMode !== 'handUsesBeforeSourcePlay') return plays;
+  if (condition.countMode !== 'handUsesBeforeSourcePlay') return plays;
+  return playsBeforeSource(plays, occurrence, sourceCardId, playerId);
+}
+
+function playsBeforeSource(
+  plays: ReturnType<typeof getPlayedCardEvents>,
+  occurrence: number | undefined,
+  sourceCardId: string,
+  playerId: string,
+) {
   if (occurrence === undefined) return undefined;
   const anchor = plays[occurrence];
   if (anchor?.cardId !== sourceCardId || anchor.playerId !== playerId) return undefined;
@@ -218,13 +233,7 @@ export const playedThisTurnHandler: ConditionHandler<ConditionBranch<'historyChe
   context,
 ) => {
   const { countMode } = condition;
-  const candidates = getHistoryPlayCandidates(
-    G,
-    countMode,
-    sourceCardId,
-    playerId,
-    context?.playedCardOccurrence,
-  );
+  const candidates = getHistoryPlayCandidates(G, condition, sourceCardId, playerId, context);
   if (!candidates) return false;
   const handUsesOnly = countMode === 'handUses' || countMode === 'handUsesBeforeSourcePlay';
   const restrictions =
