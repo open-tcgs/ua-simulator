@@ -388,7 +388,7 @@ function playedCardMatchesSnapshot(
   G: Parameters<ConditionHandler>[0],
   condition: ConditionBranch<'historyCheck'>,
   event: Extract<GameEvent, { type: 'playedCard' }>,
-  _sourceCardId: string,
+  sourceCardId: string,
   _playerId: string,
 ): boolean {
   const card = event.cardSnapshot ?? findCardById(G, event.cardId);
@@ -396,11 +396,19 @@ function playedCardMatchesSnapshot(
   const restrictions = condition.sourceRestrictions;
   if (!restrictions) return true;
   const supportedKeys = new Set(['name', 'type']);
+  if (condition.value === 'completedRaidThisTurn') {
+    supportedKeys.add('excludeSource');
+    if (restrictions.excludeSource && event.cardId === sourceCardId) return false;
+  }
   if (Object.keys(restrictions).some((key) => !supportedKeys.has(key))) return false;
   const snapshot = { ...card, effectiveName: event.cardSnapshot?.effectiveName };
   if (!matchesSnapshotNames(snapshot, restrictions)) return false;
   if (!matchesSnapshotAttributes(snapshot, restrictions)) return false;
-  return restrictions.name !== undefined || restrictions.type !== undefined;
+  return (
+    restrictions.name !== undefined ||
+    restrictions.type !== undefined ||
+    restrictions.excludeSource === true
+  );
 }
 
 export const abilityPlayedOrRaidedCharacterThisTurnHandler: ConditionHandler<
@@ -448,6 +456,7 @@ export const completedRaidThisTurnHandler: ConditionHandler<ConditionBranch<'his
       event.type === 'playedCard' &&
       event.playerId === playerId &&
       event.isRaid &&
+      (condition.apCostPaid === undefined || event.apCostPaid === condition.apCostPaid) &&
       (condition.phase === undefined || event.phase === condition.phase) &&
       playedCardMatchesSnapshot(G, condition, event, sourceCardId, playerId),
   );

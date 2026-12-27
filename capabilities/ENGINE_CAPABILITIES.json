@@ -1,5 +1,5 @@
 {
-  "digestSha256": "28ce78697793ec8b200d5266150b99ab18a95d2a82eed1069693cc0a135fab98",
+  "digestSha256": "6fead5104551dde6fde6e5de7ebd189c5b796974d6021f126935d268c449563c",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -2701,6 +2701,23 @@
             "blue"
           ],
           "baseRequiredEnergyMax": 3
+        }
+      }
+    },
+    {
+      "name": "completedRaidPayment",
+      "description": "Match the AP paid for a completed Raid by this player from any zone. Use zero for a free Raid and excludeSource to count only other instances.",
+      "trigger": "completed Raid with a specific AP payment",
+      "consumers": [
+        "historyCheck"
+      ],
+      "example": {
+        "type": "historyCheck",
+        "value": "completedRaidThisTurn",
+        "apCostPaid": 0,
+        "sourceRestrictions": {
+          "name": "Mentor",
+          "excludeSource": true
         }
       }
     },

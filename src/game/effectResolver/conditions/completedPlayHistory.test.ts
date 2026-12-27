@@ -233,6 +233,33 @@ describe('completed play and Raid history', () => {
     expect(historyCheckHandler(G, namedRaid, 'observer', '0')).toBe(false);
   });
 
+  it('matches payment and another instance on the same completed Raid, from any zone', () => {
+    const G = createTestGameState();
+    const freeRaid: ConditionBranch<'historyCheck'> = {
+      ...namedRaid,
+      apCostPaid: 0,
+      sourceRestrictions: { name: 'Mentor', excludeSource: true },
+    };
+    G.turnHistory.events = [
+      played({ isRaid: true, apCostPaid: 1 }),
+      played({ apCostPaid: 0 }),
+      played({ isRaid: true, apCostPaid: 0, playerId: '1' }),
+      played({ isRaid: true, apCostPaid: 0, cardId: 'observer' }),
+      played({
+        isRaid: true,
+        apCostPaid: 0,
+        cardSnapshot: { cardNumber: 'TEST-002', name: 'Other', type: 'character' },
+      }),
+      played({ isRaid: true }),
+    ];
+    expect(historyCheckHandler(G, freeRaid, 'observer', '0')).toBe(false);
+    expect(historyCheckHandler(G, { ...freeRaid, apCostPaid: 1 }, 'observer', '0')).toBe(true);
+    G.turnHistory.events.push(played({ isRaid: true, originalSourceZone: 'life', apCostPaid: 0 }));
+    expect(historyCheckHandler(G, { ...freeRaid, operator: '==', count: 1 }, 'observer', '0')).toBe(
+      true,
+    );
+  });
+
   it('filters completed Raid by its captured completion phase and fails closed when absent', () => {
     const G = createTestGameState();
     G.turnHistory.events = [played({ isRaid: true, phase: 'main' })];

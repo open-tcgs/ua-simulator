@@ -257,7 +257,8 @@ function recordQueuedRaidPlay(
   }
   const occurrence = recordRaidPlay(G, raidCard, playerId, targetZone, {
     playedAsTypes,
-    apCostPaid: pendingPlayCard?.apCostPaid,
+    // A completed Life or effect Raid without a selected-card payment is free.
+    apCostPaid: pendingPlayCard?.apCostPaid ?? 0,
     provenance: pendingPlayCard?.zoneChangeCause,
     originalSourceZone:
       pendingPlayCard?.originalSourceZone ?? pendingPlayCard?.fromZone ?? 'resolution',
