@@ -1,6 +1,7 @@
+import type { GameState } from '../../types/gameState/state';
 import { Client } from 'boardgame.io/client';
 import { Local } from 'boardgame.io/multiplayer';
-import type { StorageAPI } from 'boardgame.io';
+import type { LongFormMove, StorageAPI } from 'boardgame.io';
 import { createGame } from '../createGame';
 import { createCardRegistryStorage } from './cardRegistryStorage';
 import { withRegistryMoves } from './registryGameMethod';
@@ -121,57 +122,135 @@ describe('registry-backed card moves', () => {
       });
     });
   });
-  it('runs the registry in an authoritative master move and leaves sync payloads compatible', async () => {
-    const initial = createTestGameState();
-    const card = createTestCard({ gameCardId: 'sync-card' });
-    initial.playerField.hand = [card];
-    const base = createGame({ playerOne: () => [], playerTwo: () => [] });
-    const game = withRegistryMoves({
-      name: 'registry-commit',
-      setup: () => initial,
-      disableUndo: true,
-      playerView: base.playerView,
-      moves: {
-        commit: {
-          client: false,
-          move: ({ G }) => {
-            expect(findRegistryMatch(G, card.gameCardId)?.zone).toBe('hand');
-            cardStorage.insert(G.playerField.sidelined, cardStorage.remove(G.playerField.hand, 0));
-            expect(findRegistryMatch(G, card.gameCardId)?.zone).toBe('sidelined');
-          },
-        },
-      },
-    });
-    const local = Local();
-    let backing: StorageAPI.Sync | undefined;
-    const matchID = 'registry-commit';
-    const client = Client({
-      game,
-      matchID,
-      playerID: '0',
-      multiplayer: (options) => {
-        const transport = local(options);
-        backing = transport.master.storageAPI as StorageAPI.Sync;
-        transport.master.storageAPI = createCardRegistryStorage(backing);
-        return transport;
-      },
-    });
 
-    client.start();
-    try {
-      client.moves.commit();
-      await vi.waitFor(() => {
-        expect(client.store.getState().G.playerField.sidelined[0]?.gameCardId).toBe(
-          card.gameCardId,
+  it.each(['slots', 'zones'])('keeps transferred attachment mappings when swapping %s', (mode) => {
+    const game = createTestGameState();
+    game.playerField.frontLine = [
+      createTestCard({
+        gameCardId: 'front',
+        cardsUnder: [createTestCard({ gameCardId: 'front-attachment' })],
+      }),
+    ];
+    game.playerField.energyLine = [
+      createTestCard({
+        gameCardId: 'energy',
+        cardsUnder: [createTestCard({ gameCardId: 'energy-attachment' })],
+      }),
+    ];
+    const projected = hydrateCardRegistry(normalizeCardRegistry(game), new RegistryProjection());
+
+    produce(projected, (draft) => {
+      withCardRegistryTransition(draft, () => {
+        const field = draft.playerField;
+        const [front] = field.frontLine;
+        const [energy] = field.energyLine;
+        expect(cardAccess.getCard(draft, 'energy-attachment')).toBe(energy.cardsUnder?.[0]);
+
+        if (mode === 'slots') {
+          cardStorage.replaceAt(field.frontLine, 0, energy);
+          cardStorage.replaceAt(field.energyLine, 0, front);
+        } else {
+          cardStorage.replaceZone(field, 'frontLine', [energy]);
+          cardStorage.replaceZone(field, 'energyLine', [front]);
+        }
+
+        expect(cardAccess.getCard(draft, 'energy-attachment')).toBe(energy.cardsUnder?.[0]);
+        expect(cardAccess.getContainer(draft, 'front-attachment')?.container).toBe(
+          front.cardsUnder,
         );
+        expect(cardAccess.getLocation(draft, 'energy-attachment')).toMatchObject({
+          zone: 'under',
+          parentCardId: 'energy',
+          index: 0,
+        });
+        cardStorage.replaceZone(energy, 'cardsUnder', [
+          createTestCard({ gameCardId: 'new-child' }),
+        ]);
+        expect(cardAccess.getCard(draft, 'energy-attachment')).toBeNull();
+        expect(cardAccess.getCard(draft, 'new-child')).toBe(energy.cardsUnder?.[0]);
       });
-      const saved = backing?.fetch(matchID, { state: true }).state.G;
-      expect(saved.playerField.sidelined).toEqual([card.gameCardId]);
-      expect(saved.cardsById[card.gameCardId].location.zone).toBe('sidelined');
-      expect(Object.getOwnPropertySymbols(client.store.getState().G)).toEqual([]);
-      expect(client.getInitialState().G.playerField.hand[0].gameCardId).toBe(card.gameCardId);
-    } finally {
-      client.stop();
-    }
+    });
   });
+
+  it('shares the updated index with a nested transition on the same draft', () => {
+    const game = createTestGameState();
+    game.playerField.hand = ['first-in-hand', 'second-in-hand'].map((gameCardId) =>
+      createTestCard({ gameCardId }),
+    );
+    const projected = hydrateCardRegistry(normalizeCardRegistry(game), new RegistryProjection());
+
+    produce(projected, (draft) => {
+      withCardRegistryTransition(draft, () => {
+        expect(cardAccess.getLocation(draft, 'first-in-hand')?.index).toBe(0);
+        withCardRegistryTransition(draft, () => {
+          cardStorage.remove(draft.playerField.hand, 0);
+        });
+        expect(cardAccess.getLocation(draft, 'first-in-hand')).toBeNull();
+        expect(cardAccess.getLocation(draft, 'second-in-hand')?.index).toBe(0);
+      });
+    });
+  });
+
+  it.each(['game', 'stage'])(
+    'runs a %s move in the master with compatible sync payloads',
+    async (level) => {
+      const initial = createTestGameState();
+      const card = createTestCard({ gameCardId: 'sync-card' });
+      initial.playerField.hand = [card];
+      const base = createGame({ playerOne: () => [], playerTwo: () => [] });
+      const commit: LongFormMove<GameState> = {
+        client: false,
+        move: ({ G }) => {
+          expect(findRegistryMatch(G, card.gameCardId)?.zone).toBe('hand');
+          cardStorage.insert(G.playerField.sidelined, cardStorage.remove(G.playerField.hand, 0));
+          expect(findRegistryMatch(G, card.gameCardId)?.zone).toBe('sidelined');
+        },
+      };
+      const game = withRegistryMoves({
+        name: 'registry-commit',
+        setup: () => initial,
+        disableUndo: true,
+        playerView: base.playerView,
+        ...(level === 'game'
+          ? { moves: { commit } }
+          : {
+              turn: {
+                activePlayers: { currentPlayer: 'testStage' },
+                stages: { testStage: { moves: { commit } } },
+              },
+            }),
+      });
+      const local = Local();
+      let backing: StorageAPI.Sync | undefined;
+      const matchID = 'registry-commit';
+      const client = Client({
+        game,
+        matchID,
+        playerID: '0',
+        multiplayer: (options) => {
+          const transport = local(options);
+          backing = transport.master.storageAPI as StorageAPI.Sync;
+          transport.master.storageAPI = createCardRegistryStorage(backing);
+          return transport;
+        },
+      });
+
+      client.start();
+      try {
+        client.moves.commit();
+        await vi.waitFor(() => {
+          expect(client.store.getState().G.playerField.sidelined[0]?.gameCardId).toBe(
+            card.gameCardId,
+          );
+        });
+        const saved = backing?.fetch(matchID, { state: true }).state.G;
+        expect(saved.playerField.sidelined).toEqual([card.gameCardId]);
+        expect(saved.cardsById[card.gameCardId].location.zone).toBe('sidelined');
+        expect(Object.getOwnPropertySymbols(client.store.getState().G)).toEqual([]);
+        expect(client.getInitialState().G.playerField.hand[0].gameCardId).toBe(card.gameCardId);
+      } finally {
+        client.stop();
+      }
+    },
+  );
 });

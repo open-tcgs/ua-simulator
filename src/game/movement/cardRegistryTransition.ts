@@ -17,6 +17,7 @@ export class RegistryProjection {
 
   run<T>(state: GameState, run: () => T): T {
     const previous = this.transition;
+    if (previous?.state === state) return run();
     this.transition = new CardRegistryTransition(state, this);
     try {
       return run();
@@ -201,8 +202,12 @@ class CardRegistryTransition {
       matches?.delete(entry);
       if (matches?.size === 0) this.cardsById.delete(id);
     }
-    for (const container of root.attachments) this.containers.delete(container);
-    for (const host of root.hosts) this.owners.delete(host);
+    for (const container of root.attachments) {
+      if (this.containers.get(container) === root) this.containers.delete(container);
+    }
+    for (const host of root.hosts) {
+      if (this.owners.get(host) === root) this.owners.delete(host);
+    }
     root.entries = [];
     root.attachments = [];
     root.hosts = [];
