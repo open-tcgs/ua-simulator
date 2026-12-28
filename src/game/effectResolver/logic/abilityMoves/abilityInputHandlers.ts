@@ -569,15 +569,10 @@ function matchesSwapSelectionRelationPick(
     return true;
   }
   const context = G.activeResolution?.context;
-  // A selection limit of one replaces the current pick instead of appending,
-  // so the new pick is validated against the selection that remains.
-  const replacesSelection =
-    targets.length > 0 &&
-    getMaxSelectionCount(G, action, sourceCardId, playerId) === 1;
   return canCompleteSwapSelectionRelation(
     G,
     action,
-    replacesSelection ? [] : targets,
+    targets,
     card.gameCardId,
     playerId,
     sourceCardId,
@@ -606,10 +601,19 @@ function validateTargetMatch(
     return validateRangeTargetGroupMatch(G, card, action, targets, playerId, sourceCardId);
   }
 
+  // A selection limit of one replaces the current pick instead of appending,
+  // so a swap relation pick is validated against the selection that remains.
+  const replacesSelection =
+    targets.length > 0 &&
+    action.type === 'swap' &&
+    !!action.selectionRelation &&
+    getMaxSelectionCount(G, action, sourceCardId, playerId) === 1;
+  const relationPrefix = replacesSelection ? [] : targets;
+
   if (targetGroup) {
     return (
       validateExactTargetGroupMatch(G, card, targetGroup, targets, playerId, sourceCardId) &&
-      matchesSwapSelectionRelationPick(G, action, card, targets, playerId, sourceCardId)
+      matchesSwapSelectionRelationPick(G, action, card, relationPrefix, playerId, sourceCardId)
     );
   }
 
@@ -619,11 +623,11 @@ function validateTargetMatch(
 
   return (
     matchesSelectedCardRestrictions(G, card, action, targets, playerId, sourceCardId) &&
-    matchesSwapSelectionRelationPick(G, action, card, targets, playerId, sourceCardId) &&
+    matchesSwapSelectionRelationPick(G, action, card, relationPrefix, playerId, sourceCardId) &&
     targetMatchesSelectionRelation(
       G,
       hasActionField(action, 'selectionRelation') ? action.selectionRelation : undefined,
-      targets,
+      relationPrefix,
       card,
     )
   );

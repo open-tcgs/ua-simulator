@@ -67,6 +67,22 @@ function getPermittedSwapCompletionSizes(G: GameState, action: SwapRelationActio
   return [1, 2].filter((count) => isUngroupedSelectionCountValid(G, action, count));
 }
 
+/** Ungrouped candidates given the picks already made (for example `uniqueProperty`). */
+function getUngroupedCandidates(
+  G: GameState,
+  action: SwapRelationAction,
+  playerId: string,
+  sourceCardId: string,
+  context: TriggerContext | undefined,
+  chosenTargets: string[],
+): string[] {
+  const ungroupedAction = withActionFields(action, {
+    selectionRelation: undefined,
+    chosenTargets,
+  });
+  return getValidTargetsForAction(G, ungroupedAction, playerId, sourceCardId, context);
+}
+
 function getGroupCandidates(
   G: GameState,
   action: SwapRelationAction,
@@ -178,12 +194,33 @@ function enumerateCompletions(
     isCompleteSwapSelection(G, action, selection, permittedSizes, playerId, sourceCardId, context);
 
   if (!groups.length) {
-    const pool = [...new Set([...candidates, ...prefix])];
+    // Each pick is checked against the picks made before it, so restrictions
+    // such as `uniqueProperty` apply to every prefix, including the given one.
+    for (let index = 0; index < prefix.length; index++) {
+      const prefixCandidates = getUngroupedCandidates(
+        G,
+        action,
+        playerId,
+        sourceCardId,
+        context,
+        prefix.slice(0, index),
+      );
+      if (!prefixCandidates.includes(prefix[index])) return [];
+    }
+    const pool = new Set([...candidates, ...prefix]);
     const fill = (selection: string[]) => {
       if (isComplete(selection)) completions.push(selection);
       if (selection.length >= maxSize) return;
-      for (const id of pool) {
-        if (!selection.includes(id)) fill([...selection, id]);
+      const nextCandidates = getUngroupedCandidates(
+        G,
+        action,
+        playerId,
+        sourceCardId,
+        context,
+        selection,
+      );
+      for (const id of nextCandidates) {
+        if (pool.has(id) && !selection.includes(id)) fill([...selection, id]);
       }
     };
     fill([...prefix]);

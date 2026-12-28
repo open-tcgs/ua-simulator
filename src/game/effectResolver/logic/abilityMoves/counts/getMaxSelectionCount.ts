@@ -106,6 +106,17 @@ export function getMaxSelectionCount(
     return baseLimit;
   }
 
+  // A swap with a selection relation can finish with any permitted allowed
+  // count, so picks must be able to reach the largest one instead of
+  // replacing the first pick at the interactive default of one.
+  const allowedCounts =
+    action.type === 'swap' && action.selectionRelation
+      ? action.restrictions?.allowedSelectionCounts
+      : undefined;
+  if (allowedCounts?.length && getActionMaxSelection(action) === undefined) {
+    return Math.max(...allowedCounts);
+  }
+
   if (isInteractiveAction(action)) {
     return 1;
   }

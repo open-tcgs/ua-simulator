@@ -398,7 +398,7 @@ describe('TKN/1-053 LILI grouped swap with same-name selection relation', () => 
   });
 });
 
-type SinglePartnerOptions = { groups?: boolean };
+type SinglePartnerOptions = { groups?: boolean; source?: Partial<Card> };
 
 function singlePartnerAbility({ groups = false }: SinglePartnerOptions = {}) {
   const restrictions = {
@@ -446,7 +446,12 @@ function setupSinglePartner(energy: Partial<Card>[], options: SinglePartnerOptio
   });
   const ctx = createTestCtx({ currentPlayer: '0', playOrder: ['0', '1'] });
   G.playerField.frontLine = [
-    createTestCard({ gameCardId: 'lili', name: 'LILI', abilities: [singlePartnerAbility(options)] }),
+    createTestCard({
+      gameCardId: 'lili',
+      name: 'LILI',
+      ...options.source,
+      abilities: [singlePartnerAbility(options)],
+    }),
   ];
   G.playerField.energyLine = energy.map((card) => createTestCard({ type: 'character', ...card }));
   triggerAbilities(G, 'onAttack', { playerId: '0', sourceCardId: 'lili' });
@@ -491,6 +496,7 @@ type UngroupedRestrictions = {
   minSelection?: number;
   maxSelection?: number;
   allowedSelectionCounts?: number[];
+  uniqueProperty?: 'name';
 };
 
 function setupUngrouped(
@@ -722,5 +728,87 @@ describe('swap selection relation name replacements and restrictions', () => {
     }
     expect(ids(G.playerField.frontLine)).toEqual(['lili', 'lili-a']);
     expect(ids(G.playerField.energyLine)).toEqual(['lili-b']);
+  });
+});
+
+describe.each([{ groups: false }, { groups: true }])(
+  'limit-one replacement with a source alias (targetGroups: $groups)',
+  (options) => {
+    it('replaces the selected partner with a partner that matches only a source alias', () => {
+      const s = setupSinglePartner(
+        [
+          { gameCardId: 'partner-a', name: 'SOURCE' },
+          { gameCardId: 'partner-b', name: 'ALIAS_B' },
+        ],
+        { ...options, source: { name: 'SOURCE', aliases: ['ALIAS_B'] } },
+      );
+      const { G } = s;
+      expect(G.stage).toBe('pickAbilityTarget');
+      expect(pick(G, 'partner-a')).not.toBe(INVALID_MOVE);
+      expect(G.activeResolution?.targets).toEqual(['partner-a']);
+      expect(pick(G, 'partner-b')).not.toBe(INVALID_MOVE);
+      expect(G.activeResolution?.targets).toEqual(['partner-b']);
+      expect(confirm(s)).not.toBe(INVALID_MOVE);
+      expect(ids(G.playerField.frontLine)).toEqual(['partner-b']);
+      expect(ids(G.playerField.energyLine).sort()).toEqual(['lili', 'partner-a']);
+      expect(G.pendingAbilities).toHaveLength(0);
+    });
+  },
+);
+
+describe('swap selection relation allowed counts and prefix restrictions', () => {
+  it('appends both picks of a mandatory swap with allowedSelectionCounts [2]', () => {
+    const s = setupUngrouped(
+      {
+        front: [{ gameCardId: 'lili-a', name: 'LILI' }],
+        energy: [{ gameCardId: 'lili-b', name: 'LILI' }],
+      },
+      { allowedSelectionCounts: [2] },
+      false,
+    );
+    const { G } = s;
+    expect(G.stage).toBe('pickAbilityTarget');
+    expect(pick(G, 'lili-a')).not.toBe(INVALID_MOVE);
+    expect(pick(G, 'lili-b')).not.toBe(INVALID_MOVE);
+    expect(G.activeResolution?.targets).toEqual(['lili-a', 'lili-b']);
+    expect(confirm(s)).not.toBe(INVALID_MOVE);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'lili-b']);
+    expect(ids(G.playerField.energyLine)).toEqual(['lili-a']);
+    expect(G.pendingAbilities).toHaveLength(0);
+  });
+
+  it('skips a mandatory two-pick swap whose only pair shares a printed name under uniqueProperty', () => {
+    const { G } = setupUngrouped(
+      {
+        front: [{ gameCardId: 'pair-a', name: 'PAIR' }],
+        energy: [{ gameCardId: 'pair-b', name: 'PAIR' }],
+      },
+      { minSelection: 2, uniqueProperty: 'name' },
+      false,
+    );
+    expect(G.stage).not.toBe('pickAbilityTarget');
+    expect(G.pendingAbilities).toHaveLength(0);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'pair-a']);
+    expect(ids(G.playerField.energyLine)).toEqual(['pair-b']);
+  });
+
+  it('completes a mandatory two-pick swap with different printed names sharing an alias under uniqueProperty', () => {
+    const s = setupUngrouped(
+      {
+        front: [{ gameCardId: 'alpha', name: 'ALPHA', aliases: ['SHARED'] }],
+        energy: [{ gameCardId: 'beta', name: 'BETA', aliases: ['SHARED'] }],
+      },
+      { minSelection: 2, uniqueProperty: 'name' },
+      false,
+    );
+    const { G } = s;
+    expect(G.stage).toBe('pickAbilityTarget');
+    expect(pick(G, 'alpha')).not.toBe(INVALID_MOVE);
+    expect(pick(G, 'beta')).not.toBe(INVALID_MOVE);
+    expect(G.activeResolution?.targets).toEqual(['alpha', 'beta']);
+    expect(confirm(s)).not.toBe(INVALID_MOVE);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'beta']);
+    expect(ids(G.playerField.energyLine)).toEqual(['alpha']);
+    expect(G.pendingAbilities).toHaveLength(0);
   });
 });
