@@ -298,8 +298,16 @@ function createSetupPhase(): PhaseConfig<GameState> {
   };
 }
 
-const playerView: NonNullable<Game<GameState>['playerView']> = ({ G, ctx, playerID }) => {
-  const projected = projectLegacyResolvedEffects(withoutRegistryProjection(G), playerID, ctx.currentPlayer);
+export const projectPlayerView: NonNullable<Game<GameState>['playerView']> = ({
+  G,
+  ctx,
+  playerID,
+}) => {
+  const projected = projectLegacyResolvedEffects(
+    withoutRegistryProjection(G),
+    playerID,
+    ctx.currentPlayer,
+  );
   const hands = redactHandReservation(projected, playerID);
   const windows = redactPrivateDeckWindowState(hands, playerID, ctx);
   const departures = redactPrivateDepartureState(windows, playerID);
@@ -315,7 +323,7 @@ export function createGame(
     name: 'union-arena',
     disableUndo: true,
     plugins: [OpponentRandomPlugin, LegacyKeywordStatePlugin, FlatRaidUndoPlugin],
-    playerView,
+    playerView: projectPlayerView,
     validateSetupData: (data: SetupData | undefined) => {
       if (!data) return;
       return (

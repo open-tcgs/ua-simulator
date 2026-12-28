@@ -1,4 +1,5 @@
 import { findRegistryMatch, registryFieldZones } from '../../movement/cardRegistryTransition';
+import { findLeanCard } from '../../movement/leanCardAccess';
 import type { CardInstance, CardInstanceId } from '../../../types/card/publicTypes';
 import type { Field, FieldZone } from '../../../types/gameState/field';
 import type { GameState } from '../../../types/gameState/state';
@@ -27,15 +28,19 @@ export interface CardAccess {
   getContainer(state: GameState, cardId: CardInstanceId): CardContainer;
 }
 
+function findIndexedCard(state: GameState, cardId: CardInstanceId) {
+  const lean = findLeanCard(state, cardId);
+  return lean === undefined ? findRegistryMatch(state, cardId) : lean;
+}
 export function getCard(state: GameState, cardId: CardInstanceId): CardInstance | null {
-  const match = findRegistryMatch(state, cardId);
+  const match = findIndexedCard(state, cardId);
   if (match !== undefined) return match?.container[match.index] ?? null;
   const result = getContainer(state, cardId);
   return result ? result.container.find((card) => card?.gameCardId === cardId) || null : null;
 }
 
 function getLocation(state: GameState, cardId: CardInstanceId): CardLocation | null {
-  const match = findRegistryMatch(state, cardId);
+  const match = findIndexedCard(state, cardId);
   if (match === null) return null;
   const result = match ?? getContainer(state, cardId);
   if (!result) return null;
@@ -89,7 +94,7 @@ export function getFieldCards(field: Field, zone: FieldZone): CardInstance[] {
 }
 
 export function getContainer(G: GameState, cardId: CardInstanceId): CardContainer {
-  const match = findRegistryMatch(G, cardId);
+  const match = findIndexedCard(G, cardId);
   if (match === undefined) return decisionCardContainer(G, cardId, locateCard);
   if (match === null) return null;
   const { container, zone, parentCardId } = match;

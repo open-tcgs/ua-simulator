@@ -1,4 +1,5 @@
 import { editRegistryBucket, replaceRegistryBucket } from './cardRegistryTransition';
+import { getLeanZoneStorage } from './leanZoneStorage';
 import type { CardInstance } from '../../types/card/publicTypes';
 import type { FieldZone } from '../../types/gameState/field';
 
@@ -60,6 +61,8 @@ export function clearRevealedWindowHandEntries(
 }
 
 function insertAt(container: CardInstance[], cards: readonly CardInstance[], index?: number): void {
+  const lean = getLeanZoneStorage(container);
+  if (lean) return lean.insert(cards, index);
   editRegistryBucket(
     container,
     (ids) => ids.splice(index ?? ids.length, 0, ...cards.map((card) => card?.gameCardId ?? null)),
@@ -89,6 +92,8 @@ export const cardStorage: Readonly<CardStorage> = Object.freeze({
   // A temporary extraction can return cards to the same entrance state.
   restore: insertAt,
   remove(container, index, count = 1) {
+    const lean = getLeanZoneStorage(container);
+    if (lean) return lean.remove(index, count);
     return editRegistryBucket(
       container,
       (ids) => ids.splice(index, count),
@@ -96,6 +101,8 @@ export const cardStorage: Readonly<CardStorage> = Object.freeze({
     );
   },
   replaceAt(container, index, card) {
+    const lean = getLeanZoneStorage(container);
+    if (lean) return lean.replaceAt(index, card);
     editRegistryBucket(
       container,
       (ids) => {
