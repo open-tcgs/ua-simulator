@@ -1,5 +1,6 @@
 import type { CardAbility, CardInstance, GameState } from '@core-types';
 import type { TriggerContext } from '../types';
+import { getSelfAttackWinGrantInstanceId } from '../../../types/card/abilityIdentity';
 import { fieldEffectSources, liveEffectProviders } from './liveEffectProviders';
 import { matchesRestrictions } from './matchesRestrictions';
 
@@ -12,7 +13,7 @@ export function printedSelfAttackGrants(
   card: CardInstance,
   playerId: string,
   context: TriggerContext,
-  timing: AttackTiming,
+  timing: AttackTiming | 'onAttackWin',
 ): CardAbility[] {
   const grants: CardAbility[] = [];
   const providers = liveEffectProviders(
@@ -34,6 +35,10 @@ export function printedSelfAttackGrants(
     if (action.type !== 'gainAbility' || !Array.isArray(action.grantedAbility?.actions)) continue;
     grants.push({
       ...action.grantedAbility,
+      id:
+        timing === 'onAttackWin'
+          ? getSelfAttackWinGrantInstanceId(card.gameCardId, action.grantedAbility.id)
+          : action.grantedAbility.id,
       timing,
       actions: action.grantedAbility.actions,
     });

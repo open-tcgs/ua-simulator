@@ -9,3 +9,8 @@ export function getAbilityInstanceId(
 ): string {
   return `${abilityId || `ability-${abilityIndex}`}-${gameCardId}`;
 }
+
+/** A printed passive attack-win grant belongs to the card that receives it. */
+export function getSelfAttackWinGrantInstanceId(gameCardId: string, abilityId: string): string {
+  return `${abilityId}-self-attack-win-${gameCardId}`;
+}

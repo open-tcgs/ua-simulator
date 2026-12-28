@@ -519,8 +519,8 @@ export const EXECUTION_PATTERNS: readonly ExecutionPattern[] = [
   {
     name: 'passiveAttackGrant',
     description:
-      'Check passive grants on the matching allied attacker at declaration (onAttack) or when confirmed unblocked before damage (onAttackUnblocked). The attacker is the source. Author gainAbility targeting all without a duration. A printed passive self grant uses target self instead. Its conditions apply to the donor before borrowing, while nested attack conditions apply to the attacker.',
-    trigger: 'onAttack or onAttackUnblocked',
+      'Check passive grants on the matching allied attacker at declaration (onAttack) or when confirmed unblocked before damage (onAttackUnblocked). The attacker is the source. Author gainAbility targeting all without a duration. A printed passive self grant uses target self instead. Its conditions apply to the donor before borrowing, while nested attack conditions apply to the attacker. A printed self grant may also use onAttackWin, which checks the passive at the attacker’s battle-win window. Its once-per-turn use belongs to the attacker and follows the existing Raid and de-Raid resets.',
+    trigger: 'onAttack, onAttackUnblocked or onAttackWin (printed self grant)',
     consumers: ['gainAbility'],
     example: {
       type: 'gainAbility',

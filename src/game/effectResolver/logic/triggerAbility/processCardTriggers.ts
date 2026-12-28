@@ -214,6 +214,8 @@ function getRelevantAbilities(
   const combined = getAllAbilities(card, G);
   if (G && (timing === 'onAttack' || timing === 'onAttackUnblocked')) {
     combined.push(...passiveAttackGrants(G, card, context, timing));
+  } else if (G && timing === 'onAttackWin' && context.triggeringCardId === card.gameCardId) {
+    combined.push(...printedSelfAttackGrants(G, card, context.playerId, context, timing));
   }
   let filtered = combined.filter((a) => a.timing === timing);
   if (specificAbilityId) {
