@@ -1,3 +1,4 @@
+import { getSelfAttackWinGrantInstanceId } from '../../../types/card/abilityIdentity';
 import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
 import { CardAbility, CardInstance, GameState } from '@core-types';
 
@@ -22,13 +23,30 @@ export function markAbilityUsed(G: GameState, ability: CardAbility, playerId: st
  */
 export function clearCardUsedAbilities(
   G: GameState,
-  card: Pick<CardInstance, 'abilities' | 'tempAbilities'>,
+  card: Pick<CardInstance, 'gameCardId' | 'abilities' | 'tempAbilities'>,
 ): void {
   const used = G.turnHistory?.usedAbilities;
   if (!used?.length) return;
-  const abilityIds = new Set<string>();
-  for (const ability of getPrintedAbilities(card)) abilityIds.add(ability.id);
+  const abilityIds = getPrintedUsageIds(card);
   for (const ability of card.tempAbilities ?? []) abilityIds.add(ability.id);
   if (abilityIds.size === 0) return;
   G.turnHistory.usedAbilities = used.filter((id) => !abilityIds.has(id));
+}
+
+function getPrintedUsageIds(card: Pick<CardInstance, 'gameCardId' | 'abilities'>): Set<string> {
+  const abilityIds = new Set<string>();
+  for (const ability of getPrintedAbilities(card)) {
+    abilityIds.add(ability.id);
+    for (const action of ability.actions ?? []) {
+      if (
+        action.type === 'gainAbility' &&
+        action.target === 'self' &&
+        !action.duration &&
+        action.grantedAbility?.timing === 'onAttackWin'
+      ) {
+        abilityIds.add(getSelfAttackWinGrantInstanceId(card.gameCardId, action.grantedAbility.id));
+      }
+    }
+  }
+  return abilityIds;
 }

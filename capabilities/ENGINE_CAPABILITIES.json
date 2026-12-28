@@ -1,5 +1,5 @@
 {
-  "digestSha256": "1c2fd80e38ddf90e73da1adc2c5be43d734b62206ca97387b18c6b7d7f21213a",
+  "digestSha256": "196af8d819e5c0b50d464f0924176df1904115c21d0dd436a6bed2d28cff73b9",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -2770,7 +2770,7 @@
     },
     {
       "name": "passiveAttackGrant",
-      "description": "Check passive grants on the matching allied attacker at declaration (onAttack) or when confirmed unblocked before damage (onAttackUnblocked). The attacker is the source. Author gainAbility targeting all without a duration. A printed passive self grant uses target self instead. Its conditions apply to the donor before borrowing, while nested attack conditions apply to the attacker. A printed self grant may also use onAttackWin, which checks the passive at the attacker’s battle-win window.",
+      "description": "Check passive grants on the matching allied attacker at declaration (onAttack) or when confirmed unblocked before damage (onAttackUnblocked). The attacker is the source. Author gainAbility targeting all without a duration. A printed passive self grant uses target self instead. Its conditions apply to the donor before borrowing, while nested attack conditions apply to the attacker. A printed self grant may also use onAttackWin, which checks the passive at the attacker’s battle-win window. Its once-per-turn use belongs to the attacker and follows the existing Raid and de-Raid resets.",
       "trigger": "onAttack, onAttackUnblocked or onAttackWin (printed self grant)",
       "consumers": [
         "gainAbility"

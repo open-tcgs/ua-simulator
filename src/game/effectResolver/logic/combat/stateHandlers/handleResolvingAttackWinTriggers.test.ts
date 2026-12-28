@@ -88,7 +88,7 @@ describe('handleResolvingAttackWinTriggers', () => {
     handleResolvingAttackWinTriggers(G, '0');
 
     expect(G.triggerBuffer.map(({ sourceCardId, ability }) => [sourceCardId, ability.id])).toEqual(
-      qualifies ? [['attacker', 'ready-on-win']] : [],
+      qualifies ? [['attacker', 'ready-on-win-self-attack-win-attacker']] : [],
     );
   });
 

@@ -1869,7 +1869,9 @@ There is no second target prompt and no fallback if the outcome is prevented.
   `grantedAbility.timing: "onAttackWin"`. The grant checks its conditions when
   the attack win triggers, after battle-loss movement and before Impact.
   The attacker's ordinary ability queue applies the granted ability's
-  conditions, costs, and once-per-turn limit.
+  conditions, costs, and once-per-turn limit. Each attacker has its own use.
+  Raid and de-Raid reset this instance's recorded use along with its printed
+  abilities. Named once-per-turn limits retain their player-wide scope.
 
 - A granted ability with `oncePerTurn: true` is tracked for each granting card and recipient. Different cards granting the same ability to one recipient each grant a separate use.
 - To grant an area BP aura, put a static `modifyBP` targeting `all` in the granted passive ability and filter the recipients with its `restrictions`. For a card already on the field, the aura takes effect as soon as the grant resolves and follows the grant's lifetime.
