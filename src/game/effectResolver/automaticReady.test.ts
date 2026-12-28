@@ -59,6 +59,47 @@ describe('automatic ready restrictions', () => {
     orchestration.processStartOfTurn(G, '0', 3);
     expect(canReadyCard(G, target, '1')).toBe(true);
   });
+
+  it.each(['source', 'target'] as const)(
+    'ends selected while-source-on-field effects when the %s leaves and reenters',
+    (departing) => {
+      const G = createTestGameState();
+      const source = createTestCard({ gameCardId: 'source' });
+      const otherSource = createTestCard({ gameCardId: 'other-source' });
+      const target = createTestCard({ gameCardId: 'target', restForDuration: 1 });
+      const otherTarget = createTestCard({ gameCardId: 'other-target' });
+      G.playerField.energyLine = [source, otherSource];
+      G.playerTwoField.frontLine = [target, otherTarget];
+      addRestriction(G, 'source', 'target');
+      addRestriction(G, 'other-source', 'other-target');
+      G.fieldEffects.push({
+        type: 'abilitySuppression',
+        targetMode: 'card',
+        targetCardId: 'target',
+        sourceCardId: 'source',
+        playerId: '0',
+        duration: 'whileSourceOnField',
+        scope: 'base',
+      });
+      target.suppressionEffects = [
+        { duration: 'whileSourceOnField', sourceCardId: 'source', scope: 'base' },
+      ];
+
+      // No readiness or suppression query between departure and re-entry.
+      moveCard(G, departing, 'hand');
+      moveCard(G, departing, departing === 'source' ? 'energyLine' : 'frontLine');
+
+      expect(G.fieldEffects).toEqual([
+        expect.objectContaining({ sourceCardId: 'other-source', targetCardId: 'other-target' }),
+      ]);
+      const replayedTarget = G.playerTwoField.frontLine.find(
+        (card) => card.gameCardId === 'target',
+      );
+      expect(replayedTarget?.suppressionEffects).toEqual([]);
+      expect(canAutomaticallyReadyCard(G, replayedTarget!, '1', 'start')).toBe(true);
+      expect(canAutomaticallyReadyCard(G, otherTarget, '1', 'start')).toBe(false);
+    },
+  );
   it('enforces intrinsic ready restrictions by actor and suppression scope', () => {
     const G = createTestGameState();
     const source = createTestCard({ gameCardId: 'source' });
