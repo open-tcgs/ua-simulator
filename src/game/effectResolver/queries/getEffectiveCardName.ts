@@ -21,10 +21,36 @@ export function getEffectiveCardName(
   const cardId = card.gameCardId;
   const active = resolvingNames.get(G);
   if (resolvingCardIds.has(cardId) || active?.has(cardId)) return card.name;
-  if (!hasNameReplacementMetadata(G, card)) return card.name;
+  return resolveActiveReplacementName(G, card, playerId) ?? card.name;
+}
+
+/**
+ * The live replacement name, or undefined when no single name replacement is
+ * active. Unlike comparing the effective name with the printed name, this
+ * reports a replacement that happens to restore the printed name.
+ */
+export function getActiveCardNameReplacement(
+  G: GameState,
+  card: CardInstance,
+  playerId?: string,
+): string | undefined {
+  const cardId = card.gameCardId;
+  const active = resolvingNames.get(G);
+  if (active?.has(cardId)) return undefined;
+  return resolveActiveReplacementName(G, card, playerId);
+}
+
+function resolveActiveReplacementName(
+  G: GameState,
+  card: CardInstance,
+  playerId?: string,
+): string | undefined {
+  const cardId = card.gameCardId;
+  const active = resolvingNames.get(G);
+  if (!hasNameReplacementMetadata(G, card)) return undefined;
 
   const ownerContext = resolveNameOwner(G, cardId, playerId);
-  if (!ownerContext) return card.name;
+  if (!ownerContext) return undefined;
 
   const controller = ownerContext.playerId;
   const guard = active ?? new Set<string>();
@@ -168,7 +194,7 @@ function resolveReplacementName(
   card: CardInstance,
   controller: string,
   zone: string,
-): string {
+): string | undefined {
   const onField = FIELD_ZONES.has(zone);
   const replacements = new Set<string>();
   const abilities = liveEffectAbilities(
@@ -187,5 +213,5 @@ function resolveReplacementName(
     const name = ability.nameReplacement?.name.trim();
     if (name) replacements.add(name);
   }
-  return replacements.size === 1 ? [...replacements][0]! : card.name;
+  return replacements.size === 1 ? [...replacements][0]! : undefined;
 }

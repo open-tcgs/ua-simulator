@@ -2,7 +2,7 @@ import type { CardInstance, GameState } from '@core-types';
 import { getRuleCardNames } from '../../utils/card-utils';
 import { getPower } from './getPower';
 import { findCardById } from './findCardById';
-import { getEffectiveCardName } from './getEffectiveCardName';
+import { getActiveCardNameReplacement, getEffectiveCardName } from './getEffectiveCardName';
 import type { ActionWithField } from './actionLike';
 
 type SelectionRelation = NonNullable<ActionWithField<'selectionRelation'>['selectionRelation']>;
@@ -77,9 +77,11 @@ function getSelectionRelationValue(
  * the printed name and its aliases, so only the replacement name counts.
  */
 function getComparableCardNames(G: GameState, card: CardInstance, playerId?: string): string[] {
+  // A live name replacement replaces the card's names entirely, including aliases,
+  // even when the replacement name equals the printed name.
+  const replacementName = getActiveCardNameReplacement(G, card, playerId);
+  if (replacementName !== undefined) return [replacementName];
   const effectiveName = getEffectiveCardName(G, card, playerId);
-  // A live name replacement replaces the card's names entirely, including aliases.
-  if (effectiveName !== card.name) return [effectiveName];
   if (card.treatedAsNames) return [...getRuleCardNames(card, effectiveName)];
   return [effectiveName, ...(card.aliases ?? [])];
 }

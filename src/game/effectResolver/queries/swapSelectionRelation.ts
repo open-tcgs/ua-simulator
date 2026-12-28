@@ -1,8 +1,15 @@
-import type { EffectAction, GameState } from '@core-types';
+import type { CardAbility, EffectAction, GameState } from '@core-types';
 import { withActionFields } from './actionLike';
+import { getEffectiveCount } from './getEffectiveCount';
 import { getValidTargetsForAction } from './getValidTargetsForAction';
 import { matchesSelectionRelation } from './selectionRelation';
 import { getLegalSwapPair } from './swap';
+import { getTargetSelectionMinimum } from './targetSelectionMinimum';
+import {
+  canAffordTargetingTaxes,
+  getTargetingTaxesForTargets,
+  isTaxChoiceAction,
+} from './targetingTaxes';
 import type { TriggerContext } from '../types';
 
 type SwapRelationAction = Extract<EffectAction, { type: 'swap' }>;
@@ -20,20 +27,44 @@ function getGroupSelectionCount(group: SwapGroup): number {
   return group.count ?? 0;
 }
 
-/**
- * How many cards the swap selection ends with. A swap that ends with exactly
- * one chosen card swaps that card with the source, so the source is the
- * implicit partner.
- */
-function getSwapSelectionTotal(action: SwapRelationAction): number {
-  if (action.targetGroups?.length) {
-    return action.targetGroups.reduce((total, group) => total + getGroupSelectionCount(group), 0);
-  }
-  return action.restrictions?.maxSelection ?? 1;
+function getResolvingAbility(G: GameState): CardAbility | undefined {
+  return G.activeResolution?.ability ?? G.pendingAbilities[0]?.ability;
 }
 
-function usesImplicitSource(action: SwapRelationAction): boolean {
-  return getSwapSelectionTotal(action) === 1;
+/** Mirrors confirmation's selection-count check for an ungrouped swap. */
+function isUngroupedSelectionCountValid(G: GameState, action: SwapRelationAction, count: number) {
+  const restrictions = action.restrictions;
+  if (restrictions?.allowedSelectionCounts) {
+    return restrictions.allowedSelectionCounts.includes(count);
+  }
+  const ability = getResolvingAbility(G);
+  if (count < getTargetSelectionMinimum(action, ability)) return false;
+  const explicitMax = restrictions?.maxSelection;
+  if (explicitMax !== undefined) return count <= explicitMax;
+  if (ability?.timing === 'onTrigger' && ability.triggerType === 'special') return count <= 1;
+  const effectiveCount = getEffectiveCount(
+    G,
+    action,
+    G.activeResolution?.sourceCardId ?? '',
+    G.activeResolution?.playerId ?? '0',
+  );
+  return count <= (typeof effectiveCount === 'number' ? effectiveCount : Infinity);
+}
+
+/**
+ * Selection sizes a swap can finish with and still execute. A swap executes
+ * only on a pair: two picks, or one pick swapped with the implicit source.
+ * Grouped swaps finish with the exact total of their required group counts.
+ */
+function getPermittedSwapCompletionSizes(G: GameState, action: SwapRelationAction): number[] {
+  if (action.targetGroups?.length) {
+    const total = action.targetGroups.reduce(
+      (sum, group) => sum + getGroupSelectionCount(group),
+      0,
+    );
+    return total === 1 || total === 2 ? [total] : [];
+  }
+  return [1, 2].filter((count) => isUngroupedSelectionCountValid(G, action, count));
 }
 
 function getGroupCandidates(
@@ -42,12 +73,13 @@ function getGroupCandidates(
   group: SwapGroup,
   playerId: string,
   sourceCardId: string,
-  context?: TriggerContext,
+  context: TriggerContext | undefined,
+  chosenTargets: string[],
 ): string[] {
   const groupAction = withActionFields(action, {
     targetGroups: undefined,
     selectionRelation: undefined,
-    chosenTargets: undefined,
+    chosenTargets,
     restrictions: group.restrictions,
   });
   return getValidTargetsForAction(G, groupAction, playerId, sourceCardId, context);
@@ -73,8 +105,8 @@ function isLegalRelationPair(
   );
 }
 
-/** The completed selection swaps, either as two picks or as one pick plus the source. */
-function isCompleteSwapSelection(
+/** Whether the combined targeting taxes of a complete selection are affordable. */
+function canAffordSelectionTaxes(
   G: GameState,
   action: SwapRelationAction,
   selection: string[],
@@ -82,10 +114,34 @@ function isCompleteSwapSelection(
   sourceCardId: string,
   context?: TriggerContext,
 ): boolean {
+  if (!isTaxChoiceAction(action)) return true;
+  const active = G.activeResolution;
+  const paidTaxCardIds =
+    active?.sourceCardId === sourceCardId && active.playerId === playerId
+      ? active.paidTaxCardIds
+      : undefined;
+  const taxContext = { playerId, sourceCardId, context, action };
+  return canAffordTargetingTaxes(
+    G,
+    getTargetingTaxesForTargets(G, selection, taxContext, paidTaxCardIds),
+    taxContext,
+  );
+}
+
+/** The completed selection swaps, either as two picks or as one pick plus the source. */
+function isCompleteSwapSelection(
+  G: GameState,
+  action: SwapRelationAction,
+  selection: string[],
+  permittedSizes: number[],
+  playerId: string,
+  sourceCardId: string,
+  context?: TriggerContext,
+): boolean {
+  if (!permittedSizes.includes(selection.length)) return false;
+  if (!canAffordSelectionTaxes(G, action, selection, playerId, sourceCardId, context)) return false;
   const pair =
-    selection.length === 1 && usesImplicitSource(action) && sourceCardId
-      ? [selection[0], sourceCardId]
-      : selection;
+    selection.length === 1 && sourceCardId ? [selection[0], sourceCardId] : selection;
   if (pair.length !== 2) return false;
   return isLegalRelationPair(G, action, pair[0], pair[1], playerId, sourceCardId, context);
 }
@@ -113,47 +169,63 @@ function enumerateCompletions(
   candidates: string[],
 ): string[][] {
   const groups = action.targetGroups ?? [];
+  const permittedSizes = getPermittedSwapCompletionSizes(G, action);
+  if (!permittedSizes.length) return [];
+  const maxSize = Math.max(...permittedSizes);
+  if (prefix.length > maxSize) return [];
   const completions: string[][] = [];
+  const isComplete = (selection: string[]) =>
+    isCompleteSwapSelection(G, action, selection, permittedSizes, playerId, sourceCardId, context);
 
   if (!groups.length) {
-    const total = getSwapSelectionTotal(action);
     const pool = [...new Set([...candidates, ...prefix])];
     const fill = (selection: string[]) => {
-      if (selection.length === total) {
-        if (isCompleteSwapSelection(G, action, selection, playerId, sourceCardId, context)) {
-          completions.push(selection);
-        }
-        return;
-      }
+      if (isComplete(selection)) completions.push(selection);
+      if (selection.length >= maxSize) return;
       for (const id of pool) {
         if (!selection.includes(id)) fill([...selection, id]);
       }
     };
-    if (prefix.length <= total) fill([...prefix]);
+    fill([...prefix]);
     return completions;
   }
 
-  const groupCandidates = groups.map((group) =>
-    getGroupCandidates(G, action, group, playerId, sourceCardId, context),
-  );
-
-  // The prefix must itself follow the group order.
+  // The prefix must itself follow the group order, with each group checked
+  // against the picks made before it (for example `uniqueProperty`).
   let offset = 0;
   for (const id of prefix) {
     const groupIndex = groupIndexForOffset(groups, offset);
-    if (groupIndex >= groups.length || !groupCandidates[groupIndex].includes(id)) return [];
+    if (groupIndex >= groups.length) return [];
+    const groupCandidates = getGroupCandidates(
+      G,
+      action,
+      groups[groupIndex],
+      playerId,
+      sourceCardId,
+      context,
+      prefix.slice(0, offset),
+    );
+    if (!groupCandidates.includes(id)) return [];
     offset++;
   }
 
   const extend = (selection: string[]) => {
     const groupIndex = groupIndexForOffset(groups, selection.length);
     if (groupIndex >= groups.length) {
-      if (isCompleteSwapSelection(G, action, selection, playerId, sourceCardId, context)) {
-        completions.push(selection);
-      }
+      if (isComplete(selection)) completions.push(selection);
       return;
     }
-    for (const id of groupCandidates[groupIndex]) {
+    if (selection.length >= maxSize) return;
+    const groupCandidates = getGroupCandidates(
+      G,
+      action,
+      groups[groupIndex],
+      playerId,
+      sourceCardId,
+      context,
+      selection,
+    );
+    for (const id of groupCandidates) {
       if (!selection.includes(id)) extend([...selection, id]);
     }
   };

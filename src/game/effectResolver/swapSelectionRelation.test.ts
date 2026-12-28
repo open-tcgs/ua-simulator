@@ -486,3 +486,241 @@ describe.each([{ groups: false }, { groups: true }])(
     });
   },
 );
+
+type UngroupedRestrictions = {
+  minSelection?: number;
+  maxSelection?: number;
+  allowedSelectionCounts?: number[];
+};
+
+function setupUngrouped(
+  board: Board,
+  restrictions: UngroupedRestrictions,
+  optional = true,
+) {
+  const G = createTestGameState();
+  const events = createTestEvents();
+  const originalSetStage = events.setStage;
+  events.setStage = vi.fn((stage: string) => {
+    G.stage = stage as Stage;
+    originalSetStage(stage);
+  });
+  const ctx = createTestCtx({ currentPlayer: '0', playOrder: ['0', '1'] });
+  const source = createTestCard({
+    gameCardId: 'lili',
+    name: 'LILI',
+    abilities: [
+      {
+        id: 'ungrouped-swap',
+        timing: 'onAttack' as const,
+        optional,
+        description: 'Swap characters with the same card name.',
+        actions: [
+          {
+            type: 'swap' as const,
+            target: 'choice' as const,
+            restrictions: {
+              targetField: 'self' as const,
+              type: 'character' as const,
+              zones: ['frontLine' as const, 'energyLine' as const],
+              excludeSource: true,
+              ...restrictions,
+            },
+            selectionRelation: { type: 'sharedAttribute' as const, attribute: 'name' as const },
+          },
+        ],
+      },
+    ],
+  });
+  G.playerField.frontLine = [
+    source,
+    ...(board.front ?? []).map((card) => createTestCard({ type: 'character', ...card })),
+  ];
+  G.playerField.energyLine = (board.energy ?? []).map((card) =>
+    createTestCard({ type: 'character', ...card }),
+  );
+  triggerAbilities(G, 'onAttack', { playerId: '0', sourceCardId: 'lili' });
+  const res = resolvePendingAbilityQueue(G, '0');
+  handleResolutionResult({ G, events, ctx, result: res });
+  return { G, events, ctx };
+}
+
+describe('swap selection relation completion sizes', () => {
+  it('completes a mandatory two-pick swap with minSelection 2 and no maxSelection', () => {
+    const s = setupUngrouped(
+      {
+        front: [{ gameCardId: 'lili-a', name: 'LILI' }],
+        energy: [
+          { gameCardId: 'lili-b', name: 'LILI' },
+          { gameCardId: 'lili-c', name: 'LILI' },
+        ],
+      },
+      { minSelection: 2 },
+      false,
+    );
+    const { G } = s;
+    expect(G.stage).toBe('pickAbilityTarget');
+    expect(pick(G, 'lili-a')).not.toBe(INVALID_MOVE);
+    expect(pick(G, 'lili-b')).not.toBe(INVALID_MOVE);
+    expect(G.activeResolution?.targets).toEqual(['lili-a', 'lili-b']);
+    expect(confirm(s)).not.toBe(INVALID_MOVE);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'lili-b']);
+    expect(ids(G.playerField.energyLine)).toEqual(['lili-a', 'lili-c']);
+    expect(G.pendingAbilities).toHaveLength(0);
+  });
+
+  it('swaps one pick with the source when allowedSelectionCounts includes 1', () => {
+    const s = setupUngrouped(
+      { energy: [{ gameCardId: 'lili-b', name: 'LILI' }] },
+      { maxSelection: 2, allowedSelectionCounts: [1, 2] },
+    );
+    const { G } = s;
+    expect(G.stage).toBe('pickAbilityTarget');
+    expect(pick(G, 'lili-b')).not.toBe(INVALID_MOVE);
+    expect(confirm(s)).not.toBe(INVALID_MOVE);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili-b']);
+    expect(ids(G.playerField.energyLine)).toEqual(['lili']);
+    expect(G.pendingAbilities).toHaveLength(0);
+  });
+});
+
+describe.each([{ groups: false }, { groups: true }])(
+  'replacement pick on a limit-one swap (targetGroups: $groups)',
+  (options) => {
+    it('replaces the selected partner with another legal partner', () => {
+      const s = setupSinglePartner(
+        [
+          { gameCardId: 'lili-b', name: 'LILI' },
+          { gameCardId: 'lili-c', name: 'LILI' },
+        ],
+        options,
+      );
+      const { G } = s;
+      expect(G.stage).toBe('pickAbilityTarget');
+      expect(pick(G, 'lili-b')).not.toBe(INVALID_MOVE);
+      expect(G.activeResolution?.targets).toEqual(['lili-b']);
+      expect(pick(G, 'lili-c')).not.toBe(INVALID_MOVE);
+      expect(G.activeResolution?.targets).toEqual(['lili-c']);
+      expect(confirm(s)).not.toBe(INVALID_MOVE);
+      expect(ids(G.playerField.frontLine)).toEqual(['lili-c']);
+      expect(ids(G.playerField.energyLine).sort()).toEqual(['lili', 'lili-b']);
+    });
+  },
+);
+
+describe('swap selection relation name replacements and restrictions', () => {
+  it('drops aliases when a live replacement restores the printed name', () => {
+    const { G } = setup({
+      front: [
+        {
+          gameCardId: 'printed',
+          name: 'PRINTED',
+          aliases: ['ALIAS'],
+          abilities: [
+            {
+              id: 'printed-rename',
+              timing: 'continuous' as const,
+              nameReplacement: { name: 'PRINTED' },
+              actions: [],
+            },
+          ],
+        },
+      ],
+      energy: [{ gameCardId: 'alias', name: 'ALIAS' }],
+    });
+    expect(G.stage).not.toBe('pickAbilityTarget');
+    expect(G.pendingAbilities).toHaveLength(0);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'printed']);
+    expect(ids(G.playerField.energyLine)).toEqual(['alias']);
+  });
+
+  it('does not offer a same-name pair that violates uniqueProperty on group 2', () => {
+    const G = createTestGameState();
+    const events = createTestEvents();
+    const originalSetStage = events.setStage;
+    events.setStage = vi.fn((stage: string) => {
+      G.stage = stage as Stage;
+      originalSetStage(stage);
+    });
+    const ctx = createTestCtx({ currentPlayer: '0', playOrder: ['0', '1'] });
+    const ability = liliAbility();
+    const [action] = ability.actions;
+    const lili = createTestCard({
+      gameCardId: 'lili',
+      name: 'LILI',
+      abilities: [
+        {
+          ...ability,
+          actions: [
+            {
+              ...action,
+              targetGroups: [
+                action.targetGroups[0],
+                {
+                  ...action.targetGroups[1],
+                  restrictions: {
+                    ...action.targetGroups[1].restrictions,
+                    uniqueProperty: 'name',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    G.playerField.frontLine = [lili, createTestCard({ gameCardId: 'lili-a', name: 'LILI' })];
+    G.playerField.energyLine = [createTestCard({ gameCardId: 'lili-b', name: 'LILI' })];
+    triggerAbilities(G, 'onAttack', { playerId: '0', sourceCardId: 'lili' });
+    const res = resolvePendingAbilityQueue(G, '0');
+    handleResolutionResult({ G, events, ctx, result: res });
+    expect(G.stage).not.toBe('pickAbilityTarget');
+    expect(G.pendingAbilities).toHaveLength(0);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'lili-a']);
+    expect(ids(G.playerField.energyLine)).toEqual(['lili-b']);
+  });
+
+  it.each([1, 2])('prompts for a taxed same-name pair only when jointly affordable (ap=%s)', (ap) => {
+    const tax = [
+      {
+        id: 'tax',
+        timing: 'continuous' as const,
+        actions: [],
+        protection: [
+          {
+            actions: ['all' as const],
+            sourceOwner: 'any' as const,
+            enforcement: { mode: 'tax' as const, cost: { ap: 1 } },
+          },
+        ],
+      },
+    ];
+    const G = createTestGameState();
+    G.playerField.apAvailable = ap;
+    const events = createTestEvents();
+    const originalSetStage = events.setStage;
+    events.setStage = vi.fn((stage: string) => {
+      G.stage = stage as Stage;
+      originalSetStage(stage);
+    });
+    const ctx = createTestCtx({ currentPlayer: '0', playOrder: ['0', '1'] });
+    G.playerField.frontLine = [
+      createTestCard({ gameCardId: 'lili', name: 'LILI', abilities: [liliAbility()] }),
+      createTestCard({ gameCardId: 'lili-a', name: 'LILI', abilities: tax }),
+    ];
+    G.playerField.energyLine = [
+      createTestCard({ gameCardId: 'lili-b', name: 'LILI', abilities: tax }),
+    ];
+    triggerAbilities(G, 'onAttack', { playerId: '0', sourceCardId: 'lili' });
+    const res = resolvePendingAbilityQueue(G, '0');
+    handleResolutionResult({ G, events, ctx, result: res });
+    if (ap === 1) {
+      expect(G.stage).not.toBe('pickAbilityTarget');
+      expect(G.pendingAbilities).toHaveLength(0);
+    } else {
+      expect(G.stage).toBe('pickAbilityTarget');
+    }
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'lili-a']);
+    expect(ids(G.playerField.energyLine)).toEqual(['lili-b']);
+  });
+});

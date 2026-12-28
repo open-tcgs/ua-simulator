@@ -569,10 +569,15 @@ function matchesSwapSelectionRelationPick(
     return true;
   }
   const context = G.activeResolution?.context;
+  // A selection limit of one replaces the current pick instead of appending,
+  // so the new pick is validated against the selection that remains.
+  const replacesSelection =
+    targets.length > 0 &&
+    getMaxSelectionCount(G, action, sourceCardId, playerId) === 1;
   return canCompleteSwapSelectionRelation(
     G,
     action,
-    targets,
+    replacesSelection ? [] : targets,
     card.gameCardId,
     playerId,
     sourceCardId,
