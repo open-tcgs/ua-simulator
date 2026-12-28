@@ -110,7 +110,7 @@ function printedAbilities(definition: Readonly<CardDefinition>, id: CardInstance
 
 /** Run a migrated operation over lean state. Rules share the existing CardAccess/CardStorage
  * entry points through move-scoped views. The views are never returned as state. */
-function applyLeanCardMove<Result>(
+export function applyLeanCardMove<Result>(
   state: LeanCardState,
   lookup: CardDefinitionLookup,
   move: (view: GameState) => Result,
@@ -168,13 +168,23 @@ export function moveLeanCardToZone(
   return applyLeanCardMove(state, lookup, (view) => executeMovement(view, request));
 }
 
+export function readLeanCardState<Result>(
+  state: LeanCardState,
+  lookup: CardDefinitionLookup,
+  read: (view: GameState) => Result,
+): Result {
+  return read(new LeanMoveView(state, lookup).view);
+}
+
 export function projectLeanPlayerView(
   state: LeanCardState,
   lookup: CardDefinitionLookup,
   ctx: Ctx,
   playerID: string | null,
 ): GameState {
-  const projected = projectPlayerView({ G: new LeanMoveView(state, lookup).view, ctx, playerID });
+  const projected = readLeanCardState(state, lookup, (G) =>
+    projectPlayerView({ G, ctx, playerID }),
+  );
   return JSON.parse(JSON.stringify(projected));
 }
 

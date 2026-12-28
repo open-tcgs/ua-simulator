@@ -5,3 +5,5 @@ export {
   decodeCardRegistrySnapshot,
   encodeCardRegistrySnapshot,
 } from './movement/cardRegistryStorage';
+export { createLeanGame } from './createLeanGame';
+export { projectLeanInitialSync } from './leanMatchSync';

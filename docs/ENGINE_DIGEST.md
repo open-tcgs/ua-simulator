@@ -7,6 +7,16 @@ description: Authoritative reference for card engine capabilities and patterns.
 
 # ENGINE_DIGEST.md
 
+## Lean boardgame.io lifecycle
+
+The opt-in lean game requires both decks at match creation. The master keeps
+ordered card IDs and runtime records in its opening and current snapshots.
+Ordinary setup and turn moves use the lean CardAccess and CardStorage bindings.
+The transport projects the opening snapshot with `projectLeanInitialSync` before
+boardgame.io applies its normal per-player filter to the current snapshot.
+Deck submission during setup and interactive combat or ability decisions are
+outside this lifecycle slice.
+
 ## Raid base identity and departure discards
 
 For a source's current location, `zoneCheck` with `value: "raidBase"` requires
