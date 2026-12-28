@@ -120,7 +120,11 @@ function applyLeanCardMove<Result>(
     const view = new LeanMoveView(draft, lookup);
     result = move(view.view);
     if (result === INVALID_MOVE) return;
-    if (draft.activeResolution && 'deckWindows' in draft.activeResolution)
+    if (
+      draft.activeResolution &&
+      'deckWindows' in draft.activeResolution &&
+      draft.activeResolution.deckWindows !== undefined
+    )
       throw new Error('Deck windows are outside the lean move slice');
     view.verifyMembership();
   });
@@ -174,7 +178,11 @@ export function projectLeanPlayerView(
   ctx: Ctx,
   playerID: string | null,
 ): GameState {
-  const projected = projectPlayerView({ G: new LeanMoveView(state, lookup).view, ctx, playerID });
+  // Materialize the facade only if legacy effect projection needs a mutable clone.
+  const projected = projectPlayerView(
+    { G: new LeanMoveView(state, lookup).view, ctx, playerID },
+    (view) => JSON.parse(JSON.stringify(view)),
+  );
   return JSON.parse(JSON.stringify(projected));
 }
 

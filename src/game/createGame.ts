@@ -298,22 +298,22 @@ function createSetupPhase(): PhaseConfig<GameState> {
   };
 }
 
-export const projectPlayerView: NonNullable<Game<GameState>['playerView']> = ({
-  G,
-  ctx,
-  playerID,
-}) => {
+export function projectPlayerView(
+  { G, ctx, playerID }: Parameters<NonNullable<Game<GameState>['playerView']>>[0],
+  clone?: (state: GameState) => GameState,
+): GameState {
   const projected = projectLegacyResolvedEffects(
     withoutRegistryProjection(G),
     playerID,
     ctx.currentPlayer,
+    clone,
   );
   const hands = redactHandReservation(projected, playerID);
   const windows = redactPrivateDeckWindowState(hands, playerID, ctx);
   const departures = redactPrivateDepartureState(windows, playerID);
   const view = redactOrderedDecks(redactPrivateMovementPaymentState(departures, playerID));
   return redactPrivateDrawLabels(redactPrivateWindowHandSelections(view, playerID), playerID);
-};
+}
 
 export function createGame(
   defaults: DeckDefaults,

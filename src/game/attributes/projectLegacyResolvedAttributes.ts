@@ -327,6 +327,7 @@ export function projectLegacyResolvedEffects(
   source: GameState,
   viewerId?: string | null,
   turnPlayerId?: string,
+  clone: (state: GameState) => GameState = structuredClone,
 ): GameState {
   const G = normalizeLegacyLiveKeywords(source);
   const derivedSuppression = [...liveSuppressionDescriptors(G)];
@@ -348,7 +349,7 @@ export function projectLegacyResolvedEffects(
     return G;
   }
 
-  const projected = structuredClone(G);
+  const projected = clone(G);
   const fieldEffects = projectStoredEffects(projected, liveKeywordRemovals, viewerId);
   projectLiveKeywordGrants(projected, liveKeywordGrants, viewerId);
   projected.fieldEffects = [
