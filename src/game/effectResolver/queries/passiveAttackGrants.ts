@@ -12,7 +12,7 @@ export function printedSelfAttackGrants(
   card: CardInstance,
   playerId: string,
   context: TriggerContext,
-  timing: AttackTiming,
+  timing: AttackTiming | 'onAttackWin',
 ): CardAbility[] {
   const grants: CardAbility[] = [];
   const providers = liveEffectProviders(

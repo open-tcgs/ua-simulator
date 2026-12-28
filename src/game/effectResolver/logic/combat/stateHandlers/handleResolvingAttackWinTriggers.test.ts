@@ -52,6 +52,46 @@ describe('handleResolvingAttackWinTriggers', () => {
     expect(G.combatState.phase).toBe('IMPACT_LIFE_TARGETING');
   });
 
+  it.each([true, false])('queues a passive self grant only while it qualifies (%s)', (qualifies) => {
+    const G = createTestGameState({ turnPlayerId: '0' });
+    const attacker = createTestCard({
+      gameCardId: 'attacker',
+      abilities: [
+        {
+          id: 'passive-attack-win',
+          timing: 'duringYourTurn',
+          conditions: [{ type: 'zoneCheck', value: 'energyLine', targetField: 'self', count: 1 }],
+          actions: [
+            {
+              type: 'gainAbility',
+              target: 'self',
+              grantedAbility: {
+                id: 'ready-on-win',
+                timing: 'onAttackWin',
+                oncePerTurn: true,
+                actions: [{ type: 'switchState', target: 'self', state: 'active' }],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    G.playerField.frontLine = [attacker, { ...attacker, gameCardId: 'other' }];
+    if (qualifies) G.playerField.energyLine = [createTestCard({ gameCardId: 'energy' })];
+    G.combatState = createTestCombatState({
+      attackerIndex: 0,
+      attackerId: '0',
+      targetedPlayer: '1',
+      battleResult: 'win',
+    });
+
+    handleResolvingAttackWinTriggers(G, '0');
+
+    expect(G.triggerBuffer.map(({ sourceCardId, ability }) => [sourceCardId, ability.id])).toEqual(
+      qualifies ? [['attacker', 'ready-on-win']] : [],
+    );
+  });
+
   it('publishes Impact and same-source battle-win effects for turn-player ordering', () => {
     const attacker = createTestCard({
       gameCardId: 'attacker',
