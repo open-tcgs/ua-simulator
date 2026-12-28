@@ -9,6 +9,7 @@ import {
   createTestApCard,
   createTestCard,
   createTestCtx,
+  createTestField,
   createTestGameState,
 } from '../test/factories';
 import { instantiateCardDefinition } from '../../types/card/runtime';
@@ -125,5 +126,76 @@ describe('lean engine card moves', () => {
     expect(transferred.state.playerField.frontLine).toEqual([]);
     expect(transferred.state.playerField.sidelined).toEqual(['drawn-unit']);
     expectViews(transferred.state);
+  });
+
+  function reviewFixture() {
+    const unit = createTestCard({ gameCardId: 'review-unit', visibility: 'public' });
+    const hidden = createTestCard({
+      gameCardId: 'opponent-deck',
+      cardNumber: 'REVIEW-DECK',
+      visibility: 'hidden',
+    });
+    const legacy = createTestGameState({
+      playerField: createTestField({ frontLine: [unit] }),
+      playerTwoField: createTestField({ deck: [hidden] }),
+    });
+    const lookup = (cardNumber: string) => (cardNumber === unit.cardNumber ? unit : hidden);
+    return { unit, hidden, legacy, lookup };
+  }
+
+  it('projects a stored BP modifier with the existing visibility rules', () => {
+    const { unit, hidden, legacy, lookup } = reviewFixture();
+    legacy.fieldEffects.push({
+      type: 'resolvedCardAttribute',
+      attribute: 'bp',
+      targetCardId: unit.gameCardId,
+      sourceCardId: unit.gameCardId,
+      sourceAbilityId: 'resolved-bp',
+      playerId: '0',
+      amount: 1000,
+      duration: 'turn',
+    });
+    const lean = createLeanCardState(legacy, lookup);
+    const ctx = createTestCtx({ currentPlayer: '0' });
+    const game = createGame({ playerOne: () => [], playerTwo: () => [] });
+
+    for (const playerID of ['0', '1', null]) {
+      const projected = projectLeanPlayerView(lean, lookup, ctx, playerID);
+      expect(projected).toEqual(wire(game.playerView!({ G: legacy, ctx, playerID })));
+      expect(projected.playerField.frontLine[0].tempBP).toBe(1000);
+      expect(projected.playerTwoField.deck[0].cardNumber).not.toBe(hidden.cardNumber);
+    }
+    expect(lean.cardsById[unit.gameCardId].card.tempBP).toBe(0);
+  });
+
+  it('keeps the owned card when a move explicitly changes its visibility', () => {
+    const { unit, legacy, lookup } = reviewFixture();
+    const lean = createLeanCardState(legacy, lookup);
+    const request = {
+      cardId: unit.gameCardId,
+      destination: { zone: 'hand', visibility: 'private' },
+      cause: { category: 'rule' },
+    } as const;
+    const moved = moveLeanCardToZone(lean, lookup, request);
+    expect(moved.result).toEqual(executeMovement(legacy, request));
+    expect(moved.state.playerField.hand).toEqual([unit.gameCardId]);
+    expect(moved.state.cardsById[unit.gameCardId].card.visibility).toBe('private');
+    expect(lean.cardsById[unit.gameCardId].card.visibility).toBe('public');
+  });
+
+  it('accepts a resolution without a deck window and rejects open deck windows', () => {
+    const { unit, legacy, lookup } = reviewFixture();
+    legacy.activeResolution = { playerId: '0', deckWindows: undefined };
+    const lean = createLeanCardState(legacy, lookup);
+    const moved = moveLeanCardToZone(lean, lookup, {
+      cardId: unit.gameCardId,
+      destination: { zone: 'none' },
+      cause: { category: 'rule' },
+    });
+    expect(moved.result.kind).toBe('noOp');
+    expect(moved.state).toBe(lean);
+
+    legacy.activeResolution.deckWindows = {};
+    expect(() => createLeanCardState(legacy, lookup)).toThrow(/outside deck windows/);
   });
 });

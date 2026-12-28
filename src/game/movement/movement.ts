@@ -1,5 +1,6 @@
 import { getPrintedAbilities } from '../selectors/cardDefinitionResolver';
 import { cardStorage } from './cardStorage';
+import { getLeanZoneStorage } from './leanZoneStorage';
 import { setTurnPhase } from '../turnPhase';
 import { getFrontLineLimitForProjectedLines } from '../effectResolver/queries/getFrontLineLimit';
 import type { PendingLineMovementBatch } from '../../types/gameState/resolution/pendingPlayCard';
@@ -1439,7 +1440,13 @@ function placeCardInTarget(
     }
 
     cardStorage.insert(targetContainer, [
-      applyZoneVisibility(card, toZone, faceUpTopCard, visibility),
+      applyZoneVisibility(
+        card,
+        toZone,
+        faceUpTopCard,
+        visibility,
+        !!getLeanZoneStorage(targetContainer),
+      ),
     ]);
   }
 }
@@ -1448,17 +1455,19 @@ function applyZoneVisibility(
   card: CardInstance,
   toZone: string,
   faceUpTopCard: boolean,
-  visibility?: CardVisibility,
+  visibility: CardVisibility | undefined,
+  preserveIdentity: boolean,
 ): CardInstance {
   if (PUBLIC_ZONES.has(toZone)) {
     return setCardVisibilityPublic(card);
   }
 
-  if (visibility) {
-    return { ...card, visibility };
-  }
-  if (toZone === 'life' && faceUpTopCard) {
-    return { ...card, visibility: 'public' };
+  const explicitVisibility =
+    visibility ?? (toZone === 'life' && faceUpTopCard ? 'public' : undefined);
+  if (explicitVisibility) {
+    if (!preserveIdentity) return { ...card, visibility: explicitVisibility };
+    card.visibility = explicitVisibility;
+    return card;
   }
   if (toZone === 'hand' || toZone === 'life') {
     return setCardVisibilityForZone(card, toZone);
