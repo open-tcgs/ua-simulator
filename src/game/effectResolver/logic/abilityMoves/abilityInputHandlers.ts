@@ -50,6 +50,7 @@ import { hasMandatoryHandMovement } from '../../queries/handDiscardSelection';
 import { hasCommittedOptionalCost } from '../../queries/hasCommittedOptionalCost';
 import { hasMandatoryRaidCompletion } from './raid/mandatoryRaidTrigger';
 import { getValidTargetsForAction } from '../../queries/getValidTargetsForAction';
+import { getLegalSwapPair } from '../../queries/swap';
 import { isOwnerChosenMove } from '../../queries/isOwnerChosenMove';
 import {
   getRequiredTargetCandidates,
@@ -544,6 +545,36 @@ function getActivePlayerField(G: GameState, playerId?: string) {
   return G.playerField;
 }
 
+/**
+ * A grouped `swap` with a selection relation only accepts a later-group pick
+ * that shares the relation with the earlier picks and can legally swap with
+ * the earlier pick.
+ */
+function matchesGroupedSwapRelation(
+  G: GameState,
+  action: EffectAction,
+  card: CardInstance,
+  targets: string[],
+  playerId: string,
+  sourceCardId: string,
+): boolean {
+  if (action.type !== 'swap' || !action.selectionRelation) return true;
+  if (
+    !targetMatchesSelectionRelation(
+      G,
+      action.selectionRelation,
+      targets,
+      card,
+      G.activeResolution?.context?.turnPlayerId,
+    )
+  ) {
+    return false;
+  }
+  return targets.every(
+    (targetId) => !!getLegalSwapPair(G, targetId, card.gameCardId, playerId, sourceCardId),
+  );
+}
+
 function validateTargetMatch(
   G: GameState,
   card: CardInstance,
@@ -559,7 +590,10 @@ function validateTargetMatch(
   }
 
   if (targetGroup) {
-    return validateExactTargetGroupMatch(G, card, targetGroup, targets, playerId, sourceCardId);
+    return (
+      validateExactTargetGroupMatch(G, card, targetGroup, targets, playerId, sourceCardId) &&
+      matchesGroupedSwapRelation(G, action, card, targets, playerId, sourceCardId)
+    );
   }
 
   if (action.type === 'moveGroupedCards') {

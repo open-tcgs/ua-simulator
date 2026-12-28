@@ -171,8 +171,11 @@ function filterLegalSwapTargets(
     return candidates;
   }
 
+  // Once an earlier group pick exists, partners are that pick rather than the
+  // remaining candidates (which only hold the later group's cards).
+  const partners = action.chosenTargets?.length ? action.chosenTargets : candidates;
   return candidates.filter((id) =>
-    candidates.some((partnerId) => {
+    partners.some((partnerId) => {
       const pair = getLegalSwapPair(G, id, partnerId, playerId, sourceCardId ?? '');
       return pair !== undefined && pair[0].zone !== pair[1].zone;
     }),

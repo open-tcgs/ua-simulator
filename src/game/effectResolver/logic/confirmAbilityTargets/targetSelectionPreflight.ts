@@ -4,6 +4,7 @@ import { findCardById } from '../../queries/findCardById';
 import { getValidTargetsForAction } from '../../queries/getValidTargetsForAction';
 import { canReachSelectionStatSum } from '../../queries/hasRequiredSelectionStatSum';
 import { matchesSelectionRelation } from '../../queries/selectionRelation';
+import { getLegalSwapPair } from '../../queries/swap';
 import { getHandToSidelineEnergyProfiles } from '../../queries/handToSidelineEnergy';
 import { canMeetFieldSelectionMinimum } from '../../queries/fieldSelectionStatSum';
 import { getRequiredTargetCandidates } from '../../queries/targetSelectionMinimum';
@@ -32,7 +33,8 @@ export function hasSufficientTargetCandidates(
     canMeetFieldSelectionMinimum(G, action, validTargets, minimum, pending) &&
     canFillTargetGroups(G, action, pending) &&
     canReachRequiredEnergy(G, action, validTargets, pending.playerId) &&
-    canMatchSharedAttribute(G, action, pending, validTargets, minimum)
+    canMatchSharedAttribute(G, action, pending, validTargets, minimum) &&
+    canMatchGroupedSwapRelation(G, action, pending)
   );
 }
 
@@ -119,4 +121,55 @@ function canMatchSharedAttribute(
   }
 
   return true;
+}
+
+/**
+ * A grouped `swap` with a selection relation needs one legal pair whose picks
+ * come from different groups and satisfy the relation. Without such a pair the
+ * selection cannot complete, so the action is skipped instead of prompting.
+ */
+function canMatchGroupedSwapRelation(
+  G: GameState,
+  action: EffectAction,
+  pending: PendingAbility,
+): boolean {
+  if (action.type !== 'swap' || !action.selectionRelation) return true;
+  const groups = action.targetGroups ?? [];
+  if (groups.length < 2) return true;
+
+  const groupCandidates = groups.map((group) => {
+    const groupAction = withActionFields(action, {
+      targetGroups: undefined,
+      selectionRelation: undefined,
+      chosenTargets: undefined,
+      restrictions: group.restrictions,
+    });
+    return getValidTargetsForAction(
+      G,
+      groupAction,
+      pending.playerId,
+      pending.sourceCardId,
+      pending.context,
+    );
+  });
+
+  return groupCandidates.some((firstGroup, firstIndex) =>
+    groupCandidates.some(
+      (laterGroup, laterIndex) =>
+        laterIndex > firstIndex &&
+        firstGroup.some((firstId) =>
+          laterGroup.some(
+            (laterId) =>
+              laterId !== firstId &&
+              !!getLegalSwapPair(G, firstId, laterId, pending.playerId, pending.sourceCardId) &&
+              matchesSelectionRelation(
+                G,
+                action.selectionRelation,
+                [firstId, laterId],
+                pending.context?.turnPlayerId,
+              ),
+          ),
+        ),
+    ),
+  );
 }
