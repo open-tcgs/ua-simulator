@@ -1300,6 +1300,10 @@ actions apply to the card that successfully entered play.
 - Properties: `target`, `restrictionKind`, `fromState`, `toState`, `duringPhases`, `duration`.
 - Use `restrictionKind: "preventReady"` to block both automatic maintenance and ordinary
   effect-driven ready transitions. `"preventAutomaticReady"` blocks only automatic ready.
+- A selected `whileSourceOnField` ready lock or ability suppression ends when either
+  the exact source or the chosen character leaves the field. Replaying either
+  instance does not restore the link. Suppression still applies to printed
+  departure triggers when the chosen character leaves (Bandai Q1035 and Q1076).
 - `duration: "whileSourceOnFrontLine"` follows the chosen character between field lines.
   Moving the provider off its Front Line, suppressing its abilities or removing the
   target from the field ends the link. Returning the provider does not restore it.

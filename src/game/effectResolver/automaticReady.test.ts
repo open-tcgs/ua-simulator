@@ -59,6 +59,105 @@ describe('automatic ready restrictions', () => {
     orchestration.processStartOfTurn(G, '0', 3);
     expect(canReadyCard(G, target, '1')).toBe(true);
   });
+
+  it.each(['source', 'target'] as const)(
+    'ends selected while-source-on-field effects when the %s leaves and reenters',
+    (departing) => {
+      const G = createTestGameState();
+      const source = createTestCard({ gameCardId: 'source' });
+      const otherSource = createTestCard({ gameCardId: 'other-source' });
+      const target = createTestCard({ gameCardId: 'target', restForDuration: 1 });
+      const otherTarget = createTestCard({ gameCardId: 'other-target' });
+      G.playerField.energyLine = [source, otherSource];
+      G.playerTwoField.frontLine = [target, otherTarget];
+      addRestriction(G, 'source', 'target');
+      addRestriction(G, 'other-source', 'other-target');
+      G.fieldEffects.push({
+        type: 'abilitySuppression',
+        targetMode: 'card',
+        targetCardId: 'target',
+        sourceCardId: 'source',
+        playerId: '0',
+        duration: 'whileSourceOnField',
+        scope: 'base',
+      });
+      target.suppressionEffects = [
+        { duration: 'whileSourceOnField', sourceCardId: 'source', scope: 'base' },
+      ];
+
+      const unrelatedSuppression = {
+        duration: 'whileSourceOnField',
+        sourceCardId: otherSource.gameCardId,
+        scope: 'base',
+      } as const;
+      otherTarget.suppressionEffects = [unrelatedSuppression];
+
+      // No readiness or suppression query between departure and re-entry.
+      moveCard(G, departing, 'hand');
+      moveCard(G, departing, departing === 'source' ? 'energyLine' : 'frontLine');
+
+      expect(G.fieldEffects).toEqual([
+        expect.objectContaining({ sourceCardId: 'other-source', targetCardId: 'other-target' }),
+      ]);
+      const replayedTarget = G.playerTwoField.frontLine.find(
+        (card) => card.gameCardId === 'target',
+      );
+      expect(replayedTarget?.suppressionEffects).toEqual([]);
+      expect(otherTarget.suppressionEffects).toEqual([unrelatedSuppression]);
+      expect(canAutomaticallyReadyCard(G, replayedTarget!, '1', 'start')).toBe(true);
+      expect(canAutomaticallyReadyCard(G, otherTarget, '1', 'start')).toBe(false);
+    },
+  );
+
+  it('preserves readiness and suppression links from a second source on the same target', () => {
+    const G = createTestGameState();
+    const firstSource = createTestCard({ gameCardId: 'first-source' });
+    const secondSource = createTestCard({ gameCardId: 'second-source' });
+    const target = createTestCard({ gameCardId: 'target', restForDuration: 1 });
+    G.playerField.energyLine = [firstSource, secondSource];
+    G.playerTwoField.frontLine = [target];
+
+    for (const source of [firstSource, secondSource]) {
+      addRestriction(G, source.gameCardId, target.gameCardId);
+      G.fieldEffects.push({
+        type: 'abilitySuppression',
+        targetMode: 'card',
+        targetCardId: target.gameCardId,
+        sourceCardId: source.gameCardId,
+        playerId: '0',
+        duration: 'whileSourceOnField',
+        scope: 'base',
+      });
+    }
+    const survivingSuppression = {
+      duration: 'whileSourceOnField',
+      sourceCardId: secondSource.gameCardId,
+      scope: 'base',
+    } as const;
+    target.suppressionEffects = [
+      { ...survivingSuppression, sourceCardId: firstSource.gameCardId },
+      survivingSuppression,
+    ];
+
+    moveCard(G, firstSource.gameCardId, 'hand');
+    moveCard(G, firstSource.gameCardId, 'energyLine');
+
+    expect(G.fieldEffects).toEqual([
+      expect.objectContaining({
+        type: 'stateChangeRestriction',
+        sourceCardId: secondSource.gameCardId,
+        targetCardId: target.gameCardId,
+      }),
+      expect.objectContaining({
+        type: 'abilitySuppression',
+        sourceCardId: secondSource.gameCardId,
+        targetCardId: target.gameCardId,
+      }),
+    ]);
+    expect(target.suppressionEffects).toEqual([survivingSuppression]);
+    expect(canAutomaticallyReadyCard(G, target, '1', 'start')).toBe(false);
+  });
+
   it('enforces intrinsic ready restrictions by actor and suppression scope', () => {
     const G = createTestGameState();
     const source = createTestCard({ gameCardId: 'source' });

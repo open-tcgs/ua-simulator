@@ -12,6 +12,7 @@ import {
   clearFixedTargetOwnerRestrictionsForFieldDeparture,
   releaseFrontLineReadyLinks,
 } from '../effectResolver/automaticReady';
+import { clearResolvedFieldEffects } from '../effectResolver/resolvedFieldEffects';
 import { removePassiveFieldEffectsForSource } from '../effectResolver/passiveFieldEffects';
 import { clearResolvedCardSuppression } from '../effectResolver/mutators/resolvedCardSuppression';
 import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
@@ -27,19 +28,29 @@ import { isFieldLineZone } from './placement';
 
 const TEMPORARY_EFFECT_CLEARING_ZONES = new Set(['sidelined', 'removal', 'hand', 'deck', 'life']);
 
-export function clearWhileSourceOnFieldSuppression(G: GameState, sourceCardId: string): void {
-  const fields = [G.playerField, G.playerTwoField];
-  const cards = fields
-    .flatMap((field) => [...field.frontLine, ...field.energyLine])
-    .filter(Boolean);
+export function clearWhileSourceOnFieldSuppression(
+  G: GameState,
+  sourceCardId: string,
+  departedTargetId?: string,
+): void {
   clearResolvedCardSuppression(
     G,
-    (effect) => effect.duration === 'whileSourceOnField' && effect.sourceCardId === sourceCardId,
+    (effect) =>
+      effect.duration === 'whileSourceOnField' &&
+      (effect.sourceCardId === sourceCardId || effect.targetCardId === departedTargetId),
   );
+
+  const cards = [G.playerField, G.playerTwoField]
+    .flatMap((field) => [...field.frontLine, ...field.energyLine])
+    .filter(Boolean);
+  const departedTarget = departedTargetId ? findCardById(G, departedTargetId) : undefined;
+  if (departedTarget) cards.push(departedTarget);
   for (const card of cards) {
-    if (!card.suppressionEffects || card.suppressionEffects.length === 0) continue;
+    if (!card.suppressionEffects?.length) continue;
     card.suppressionEffects = card.suppressionEffects.filter(
-      (effect) => effect.duration !== 'whileSourceOnField' || effect.sourceCardId !== sourceCardId,
+      (effect) =>
+        effect.duration !== 'whileSourceOnField' ||
+        (effect.sourceCardId !== sourceCardId && card.gameCardId !== departedTargetId),
     );
   }
 }
@@ -50,7 +61,14 @@ export function cleanFieldDepartureState(G: GameState, cardId: string, playerId:
   if (committedCard) committedCard.restForDuration = Math.min(committedCard.restForDuration, 1);
   releaseFrontLineReadyLinks(G, cardId, true);
   clearFixedTargetOwnerRestrictionsForFieldDeparture(G, cardId, playerId);
-  clearWhileSourceOnFieldSuppression(G, cardId);
+  clearResolvedFieldEffects(
+    G,
+    (effect) =>
+      effect.type === 'stateChangeRestriction' &&
+      effect.duration === 'whileSourceOnField' &&
+      (effect.sourceCardId === cardId || effect.targetCardId === cardId),
+  );
+  clearWhileSourceOnFieldSuppression(G, cardId, cardId);
   removePassiveFieldEffectsForSource(G, cardId);
 }
 
