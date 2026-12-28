@@ -257,4 +257,232 @@ describe('TKN/1-053 LILI grouped swap with same-name selection relation', () => 
     expect(ids(G.playerField.frontLine)).toEqual(['lili', 'asuka']);
     expect(ids(G.playerField.energyLine)).toEqual(['lili-a']);
   });
+
+  it('matches a partner through treatedAsNames rule names', () => {
+    const s = setup({
+      front: [{ gameCardId: 'alias-rule', name: 'ALISA', treatedAsNames: ['LILI'] }],
+      energy: [{ gameCardId: 'lili-b', name: 'LILI' }],
+    });
+    const { G } = s;
+    expect(G.stage).toBe('pickAbilityTarget');
+    expect(pick(G, 'alias-rule')).not.toBe(INVALID_MOVE);
+    expect(pick(G, 'lili-b')).not.toBe(INVALID_MOVE);
+    expect(confirm(s)).not.toBe(INVALID_MOVE);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'lili-b']);
+    expect(ids(G.playerField.energyLine)).toEqual(['alias-rule']);
+  });
+
+  it('uses only a live replacement name, dropping the printed name and old aliases', () => {
+    const replacement = [
+      {
+        id: 'devil-rename',
+        timing: 'continuous' as const,
+        nameReplacement: { name: 'LILI' },
+        actions: [],
+      },
+    ];
+    const matching = setup({
+      front: [
+        {
+          gameCardId: 'devil',
+          name: 'DEVIL JIN',
+          aliases: ['JIN KAZAMA'],
+          abilities: replacement,
+        },
+      ],
+      energy: [{ gameCardId: 'lili-b', name: 'LILI' }],
+    });
+    expect(matching.G.stage).toBe('pickAbilityTarget');
+    expect(pick(matching.G, 'devil')).not.toBe(INVALID_MOVE);
+    expect(pick(matching.G, 'lili-b')).not.toBe(INVALID_MOVE);
+    expect(confirm(matching)).not.toBe(INVALID_MOVE);
+    expect(ids(matching.G.playerField.frontLine)).toEqual(['lili', 'lili-b']);
+    expect(ids(matching.G.playerField.energyLine)).toEqual(['devil']);
+
+    for (const staleName of ['JIN KAZAMA', 'DEVIL JIN']) {
+      const { G } = setup({
+        front: [
+          {
+            gameCardId: 'devil',
+            name: 'DEVIL JIN',
+            aliases: ['JIN KAZAMA'],
+            abilities: replacement,
+          },
+        ],
+        energy: [{ gameCardId: 'stale', name: staleName }],
+      });
+      expect(G.stage).not.toBe('pickAbilityTarget');
+      expect(G.pendingAbilities).toHaveLength(0);
+      expect(ids(G.playerField.frontLine)).toEqual(['lili', 'devil']);
+      expect(ids(G.playerField.energyLine)).toEqual(['stale']);
+    }
+  });
+
+  it('rejects a first pick that has no matching partner in the remaining group', () => {
+    const s = setup({
+      front: [
+        { gameCardId: 'lili-a', name: 'LILI' },
+        { gameCardId: 'asuka', name: 'ASUKA KAZAMA' },
+      ],
+      energy: [{ gameCardId: 'lili-b', name: 'LILI' }],
+    });
+    const { G } = s;
+    expect(G.stage).toBe('pickAbilityTarget');
+    expect(G.activeResolution?.validTargets).not.toContain('asuka');
+    expect(pick(G, 'asuka')).toBe(INVALID_MOVE);
+    expect(G.activeResolution?.targets ?? []).toEqual([]);
+    expect(pick(G, 'lili-a')).not.toBe(INVALID_MOVE);
+    expect(pick(G, 'lili-b')).not.toBe(INVALID_MOVE);
+    expect(confirm(s)).not.toBe(INVALID_MOVE);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'lili-b', 'asuka']);
+    expect(ids(G.playerField.energyLine)).toEqual(['lili-a']);
+  });
+
+  it('skips selection when an optional group holds the only matching partner', () => {
+    const G = createTestGameState();
+    const events = createTestEvents();
+    const originalSetStage = events.setStage;
+    events.setStage = vi.fn((stage: string) => {
+      G.stage = stage as Stage;
+      originalSetStage(stage);
+    });
+    const ctx = createTestCtx({ currentPlayer: '0', playOrder: ['0', '1'] });
+    const ability = liliAbility();
+    const [action] = ability.actions;
+    const lili = createTestCard({
+      gameCardId: 'lili',
+      name: 'LILI',
+      abilities: [
+        {
+          ...ability,
+          actions: [
+            {
+              ...action,
+              targetGroups: [
+                action.targetGroups[0],
+                {
+                  count: 1,
+                  restrictions: {
+                    targetField: 'self' as const,
+                    type: 'character' as const,
+                    zones: ['energyLine' as const],
+                    name: 'ASUKA KAZAMA',
+                  },
+                },
+                {
+                  restrictions: {
+                    targetField: 'self' as const,
+                    type: 'character' as const,
+                    zones: ['energyLine' as const],
+                    name: 'LILI',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    G.playerField.frontLine = [lili, createTestCard({ gameCardId: 'lili-a', name: 'LILI' })];
+    G.playerField.energyLine = [
+      createTestCard({ gameCardId: 'asuka', name: 'ASUKA KAZAMA' }),
+      createTestCard({ gameCardId: 'lili-b', name: 'LILI' }),
+    ];
+    triggerAbilities(G, 'onAttack', { playerId: '0', sourceCardId: 'lili' });
+    const res = resolvePendingAbilityQueue(G, '0');
+    handleResolutionResult({ G, events, ctx, result: res });
+    expect(G.stage).not.toBe('pickAbilityTarget');
+    expect(G.pendingAbilities).toHaveLength(0);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'lili-a']);
+    expect(ids(G.playerField.energyLine)).toEqual(['asuka', 'lili-b']);
+  });
 });
+
+type SinglePartnerOptions = { groups?: boolean };
+
+function singlePartnerAbility({ groups = false }: SinglePartnerOptions = {}) {
+  const restrictions = {
+    targetField: 'self' as const,
+    type: 'character' as const,
+    zones: ['energyLine' as const],
+    maxSelection: 1,
+  };
+  return {
+    id: 'single-partner-swap',
+    timing: 'onAttack' as const,
+    optional: true,
+    description: 'You may swap this character with one character on your energy line with the same card name.',
+    actions: [
+      {
+        type: 'swap' as const,
+        target: 'choice' as const,
+        ...(groups
+          ? {
+              targetGroups: [
+                {
+                  count: 1,
+                  restrictions: {
+                    targetField: 'self' as const,
+                    type: 'character' as const,
+                    zones: ['energyLine' as const],
+                  },
+                },
+              ],
+            }
+          : { restrictions }),
+        selectionRelation: { type: 'sharedAttribute' as const, attribute: 'name' as const },
+      },
+    ],
+  };
+}
+
+function setupSinglePartner(energy: Partial<Card>[], options: SinglePartnerOptions = {}) {
+  const G = createTestGameState();
+  const events = createTestEvents();
+  const originalSetStage = events.setStage;
+  events.setStage = vi.fn((stage: string) => {
+    G.stage = stage as Stage;
+    originalSetStage(stage);
+  });
+  const ctx = createTestCtx({ currentPlayer: '0', playOrder: ['0', '1'] });
+  G.playerField.frontLine = [
+    createTestCard({ gameCardId: 'lili', name: 'LILI', abilities: [singlePartnerAbility(options)] }),
+  ];
+  G.playerField.energyLine = energy.map((card) => createTestCard({ type: 'character', ...card }));
+  triggerAbilities(G, 'onAttack', { playerId: '0', sourceCardId: 'lili' });
+  const res = resolvePendingAbilityQueue(G, '0');
+  handleResolutionResult({ G, events, ctx, result: res });
+  return { G, events, ctx };
+}
+
+describe.each([{ groups: false }, { groups: true }])(
+  'single-partner swap with same-name selection relation (targetGroups: $groups)',
+  (options) => {
+    it('swaps the source with a same-name partner', () => {
+      const s = setupSinglePartner(
+        [
+          { gameCardId: 'lili-b', name: 'LILI' },
+          { gameCardId: 'asuka', name: 'ASUKA KAZAMA' },
+        ],
+        options,
+      );
+      const { G } = s;
+      expect(G.stage).toBe('pickAbilityTarget');
+      expect(G.activeResolution?.validTargets).toEqual(['lili-b']);
+      expect(pick(G, 'asuka')).toBe(INVALID_MOVE);
+      expect(pick(G, 'lili-b')).not.toBe(INVALID_MOVE);
+      expect(confirm(s)).not.toBe(INVALID_MOVE);
+      expect(ids(G.playerField.frontLine)).toEqual(['lili-b']);
+      expect(ids(G.playerField.energyLine)).toEqual(['lili', 'asuka']);
+      expect(G.pendingAbilities).toHaveLength(0);
+    });
+
+    it('does not prompt when no partner shares the source card name', () => {
+      const { G } = setupSinglePartner([{ gameCardId: 'asuka', name: 'ASUKA KAZAMA' }], options);
+      expect(G.stage).not.toBe('pickAbilityTarget');
+      expect(G.pendingAbilities).toHaveLength(0);
+      expect(ids(G.playerField.frontLine)).toEqual(['lili']);
+      expect(ids(G.playerField.energyLine)).toEqual(['asuka']);
+    });
+  },
+);

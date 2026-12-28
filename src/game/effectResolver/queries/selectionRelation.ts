@@ -74,16 +74,14 @@ function getSelectionRelationValue(
 /**
  * Card names used for "same card name" checks. Lookup aliases count, and a card
  * with `treatedAsNames` uses those rule names. A live name replacement replaces
- * the printed name.
+ * the printed name and its aliases, so only the replacement name counts.
  */
 function getComparableCardNames(G: GameState, card: CardInstance, playerId?: string): string[] {
   const effectiveName = getEffectiveCardName(G, card, playerId);
+  // A live name replacement replaces the card's names entirely, including aliases.
+  if (effectiveName !== card.name) return [effectiveName];
   if (card.treatedAsNames) return [...getRuleCardNames(card, effectiveName)];
-  const aliases =
-    effectiveName !== card.name
-      ? (card.aliases ?? []).filter((alias) => alias !== card.name)
-      : (card.aliases ?? []);
-  return [effectiveName, ...aliases];
+  return [effectiveName, ...(card.aliases ?? [])];
 }
 
 function cardsShareName(

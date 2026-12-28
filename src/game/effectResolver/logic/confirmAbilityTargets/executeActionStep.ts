@@ -555,6 +555,8 @@ function hasValidExactGroupedSelection(
       chosenTargets: targets.slice(0, offset),
       targetGroups: undefined,
       restrictions: group.restrictions,
+      // Swap relation completion is checked on the grouped action as a whole.
+      ...(action.type === 'swap' ? { selectionRelation: undefined } : {}),
     });
     const validGroupTargets = getValidTargetsForAction(
       G,

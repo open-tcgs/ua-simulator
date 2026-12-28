@@ -4,7 +4,7 @@ import { findCardById } from '../../queries/findCardById';
 import { getValidTargetsForAction } from '../../queries/getValidTargetsForAction';
 import { canReachSelectionStatSum } from '../../queries/hasRequiredSelectionStatSum';
 import { matchesSelectionRelation } from '../../queries/selectionRelation';
-import { getLegalSwapPair } from '../../queries/swap';
+import { hasCompleteSwapSelectionRelation } from '../../queries/swapSelectionRelation';
 import { getHandToSidelineEnergyProfiles } from '../../queries/handToSidelineEnergy';
 import { canMeetFieldSelectionMinimum } from '../../queries/fieldSelectionStatSum';
 import { getRequiredTargetCandidates } from '../../queries/targetSelectionMinimum';
@@ -60,6 +60,8 @@ function canFillTargetGroups(G: GameState, action: EffectAction, pending: Pendin
     const groupAction = withActionFields(action, {
       targetGroups: undefined,
       restrictions: group.restrictions,
+      // Swap relation completion is checked on the grouped action as a whole.
+      ...(action.type === 'swap' ? { selectionRelation: undefined } : {}),
     });
     return (
       getValidTargetsForAction(
@@ -124,52 +126,31 @@ function canMatchSharedAttribute(
 }
 
 /**
- * A grouped `swap` with a selection relation needs one legal pair whose picks
- * come from different groups and satisfy the relation. Without such a pair the
- * selection cannot complete, so the action is skipped instead of prompting.
+ * A `swap` with a selection relation needs one complete selection that fills
+ * every required group (or the single partner plus the implicit source) and
+ * whose swapped pair is legal and satisfies the relation. Otherwise the
+ * selection is skipped instead of prompting.
  */
 function canMatchGroupedSwapRelation(
   G: GameState,
   action: EffectAction,
   pending: PendingAbility,
 ): boolean {
-  if (action.type !== 'swap' || !action.selectionRelation) return true;
-  const groups = action.targetGroups ?? [];
-  if (groups.length < 2) return true;
-
-  const groupCandidates = groups.map((group) => {
-    const groupAction = withActionFields(action, {
-      targetGroups: undefined,
-      selectionRelation: undefined,
-      chosenTargets: undefined,
-      restrictions: group.restrictions,
-    });
-    return getValidTargetsForAction(
+  if (action.type !== 'swap' || !action.selectionRelation || action.target === 'lastChosen') {
+    return true;
+  }
+  return hasCompleteSwapSelectionRelation(
+    G,
+    action,
+    pending.playerId,
+    pending.sourceCardId,
+    pending.context,
+    getValidTargetsForAction(
       G,
-      groupAction,
+      withActionFields(action, { selectionRelation: undefined, chosenTargets: undefined }),
       pending.playerId,
       pending.sourceCardId,
       pending.context,
-    );
-  });
-
-  return groupCandidates.some((firstGroup, firstIndex) =>
-    groupCandidates.some(
-      (laterGroup, laterIndex) =>
-        laterIndex > firstIndex &&
-        firstGroup.some((firstId) =>
-          laterGroup.some(
-            (laterId) =>
-              laterId !== firstId &&
-              !!getLegalSwapPair(G, firstId, laterId, pending.playerId, pending.sourceCardId) &&
-              matchesSelectionRelation(
-                G,
-                action.selectionRelation,
-                [firstId, laterId],
-                pending.context?.turnPlayerId,
-              ),
-          ),
-        ),
     ),
   );
 }

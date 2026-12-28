@@ -28,7 +28,12 @@ import {
   hasRangeTargetGroups,
   matchesAnyRangeTargetGroupWithCapacity,
 } from '../../queries/targetGroups';
-import { GroupedTargetAction, hasActionField, TargetAction } from '../../queries/actionLike';
+import {
+  GroupedTargetAction,
+  hasActionField,
+  TargetAction,
+  withActionFields,
+} from '../../queries/actionLike';
 import { normalizeUnderCardRestrictions } from '../../queries/underCardVisibility';
 import { matchesHandToSidelineRestrictions } from '../../queries/handToSidelineEnergy';
 import { advanceOptionalFallback } from '../pendingAbility/optionalFallback';
@@ -50,7 +55,7 @@ import { hasMandatoryHandMovement } from '../../queries/handDiscardSelection';
 import { hasCommittedOptionalCost } from '../../queries/hasCommittedOptionalCost';
 import { hasMandatoryRaidCompletion } from './raid/mandatoryRaidTrigger';
 import { getValidTargetsForAction } from '../../queries/getValidTargetsForAction';
-import { getLegalSwapPair } from '../../queries/swap';
+import { canCompleteSwapSelectionRelation } from '../../queries/swapSelectionRelation';
 import { isOwnerChosenMove } from '../../queries/isOwnerChosenMove';
 import {
   getRequiredTargetCandidates,
@@ -546,11 +551,13 @@ function getActivePlayerField(G: GameState, playerId?: string) {
 }
 
 /**
- * A grouped `swap` with a selection relation only accepts a later-group pick
- * that shares the relation with the earlier picks and can legally swap with
- * the earlier pick.
+ * A `swap` with a selection relation only accepts a pick that can still lead
+ * to a complete selection whose swapped pair is legal and satisfies the
+ * relation. This covers later-group picks, earlier-group picks that need a
+ * matching partner in a remaining group, and single-partner swaps against the
+ * implicit source.
  */
-function matchesGroupedSwapRelation(
+function matchesSwapSelectionRelationPick(
   G: GameState,
   action: EffectAction,
   card: CardInstance,
@@ -558,20 +565,25 @@ function matchesGroupedSwapRelation(
   playerId: string,
   sourceCardId: string,
 ): boolean {
-  if (action.type !== 'swap' || !action.selectionRelation) return true;
-  if (
-    !targetMatchesSelectionRelation(
-      G,
-      action.selectionRelation,
-      targets,
-      card,
-      G.activeResolution?.context?.turnPlayerId,
-    )
-  ) {
-    return false;
+  if (action.type !== 'swap' || !action.selectionRelation || action.target === 'lastChosen') {
+    return true;
   }
-  return targets.every(
-    (targetId) => !!getLegalSwapPair(G, targetId, card.gameCardId, playerId, sourceCardId),
+  const context = G.activeResolution?.context;
+  return canCompleteSwapSelectionRelation(
+    G,
+    action,
+    targets,
+    card.gameCardId,
+    playerId,
+    sourceCardId,
+    context,
+    getValidTargetsForAction(
+      G,
+      withActionFields(action, { selectionRelation: undefined, chosenTargets: undefined }),
+      playerId,
+      sourceCardId,
+      context,
+    ),
   );
 }
 
@@ -592,7 +604,7 @@ function validateTargetMatch(
   if (targetGroup) {
     return (
       validateExactTargetGroupMatch(G, card, targetGroup, targets, playerId, sourceCardId) &&
-      matchesGroupedSwapRelation(G, action, card, targets, playerId, sourceCardId)
+      matchesSwapSelectionRelationPick(G, action, card, targets, playerId, sourceCardId)
     );
   }
 
@@ -602,6 +614,7 @@ function validateTargetMatch(
 
   return (
     matchesSelectedCardRestrictions(G, card, action, targets, playerId, sourceCardId) &&
+    matchesSwapSelectionRelationPick(G, action, card, targets, playerId, sourceCardId) &&
     targetMatchesSelectionRelation(
       G,
       hasActionField(action, 'selectionRelation') ? action.selectionRelation : undefined,
