@@ -2,9 +2,10 @@ import { z } from 'zod';
 import { CardInstanceRuntimeFieldsSchema } from '../card/schemas';
 import type { CardLocation, CardRegistryGameState } from './cardRegistry';
 
-const LeanCardSchema = CardInstanceRuntimeFieldsSchema.extend({
-  cardsUnder: z.array(z.string().nullable()).optional(),
-});
+const cardsUnder = z.array(z.string().nullable()).optional();
+const LeanCardSchema: z.ZodObject<
+  typeof CardInstanceRuntimeFieldsSchema.shape & { cardsUnder: typeof cardsUnder }
+> = CardInstanceRuntimeFieldsSchema.extend({ cardsUnder });
 
 export type LeanCard = z.infer<typeof LeanCardSchema>;
 export { LeanCardSchema };
