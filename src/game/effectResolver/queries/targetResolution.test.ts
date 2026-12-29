@@ -78,7 +78,7 @@ describe('Target Resolution Queries', () => {
     expect(targets).not.toContain('of1');
   });
 
-  it('admits an owner-chosen move through choose protection but respects move protection', () => {
+  it('allows either chooser to select return-immune cards and respects who is barred from choosing', () => {
     const chooseProtected = createTestCard({
       gameCardId: 'choose-protected',
       abilities: [
@@ -115,10 +115,13 @@ describe('Target Resolution Queries', () => {
       destinationZone: 'hand',
     };
 
-    expect(getValidTargetsForAction(state, action, '0', 'c1')).toEqual(['choose-protected']);
+    expect(getValidTargetsForAction(state, action, '0', 'c1')).toEqual([
+      'choose-protected',
+      'move-protected',
+    ]);
     expect(
       getValidTargetsForAction(state, { ...action, target: 'opponentChoice' }, '0', 'c1'),
-    ).toEqual([]);
+    ).toEqual(['move-protected']);
   });
 
   it('getValidTargetsForAction for opponentDecision should find targets in energy line by default', () => {
