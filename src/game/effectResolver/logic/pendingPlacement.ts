@@ -1,3 +1,4 @@
+import { placementSuspension, placementCause, carryPlacementOwner } from './placementSave';
 import type { GameState } from '@core-types';
 import type { PlacementOwner } from '../../../types/gameState/resolution/activeResolution';
 import type { ResolutionResult } from '../types';
@@ -17,7 +18,11 @@ import { getPendingDeRaidAction, resumeFieldPlacementDeRaid } from '../../action
 import { suspendedMovement } from '../../movement/continuations';
 import { returnStagedWindowCard } from '../../movement/windows';
 import { reviseResolutionDecision } from './resolutionDecision';
-import { matchesPlacementAction, setPendingPlacementResult } from './placementActionContinuation';
+import {
+  matchesPlacementAction,
+  setPendingPlacementResult,
+  validPlacementSuspension,
+} from './placementActionContinuation';
 import { isFieldMoveReplacement } from '../queries/isFieldMoveReplacement';
 import { triggerAbilities } from './triggerAbility';
 import { queuePlayedTriggerGroups } from './playTriggerOrdering';
@@ -45,6 +50,7 @@ export function retainPendingPlayOnOverflow(
   ) {
     return;
   }
+  carryPlacementOwner(G, pending);
   replacement.autoPlacement = pending.autoPlacement;
   replacement.validDestinations = pending.validDestinations;
   replacement.remainingCardIds = pending.remainingCardIds;
@@ -65,8 +71,8 @@ export function retainPendingPlayOnOverflow(
 /** Guard before costs, field removal, movement, or cancellation mutate the state. */
 export function canCompletePendingPlacement(G: GameState, pending: PendingPlacement): boolean {
   if (G.pendingPlayCard !== pending) return false;
-  const owner = G.activeResolution?.suspendedPlacement;
-  return !owner || matchesPlacementAction(G, owner);
+  const owner = placementSuspension(G);
+  return !owner || validPlacementSuspension(G, owner);
 }
 
 /** Report only committed movement; saved selections are consumed by completion once. */
@@ -123,9 +129,9 @@ function resumePlacedMovement(
         deRaid,
         continuation,
         placedCount,
-        createPlacementResolverContext(G, continuation, pending.zoneChangeCause),
+        createPlacementResolverContext(G, continuation, placementCause(pending)),
       )
-    : resumeFieldPlacementMoveToZone(G, continuation, placedCount, pending.zoneChangeCause);
+    : resumeFieldPlacementMoveToZone(G, continuation, placedCount, placementCause(pending));
   if (typeof result === 'object') return result;
   if (!matchesPlacementAction(G, continuation)) {
     return { status: 'INVALID', playerId: continuation.resolverPlayerId };
@@ -186,7 +192,7 @@ function finishPendingPlay(
   pending: PendingPlacement,
   resultCount: number | undefined,
 ): void {
-  const owner = G.activeResolution?.suspendedPlacement;
+  const owner = placementSuspension(G);
   if (owner) {
     completePlacementAction(G, owner, resultCount ?? 0);
   }

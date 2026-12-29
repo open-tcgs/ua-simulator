@@ -1,5 +1,9 @@
+import { placementCause } from './placementSave';
 import type { EffectAction, GameState } from '@core-types';
-import type { PlacementOwner } from '../../../types/gameState/resolution/activeResolution';
+import type {
+  PlacementOwner,
+  SuspendedMovement,
+} from '../../../types/gameState/resolution/activeResolution';
 import type { ResolutionResult } from '../types';
 
 /** Capture ownership before an action can suspend. Never infer ownership at completion. */
@@ -30,6 +34,21 @@ export function matchesPlacementAction(G: GameState, owner: PlacementOwner): boo
     active.playerId === owner.resolverPlayerId &&
     active.ability?.id === owner.abilityId &&
     active.ability?.actions[owner.actionIndex]?.type === owner.actionType
+  );
+}
+
+export function validPlacementSuspension(
+  G: GameState,
+  owner: PlacementOwner | SuspendedMovement,
+): boolean {
+  if (!matchesPlacementAction(G, owner)) return false;
+  if (!('remainingTargetIds' in owner)) return true;
+  if (!Array.isArray(owner.remainingTargetIds) || !Number.isInteger(owner.runningCount))
+    return false;
+  return (
+    owner.actionType === 'deRaid' ||
+    !owner.remainingTargetIds.length ||
+    !!(G.pendingPlayCard && placementCause(G.pendingPlayCard))
   );
 }
 

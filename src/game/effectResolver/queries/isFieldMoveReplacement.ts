@@ -1,3 +1,4 @@
+import { isSavedMovement } from '../logic/placementSave';
 import type { GameState } from '@core-types';
 
 /**
@@ -6,7 +7,7 @@ import type { GameState } from '@core-types';
 export function isFieldMoveReplacement(
   pendingPlayCard: GameState['pendingPlayCard'] | undefined,
 ): boolean {
-  return pendingPlayCard?.placementKind === 'movement';
+  return pendingPlayCard?.placementKind === 'movement' || isSavedMovement(pendingPlayCard);
 }
 
 export function isRequiredFieldMovement(pending: GameState['pendingPlayCard']): boolean {

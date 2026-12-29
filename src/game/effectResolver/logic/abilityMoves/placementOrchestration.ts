@@ -1,3 +1,4 @@
+import { placementCause, placementSuspension } from '../placementSave';
 import { suspendedMovement } from '../../../movement/continuations';
 import { Immer } from 'immer';
 import { finishEnergyReplacement, resumeFailedEnergyReplacement } from './moveReplacement';
@@ -120,7 +121,7 @@ function canPlacePendingCard(
     const pending = G.pendingPlayCard!;
     const deRaid = getPendingDeRaidAction(G);
     if (deRaid && !hasLivePendingRaidBase(G, pending, deRaid)) return false;
-    return canPlaceFieldMovement(G, card, playerId, placement, pending.zoneChangeCause);
+    return canPlaceFieldMovement(G, card, playerId, placement, placementCause(pending));
   }
   return canPlacePendingEffectPlay(G, card, playerId, placement);
 }
@@ -175,7 +176,7 @@ export function canCancelFieldReplacement(G: GameState): boolean {
 function hasCommittedPlacement(G: GameState): boolean {
   if (hasCommittedOptionalCost(G)) return true;
   const pending = G.pendingPlayCard;
-  const owner = G.activeResolution?.suspendedPlacement;
+  const owner = placementSuspension(G);
   if (!pending?.targetZone || !owner || pending.cardId !== owner.sourceCardId) return false;
   // The action can own this replacement only after its prerequisite count passed.
   return isCountGatedSelfPlay(
@@ -356,14 +357,14 @@ function resolveBatchFieldReplacement(
   targetId: string,
   acceptedRemoval?: boolean,
 ): ResolutionResult | typeof INVALID_MOVE {
-  const cause = pending.zoneChangeCause;
+  const cause = placementCause(pending);
   if (!cause || !getLineBatchReplacementTargets(G)?.includes(targetId)) return INVALID_MOVE;
   const offer = offerLineOverflowReplacement(G, targetId, acceptedRemoval);
   if (offer) return offer;
-  const { context: activeContext, suspendedPlacement } = G.activeResolution ?? {};
+  const activeContext = G.activeResolution?.context;
   const context = {
     executeActions,
-    resolvingPlayerId: suspendedPlacement?.resolverPlayerId,
+    resolvingPlayerId: placementSuspension(G)?.resolverPlayerId,
     sourceAbilityId: cause.sourceAbilityId,
     sourceTiming: cause.timing,
     triggerContext: activeContext,
@@ -546,7 +547,7 @@ function replaceForPendingPlacement(
     pending.cardId,
     playerId,
     pending.originalPlayMode,
-    pending.zoneChangeCause,
+    placementCause(pending),
   );
   if (pending.energyReplacement) {
     return settleEnergyOverflow(G, pending.energyReplacement, displacement, cause, acceptedRemoval);
@@ -638,7 +639,7 @@ function completeMovementPlacement(
   zone: 'frontLine' | 'energyLine',
 ): ResolutionResult | typeof INVALID_MOVE {
   const eventCountBefore = G.turnHistory.events.length;
-  const cause = pending.zoneChangeCause;
+  const cause = placementCause(pending);
   const result = moveCardInGameState(
     G,
     pending.cardId,

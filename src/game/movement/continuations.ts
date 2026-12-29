@@ -1,3 +1,4 @@
+import { placementSuspension } from '../effectResolver/logic/placementSave';
 import type { GameState } from '../../types/gameState/state';
 import type { PendingMoveReplacement } from '../../types/gameState/resolution/pendingMoveReplacement';
 import type { SuspendedMovement } from '../../types/gameState/resolution/activeResolution';
@@ -56,7 +57,7 @@ export function storeReplacementFieldPlacementBatch(
 }
 
 export function suspendedMovement(G: GameState): SuspendedMovement | undefined {
-  const owner = G.activeResolution?.suspendedPlacement;
+  const owner = placementSuspension(G);
   return owner && 'requestedDestination' in owner ? owner : undefined;
 }
 

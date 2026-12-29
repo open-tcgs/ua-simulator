@@ -203,7 +203,9 @@ extra authored conditions to simulate this timing.
   For a batch it also tracks completed moves and remaining targets. Each
   resumed move uses `pendingPlayCard.zoneChangeCause` to preserve the original
   timing, ability, player and batch. Cancelling a placement skips that card
-  without repeating earlier moves.
+  without repeating earlier moves. The resolver also reads older saves with
+  the action or batch cursor on the pending card. A missing cause blocks
+  resumption when a move still has targets to process.
 - `moveToZone.saveDisplacedResultAs` records the cards the line's owner placed
   into removal to make room when the move lands on a full line. Gate "if no card
   was placed into removal due to this move" with `savedResultCount` `== 0` on that

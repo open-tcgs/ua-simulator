@@ -168,12 +168,10 @@ type ZoneMovement = {
   context?: ResolverContext;
   moveLocation?: 'top' | 'bottom';
   faceUpTopCard?: boolean;
-  movementBatchId: string;
   action?: MoveToZoneAction;
-  movementCause?: ZoneChangeCause;
   isAreaEffect?: boolean;
   resultCount?: number;
-};
+} & ({ movementBatchId: string } | { movementCause: ZoneChangeCause });
 
 export function moveTargetCards(
   G: GameState,
@@ -242,14 +240,15 @@ function moveTargetCard(
   const eventStart = G.turnHistory.events.length;
   const bpBeforeMove = getPreMovePower(G, id, context);
   const cause =
-    movement.movementCause ??
-    buildAbilityMoveCause(
-      destination,
-      sourceCardId,
-      movement.movementBatchId,
-      { ...context, resolvingPlayerId: context?.resolvingPlayerId ?? movement.playerId },
-      findResolvingCardId(G, id),
-    );
+    'movementCause' in movement
+      ? movement.movementCause
+      : buildAbilityMoveCause(
+          destination,
+          sourceCardId,
+          movement.movementBatchId,
+          { ...context, resolvingPlayerId: context?.resolvingPlayerId ?? movement.playerId },
+          findResolvingCardId(G, id),
+        );
   const saveBase = captureRaidBaseResult(G, action, id);
   const result = applyZoneMove(G, id, destination, movement, cause);
   if (result) {
@@ -395,13 +394,16 @@ function isMovementAreaEffect(action?: EffectAction): boolean {
 export function resumeFieldPlacementMoveToZone(
   G: GameState,
   continuation: SuspendedMovement,
-  placedCount: 0 | 1 = 1,
-  cause?: ZoneChangeCause,
+  placedCount: 0 | 1,
+  cause: ZoneChangeCause | undefined,
 ): number | ResolutionResult {
   if (!matchesPlacementAction(G, continuation)) {
     return { status: 'INVALID', playerId: continuation.resolverPlayerId };
   }
 
+  const count = continuation.runningCount + placedCount;
+  if (!continuation.remainingTargetIds.length) return continuation.resultCount ?? count;
+  if (!cause) return { status: 'INVALID', playerId: continuation.resolverPlayerId };
   const ctx = createPlacementResolverContext(G, continuation, cause);
   const action = G.activeResolution?.ability?.actions[continuation.actionIndex];
   return moveTargetCards(
@@ -415,13 +417,12 @@ export function resumeFieldPlacementMoveToZone(
       context: ctx,
       moveLocation: continuation.moveLocation,
       faceUpTopCard: continuation.faceUpTopCard,
-      movementBatchId: cause?.movementBatchId ?? '',
       action: action?.type === 'moveToZone' ? action : undefined,
       movementCause: cause,
       isAreaEffect: isMovementAreaEffect(action),
       resultCount: continuation.resultCount,
     },
-    continuation.runningCount + placedCount,
+    count,
   );
 }
 

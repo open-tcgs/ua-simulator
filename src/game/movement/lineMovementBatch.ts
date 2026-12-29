@@ -1,3 +1,4 @@
+import { carryPlacementOwner } from '../effectResolver/logic/placementSave';
 import type { EffectAction, GameState, ZoneChangeCause } from '@core-types';
 import type { MoveToZoneAction } from '../../types/actions/moveToZone';
 import type { PendingLineMovementBatch } from '../../types/gameState/resolution/pendingPlayCard';
@@ -155,6 +156,7 @@ export function resolveLineMovementBatch(
   );
   const pending = G.pendingPlayCard!;
   pending.lineMovementBatch = batch;
+  carryPlacementOwner(G, previous);
   if (previous?.resolutionDecision) {
     pending.resolutionDecision = reviseResolutionDecision(previous.resolutionDecision);
   }

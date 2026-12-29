@@ -1,3 +1,6 @@
+import { resumeFieldPlacementMoveToZone, moveToZoneHandler } from '../../actions/moveToZone';
+import { suspendedMovement } from '../../movement/continuations';
+import type { MoveToZoneAction } from '@core-types';
 import { executeActions } from '../execute';
 import { describe, expect, it } from 'vitest';
 import { createTestAbility, createTestCard, createTestGameState } from '../../test/factories';
@@ -227,17 +230,94 @@ describe('pending placement lifecycle', () => {
     },
   );
 
-  it('blocks executor re-entry and rejects a changed action before mutating the field', () => {
+  it('returns the prompt only for the suspended request and leaves the full field intact', () => {
     const G = makeInterruptedPlay();
-    const active = G.activeResolution!;
-    const run = () => executeActions(G, active.ability!.actions, 'incoming', '0');
+    G.playerField.frontLine = Array.from({ length: 4 }, (_, i) =>
+      createTestCard({ gameCardId: `occupant-${i}` }),
+    );
+    const actions = G.activeResolution!.ability!.actions;
     const before = structuredClone(G);
-    expect(run()).toMatchObject({ status: 'WAITING_FOR_INPUT', stage: 'pickFieldReplacement' });
+    expect(executeActions(G, structuredClone(actions), 'incoming', '0')).toMatchObject({
+      status: 'WAITING_FOR_INPUT',
+      stage: 'pickFieldReplacement',
+    });
     expect(G).toEqual(before);
-    active.ability!.actions[0] = { type: 'draw', count: 1 };
-    expect(run()).toMatchObject({ status: 'INVALID' });
+    expect(executeActions(G, [actions[1]], 'incoming', '0')).toMatchObject({ status: 'INVALID' });
+    expect(executeActions(G, [], 'incoming', '0')).toMatchObject({ status: 'INVALID' });
+    expect(
+      executeActions(
+        G,
+        [{ type: 'playCard', target: 'self', destinationZone: 'energyLine' }],
+        'incoming',
+        '0',
+      ),
+    ).toMatchObject({ status: 'INVALID' });
+    expect(executeActions(G, actions, 'other', '0')).toMatchObject({ status: 'INVALID' });
+    expect(executeActions(G, actions, 'incoming', '1')).toEqual({
+      status: 'INVALID',
+      playerId: '1',
+    });
+    expect(G).toEqual(before);
+
+    actions[0] = { type: 'draw', count: 1 };
+    const changed = structuredClone(G);
+    expect(executeActions(G, actions, 'incoming', '0')).toMatchObject({ status: 'INVALID' });
     expect(canCompletePendingPlacement(G, G.pendingPlayCard!)).toBe(false);
-    expect(G.playerField.hand.map((card) => card.gameCardId)).toEqual(['incoming']);
+    expect(G).toEqual(changed);
+  });
+
+  it.each(['actionContinuation', 'fieldPlacementContinuation'])(
+    'rejects a stale saved %s before automatic play, cancellation or placement',
+    (key) => {
+      const G = makeInterruptedPlay();
+      const active = G.activeResolution!;
+      const pending = G.pendingPlayCard!;
+      Object.assign(pending, {
+        [key]: {
+          ...active.suspendedPlacement,
+          sourceCardId: 'stale',
+          remainingTargetIds: ['next'],
+          runningCount: 1,
+        },
+        autoPlacement: 'frontLine',
+      });
+      delete active.suspendedPlacement;
+      const before = structuredClone(G);
+      expect(handleCheckPendingPlay(G, '0')).toMatchObject({ status: 'INVALID' });
+      expect(executeActions(G, active.ability!.actions, 'incoming', '0')).toMatchObject({
+        status: 'INVALID',
+      });
+      expect(cancelPendingPlayCard(G, '0')).toBe('INVALID_MOVE');
+      expect(cancelFieldReplacement(G, pending.resolutionDecision)).toBe('INVALID_MOVE');
+      expect(replaceFieldCard(G, 'occupant', pending.resolutionDecision)).toBe('INVALID_MOVE');
+      expect(resolveCardPlacement(G, '0', 'frontLine')).toBe('INVALID_MOVE');
+      expect(G).toEqual(before);
+    },
+  );
+
+  it('rejects a missing cause before displacing a card or moving the batch suffix', () => {
+    const { G, host } = makeRaidBasePlacement();
+    const action: MoveToZoneAction = {
+      type: 'moveToZone',
+      target: 'self',
+      destinationZone: 'energyLine',
+    };
+    G.activeResolution!.ability!.actions[0] = action;
+    G.playerField.frontLine.push(createTestCard({ gameCardId: 'next' }));
+    expect(moveToZoneHandler(G, action, host.gameCardId, '0', 0)).toMatchObject({
+      stage: 'pickFieldReplacement',
+    });
+    const movement = suspendedMovement(G)!;
+    movement.remainingTargetIds = ['next'];
+    const pending = G.pendingPlayCard!;
+    expect(pending.zoneChangeCause?.movementBatchId).toBeTruthy();
+    delete pending.zoneChangeCause;
+    const before = structuredClone(G);
+    expect(replaceFieldCard(G, 'energy-0', pending.resolutionDecision)).toBe('INVALID_MOVE');
+    expect(resumeFieldPlacementMoveToZone(G, movement, 1, undefined)).toMatchObject({
+      status: 'INVALID',
+    });
+    expect(G).toEqual(before);
   });
 
   it('records a committed placement and advances only its captured action once', () => {

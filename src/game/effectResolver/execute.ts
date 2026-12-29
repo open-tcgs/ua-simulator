@@ -1,4 +1,5 @@
-import { matchesPlacementAction } from './logic/placementActionContinuation';
+import { placementSuspension } from './logic/placementSave';
+import { validPlacementSuspension } from './logic/placementActionContinuation';
 import { EffectAction, GameEvent, GameState } from '@core-types';
 import type { AbilityTiming } from '../../types/abilities/timing';
 import { logger } from '@engine/utils';
@@ -22,11 +23,46 @@ import { assignedTargetGroups } from './queries/targetGroups';
 import { isInteractiveAction } from './logic/interactiveActions';
 import { trackMovementEvent } from './mutators/trackMovementEvent';
 
-function suspendedPlacementResult(G: GameState, playerId: string): ResolutionResult | undefined {
-  const suspension = G.activeResolution?.suspendedPlacement;
-  if (!suspension) return;
+// Compare authored action data across serialization, ignoring object key order.
+function actionKey(actions: EffectAction[]): string {
+  return JSON.stringify(actions, (_, value: unknown) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    const record = value as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.keys(record)
+        .sort()
+        .map((key) => [key, record[key]]),
+    );
+  });
+}
+
+function matchesRetry(
+  G: GameState,
+  owner: NonNullable<ReturnType<typeof placementSuspension>>,
+  actions: EffectAction[],
+  sourceCardId: string,
+  playerId: string,
+): boolean {
+  const active = G.activeResolution!;
+  if (sourceCardId !== owner.sourceCardId || playerId !== owner.resolverPlayerId) return false;
+  if (!validPlacementSuspension(G, owner)) return false;
+  // The action loop passes one action. Direct callers can retry the whole ability.
+  const authored = active.ability!.actions;
+  const expected = actions.length === 1 ? [authored[owner.actionIndex]] : authored;
+  return actions.length === expected.length && actionKey(actions) === actionKey(expected);
+}
+
+function suspendedPlacementResult(
+  G: GameState,
+  actions: EffectAction[],
+  sourceCardId: string,
+  playerId: string,
+): ResolutionResult | undefined {
   const pending = G.pendingPlayCard;
-  if (!pending || !matchesPlacementAction(G, suspension)) return { status: 'INVALID', playerId };
+  const owner = placementSuspension(G);
+  if (!owner) return;
+  if (!pending || !matchesRetry(G, owner, actions, sourceCardId, playerId))
+    return { status: 'INVALID', playerId };
   return {
     status: 'WAITING_FOR_INPUT',
     stage: pending.targetZone ? 'pickFieldReplacement' : 'resolveAbilities',
@@ -42,7 +78,7 @@ export function executeActions(
   initialCount: number = 0,
   context?: TriggerContext,
 ): number | ResolutionResult {
-  const blocked = suspendedPlacementResult(G, playerId);
+  const blocked = suspendedPlacementResult(G, actions, sourceCardId, playerId);
   if (blocked) return blocked;
   let lastActionResultCount = initialCount;
   let actionContext = context;
