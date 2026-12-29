@@ -149,6 +149,43 @@ describe('game lint configuration', () => {
     expect(await errors(source)).toEqual([]);
   });
 
+  it.each([
+    'const field = getPlayerField(G, playerId); const { hand } = field; hand.pop();',
+    'const field = getPlayerField(G, id); const alias = field; const { hand } = alias; hand.pop();',
+    'const cards = field.hand; const { hand } = { hand: cards }; hand.pop();',
+    'const preview = { hand: [] }; Object.assign(preview, patch, { hand: [] }); preview.hand.pop();',
+  ])('retains live or unknown writes through %s', async (source) => {
+    expect(await errors(source)).toEqual(['movement/no-direct-zone-writes']);
+  });
+
+  it.each([
+    'const cards = []; const { hand } = { hand: cards }; hand.reverse();',
+    'const cards = []; const preview = { hand: cards }; preview.hand.pop();',
+    'const cards = []; const preview = { hand: [] }; preview.hand = cards; preview.hand.pop();',
+    'const cards = []; const preview = { hand: [] }; Object.assign(preview, { hand: cards }); preview.hand.pop();',
+    'const preview = { hand: [] }; Object.assign(preview, { hand: field.hand }); preview.hand = []; preview.hand.pop();',
+    'const preview = { hand: [] }; Object.assign(preview, { hand: field.hand }, { hand: [] }); preview.hand.pop();',
+  ])('recognizes a detached replacement through %s', async (source) => {
+    expect(await errors(source)).toEqual([]);
+  });
+
+  it.each([
+    ['const cards = preview.hand; preview.hand = field.hand;', 0],
+    ['const { hand: cards } = preview; preview.hand = field.hand;', 0],
+    ['preview.hand = field.hand; const cards = preview.hand;', 1],
+    ['preview.hand = field.hand; const cards = preview.hand; preview.hand = [];', 1],
+  ])('preserves the array captured by %s', async (capture, count) => {
+    const source = `export function submitDeck(field) {
+      const preview = { hand: [...field.hand] };
+      ${capture}
+      function reorder() { cards.reverse(); }
+      reorder();
+    }`;
+    expect(await errors(source, 'moves/setup.ts')).toEqual(
+      Array(count).fill('movement/no-direct-zone-writes'),
+    );
+  });
+
   it('applies the same writer exemptions to Object.assign', async () => {
     const src = 'export function submitDeck(field) { Object.assign(field, { deck: [] }); }';
     expect(await errors(src, 'moves/setup.ts')).toEqual([]);
