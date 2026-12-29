@@ -126,12 +126,14 @@ function expectCardConservation(
   for (const id of lookedIds) {
     expect(containers.flat().filter((card) => card.gameCardId === id)).toHaveLength(1);
   }
+  // The on-play draw takes the first card after the window returns to the deck.
+  const drawn = extracted && !withoutPlay ? 1 : 0;
   expect(
-    field.deck
-      .concat(field.hand)
-      .filter((card) => remaining.includes(card.gameCardId))
-      .map((card) => card.gameCardId),
-  ).toEqual([...remaining].reverse());
+    field.hand.filter((card) => remaining.includes(card.gameCardId)).map((card) => card.gameCardId),
+  ).toEqual(remaining.slice(0, drawn));
+  expect(
+    field.deck.filter((card) => remaining.includes(card.gameCardId)).map((card) => card.gameCardId),
+  ).toEqual(remaining.slice(drawn).reverse());
 }
 
 describe('deck-window extraction through public moves', () => {

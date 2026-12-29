@@ -97,6 +97,16 @@ describe('Life sideline after a Draw Trigger', () => {
     });
     expect(CardAbilitySchema.safeParse({ ...ability, optional: false }).success).toBe(false);
     expect(CardAbilitySchema.safeParse({ ...ability, cost: { ap: 1 } }).success).toBe(false);
+    const declined = setup(ability);
+    const hand = declined.d.field('1').hand.length;
+    await declined.d.resolveDirectAttack(declined.attack, declined.life);
+    await declined.d.confirmOptional(false, '1');
+    expect(declined.d.G.pendingAbilities[0]?.ability.id).toBe(ability.id);
+    await declined.d.confirmOptional(false, '1');
+    expect(declined.d.field('1').hand).toHaveLength(hand);
+    expect(declined.d.G.turnHistory.usedAbilities).not.toContain(ability.id);
+    expect(declined.d.G.pendingAbilities).toHaveLength(0);
+
     const { d, attack, life } = setup(ability);
     const before = d.field('1').hand.length;
     await d.resolveDirectAttack(attack, life);

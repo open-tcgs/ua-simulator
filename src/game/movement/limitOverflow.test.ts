@@ -77,6 +77,8 @@ describe('printed hand and line overflow destination', () => {
     );
     expect(G.playerTwoField.sidelined.map((card) => card.gameCardId)).toEqual(['leaving']);
     expect(G.playerTwoField.energyLine.map((card) => card.gameCardId)).toContain('moving');
+    expect(G.playerTwoField.energyLine).toHaveLength(4);
+    expect(G.playerTwoField.frontLine).toEqual([]);
     expect(G.playerField.sidelined).toEqual([]);
   });
 
@@ -95,6 +97,7 @@ describe('printed hand and line overflow destination', () => {
     const field = createTestGameState().playerField;
     field.hand = [okabe('kept'), okabe('excess')];
     discardHandToLimit(field, 1);
+    expect(field.hand).toHaveLength(1);
     expect(field.hand[0].gameCardId).toBe('kept');
     expect(field.sidelined[0]?.gameCardId).toBe('excess');
   });

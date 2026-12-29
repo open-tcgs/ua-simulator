@@ -139,6 +139,7 @@ describe('optional ally sideline replacement', () => {
   it('declines the first departure and redirects an unraided second ally', async () => {
     const d = await threaten({}, 'sidelined', true);
     await d.declineMoveReplacement('1');
+    expect(d.isInZone('top', 'sidelined', '1')).toBe(true);
     expect(d.isInZone('base', 'sidelined', '1')).toBe(true);
     expect(d.resolution?.pendingMoveReplacement?.originalMove.cardId).toBe('other');
     await d.acceptMoveReplacement('other', '1');

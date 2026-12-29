@@ -96,29 +96,31 @@ describe('distinct effective card names through public plays', () => {
   });
 
   it('counts an active replacement instead of its printed name and any lookup aliases', async () => {
-    const driver = setup();
-    addSquadMember(driver, 'Kyouka Uzen');
-    driver.addCard(
-      createTestCard({
-        name: 'Kyouka Uzen',
-        affinities: squad,
-        aliases: ['Lookup Kyouka'],
-        abilities: [
-          {
-            id: 'conditional-name',
-            timing: 'continuous',
-            conditions: [{ type: 'zoneCheck', value: 'energyLine' }],
-            nameReplacement: { name: 'Nei Ookawamura' },
-            actions: [],
-          },
-        ],
-      }),
-      { zone: 'energyLine' },
-    );
-    const source = addDualNameSource(driver, effectiveNames);
+    for (const otherName of ['Kyouka Uzen', 'Nei Ookawamura']) {
+      const driver = setup();
+      addSquadMember(driver, otherName);
+      driver.addCard(
+        createTestCard({
+          name: 'Kyouka Uzen',
+          affinities: squad,
+          aliases: ['Lookup Kyouka'],
+          abilities: [
+            {
+              id: 'conditional-name',
+              timing: 'continuous',
+              conditions: [{ type: 'zoneCheck', value: 'energyLine' }],
+              nameReplacement: { name: 'Nei Ookawamura' },
+              actions: [],
+            },
+          ],
+        }),
+        { zone: 'energyLine' },
+      );
+      const source = addDualNameSource(driver, effectiveNames);
 
-    expect((await driver.playCard(source, 'energyLine')).applied).toBe(true);
-    expect(driver.isInZone('proof-draw', 'hand', '0')).toBe(true);
+      expect((await driver.playCard(source, 'energyLine')).applied).toBe(true);
+      expect(driver.isInZone('proof-draw', 'hand', '0')).toBe(otherName === 'Kyouka Uzen');
+    }
   });
 
   it.each([

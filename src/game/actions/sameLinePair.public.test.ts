@@ -170,6 +170,11 @@ describe('simultaneous line movement from a saved same-line pair', () => {
       (e) => e.type === 'movedToZone' && e.from === 'frontLine',
     );
     expect(moved).toHaveLength(2);
+    expect(moved.map((e) => e.type === 'movedToZone' && e.cardId).sort()).toEqual([
+      'anchor',
+      'partner',
+    ]);
+    expect(moved[0]).toMatchObject({ zoneChangeCause: { movementBatchId: expect.any(String) } });
     expect(
       new Set(moved.map((e) => e.type === 'movedToZone' && e.zoneChangeCause?.movementBatchId))
         .size,

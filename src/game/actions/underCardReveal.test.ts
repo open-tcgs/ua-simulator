@@ -222,7 +222,12 @@ describe('reveal', () => {
       },
     };
     expect(revealHandler(G, action, 'source', '0', 0, context)).toBe(0);
-    expect(G.playerField.sidelined.map((card) => card.gameCardId)).toEqual(['guarded-card']);
+    expect(G.publicReveals).toEqual([]);
+    expect(G.activeResolution?.savedActionResults?.departed).toEqual([]);
+    expect(G.playerField.sidelined[0]).toMatchObject({
+      gameCardId: 'guarded-card',
+      visibility: 'private',
+    });
   });
 
   it('rejects a host filter for reveals outside an under-card selection', () => {
@@ -412,6 +417,7 @@ describe('reveal', () => {
     );
 
     expect(revealed).toBe(1);
+    expect(G.publicReveals.map(({ cardId }) => cardId)).toEqual(['under-rakuzaichi']);
     expect(G.playerField.frontLine[1]?.cardsUnder?.map((card) => card.gameCardId)).toContain(
       'under-rakuzaichi',
     );

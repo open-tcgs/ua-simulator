@@ -80,15 +80,13 @@ describe('mandatory instance-scoped Activate Main menus', () => {
     expect(driver.findCard(first)?.restForDuration).toBe(0);
 
     const eventCount = driver.G.turnHistory.events.length;
-    const applied = await driver.activateMainAbility(first, menu.id).then(
-      (result) => result.applied,
-      () => false,
+    await expect(driver.activateMainAbility(first, menu.id)).rejects.toThrow(
+      /activateMainAbility.*illegal/,
     );
     expect({
-      applied,
       restForDuration: driver.findCard(first)?.restForDuration,
       addedEvents: driver.G.turnHistory.events.slice(eventCount).map((event) => event.type),
-    }).toEqual({ applied: false, restForDuration: 0, addedEvents: [] });
+    }).toEqual({ restForDuration: 0, addedEvents: [] });
 
     await driver.activateMainAbility(other, menu.id);
     await driver.pickChoice('first');

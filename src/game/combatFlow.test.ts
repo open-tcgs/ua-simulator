@@ -165,7 +165,9 @@ describe('Bug Reproduction: Player 1 Blocking', () => {
     p0.moves.endTurn();
 
     p1.moves.attack(0);
+    expect(p1.store.getState().G.combatState.phase).toBe('LIFE_TARGETING');
     p1.moves.targetLife(0);
+    expect(p0.store.getState().G.playerField.life).toHaveLength(1);
 
     const state = p0.store.getState();
     const activePlayers = state.ctx.activePlayers;

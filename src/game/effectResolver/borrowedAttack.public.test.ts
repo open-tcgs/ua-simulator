@@ -166,7 +166,9 @@ async function chooseRaidDonor({
   if (borrowerRaids) await driver.raidCard(borrower, 'borrower-base', 'frontLine');
   if (donorRaids) await driver.raidCard(donor, 'donor-base', 'energyLine');
   await driver.attack(borrower);
-  await driver.pickTargets([donor]);
+  expect(driver.resolution?.validTargets).toContain(donor);
+  expect((await driver.pickTargets([donor])).applied).toBe(true);
+  expect(driver.resolution?.validTargets ?? []).not.toContain(donor);
   return { driver, borrower, donor };
 }
 
@@ -234,6 +236,7 @@ describe('borrowed When Attacking abilities through a public attack', () => {
     });
     expect(driver.findCard(borrower)?.isRaided).toBe(true);
     expect(driver.findCard(donor)?.isRaided).toBe(false);
+    expect(driver.G.combatState.phase).toBe('LIFE_TARGETING');
     expect(driver.resolution?.isPayingCost).toBeFalsy();
     expect(driver.G.combatState.lifeToTarget).toBe(1);
     expect(driver.findCard(borrower)?.cardsUnder?.map((card) => card.gameCardId)).toContain(
@@ -272,6 +275,7 @@ describe('borrowed When Attacking abilities through a public attack', () => {
       donorRaids: true,
       borrowerHasFaceDown: false,
     });
+    expect(driver.G.combatState.phase).toBe('LIFE_TARGETING');
     expect(driver.resolution?.isPayingCost).toBeFalsy();
     expect(driver.G.combatState.lifeToTarget).toBe(1);
     expect(driver.findCard(donor)?.cardsUnder?.map((card) => card.gameCardId)).toContain(

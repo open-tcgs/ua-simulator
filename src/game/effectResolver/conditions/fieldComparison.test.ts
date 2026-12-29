@@ -132,6 +132,7 @@ describe('fieldComparisonHandler', () => {
       operator: '<=',
       value: 'energyAvailable',
     };
+    expect(fieldComparisonHandler(createGameState(5, 5, 0, 0), condition, '', '0')).toBe(true);
     expect(fieldComparisonHandler(G, condition, '', '0')).toBe(true);
   });
 

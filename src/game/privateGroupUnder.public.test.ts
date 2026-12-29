@@ -47,7 +47,9 @@ describe('private group under transfer public path', () => {
     expect((await driver.confirmAbilityTargets()).applied).toBe(true);
 
     expect(driver.field('0').frontLine.map((card) => card.gameCardId)).toEqual(['transfer-source']);
-    expect(driver.field('0').frontLine[0]?.cardsUnder?.map((card) => card.gameCardId)).toEqual([
+    const children = driver.field('0').frontLine[0]?.cardsUnder;
+    expect(children?.map((card) => card.visibility)).toEqual(['private', 'private', 'private']);
+    expect(children?.map((card) => card.gameCardId)).toEqual([
       'transfer-host',
       'private-a',
       'private-b',

@@ -3,6 +3,7 @@ import { createTestCard, GameTestDriver } from '../test';
 import type { EffectAction } from '../../types/actions/publicTypes';
 import { ModifyNextBpRangeActionSchema } from '../../types/actions/modifyNextBpRange';
 
+import { getOperationFieldEffects } from './operationFieldEffects';
 const turnRange = {
   type: 'modifyNextBpRange',
   amount: 1000,
@@ -66,7 +67,10 @@ it('applies a resolved Event to multiple separate choices and expires on the nex
     await d.pickTargets([id]);
     expect(d.isInZone(id, 'sidelined', '1')).toBe(true);
   }
+  expect(getOperationFieldEffects(d.G, 'bpRangeModifier', '0')).toHaveLength(1);
   await d.advanceTurn('0');
+  expect(d.ctx.currentPlayer).toBe('1');
+  expect(getOperationFieldEffects(d.G, 'bpRangeModifier', '0')).toEqual([]);
   await d.advanceTurn('1');
   await d.activateMainAbility('source');
   expect(d.resolution?.validTargets).toEqual(['printed']);

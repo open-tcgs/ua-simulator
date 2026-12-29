@@ -35,6 +35,7 @@ describe('reveal movement contracts', () => {
         resultCount: 2,
       });
       const batch = driver.G.pendingPlayCard?.zoneChangeCause?.movementBatchId;
+      expect(batch).toEqual(expect.any(String));
       if (cancelFirst) {
         await driver.cancelFieldReplacement();
         await driver.cancelPlacement();

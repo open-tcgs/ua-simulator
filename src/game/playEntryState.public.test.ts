@@ -73,6 +73,7 @@ describe('active field entry', () => {
       expect(d.isInZone(first, 'energyLine', '0')).toBe(true);
       expect(d.findCard(first)?.restForDuration).toBe(0);
       await d.playCard(next, 'frontLine');
+      expect(d.isInZone(next, 'frontLine', '0')).toBe(true);
       expect(d.findCard(next)?.restForDuration).toBe(uses === 1 ? 1 : 0);
     },
   );

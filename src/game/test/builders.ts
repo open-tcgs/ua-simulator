@@ -124,7 +124,7 @@ export function createEnergyCards(
 ): Card[] {
   return Array.from({ length: count }, (_, index) =>
     createTestCard({
-      gameCardId: `energy-${index}`,
+      gameCardId: `energy-${nanoid()}`,
       name: `Energy ${index}`,
       color,
       energyGeneration,
@@ -211,7 +211,7 @@ export function createTestGameEvent(overrides?: Partial<GameEvent>): GameEvent {
 
 export function createTestField(overrides?: Partial<Field>): Field {
   const apAvailable = overrides?.apAvailable ?? 0;
-  const apLine = overrides?.apLine || getInitialApLine(apAvailable >= 2);
+  const apLine = overrides?.apLine?.map((ap) => ({ ...ap })) ?? getInitialApLine(apAvailable >= 2);
 
   // Ensure apLine matches apAvailable state for simple cases
   apLine.forEach((ap, i) => {
@@ -225,11 +225,11 @@ export function createTestField(overrides?: Partial<Field>): Field {
     sidelined: [],
     energyLine: [],
     life: [],
-    apLine,
     deck: [],
     removal: [],
     apAvailable,
     ...overrides,
+    apLine,
   };
 }
 

@@ -149,12 +149,14 @@ describe('effect play state on the committed placement line', () => {
   });
 
   it('preserves fixed resting state on either placement when no line policy is authored', async () => {
-    const { driver, source, target } = setup({ playState: 'resting' });
-    await driver.playCard(source, 'energyLine');
-    await driver.pickTargets([target]);
-    await driver.pickPlacement('energyLine');
+    for (const zone of ['frontLine', 'energyLine'] as const) {
+      const { driver, source, target } = setup({ playState: 'resting' });
+      await driver.playCard(source, 'energyLine');
+      await driver.pickTargets([target]);
+      await driver.pickPlacement(zone);
 
-    expect(driver.isInZone(target, 'energyLine', '0')).toBe(true);
-    expect(driver.findCard(target)?.restForDuration).toBe(1);
+      expect(driver.isInZone(target, zone, '0')).toBe(true);
+      expect(driver.findCard(target)?.restForDuration).toBe(1);
+    }
   });
 });

@@ -102,6 +102,7 @@ describe('direct effect Raid results', () => {
   it('leaves the result empty when the optional Raid is skipped', async () => {
     const { driver, raid, decoy } = await stageEffectRaid(grantImpact);
     await driver.pickTargets([]);
+    expect(driver.resolution?.completedActionResults?.raided?.entries).toEqual([]);
     await driver.pickTargets([decoy]);
     expect(driver.isInZone(raid, 'sidelined', '0')).toBe(true);
     expect(driver.getImpactValue(decoy)).toBe(0);

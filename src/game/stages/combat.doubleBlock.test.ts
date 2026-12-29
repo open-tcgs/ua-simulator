@@ -42,11 +42,14 @@ describe('Keyword: Double Block', () => {
     await waitForSync();
 
     // 2. Declare Block
+    expect(p1.store.getState().ctx.activePlayers?.['1']).toBe('block');
     p1.moves.declareBlock(0);
     await waitForSync();
 
     // Verify results
     const state = p0.store.getState().G;
+    expect(state.turnHistory.blockCount.blocker).toBe(1);
+    expect(state.playerTwoField.frontLine[0].gameCardId).toBe('blocker');
     expect(state.playerTwoField.frontLine[0].restForDuration).toBe(0);
   });
 

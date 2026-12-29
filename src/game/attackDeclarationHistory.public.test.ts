@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTestCard, GameTestDriver } from './test';
 
+import { checkCondition } from './effectResolver/queries/checkCondition';
 function makeAttackDriver(attackerName: string): GameTestDriver {
   const driver = new GameTestDriver(undefined, { stage: 'combat', turn: 3 });
   driver.setTurn('0').setLife('0', 5).setLife('1', 5);
@@ -39,6 +40,21 @@ describe('attack declaration history through GameTestDriver', () => {
 
     await driver.resolveDirectAttack('attacker', 0);
 
+    for (const name of ['Kamen Rider Build', 'Kamen Rider OOO Tajador']) {
+      expect(
+        checkCondition(
+          driver.G,
+          {
+            type: 'historyCheck',
+            value: 'attackedThisTurn',
+            targetField: 'self',
+            restrictions: { name },
+          },
+          'attacker',
+          '0',
+        ),
+      ).toBe(name === 'Kamen Rider Build');
+    }
     const declaration = driver.G.turnHistory.events.find(
       (event) => event.type === 'attackDeclared',
     );

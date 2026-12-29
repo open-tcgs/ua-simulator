@@ -1,3 +1,4 @@
+import { executeActions } from '../effectResolver/execute';
 import { getGrantedAbilities } from '../selectors/cardRuntime';
 import { describe, expect, it } from 'vitest';
 import { gainAbilityHandler } from './gainAbility';
@@ -223,25 +224,25 @@ describe('gainAbilityHandler resultCountMode', () => {
   });
 
   it('sequential preserve chain does not mask zero-count semantics for caller gates', () => {
-    const G = createTestGameState();
-    const target = createTestCard({ gameCardId: 'target', type: 'character' });
-    G.playerField.frontLine = [target];
-    // Simulate Scarlet 052: sideline 0 → _lastCount=0, first gainAbility with preserve should keep 0
-    const action: GainAbilityAction = {
-      type: 'gainAbility',
-      target: 'choice',
-      chosenTargets: ['target'],
-      resultCountMode: 'preserve',
-      grantedAbility: {
-        id: 'granted-draw',
-        timing: 'onAttack',
-        actions: [{ type: 'draw', count: 1 }],
-      },
-    };
-    const resultZero = gainAbilityHandler(G, action, 'source', '0', 0);
-    expect(resultZero).toBe(0);
-    // Simulate sideline 3 → _lastCount=3, preserve keeps 3 for all 3 gates
-    const resultThree = gainAbilityHandler(G, action, 'source', '0', 3);
-    expect(resultThree).toBe(3);
+    for (const count of [0, 1, 2, 3]) {
+      const G = createTestGameState();
+      const target = createTestCard({ gameCardId: 'target' });
+      G.playerField.frontLine = [target];
+      const grants: GainAbilityAction[] = [1, 2, 3].map((value) => ({
+        type: 'gainAbility',
+        target: 'self',
+        resultCountMode: 'preserve',
+        executeIfCount: { operator: '>=', value },
+        grantedAbility: {
+          id: 'draw-' + value,
+          timing: 'onAttack',
+          actions: [{ type: 'draw', count: 1 }],
+        },
+      }));
+      expect(executeActions(G, grants, 'target', '0', count)).toBe(count);
+      expect(getGrantedAbilities(target, G).map((ability) => ability.id)).toEqual(
+        ['draw-1', 'draw-2', 'draw-3'].slice(0, count),
+      );
+    }
   });
 });

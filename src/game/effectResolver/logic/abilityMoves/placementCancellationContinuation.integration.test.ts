@@ -22,6 +22,7 @@ function setupMovement(targetCount: number, occupied: number, expectedCount: num
           maxSelection: targetCount,
         },
       },
+      { type: 'draw', count: 1, executeIfCount: { operator: '==', value: expectedCount + 1 } },
       { type: 'draw', count: 1, executeIfCount: { operator: '==', value: expectedCount } },
       { type: 'draw', count: 1 },
     ],

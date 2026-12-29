@@ -109,6 +109,7 @@ it.each([
       : { type: 'modifyNextBpRange', amount: 1000 },
   );
   await d.activateMainAbility('source');
+  expect(d.resolution?.validTargets).toContain('0-large');
   expect(d.resolution?.validTargets).toContain('1-large');
   expect(d.resolution?.validTargets).not.toContain('source');
   await d.pickTargets(['1-large']);

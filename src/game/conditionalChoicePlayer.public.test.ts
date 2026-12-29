@@ -50,13 +50,14 @@ describe('conditional menu controller', () => {
       });
       if (extra) d.addCard(createTestCard({ name: 'Support' }), { zone: 'frontLine' });
       d.addCard(createTestCard(), { id: 'drawn', zone: 'deck' });
-      d.addCard(createTestCard(), { zone: 'deck' });
+      d.addCard(createTestCard(), { id: 'second-draw', zone: 'deck' });
       await d.activateMainAbility('source');
       expect(d.isInZone('source', 'sidelined', '0')).toBe(true);
       const owner = extra ? '0' : '1';
       await d.waitForActivePlayerStage(owner, 'pickAbilityChoice');
       await d.pickChoice('2', owner);
       expect(d.isInZone('drawn', 'hand', '0')).toBe(true);
+      expect(d.isInZone('second-draw', 'hand', '0')).toBe(true);
     },
   );
 });

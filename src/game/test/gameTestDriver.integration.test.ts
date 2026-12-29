@@ -2,6 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   GameTestDriver,
   createIntegrationMatch,
+  createApLine,
+  createTestField,
+  createEnergyCards,
+  createBoardgameIoDeckTestAdapter,
   setupClient,
   getActiveIntegrationMatchCount,
   createTestGameState,
@@ -138,4 +142,27 @@ it('releases failed setup clients without disposing existing matches', async () 
   expect(getActiveIntegrationMatchCount()).toBe(before);
   existing.dispose();
   expect(getActiveIntegrationMatchCount()).toBe(before - 1);
+});
+
+it('keeps energy IDs and AP state independent across fixture builds', () => {
+  const cards = [...createEnergyCards(2), ...createEnergyCards(2, 'blue')];
+  expect(new Set(cards.map((card) => card.gameCardId)).size).toBe(4);
+  const apLine = createApLine();
+  const first = createTestField({ apLine, apAvailable: 1 });
+  const second = createTestField({ apLine, apAvailable: 2 });
+  expect(first.apLine.map((ap) => ap.isAvailable)).toEqual([true, false, false]);
+  expect(second.apLine.map((ap) => ap.isAvailable)).toEqual([true, true, false]);
+  expect(apLine.every((ap) => !ap.isAvailable)).toBe(true);
+});
+
+it('honors the requested starting player without a state and disposes only that adapter', async () => {
+  const first = await createBoardgameIoDeckTestAdapter();
+  const next = await createBoardgameIoDeckTestAdapter(undefined, '1');
+  expect(next.getCtx().currentPlayer).toBe('1');
+  expect(getActiveIntegrationMatchCount()).toBe(2);
+  next.dispose();
+  next.dispose();
+  expect(getActiveIntegrationMatchCount()).toBe(1);
+  first.dispose();
+  expect(getActiveIntegrationMatchCount()).toBe(0);
 });

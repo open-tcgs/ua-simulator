@@ -65,15 +65,26 @@ describe('opponent random look', () => {
     const replay = async (seed: string) => {
       const match = await createIntegrationMatch(structuredClone(d.getSeed()), '0', seed);
       try {
-        expect(JSON.stringify(match.getState('1')).includes('item-')).toBe(false);
+        // The local test-only setGameState move contains the raw fixture.
+        const setupEntries = match.getMoveLog('1').length;
+        expect(JSON.stringify(match.getState('1'))).not.toMatch(
+          /item-|secret-name-|secret-number-/,
+        );
         expect((await match.activateMainAbility('source', '0', 'blind-pick')).applied).toBe(true);
         const window = match.getState('0').activeResolution?.deckWindows?.blind;
         expect(window?.exposedCardIds).toHaveLength(7);
         expect(window?.remainingCardIds).toHaveLength(6);
         const opposing = match.getState('1');
         expect(opposing.activeResolution?.savedActionResults).toBeUndefined();
-        for (const id of window!.remainingCardIds)
-          expect(JSON.stringify(opposing)).not.toContain(id);
+        const expectPrivate = (value: unknown) => {
+          const serialized = JSON.stringify(value);
+          for (const id of window!.remainingCardIds) {
+            const index = id.slice('item-'.length);
+            for (const secret of [id, 'secret-name-' + index, 'secret-number-' + index])
+              expect(serialized).not.toContain(secret);
+          }
+        };
+        expectPrivate(opposing);
         const picked = window!.selectedCardIds[0];
         if (picked === 'item-1')
           expect((await match.choosePlacement('frontLine')).applied).toBe(true);
@@ -87,8 +98,9 @@ describe('opponent random look', () => {
         expect(orderLog('1')).toHaveLength(1);
         for (const id of window!.remainingCardIds) {
           expect(JSON.stringify(orderLog('0'))).toContain(id);
-          expect(JSON.stringify(orderLog('1'))).not.toContain(id);
         }
+        expectPrivate(match.getState('1'));
+        expectPrivate(match.getMoveLog('1').slice(setupEntries));
         return picked;
       } finally {
         match.dispose();

@@ -197,11 +197,15 @@ describe('Double Attack Keyword', () => {
     await waitForSync();
 
     // 2. Block
-    expect(p1.store.getState().ctx.activePlayers?.['1']).toBe('block');
+    const before = p1.store.getState();
+    expect(before.ctx.activePlayers?.['1']).toBe('block');
+    expect(before.G.playerField.frontLine[0].restForDuration).toBe(1);
     p1.moves.declareBlock(0);
     await waitForSync();
 
     const state = p0.store.getState().G;
+    expect(p0.store.getState()._stateID).toBeGreaterThan(before._stateID);
+    expect(p0.store.getState().ctx.activePlayers?.['1']).not.toBe('block');
     // Blocker survives (2000 > 1000) -> Not sidelined
     expect(state.playerTwoField.frontLine.length).toBe(1);
     // Blocker should restand (Double Block)

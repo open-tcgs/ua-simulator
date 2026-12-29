@@ -118,6 +118,9 @@ it.each([0, 1])('can stop after %i paid picks', async (n) => {
 it('preserves one optional pick without any hand cards', async () => {
   const d = setup(false);
   await d.activateMainAbility('source');
+  expect(d.resolution?.choices?.some((choice) => choice.id !== 'finish-choice-selection')).toBe(
+    true,
+  );
   await d.pickChoice('finish-choice-selection');
   expect(d.resolution).toBeFalsy();
   expect(d.getPower('source')).toBe(3000);

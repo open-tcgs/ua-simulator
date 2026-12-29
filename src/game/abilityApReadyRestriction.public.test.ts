@@ -40,6 +40,7 @@ describe('ability-only AP ready restriction', () => {
     expect(G.playerTwoField.apAvailable).toBe(3);
     G.playerField.apLine[0].isUsed = false;
     expect(switchStateHandler(G, { ...apChange, state: 'resting' }, 'later', '0', 0)).toBe(1);
+    expect(G.playerField.apLine[0].isUsed).toBe(true);
   });
   it.each([
     restand,

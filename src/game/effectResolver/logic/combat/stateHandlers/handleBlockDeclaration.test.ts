@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { getBattleImpactValue } from './handleImpactLifeTargeting';
 import { handleBlockDeclaration } from './handleBlockDeclaration';
 import { GameTestDriver } from '../../../../test';
 import { createTestGameState, createTestCard } from '../../../../test/factories';
@@ -135,7 +136,7 @@ describe('handleBlockDeclaration', () => {
     expect(G.combatState.phase).toBe('RESOLVING_BLOCK_TRIGGERS');
   });
 
-  it('clears both targetedLife and lifeToTarget if blocker has Nullify Impact', () => {
+  it('preserves chosen life at declaration and nullifies the attacker’s Impact at battle', () => {
     const G = createTestGameState();
     const attacker = createTestCard({
       gameCardId: 'attacker',
@@ -161,5 +162,8 @@ describe('handleBlockDeclaration', () => {
 
     expect(G.combatState.targetedLife).toEqual([0]);
     expect(G.combatState.lifeToTarget).toBe(0);
+    expect(getBattleImpactValue(G)).toBe(0);
+    blockerWithNullify.keywords = {};
+    expect(getBattleImpactValue(G)).toBe(1);
   });
 });

@@ -13,6 +13,7 @@ import { RaidCardArgs } from '../../moves/raid';
 import type { ResolveLookedCardPlayArgs } from '../../moves/deckOrdering/types';
 
 export interface DeckTestRuntimeAdapter {
+  dispose(): void;
   getStoreState(playerId?: PlayerId): MatchState;
   getState(playerId?: PlayerId): GameState;
   getDeck(playerId: PlayerId): GameState['playerField']['deck'];
@@ -177,6 +178,10 @@ export interface DeckTestRuntimeAdapter {
 
 export class BoardgameIoDeckTestAdapter implements DeckTestRuntimeAdapter {
   constructor(private readonly runtime: IntegrationMatch) {}
+
+  dispose(): void {
+    this.runtime.dispose();
+  }
 
   getStoreState(playerId: PlayerId = '0'): MatchState {
     return this.runtime.getStoreState(playerId);

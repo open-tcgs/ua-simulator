@@ -76,6 +76,13 @@ describe('printed Raid reveal history through GameTestDriver', () => {
     await driver.playCard('public-reveal-source', 'frontLine');
 
     expect(driver.G.playerField.hand.map((card) => card.gameCardId)).toContain('revealed-raid');
+    expect(driver.G.turnHistory.events).toContainEqual(
+      expect.objectContaining({
+        type: 'reveal',
+        cardId: 'revealed-raid',
+        cardSnapshot: expect.objectContaining({ raidTargets: ['Printed Base'] }),
+      }),
+    );
     expect(driver.G.playerField.deck).toHaveLength(0);
     expect(driver.G.playerField.hand.map((card) => card.gameCardId)).toContain('draw-filler');
   });
@@ -114,6 +121,7 @@ describe('printed Raid reveal history through GameTestDriver', () => {
     });
     const negative = createRevealDriver(nonRaid);
     await negative.playCard('public-reveal-source', 'frontLine');
+    expect(negative.isInZone('revealed-raid', 'hand', '0')).toBe(true);
     expect(negative.G.playerField.hand.map((card) => card.gameCardId)).not.toContain('draw-filler');
   });
 

@@ -114,6 +114,7 @@ describe('saveRaidBaseAs', () => {
       await d.pickTargets(['top']);
       await d.acceptMoveReplacement('top', '0');
       expect(d.isInZone('top', 'removal', '0')).toBe(true);
+      expect(d.isInZone('base', 'hand', '0')).toBe(false);
       expect(d.resolution).toBeFalsy();
       expect(d.G.pendingPlayCard).toBeFalsy();
     },

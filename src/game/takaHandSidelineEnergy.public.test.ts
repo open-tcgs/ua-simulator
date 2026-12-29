@@ -68,6 +68,7 @@ describe('TAKA hand-to-sideline energy profile through public moves', () => {
     expect(driver.isInZone('taka-accept', 'hand', '0')).toBe(true);
     expect((await driver.confirmOptional(true)).applied).toBe(true);
     expect(driver.isInZone('taka-accept', 'sidelined', '0')).toBe(true);
+    expect(driver.findCard('taka-accept')?.requiredEnergy).toBe(0);
   });
 
   it('declines the alternate and does not mutate the hand card', async () => {
@@ -92,6 +93,13 @@ describe('TAKA hand-to-sideline energy profile through public moves', () => {
     await driver.confirmOptional(true);
     expect(driver.isInZone('taka-a', 'sidelined', '0')).toBe(true);
     expect(driver.isInZone('taka-b', 'sidelined', '0')).toBe(true);
+    const declined = driverFor(6);
+    for (const id of ['taka-a', 'taka-b']) declined.addCard(taka(id), { id, zone: 'hand' });
+    await declined.activateMainAbility('taka-source');
+    await declined.pickTargets(['taka-a', 'taka-b']);
+    await declined.confirmOptional(true);
+    await declined.confirmOptional(false);
+    for (const id of ['taka-a', 'taka-b']) expect(declined.isInZone(id, 'hand', '0')).toBe(true);
   });
 
   it('uses the chosen profile for a saved required-energy comparison', async () => {

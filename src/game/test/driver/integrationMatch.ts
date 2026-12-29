@@ -725,8 +725,8 @@ export async function createIntegrationMatch(
   const seedMove = createMoveInvoker(matchID, clients, access.getStoreState);
   try {
     await startIntegrationClients(clients);
-    if (initialState) {
-      await applyIntegrationState(clients, initialState, initialTurnPlayer, seedMove, access);
+    if (initialState || initialTurnPlayer === '1') {
+      await applyIntegrationState(clients, initialState ?? {}, initialTurnPlayer, seedMove, access);
     }
   } catch (error) {
     dispose();

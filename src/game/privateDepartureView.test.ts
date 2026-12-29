@@ -116,7 +116,15 @@ describe('private departure provenance player view', () => {
     G.triggerBuffer = [];
 
     const view = testGame.playerView!({ G, ctx: createTestCtx(), playerID: '1' });
-    expect(JSON.stringify(view.suspendedTriggerBuffer)).not.toContain('secret-attachment');
+    const serialized = JSON.stringify(view.suspendedTriggerBuffer);
+    expect(serialized).toContain('public-base');
+    for (const secret of [
+      'secret-attachment',
+      'nested-secret',
+      'Secret Attachment',
+      'Nested Secret',
+    ])
+      expect(serialized).not.toContain(secret);
     expect(
       G.suspendedTriggerBuffer.triggers[0].context?.triggeringCardPreviousState
         ?.privateUnderCardIds,

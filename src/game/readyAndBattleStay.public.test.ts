@@ -81,7 +81,15 @@ describe('committed field ready responses', () => {
           {
             id: 'end-ready-response',
             timing: 'onBecameActive',
-            actions: [{ type: 'sideline', target: 'self' }],
+            actions: [],
+            choices: [
+              { id: 'stay', description: 'Stay.', actions: [] },
+              {
+                id: 'leave',
+                description: 'Sideline this unit.',
+                actions: [{ type: 'sideline', target: 'self' }],
+              },
+            ],
           },
         ],
       }),
@@ -89,6 +97,9 @@ describe('committed field ready responses', () => {
     );
 
     await driver.advanceTurn('0');
+    await driver.waitForActivePlayerStage('0', 'pickAbilityChoice');
+    expect(driver.ctx.currentPlayer).toBe('0');
+    await driver.pickChoice('leave', '0');
     await driver.waitForActivePlayerStage('1', 'main');
     expect(driver.isInZone(unit, 'sidelined', '0')).toBe(true);
   });

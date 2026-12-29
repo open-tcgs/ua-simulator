@@ -44,5 +44,10 @@ describe('scheduleDelayedAbility public path', () => {
     expect((await driver.endTurn('0')).applied).toBe(true);
     expect((await driver.endTurn('1')).applied).toBe(true);
     expect(driver.field('0').hand).toHaveLength(handBefore + 1);
+    await driver.advanceTurn('1');
+    await driver.waitForActivePlayerStage('0', 'main');
+    const nextHand = driver.field('0').hand.length;
+    expect((await driver.endTurn('0')).applied).toBe(true);
+    expect(driver.field('0').hand).toHaveLength(nextHand);
   });
 });
