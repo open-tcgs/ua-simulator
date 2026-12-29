@@ -139,8 +139,10 @@ extra authored conditions to simulate this timing.
   `modifierSign: "negative"`. Resolved negative amounts are blocked; zero and
   positive amounts are allowed. The sign qualifier is rejected with tax
   enforcement or unrelated action types. Omitting it preserves all-sign protection.
-  Target admission, application and paused batch continuation use the same amount
-  and area classification, including conditional values with trigger context.
+  Interactive BP changes and returns to hand allow choosing a card immune
+  to that operation. Explicit choose and all-action blocks still prevent selection.
+  Check operation immunity on application, including conditional amounts with
+  trigger context and paused batch continuation. Keep area and cost checks intact.
 - Area actions preserve canonical area context through restriction matching,
   target enumeration, application and replacement continuation. Choose-only
   protection does not block an area action; explicit action/all immunity still does.
