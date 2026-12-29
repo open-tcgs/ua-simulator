@@ -39,6 +39,8 @@ your existing child branch. Read the parent's engine change skill if present.
 
 ## Deliver
 
+Follow the [review comment guide](docs/review-comments.md) for PR feedback.
+
 Commit and push the engine branch first. Open a separate engine PR.
 When nested, run the host checks, including deck regressions, against your
 local source. Report engine and host verification separately. Do not publish
