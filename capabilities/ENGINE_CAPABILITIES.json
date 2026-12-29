@@ -1,5 +1,5 @@
 {
-  "digestSha256": "196af8d819e5c0b50d464f0924176df1904115c21d0dd436a6bed2d28cff73b9",
+  "digestSha256": "75db181b3cf902a47cda3164f0b34c4c8dc07419bfdbe7a6051493a2d6965c38",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -4312,7 +4312,7 @@
     },
     {
       "name": "choicesTopLevel",
-      "description": "Choices are a CardAbility field and may also be nested under a CardChoice. A selected parent pays its cost and executes its actions before offering its children in the same resolution, preserving saved results. Modal conversion preserves selected branches and their costs; noValidChoiceContinuation explicitly carries a previously selected next branch when all child options become invalid. Set resolveActionsBeforeChoice when top-level setup must precede branch selection. For up to one option, set minChoices 0 and maxChoices 1. A pre-choice optional hand sideline can increase the limit to two using choiceCountUpgrade with its saved resultKey and maxChoices 2. Distinct picks resolve in printed order.",
+      "description": "Choices are a CardAbility field and may also be nested under a CardChoice. A selected parent pays its cost and executes its actions before offering its children in the same resolution, preserving saved results. Modal conversion preserves selected branches and their costs; noValidChoiceContinuation explicitly carries a previously selected next branch when all child options become invalid. Set resolveActionsBeforeChoice when top-level setup must precede branch selection. For up to one option, set minChoices 0 and maxChoices 1. For optional distinct picks per matching field card, use minChoices 0 and a fieldCount object as maxChoices. A pre-choice optional hand sideline can increase the limit to two using choiceCountUpgrade with its saved resultKey and maxChoices 2. Distinct picks resolve in printed order.",
       "trigger": "CardAbility choices",
       "consumers": [
         "choice branch actions and conditions"

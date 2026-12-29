@@ -1,9 +1,10 @@
+import { FieldCountSchema } from './counts/fieldCount';
 import { z } from 'zod';
 
 export const FINISH_CHOICE_SELECTION = 'finish-choice-selection';
 export const ChoiceCountShape = {
   minChoices: z.literal(0).optional(),
-  maxChoices: z.union([z.literal(1), z.literal(2)]).optional(),
+  maxChoices: z.union([z.literal(1), z.literal(2), z.lazy(() => FieldCountSchema)]).optional(),
   choiceCountUpgrade: z
     .strictObject({ resultKey: z.string().min(1), maxChoices: z.literal(2) })
     .optional(),
@@ -46,7 +47,8 @@ export function validChoiceCount(ability: object): boolean {
 
 function validUpgrade(ability: object) {
   if (!('choiceCountUpgrade' in ability) || !ability.choiceCountUpgrade) return true;
-  if ('maxChoices' in ability && ability.maxChoices === 2) return false;
+  if ('maxChoices' in ability && ability.maxChoices !== undefined && ability.maxChoices !== 1)
+    return false;
   if (!('resolveActionsBeforeChoice' in ability) || !ability.resolveActionsBeforeChoice)
     return false;
   if (!('actions' in ability) || !Array.isArray(ability.actions)) return false;
