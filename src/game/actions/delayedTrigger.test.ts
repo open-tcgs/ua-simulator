@@ -16,12 +16,14 @@ function setup() {
       abilityId = 'watch',
       before = false,
       oncePerTurn = false,
-      next = undefined,
+      next,
+      beforeNext,
     }: {
       abilityId?: string;
       before?: boolean;
       oncePerTurn?: boolean;
       next?: string[];
+      beforeNext?: () => void;
     } = {},
   ) {
     G.activeResolution = {
@@ -45,6 +47,7 @@ function setup() {
     ];
     executeActions(G, before ? actions.reverse() : actions, sourceCardId, '0');
     if (next) {
+      beforeNext?.();
       executeActions(
         G,
         [{ type: 'chooseTarget', target: 'opponentChoice', chosenTargets: next }],
@@ -89,11 +92,31 @@ describe('delayed observers of this effect’s choices', () => {
     expect(sideline('y')).toEqual(['a']);
   });
 
-  it('keeps tracking when declared between choices without reviving consumed observers', () => {
+  it('tracks later targets when declared between choices', () => {
     const { watch, sideline } = setup();
     watch('a', ['x'], { next: ['y'] });
     expect(sideline('y')).toEqual(['a']);
     expect(sideline('x')).toEqual(['a']);
+  });
+
+  it('does not revive a consumed observer on a later choice in the same resolution', () => {
+    const { G, watch, sideline } = setup();
+    watch('a', ['x'], {
+      next: ['y'],
+      beforeNext: () => {
+        const active = G.activeResolution;
+        expect(active?.abilityChoices?.targets).toEqual(['x']);
+        expect(sideline('x')).toEqual(['a']);
+        expect(G.fieldEffects).toHaveLength(0);
+        expect(G.activeResolution).toBe(active);
+      },
+    });
+    const chosen = G.turnHistory.events
+      .filter((event) => event.type === 'abilityTargetChosen')
+      .map((event) => event.targetCardId);
+    expect(chosen).toEqual(['x', 'y']);
+    expect(G.fieldEffects).toHaveLength(0);
+    expect(sideline('y')).toEqual(['a']);
   });
 
   it.each(['x', 'y'])('checks oncePerTurn before consuming a second observer for %s', (target) => {
