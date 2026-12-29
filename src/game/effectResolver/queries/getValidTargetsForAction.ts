@@ -139,6 +139,14 @@ function getValidPreviouslyChosenSwap(
   return getLegalSwapPair(G, first, second, playerId, sourceCardId) ? targets : [];
 }
 
+function isCrossLineGroupedSwap(action: SwapAction): boolean {
+  if (action.targetGroups?.length !== 2) return false;
+  const groupLines = action.targetGroups.flatMap(({ count, restrictions }) =>
+    count === 1 && restrictions?.zones?.length === 1 ? restrictions.zones : [],
+  );
+  return groupLines.includes('frontLine') && groupLines.includes('energyLine');
+}
+
 function filterLegalSwapTargets(
   G: GameState,
   action: SwapAction,
@@ -161,13 +169,7 @@ function filterLegalSwapTargets(
     });
   }
 
-  if (action.targetGroups?.length !== 2) return candidates;
-  const groupLines = action.targetGroups.flatMap(({ count, restrictions }) =>
-    count === 1 && restrictions?.zones?.length === 1 ? restrictions.zones : [],
-  );
-  if (!groupLines.includes('frontLine') || !groupLines.includes('energyLine')) {
-    return candidates;
-  }
+  if (!isCrossLineGroupedSwap(action)) return candidates;
 
   // Once an earlier group pick exists, partners are that pick rather than the
   // remaining candidates (which only hold the later group's cards).
@@ -320,7 +322,13 @@ function getSelectionRelation(action: TargetAction) {
   return hasActionField(action, 'selectionRelation') ? action.selectionRelation : undefined;
 }
 
-function isSidelineSelectionAction(action: TargetAction): boolean {
+function checksImmunityOnResolution(action: TargetAction): boolean {
+  if (
+    isInteractiveAction(action) &&
+    (action.type === 'modifyBP' ||
+      (action.type === 'moveToZone' && action.destinationZone === 'hand'))
+  )
+    return true;
   return (
     action.type === 'sideline' ||
     (action.type === 'moveToZone' && action.destinationZone === 'sidelined')
@@ -336,10 +344,9 @@ function getSelectionProtectionContext(
   const isArea = isAreaTarget(action.target);
   const ownerChooses = isOwnerChosenMove(G, action, sourcePlayerId, card.gameCardId);
   return {
-    // Choosing a character for a sideline effect is distinct from sidelining it:
-    // "cannot be sidelined" prevents the sideline during resolution, while
-    // "cannot be chosen" still blocks selection here.
-    actionType: !isArea && isSidelineSelectionAction(action) ? undefined : action.type,
+    // Selecting a card and applying the effect are separate. Keep choose/all
+    // protection here and let the handler check immunity to the operation.
+    actionType: !isArea && checksImmunityOnResolution(action) ? undefined : action.type,
     isAreaEffect: isArea || ownerChooses,
   };
 }

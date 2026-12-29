@@ -13,6 +13,23 @@ describe('source-bound effect Raid', () => {
     raidOptions: { baseTarget: 'self', nameLimitKey: 'attack-end', bpBonus: 1000 },
   });
 
+  it('checks completed Raid names after the top leaves play only for limited effects', () => {
+    const G = createTestGameState();
+    const top = createTestCard({ name: 'Sample' });
+    G.turnHistory.events.push({
+      type: 'playedCard',
+      cardId: 'former-top',
+      zone: 'frontLine',
+      playerId: '0',
+      cardType: 'character',
+      isRaid: true,
+      cardSnapshot: { cardNumber: 'TEST-001', name: top.name, type: 'character' },
+    });
+    expect(isEffectRaidNameAvailable(G, top, '0', 'attack-end')).toBe(false);
+    expect(isEffectRaidNameAvailable(G, top, '1', 'attack-end')).toBe(true);
+    expect(isEffectRaidNameAvailable(G, top, '0')).toBe(true);
+  });
+
   it('requires the captured source, even when another legal base remains', () => {
     const G = createTestGameState();
     const top = createTestCard({

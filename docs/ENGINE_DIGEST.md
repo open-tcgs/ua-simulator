@@ -148,8 +148,10 @@ extra authored conditions to simulate this timing.
   `modifierSign: "negative"`. Resolved negative amounts are blocked; zero and
   positive amounts are allowed. The sign qualifier is rejected with tax
   enforcement or unrelated action types. Omitting it preserves all-sign protection.
-  Target admission, application and paused batch continuation use the same amount
-  and area classification, including conditional values with trigger context.
+  Interactive BP changes and returns to hand allow choosing a card immune
+  to that operation. Explicit choose and all-action blocks still prevent selection.
+  Check operation immunity on application, including conditional amounts with
+  trigger context and paused batch continuation. Keep area and cost checks intact.
 - Area actions preserve canonical area context through restriction matching,
   target enumeration, application and replacement continuation. Choose-only
   protection does not block an area action; explicit action/all immunity still does.
@@ -479,7 +481,9 @@ resultKey: "revealed-hand-bp" }`, or a `bpMin` condition with
 - `playCard` with `raid: true` can capture `raidOptions: { baseTarget: "self",
 nameLimitKey: "<shared-effect-key>", bpBonus: 1000 }`. Only that source can be
   the Raid base. Successful completion buffs the live Raid top and consumes its
-  name for that player/effect/turn; declined or failed Raids do not consume it.
+  name for that player/effect/turn. A keyed effect also excludes names from
+  all Raids that player completed this turn, including normal Raids and tops
+  that have left play. Declined and failed Raids do not consume a name.
 - Card-level `fieldPlayRestrictions: CardRestrictions[]` prohibits matching
   incoming cards while its owner is on the player's field and its continuous
   ability is not suppressed. This applies to normal and effect plays, including
@@ -844,7 +848,7 @@ When a card specifies prerequisites that must be met before raiding (e.g. "This 
 
 ## Optional menu selection
 
-For up to one or two distinct options, set `minChoices: 0` and `maxChoices: 1` (default) or `2`. Picking may stop early. Selected options resolve in printed order, including when selected in reverse. [Bandai Q2473 and Q2474](https://www.unionarena-tcg.com/jp/faq/list.php?series=EX18BT)
+For up to one or two distinct options, set `minChoices: 0` and `maxChoices: 1` (default) or `2`. For one optional pick per matching field card, set `maxChoices` to a `fieldCount` with `baseValue: 0`, `perCount: 1` and the matching restrictions. Only the controller’s field is supported. Omit `restrictions.targetField` or set it to `self`. The limit is captured when the menu opens and capped at the available choices. Picking may stop early. Selected options resolve in printed order, including when selected in reverse. [Bandai Q2473 and Q2474](https://www.unionarena-tcg.com/jp/faq/list.php?series=EX18BT)
 
 For MGS-2-015, use `resolveActionsBeforeChoice: true` with a `sideline` action targeting `choice` from the controller's hand (`targetField: "self"`, `minSelection: 0`, `maxSelection: 1`, `saveResultAs: "pitch"`). Set `choiceCountUpgrade: { resultKey: "pitch", maxChoices: 2 }` on the ability. Only a completed sideline grants the extra pick.
 
