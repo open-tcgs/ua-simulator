@@ -36,7 +36,7 @@ export function getLiveFieldKeywordGrants(
   recipient: CardInstance,
   zone: FieldLine,
   requested?: readonly Keyword[],
-  turnPlayerId = getTurnPlayerId(G) ?? G.turnPlayerId,
+  turnPlayerId = getTurnPlayerId(G),
 ): KeywordGrant[] {
   const grants: KeywordGrant[] = [];
   for (const declaration of liveFieldEffectDeclarations(G, 'gainKeyword')) {

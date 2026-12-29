@@ -120,10 +120,10 @@ export function sourceHasActiveAbility(
 export function isTimingActive(
   timing: AbilityTiming,
   ownerId: string,
-  turnPlayerId: string,
+  turnPlayerId?: string,
 ): boolean {
-  if (timing === 'duringYourTurn') return turnPlayerId === ownerId;
-  if (timing === 'duringOpponentsTurn') return turnPlayerId !== ownerId;
+  if (timing === 'duringYourTurn') return !!turnPlayerId && turnPlayerId === ownerId;
+  if (timing === 'duringOpponentsTurn') return !!turnPlayerId && turnPlayerId !== ownerId;
   return true;
 }
 
