@@ -11,13 +11,17 @@ import {
 } from './abilityMoves/placementOrchestration';
 import { handleCheckPendingPlay } from './pendingAbility/phases/checkPendingPlay';
 import { executeActions } from '../execute';
-import saved from './placementSave.fixtures.json';
+import saved from './placementSave.fixtures';
+import type { SavedPlacement } from '../../../types/gameState/resolution/pendingPlayCard';
+import { gainAbilityHandler } from '../../actions/gainAbility';
+import { triggerAbilityHandler } from '../../actions/triggerAbility';
+import { resolvePendingAbilityQueue } from './pendingAbility/resolvePendingAbilityQueue';
 
 type Kind = keyof typeof saved;
 const ids = ['first', 'second', 'third'];
 const card = (gameCardId: string) => createTestCard({ gameCardId });
 
-function makePrompt(kind: Kind) {
+function setupPlacement(kind: Kind) {
   const action: EffectAction =
     kind === 'move'
       ? { type: 'moveToZone', target: 'choice', chosenTargets: ids, destinationZone: 'energyLine' }
@@ -57,6 +61,11 @@ function makePrompt(kind: Kind) {
   G.playerField.hand = [];
   G.playerField.sidelined = ids.map(card);
   G.playerField.deck = [card('draw')];
+  return { G, ability, action };
+}
+
+function makePrompt(kind: Kind) {
+  const { G, action } = setupPlacement(kind);
   const ctx = {
     resolvingPlayerId: '0',
     sourceAbilityId: kind,
@@ -103,7 +112,43 @@ function expectEnergyLine(G: GameState, cancelled: boolean) {
   );
 }
 
+function expectMatchingRetry(G: GameState) {
+  const before = structuredClone(G);
+  const active = G.activeResolution!;
+  expect(
+    executeActions(
+      G,
+      [structuredClone(active.ability!.actions[active.actionIndex!])],
+      'host',
+      '0',
+      0,
+      active.context,
+    ),
+  ).toEqual({
+    status: 'WAITING_FOR_INPUT',
+    stage: 'pickFieldReplacement',
+    playerId: '0',
+  });
+  expect(G).toEqual(before);
+}
+
 describe.each([true, false])('saved placement with legacy encoding %s', (legacy) => {
+  it('rejects a de-Raid suffix without a cause before any placement changes', () => {
+    const G = loadPrompt('detach', legacy);
+    const pending: SavedPlacement = G.pendingPlayCard!;
+    delete pending.zoneChangeCause;
+    const cursor = pending.fieldPlacementContinuation ?? G.activeResolution!.suspendedPlacement!;
+    if (!('remainingTargetIds' in cursor)) throw new Error('Missing movement');
+    cursor.remainingTargetIds = ['third'];
+    const before = structuredClone(G);
+    expect(executeActions(G, G.activeResolution!.ability!.actions, 'host', '0')).toMatchObject({
+      status: 'INVALID',
+    });
+    expect(replaceFieldCard(G, 'energy-0', pending.resolutionDecision)).toBe('INVALID_MOVE');
+    expect(cancelFieldReplacement(G, pending.resolutionDecision)).toBe('INVALID_MOVE');
+    expect(G).toEqual(before);
+  });
+
   it('rejects a different ability with identical actions on the same source', () => {
     const G = loadPrompt('play', legacy);
     const ability = G.activeResolution!.ability!;
@@ -130,6 +175,7 @@ describe.each([true, false])('saved placement with legacy encoding %s', (legacy)
       const G = loadPrompt('move', legacy);
       const cause = G.pendingPlayCard!.zoneChangeCause;
       expect(G.pendingPlayCard!.cardId).toBe('second');
+      expectMatchingRetry(G);
       if (cancel) {
         expect(cancelFieldReplacement(G, G.pendingPlayCard!.resolutionDecision)).toMatchObject({
           stage: 'resolveAbilities',
@@ -191,4 +237,73 @@ it('recognizes a legacy movement even without placementKind and skips automatic 
   const before = structuredClone(G);
   expect(handleCheckPendingPlay(G, '0')).toMatchObject({ stage: 'pickFieldReplacement' });
   expect(G).toEqual(before);
+});
+
+it('recovers a legacy move cause from the retained batch and source', () => {
+  const G = loadPrompt('move', true);
+  const pending: SavedPlacement = G.pendingPlayCard!;
+  const cause = pending.zoneChangeCause;
+  delete pending.zoneChangeCause;
+  delete pending.fieldPlacementContinuation!.movementCause;
+  expectMatchingRetry(G);
+  replace(G, 'energy-0');
+  expect(G.pendingPlayCard?.zoneChangeCause).toEqual(cause);
+  replace(G, 'energy-1');
+  expectEnergyLine(G, false);
+  const moves = G.turnHistory.events.flatMap((e) =>
+    e.type === 'movedToZone' && ids.includes(e.cardId) ? [e] : [],
+  );
+  expect(moves.map((e) => e.cardId)).toEqual(ids);
+  for (const move of moves) expect(move.zoneChangeCause).toEqual(cause);
+});
+
+it('uses the active cursor for identical actions and rejects stale decisions', () => {
+  const G = makePrompt('play');
+  const actions = G.activeResolution!.ability!.actions;
+  actions.splice(1, 0, structuredClone(actions[0]));
+  const stale = G.pendingPlayCard!.resolutionDecision!;
+  expect(cancelFieldReplacement(G, stale)).toMatchObject({ stage: 'pickFieldReplacement' });
+  const active = G.activeResolution!;
+  expect(active.suspendedPlacement?.actionIndex).toBe(1);
+  expect(G.pendingPlayCard!.resolutionDecision).not.toEqual(stale);
+  expectMatchingRetry(G);
+  const before = structuredClone(G);
+  expect(replaceFieldCard(G, 'energy-0', stale)).toBe('INVALID_MOVE');
+  expect(cancelFieldReplacement(G, stale)).toBe('INVALID_MOVE');
+  expect(G).toEqual(before);
+  active.actionIndex = 0;
+  expect(executeActions(G, [actions[0]], 'host', '0')).toMatchObject({ status: 'INVALID' });
+});
+
+function queueGrantedCopy(): GameState {
+  const { G, ability } = setupPlacement('play');
+  const grantedAbility = { ...ability, oncePerTurn: true };
+  G.pendingAbilities = [];
+  expect(
+    gainAbilityHandler(G, { type: 'gainAbility', target: 'self', grantedAbility }, 'host', '0'),
+  ).toBe(1);
+  triggerAbilityHandler(
+    G,
+    { type: 'triggerAbility', target: 'self', abilityId: 'play' },
+    'host',
+    '0',
+    0,
+  );
+  delete G.activeResolution;
+  return G;
+}
+
+it('retries a granted copy using the selector from its queued trigger', () => {
+  const G = queueGrantedCopy();
+  expect(G.pendingAbilities[0]?.context?.specificAbilityId).toBe('play');
+  expect(resolvePendingAbilityQueue(G, '0')).toMatchObject({ stage: 'pickFieldReplacement' });
+  expect(G.activeResolution?.suspendedPlacement?.abilityId).toBe('play-granted-to-host-by-host');
+  expectMatchingRetry(G);
+  const active = G.activeResolution!;
+  expect(
+    executeActions(G, active.ability!.actions, 'host', '0', 0, {
+      ...active.context!,
+      specificAbilityId: 'pla',
+    }),
+  ).toMatchObject({ status: 'INVALID' });
 });

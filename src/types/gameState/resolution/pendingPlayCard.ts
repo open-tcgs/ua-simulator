@@ -76,6 +76,8 @@ export interface PendingPlayCard {
 export type SavedPlacement = PendingPlayCard & {
   readonly actionContinuation?: Omit<PlacementOwner, 'actionType'>;
   readonly fieldPlacementContinuation?: Omit<SuspendedMovement, 'actionType'> & {
+    movementBatchId: string;
+    sourceAbilityId?: string;
     movementCause?: ZoneChangeCause;
   };
 };

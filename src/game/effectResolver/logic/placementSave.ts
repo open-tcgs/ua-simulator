@@ -1,3 +1,4 @@
+import { buildAbilityMoveCause } from '../../actions/zoneChangeCause';
 import type { SavedPlacement } from '../../../types/gameState/resolution/pendingPlayCard';
 import type { GameState } from '@core-types';
 import type {
@@ -18,8 +19,31 @@ export function placementSuspension(
   return { ...saved, actionType };
 }
 
-export function placementCause(pending: SavedPlacement) {
-  return pending.zoneChangeCause ?? pending.fieldPlacementContinuation?.movementCause;
+export function placementCause(G: GameState, pending: SavedPlacement) {
+  if (pending.zoneChangeCause) return pending.zoneChangeCause;
+  const saved = pending.fieldPlacementContinuation;
+  if (!saved || G.activeResolution?.suspendedPlacement) return;
+  return saved.movementCause ?? legacyBatchCause(G, saved);
+}
+
+function legacyBatchCause(
+  G: GameState,
+  saved: NonNullable<SavedPlacement['fieldPlacementContinuation']>,
+) {
+  const active = G.activeResolution;
+  if (!saved.movementBatchId || active?.ability?.actions[saved.actionIndex]?.type !== 'moveToZone')
+    return;
+  return buildAbilityMoveCause(
+    saved.requestedDestination,
+    saved.sourceCardId,
+    saved.movementBatchId,
+    {
+      resolvingPlayerId: saved.resolverPlayerId,
+      sourceAbilityId: saved.sourceAbilityId,
+      sourceTiming: active.ability.timing,
+      triggerContext: active.context,
+    },
+  );
 }
 
 export function isSavedMovement(pending: SavedPlacement | undefined): boolean {

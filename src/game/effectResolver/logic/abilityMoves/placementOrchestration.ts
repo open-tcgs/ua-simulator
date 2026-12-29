@@ -121,7 +121,7 @@ function canPlacePendingCard(
     const pending = G.pendingPlayCard!;
     const deRaid = getPendingDeRaidAction(G);
     if (deRaid && !hasLivePendingRaidBase(G, pending, deRaid)) return false;
-    return canPlaceFieldMovement(G, card, playerId, placement, placementCause(pending));
+    return canPlaceFieldMovement(G, card, playerId, placement, placementCause(G, pending));
   }
   return canPlacePendingEffectPlay(G, card, playerId, placement);
 }
@@ -357,7 +357,7 @@ function resolveBatchFieldReplacement(
   targetId: string,
   acceptedRemoval?: boolean,
 ): ResolutionResult | typeof INVALID_MOVE {
-  const cause = placementCause(pending);
+  const cause = placementCause(G, pending);
   if (!cause || !getLineBatchReplacementTargets(G)?.includes(targetId)) return INVALID_MOVE;
   const offer = offerLineOverflowReplacement(G, targetId, acceptedRemoval);
   if (offer) return offer;
@@ -547,7 +547,7 @@ function replaceForPendingPlacement(
     pending.cardId,
     playerId,
     pending.originalPlayMode,
-    placementCause(pending),
+    placementCause(G, pending),
   );
   if (pending.energyReplacement) {
     return settleEnergyOverflow(G, pending.energyReplacement, displacement, cause, acceptedRemoval);
@@ -639,7 +639,7 @@ function completeMovementPlacement(
   zone: 'frontLine' | 'energyLine',
 ): ResolutionResult | typeof INVALID_MOVE {
   const eventCountBefore = G.turnHistory.events.length;
-  const cause = placementCause(pending);
+  const cause = placementCause(G, pending);
   const result = moveCardInGameState(
     G,
     pending.cardId,

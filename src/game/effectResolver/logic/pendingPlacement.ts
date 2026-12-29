@@ -129,9 +129,9 @@ function resumePlacedMovement(
         deRaid,
         continuation,
         placedCount,
-        createPlacementResolverContext(G, continuation, placementCause(pending)),
+        createPlacementResolverContext(G, continuation, placementCause(G, pending)),
       )
-    : resumeFieldPlacementMoveToZone(G, continuation, placedCount, placementCause(pending));
+    : resumeFieldPlacementMoveToZone(G, continuation, placedCount, placementCause(G, pending));
   if (typeof result === 'object') return result;
   if (!matchesPlacementAction(G, continuation)) {
     return { status: 'INVALID', playerId: continuation.resolverPlayerId };

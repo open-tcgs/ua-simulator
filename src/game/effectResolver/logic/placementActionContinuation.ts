@@ -46,9 +46,8 @@ export function validPlacementSuspension(
   if (!Array.isArray(owner.remainingTargetIds) || !Number.isInteger(owner.runningCount))
     return false;
   return (
-    owner.actionType === 'deRaid' ||
     !owner.remainingTargetIds.length ||
-    !!(G.pendingPlayCard && placementCause(G.pendingPlayCard))
+    !!(G.pendingPlayCard && placementCause(G, G.pendingPlayCard))
   );
 }
 

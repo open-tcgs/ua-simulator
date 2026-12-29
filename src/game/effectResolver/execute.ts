@@ -52,6 +52,17 @@ function matchesRetry(
   return actions.length === expected.length && actionKey(actions) === actionKey(expected);
 }
 
+// triggerAbility selects copies by prefix. Only accept the selector actually
+// recorded on this activation, since a fresh lookup can match several copies.
+function matchesRetryAbility(G: GameState, abilityId?: string, requested?: string): boolean {
+  if (requested === undefined || requested === abilityId) return true;
+  return (
+    !!requested &&
+    requested === G.activeResolution?.context?.specificAbilityId &&
+    !!abilityId?.startsWith(requested)
+  );
+}
+
 function suspendedPlacementResult(
   G: GameState,
   actions: EffectAction[],
@@ -62,7 +73,7 @@ function suspendedPlacementResult(
   const pending = G.pendingPlayCard;
   const owner = placementSuspension(G);
   if (!owner) return;
-  if (resolveSourceAbilityDetails(G, context).sourceAbilityId !== owner.abilityId)
+  if (!matchesRetryAbility(G, owner.abilityId, context?.specificAbilityId))
     return { status: 'INVALID', playerId };
   if (!pending || !matchesRetry(G, owner, actions, sourceCardId, playerId))
     return { status: 'INVALID', playerId };
