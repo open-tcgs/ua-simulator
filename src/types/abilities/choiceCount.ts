@@ -2,9 +2,20 @@ import { FieldCountSchema } from './counts/fieldCount';
 import { z } from 'zod';
 
 export const FINISH_CHOICE_SELECTION = 'finish-choice-selection';
+const menuFieldCount = z.lazy(() =>
+  FieldCountSchema.refine(
+    ({ restrictions }) =>
+      restrictions?.targetField === undefined || restrictions.targetField === 'self',
+    {
+      path: ['restrictions', 'targetField'],
+      message: "Menu limits count only the controller's field",
+    },
+  ),
+);
+
 export const ChoiceCountShape = {
   minChoices: z.literal(0).optional(),
-  maxChoices: z.union([z.literal(1), z.literal(2), z.lazy(() => FieldCountSchema)]).optional(),
+  maxChoices: z.union([z.literal(1), z.literal(2), menuFieldCount]).optional(),
   choiceCountUpgrade: z
     .strictObject({ resultKey: z.string().min(1), maxChoices: z.literal(2) })
     .optional(),

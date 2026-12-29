@@ -27,7 +27,8 @@ export function startOptionalMenu(
 ): ResolutionResult | void {
   const active = G.activeResolution!;
   const { ability } = pending;
-  const max = optionalChoiceLimit(G, pending);
+  active.lastActionResultCount = currentCount;
+  const max = Math.min(optionalChoiceLimit(G, pending), validChoices.length);
   if (max <= 0) {
     finalizeChoiceSelection(G, { ...finishChoice, actions: [] }, pending);
     return;
@@ -40,9 +41,8 @@ export function startOptionalMenu(
   ];
   active.ability = ability;
   active.phase = 'CHOOSING_BRANCH';
-  active.choiceSelectionLimit = Math.min(max, validChoices.length);
+  active.choiceSelectionLimit = max;
   active.selectedChoiceIds = selected;
-  active.lastActionResultCount = currentCount;
   active.resolutionDecision = reviseResolutionDecision(active.resolutionDecision);
   return { status: 'WAITING_FOR_INPUT', stage: 'pickAbilityChoice', playerId: pending.playerId };
 }

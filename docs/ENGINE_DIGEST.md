@@ -837,7 +837,7 @@ When a card specifies prerequisites that must be met before raiding (e.g. "This 
 
 ## Optional menu selection
 
-For up to one or two distinct options, set `minChoices: 0` and `maxChoices: 1` (default) or `2`. For one optional pick per matching field card, set `maxChoices` to a `fieldCount` with `baseValue: 0`, `perCount: 1` and the matching restrictions. The limit is captured when the menu opens and capped at the available choices. Picking may stop early. Selected options resolve in printed order, including when selected in reverse. [Bandai Q2473 and Q2474](https://www.unionarena-tcg.com/jp/faq/list.php?series=EX18BT)
+For up to one or two distinct options, set `minChoices: 0` and `maxChoices: 1` (default) or `2`. For one optional pick per matching field card, set `maxChoices` to a `fieldCount` with `baseValue: 0`, `perCount: 1` and the matching restrictions. Only the controller’s field is supported. Omit `restrictions.targetField` or set it to `self`. The limit is captured when the menu opens and capped at the available choices. Picking may stop early. Selected options resolve in printed order, including when selected in reverse. [Bandai Q2473 and Q2474](https://www.unionarena-tcg.com/jp/faq/list.php?series=EX18BT)
 
 For MGS-2-015, use `resolveActionsBeforeChoice: true` with a `sideline` action targeting `choice` from the controller's hand (`targetField: "self"`, `minSelection: 0`, `maxSelection: 1`, `saveResultAs: "pitch"`). Set `choiceCountUpgrade: { resultKey: "pitch", maxChoices: 2 }` on the ability. Only a completed sideline grants the extra pick.
 
