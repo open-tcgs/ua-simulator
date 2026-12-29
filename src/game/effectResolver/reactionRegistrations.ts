@@ -89,7 +89,7 @@ export function registerScheduledAbility(
     ability: delayedAbility,
     sourceCard: {
       ...projectResolvedCardSuppression(G, sourceCard, null),
-      abilities: [delayedAbility],
+      ...('abilities' in sourceCard && { abilities: [delayedAbility] }),
       tempAbilities: [],
     },
     sourceCardId: sourceCard.gameCardId,

@@ -1,3 +1,4 @@
+import { optionalCardDefinition, resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import { CardAbility, CardInstance, CardRestrictions, GameState } from '@core-types';
 import type { BpRangeModifierScope } from '../../types/actions/modifyBpRange';
 import { resolveDynamicBp } from './queries/resolveDynamicBp';
@@ -95,7 +96,7 @@ function matchesBpRangeModifierScope(
     ? findCardById(G, targetActionSourceCardId)
     : undefined;
 
-  if (scope.sourceColor && (!targetCard || targetCard.color !== scope.sourceColor)) {
+  if (scope.sourceColor && (!targetCard || resolveCardDefinition(targetCard).color !== scope.sourceColor)) {
     return false;
   }
 
@@ -166,7 +167,7 @@ export function getBpRangeTargetSide(
 ): BpRangeModifierScope['rangeTargetField'] {
   const location = findCardContainer(G, id);
   if (!location || (location.zone !== 'frontLine' && location.zone !== 'energyLine')) return;
-  if (location.container.find((card) => card?.gameCardId === id)?.type !== 'character') return;
+  if (optionalCardDefinition(location.container.find((card) => card?.gameCardId === id))?.type !== 'character') return;
   return location.playerId === playerId ? 'self' : 'opponent';
 }
 
@@ -265,7 +266,7 @@ export function applyCandidateBpRangeModifiers(
   sourceCardId: string,
   candidate: CardInstance,
 ): CardRestrictions {
-  if (candidate.type !== 'character' || !hasBpRangeRestriction(restrictions)) return restrictions;
+  if (resolveCardDefinition(candidate).type !== 'character' || !hasBpRangeRestriction(restrictions)) return restrictions;
   const side = getBpRangeTargetSide(G, playerId, candidate.gameCardId);
   if (!side) return restrictions;
   const amount =

@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameState, PlayCardAction } from '@core-types';
 import { isRaidTargetMatch } from '@engine/utils';
 import type { CapturedEffectRaid } from '../../../types/actions/effectRaid';
@@ -19,7 +20,7 @@ export function isEffectRaidNameAvailable(
   key?: string,
 ): boolean {
   return (
-    !key || !G.turnHistory.usedNamedAbilities.includes(raidNameMarker(playerId, key, card.name))
+    !key || !G.turnHistory.usedNamedAbilities.includes(raidNameMarker(playerId, key, resolveCardDefinition(card).name))
   );
 }
 
@@ -70,7 +71,7 @@ export function completeEffectRaid(
   if ('baseCardId' in captured && playedTop.raidedCard !== captured.baseCardId) return;
   if (captured.nameLimitKey) {
     G.turnHistory.usedNamedAbilities.push(
-      raidNameMarker(playerId, captured.nameLimitKey, top.name),
+      raidNameMarker(playerId, captured.nameLimitKey, resolveCardDefinition(top).name),
     );
   }
   if (captured.bpBonus !== undefined) recordEffectRaidBp(G, playedTop, playerId, captured.bpBonus);

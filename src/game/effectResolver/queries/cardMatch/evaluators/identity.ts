@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { matchesName } from '@engine/utils';
 import { getGameCardId } from '../../../../selectors/cardRuntime';
@@ -20,7 +21,7 @@ export function checkIdentityRestrictions(
   if (!checkNameRestrictions(card, r, context)) return false;
   if (!checkColorRestrictions(card, r, context.G, context.playerId)) return false;
 
-  if (r.type && card.type !== r.type && !context.playedTypes?.includes(r.type)) {
+  if (r.type && resolveCardDefinition(card).type !== r.type && !context.playedTypes?.includes(r.type)) {
     const matchesEffectiveType =
       !context.skipEffectiveType &&
       !!context.G &&
@@ -38,7 +39,7 @@ export function checkIdentityRestrictions(
       });
 
     if (!matchesEffectiveType) {
-      logMatchFail(card, `type mismatch (${card.type} !== ${r.type})`);
+      logMatchFail(card, `type mismatch (${resolveCardDefinition(card).type} !== ${r.type})`);
       return false;
     }
   }
@@ -52,17 +53,17 @@ export function checkNameRestrictions(
 ): boolean {
   if (r.name) {
     if (Array.isArray(r.name)) {
-      if (!r.name.some((n) => matchesName(card, n, context))) {
-        logMatchFail(card, `name mismatch (${card.name} not in [${r.name.join(',')}])`);
+      if (!r.name.some((n) => matchesName(resolveCardDefinition(card), n, context))) {
+        logMatchFail(card, `name mismatch (${resolveCardDefinition(card).name} not in [${r.name.join(',')}])`);
         return false;
       }
-    } else if (!matchesName(card, r.name, context)) {
-      logMatchFail(card, `name mismatch (${card.name} !== ${r.name})`);
+    } else if (!matchesName(resolveCardDefinition(card), r.name, context)) {
+      logMatchFail(card, `name mismatch (${resolveCardDefinition(card).name} !== ${r.name})`);
       return false;
     }
   }
-  if (r.excludeName && matchesName(card, r.excludeName, context)) {
-    logMatchFail(card, `excludeName (${card.name} is excluded)`);
+  if (r.excludeName && matchesName(resolveCardDefinition(card), r.excludeName, context)) {
+    logMatchFail(card, `excludeName (${resolveCardDefinition(card).name} is excluded)`);
     return false;
   }
   return true;
@@ -77,7 +78,7 @@ function matchesAlternateColor(
   const effective = hasEffectiveEnergyRestriction(r);
   const energyFilter =
     hasRequiredEnergyRestriction(r) ||
-    (effective && card.alternateRequiredEnergy?.some((profile) => profile.zones === 'all'));
+    (effective && resolveCardDefinition(card).alternateRequiredEnergy?.some((profile) => profile.zones === 'all'));
   return !!energyFilter && anyRequiredEnergyProfileMatches(card, r, G, playerId);
 }
 

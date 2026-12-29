@@ -1,3 +1,4 @@
+import type { CardDefinition } from '../../types/card/publicTypes';
 import {
   findPrintedAbilityById,
   getPrintedAbilities,
@@ -76,7 +77,7 @@ export function isCardBaseSuppressed(card: CardInstance, G?: GameState): boolean
 
 export function getKeywordValue(
   card: CardInstance,
-  keyword: keyof NonNullable<CardInstance['keywords']>,
+  keyword: keyof NonNullable<CardDefinition['keywords']>,
 ): number {
   return resolveCardDefinition(card).keywords?.[keyword]?.value ?? 0;
 }
@@ -90,7 +91,7 @@ export function getTempKeywordValue(
 
 export function getMergedKeywordValue(
   card: CardInstance,
-  keyword: keyof NonNullable<CardInstance['keywords']>,
+  keyword: keyof NonNullable<CardDefinition['keywords']>,
 ): number {
   return (
     getKeywordValue(card, keyword) +
@@ -100,7 +101,7 @@ export function getMergedKeywordValue(
 
 export function getPreferredKeywordValue(
   card: CardInstance,
-  keyword: keyof NonNullable<CardInstance['keywords']>,
+  keyword: keyof NonNullable<CardDefinition['keywords']>,
 ) {
   return (
     card.tempKeywords?.[keyword]?.value ?? resolveCardDefinition(card).keywords?.[keyword]?.value
@@ -139,4 +140,17 @@ export function findCardAbilityById(
     findPrintedAbilityById(card, abilityId) ??
     getGrantedAbilities(card, G).find((ability) => ability.id === abilityId)
   );
+}
+
+/** Resolve the captured attachment tree, even after the live stack was split. */
+export function findPreviousRaidBase(
+  cards: readonly CardInstance[],
+  baseId: string,
+): CardInstance | undefined {
+  for (const card of cards) {
+    if (card.gameCardId === baseId) return card;
+    const nested = findPreviousRaidBase(card.cardsUnder ?? [], baseId);
+    if (nested) return nested;
+  }
+  return undefined;
 }

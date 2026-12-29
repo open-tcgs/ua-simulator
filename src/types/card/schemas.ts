@@ -16,6 +16,7 @@ export const {
   CardSchema,
   CardInstanceRuntimeFieldsSchema,
   CardInstanceSchema,
+  LegacyCardInstanceSchema,
 } = createCardSchemas({
   AbilityTimingSchema,
   CardAbilitySchema,

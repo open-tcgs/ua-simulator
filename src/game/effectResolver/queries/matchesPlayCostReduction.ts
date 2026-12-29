@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import {
   CardInstance,
   CardRestrictions,
@@ -105,7 +106,7 @@ export function matchesPlayCostReduction(
 
   if (
     effect.useLimitPer === 'requiredEnergy' &&
-    effect.usedRequiredEnergy?.includes(card.requiredEnergy)
+    effect.usedRequiredEnergy?.includes(resolveCardDefinition(card).requiredEnergy)
   )
     return false;
 

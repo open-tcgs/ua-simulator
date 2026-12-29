@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import type { EffectAction, GameState, PendingAbility } from '@core-types';
 import { hasActionField, withActionFields } from '../../queries/actionLike';
 import { findCardById } from '../../queries/findCardById';
@@ -88,7 +89,7 @@ function canReachRequiredEnergy(
         ? getHandToSidelineEnergyProfiles(G, card, playerId)
         : [];
     return (
-      sum + Math.max(card.requiredEnergy, ...profiles.map((profile) => profile.requiredEnergy))
+      sum + Math.max(resolveCardDefinition(card).requiredEnergy, ...profiles.map((profile) => profile.requiredEnergy))
     );
   }, 0);
   return total >= minimum;

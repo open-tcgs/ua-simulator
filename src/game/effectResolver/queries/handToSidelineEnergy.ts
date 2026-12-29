@@ -1,3 +1,4 @@
+import { optionalCardDefinition, resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { AbilityCost, CardInstance, CardRestrictions, GameState } from '@core-types';
 import type { RequiredEnergyProfile } from '../../../types/card/requiredEnergyProfile';
 import type { ResolutionResult } from '../types';
@@ -14,12 +15,12 @@ export function getHandToSidelineEnergyProfiles(
   const container = findCardContainer(G, card.gameCardId);
   if (container?.zone !== 'hand') return [];
 
-  const metadata = card.handToSidelineRequiredEnergy;
+  const metadata = resolveCardDefinition(card).handToSidelineRequiredEnergy;
   if (!metadata || container.playerId !== playerId) {
-    return [{ requiredEnergy: card.requiredEnergy, color: card.color }];
+    return [{ requiredEnergy: resolveCardDefinition(card).requiredEnergy, color: resolveCardDefinition(card).color }];
   }
 
-  return [{ requiredEnergy: card.requiredEnergy, color: card.color }, metadata.alternate];
+  return [{ requiredEnergy: resolveCardDefinition(card).requiredEnergy, color: resolveCardDefinition(card).color }, metadata.alternate];
 }
 
 export function getSelectedHandToSidelineProfile(
@@ -118,7 +119,7 @@ function getOwnHandAlternate(
 ): { card: CardInstance; alternate: RequiredEnergyProfile } | undefined {
   const card = findCardById(G, cardId);
   const container = card && findCardContainer(G, cardId);
-  const alternate = card?.handToSidelineRequiredEnergy?.alternate;
+  const alternate = optionalCardDefinition(card)?.handToSidelineRequiredEnergy?.alternate;
   if (
     !card ||
     !container ||
@@ -140,7 +141,7 @@ function shouldPromptForProfile(
   groupEnergyMinimum: number | undefined,
 ): boolean {
   if (groupEnergyMinimum !== undefined) return true;
-  const printed = { requiredEnergy: card.requiredEnergy, color: card.color };
+  const printed = { requiredEnergy: resolveCardDefinition(card).requiredEnergy, color: resolveCardDefinition(card).color };
   return (
     profileMatchesRestrictions(card, printed, restrictions, { G, sourceCardId, playerId }) !==
     profileMatchesRestrictions(card, alternate, restrictions, { G, sourceCardId, playerId })
@@ -271,7 +272,7 @@ export function resolveHandToSidelineEnergyDecision(
   const { active, decision, card } = context;
   const profile = accept
     ? decision.alternate
-    : { requiredEnergy: card.requiredEnergy, color: card.color };
+    : { requiredEnergy: resolveCardDefinition(card).requiredEnergy, color: resolveCardDefinition(card).color };
   active.handToSidelineEnergyProfiles = {
     ...(active.handToSidelineEnergyProfiles ?? {}),
     [decision.cardId]: profile,

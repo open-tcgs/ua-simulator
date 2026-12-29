@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, GameState, RequiredEnergyReductionScope } from '@core-types';
 import { logger } from '@engine/utils';
 import { evaluateCardPassives } from './evaluatePassiveEffects';
@@ -71,7 +72,7 @@ function evaluateRequiredEnergy(
 
   const { field: fieldReduction } = collectResolvedEnergyModifiers(G, card, 'modifyRequiredEnergy');
 
-  const printed = card.requiredEnergy;
+  const printed = resolveCardDefinition(card).requiredEnergy;
   const required = combineAttribute('requiredEnergy', printed, [
     -selfReduction,
     -crossCardReduction,
@@ -80,7 +81,7 @@ function evaluateRequiredEnergy(
 
   if (required !== printed) {
     logger.debug(
-      `[COST] ${card.name} (${card.gameCardId}): printed ${printed}, effective ${required}`,
+      `[COST] ${resolveCardDefinition(card).name} (${card.gameCardId}): printed ${printed}, effective ${required}`,
     );
   }
 

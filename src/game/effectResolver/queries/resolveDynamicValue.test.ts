@@ -26,17 +26,17 @@ describe('resolveDynamicValue', () => {
   });
 
   it('handles missing requiredEnergy (defaults to 0)', () => {
-    const result = resolveDynamicValue({ ...mockCard, requiredEnergy: 0 }, 'requiredEnergy', 500);
+    const result = resolveDynamicValue(createTestCard({ ...mockCard, requiredEnergy: 0 }), 'requiredEnergy', 500);
     expect(result).toBe(0);
   });
 
   it('handles missing power (defaults to 0)', () => {
-    const result = resolveDynamicValue({ ...mockCard, power: 0 }, 'power', 0.5);
+    const result = resolveDynamicValue(createTestCard({ ...mockCard, power: 0 }), 'power', 0.5);
     expect(result).toBe(0);
   });
 
   it('handles missing apCost (defaults to 0)', () => {
-    const result = resolveDynamicValue({ ...mockCard, apCost: 0 }, 'apCost', 1000);
+    const result = resolveDynamicValue(createTestCard({ ...mockCard, apCost: 0 }), 'apCost', 1000);
     expect(result).toBe(0);
   });
 

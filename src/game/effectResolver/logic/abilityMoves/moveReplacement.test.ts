@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../../../test/factories';
 import { resolvedBpDelta } from '../../../attributes/resolvedFieldAttributes';
 import { describe, expect, it } from 'vitest';
 import {
@@ -115,7 +116,7 @@ describe('move replacement continuation', () => {
       G.playerTwoField.deck = [
         createTestCard({ gameCardId: 'replacement-secret', visibility: 'hidden' }),
       ];
-      G.playerTwoField.frontLine[0].abilities[0].actions.push({
+      embeddedTestCard(G.playerTwoField.frontLine[0]).abilities[0].actions.push({
         type: 'lookAtTopDeck',
         lookId: 'replacement-look',
         count: 1,
@@ -155,8 +156,8 @@ describe('move replacement continuation', () => {
   it('uses the original turn for effective BP when a reduction resumes', () => {
     const G = createReplacementResolution();
     const remaining = G.playerField.frontLine[1];
-    remaining.power = 3000;
-    remaining.abilities = [
+    embeddedTestCard(remaining).power = 3000;
+    embeddedTestCard(remaining).abilities = [
       createTestAbility({
         timing: 'duringYourTurn',
         actions: [{ type: 'modifyBP', target: 'self', amount: 500 }],
@@ -192,7 +193,7 @@ describe('move replacement continuation', () => {
     const G = createReplacementResolution();
     const original = G.playerField.frontLine[0];
     original.cardsUnder = [createTestCard({ gameCardId: 'under', visibility: 'private' })];
-    original.abilities = [
+    embeddedTestCard(original).abilities = [
       createTestAbility({
         id: 'under-replacement',
         timing: 'continuous',
@@ -241,7 +242,7 @@ describe('move replacement continuation', () => {
       retainInterruptedBpRangeUse(G, '0', getActiveBpRangeModifiers(G, '0'));
       G.fieldEffects.push({ ...rangeModifier, id: 'later-range-use', useLimit: 1 });
       G.playerField.hand = [];
-      G.playerField.frontLine[0].name = 'Original target';
+      embeddedTestCard(G.playerField.frontLine[0]).name = 'Original target';
       G.playerField.frontLine.push(
         createTestCard({
           gameCardId: 'new-provider',
@@ -653,8 +654,8 @@ describe('move replacement continuation', () => {
   it('resumes an area modifyBP batch with protection-aware remaining targets', () => {
     const G = createReplacementResolution();
     const remaining = G.playerField.frontLine.find((card) => card.gameCardId === 'remaining')!;
-    remaining.power = 3000;
-    remaining.abilities = [
+    embeddedTestCard(remaining).power = 3000;
+    embeddedTestCard(remaining).abilities = [
       {
         id: 'choose-only',
         timing: 'continuous',
@@ -707,7 +708,7 @@ describe('move replacement continuation', () => {
     (actionType) => {
       const G = createReplacementResolution();
       const remaining = G.playerField.frontLine.find((card) => card.gameCardId === 'remaining')!;
-      remaining.abilities = [
+      embeddedTestCard(remaining).abilities = [
         createTestAbility({
           id: 'area-choose-protection',
           timing: 'continuous',
@@ -743,7 +744,7 @@ describe('move replacement continuation', () => {
     G.playerTwoField = G.playerField;
     G.playerField = createTestField();
     const [, remaining] = G.playerTwoField.frontLine;
-    remaining.abilities = [
+    embeddedTestCard(remaining).abilities = [
       createTestAbility({
         timing: 'continuous',
         actions: [],

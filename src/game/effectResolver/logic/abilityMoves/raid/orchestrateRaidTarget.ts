@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { getAllAbilities } from '../../../../selectors/cardRuntime';
 import {
   CardInstance,
@@ -284,8 +285,8 @@ function canUseTriggerRaidTargetReplacement(
 function isUnraidedBaseTarget(card: CardInstance): boolean {
   return (
     !card.isRaided &&
-    (card.raidTargets?.length ?? 0) === 0 &&
-    (card.raidTargetRestrictions?.length ?? 0) === 0
+    (resolveCardDefinition(card).raidTargets?.length ?? 0) === 0 &&
+    (resolveCardDefinition(card).raidTargetRestrictions?.length ?? 0) === 0
   );
 }
 

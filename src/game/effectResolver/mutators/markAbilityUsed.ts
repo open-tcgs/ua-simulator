@@ -23,7 +23,7 @@ export function markAbilityUsed(G: GameState, ability: CardAbility, playerId: st
  */
 export function clearCardUsedAbilities(
   G: GameState,
-  card: Pick<CardInstance, 'gameCardId' | 'abilities' | 'tempAbilities'>,
+  card: CardInstance,
 ): void {
   const used = G.turnHistory?.usedAbilities;
   if (!used?.length) return;
@@ -33,7 +33,7 @@ export function clearCardUsedAbilities(
   G.turnHistory.usedAbilities = used.filter((id) => !abilityIds.has(id));
 }
 
-function getPrintedUsageIds(card: Pick<CardInstance, 'gameCardId' | 'abilities'>): Set<string> {
+function getPrintedUsageIds(card: CardInstance): Set<string> {
   const abilityIds = new Set<string>();
   for (const ability of getPrintedAbilities(card)) {
     abilityIds.add(ability.id);

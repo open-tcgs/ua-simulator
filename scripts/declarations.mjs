@@ -34,6 +34,7 @@ const inferred = new Set([
   'types/actions/abilitySchema.ts',
   'types/actions/schemas.ts',
   'types/card/schemas.ts',
+  'types/gameState/field.ts',
   'types/gameState/fieldEffects/delayedAbility.ts',
   'types/gameState/fieldEffects/delayedTrigger.ts',
   'types/gameState/fieldEffects/resolvedAbilityGrant.ts',

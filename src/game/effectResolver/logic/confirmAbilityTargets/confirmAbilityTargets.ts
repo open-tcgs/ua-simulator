@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import { canConfirmSnipeTax, confirmSnipeTax } from '../combat/snipeTax';
 import { lockTurnHistory } from '../../../atoms/history';
 import { isWithinFieldSelectionStatSum } from '../../queries/fieldSelectionStatSum';
@@ -157,7 +158,7 @@ function canConfirmPendingPrePlayEventTarget(G: GameState, playerId: string): bo
   if (pending.kind === 'revealSelection') return canConfirmPrePlayReveal(G, pending, card);
 
   const targetId = getValidPrePlayTargetId(G);
-  if (!targetId || !card.prePlayTargetSelection) return false;
+  if (!targetId || !resolveCardDefinition(card).prePlayTargetSelection) return false;
   return getAffordablePrePlayTargets(
     G,
     getPlayerField(G, pending.playerId),
@@ -249,7 +250,7 @@ function confirmPendingPrePlayEventTarget(
   if (!targetId) return { status: 'INVALID' };
 
   const card = findCardById(G, pending.cardId);
-  if (!card?.prePlayTargetSelection || !canConfirmNormalPlay(G, pending, card))
+  if (!card || !resolveCardDefinition(card).prePlayTargetSelection || !canConfirmNormalPlay(G, pending, card))
     return { status: 'INVALID' };
   const field = getPlayerField(G, pending.playerId);
   if (
@@ -279,7 +280,7 @@ function confirmPendingPrePlayRevealSelection(
   pending: PendingPrePlayEvent & { kind: 'revealSelection' },
 ): ConfirmAbilityTargetsResult {
   const card = findCardById(G, pending.cardId);
-  if (!card?.prePlayRevealSelection || !canConfirmNormalPlay(G, pending, card))
+  if (!card || !resolveCardDefinition(card).prePlayRevealSelection || !canConfirmNormalPlay(G, pending, card))
     return { status: 'INVALID' };
 
   const selectedCardIds = G.activeResolution?.targets ?? [];
@@ -336,7 +337,7 @@ function isPrePlayRevealSelectionValid(
   card: NonNullable<ReturnType<typeof findCardById>>,
   selectedCardIds: string[],
 ): boolean {
-  const selection = card.prePlayRevealSelection;
+  const selection = resolveCardDefinition(card).prePlayRevealSelection;
   if (!selection) return false;
 
   const minSelection = selection.minSelection ?? 0;

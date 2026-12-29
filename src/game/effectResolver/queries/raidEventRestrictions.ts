@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { matchesName } from '@engine/utils';
 
@@ -38,7 +39,7 @@ function matchesBaseName(card: CardInstance, name?: string): boolean {
   if (!name) return true;
   if (!card.isRaided) return false;
   const base = card.cardsUnder?.find((under) => under.gameCardId === card.raidedCard);
-  return !!base && matchesName(base, name);
+  return !!base && matchesName(resolveCardDefinition(base), name);
 }
 
 function containsDepartedCard(cards: CardInstance[], cardId: string): boolean {

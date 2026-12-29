@@ -98,7 +98,7 @@ describe('activateMainAbility', () => {
     const G = getMockState();
     const cardId = 'raid-card-raided';
     G.playerField.frontLine = [
-      {
+      createTestCard({
         ...createTestCard(),
         gameCardId: cardId,
         isRaided: true,
@@ -111,7 +111,7 @@ describe('activateMainAbility', () => {
             actions: [{ type: 'sideline', target: 'choice' }], // target: 'choice' forces interactivity
           },
         ],
-      },
+      }),
     ];
 
     const result = moves.activateMainAbility(G, playerId, cardId) as {
@@ -128,7 +128,7 @@ describe('activateMainAbility', () => {
     const G = getMockState();
     const cardId = 'regular-card';
     G.playerField.frontLine = [
-      {
+      createTestCard({
         ...createTestCard(),
         gameCardId: cardId,
         isRaided: false, // Sites and normal characters aren't raided
@@ -141,7 +141,7 @@ describe('activateMainAbility', () => {
             actions: [{ type: 'sideline', target: 'choice' }], // target: 'choice' forces interactivity
           },
         ],
-      },
+      }),
     ];
 
     const result = moves.activateMainAbility(G, playerId, cardId) as {
@@ -164,7 +164,7 @@ describe('activateMainAbility', () => {
     G.turnHistory.usedAbilities = [optAbilityId]; // Mark as used
 
     G.playerField.frontLine = [
-      {
+      createTestCard({
         ...createTestCard(),
         gameCardId: cardId,
         isRaided: false,
@@ -178,7 +178,7 @@ describe('activateMainAbility', () => {
             actions: [],
           },
         ],
-      },
+      }),
     ];
 
     const result = moves.activateMainAbility(G, playerId, cardId);

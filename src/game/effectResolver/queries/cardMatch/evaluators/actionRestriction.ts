@@ -1,3 +1,4 @@
+import { optionalCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import type { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { matchesAffinity } from '@engine/utils';
 import { someResolvedFieldEffect } from '../../../resolvedFieldEffects';
@@ -20,7 +21,7 @@ export function checkActionRestriction(
     if (!effect.targetCardIds?.includes(card.gameCardId)) return false;
     if (!query.sourceRestrictions) return true;
     // Older saved games only have the source ID.
-    const affinities = effect.sourceAffinities ?? findCardById(G, effect.sourceCardId)?.affinities;
+    const affinities = effect.sourceAffinities ?? optionalCardDefinition(findCardById(G, effect.sourceCardId))?.affinities;
     return matchesAffinity(affinities, query.sourceRestrictions.affinity);
   };
 

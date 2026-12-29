@@ -1,3 +1,4 @@
+import { optionalCardDefinition, resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import type { CardAbility, EffectAction } from '../../types/actions/publicTypes';
 import type { DepartureReplacementCost } from '../../types/actions/replacementEffect';
 import type { Field } from '../../types/gameState/field';
@@ -869,7 +870,7 @@ export function findAllySidelineOffer(
   context: TriggerContext,
   bypass: string[] = [],
 ): PendingMoveReplacement['replacement'] | undefined {
-  if (card.type !== 'character' || !['frontLine', 'energyLine'].includes(source.zone)) return;
+  if (resolveCardDefinition(card).type !== 'character' || !['frontLine', 'energyLine'].includes(source.zone)) return;
   const field = getPlayerField(G, source.playerId);
   for (const provider of [...field.frontLine, ...field.energyLine]) {
     if (!provider || !canUseSacrificeReplacementSource(G, provider, card, bypass)) continue;
@@ -911,8 +912,10 @@ export function getLineOverflowOffer(G: GameState, cardId: string) {
   if (!pending?.targetZone) return;
   const { playerId, targetZone: zone } = pending;
   const card = getPlayerField(G, playerId)[zone].find((entry) => entry.gameCardId === cardId);
+  if (!card) return;
+  const overflow = resolveCardDefinition(card).limitOverflowDestination;
   if (
-    !card?.limitOverflowDestination ||
+    !overflow ||
     isCardAbilitiesSuppressed(card, G) ||
     isCardBaseSuppressed(card, G)
   )
@@ -920,7 +923,7 @@ export function getLineOverflowOffer(G: GameState, cardId: string) {
   const source = { playerId, zone };
   const context = createSelfMoveTriggerContext(
     source,
-    card.limitOverflowDestination,
+    overflow,
     { category: 'rule' },
     getTurnPlayerId(G),
   );
@@ -929,7 +932,7 @@ export function getLineOverflowOffer(G: GameState, cardId: string) {
       card,
       ability,
       playerId,
-      card.limitOverflowDestination,
+      overflow,
     );
     if (
       offer &&
@@ -1571,7 +1574,7 @@ function matchesSpecificDepartureCause(
 ): boolean {
   if (expected === 'opponentEffect' || expected === 'opponentAbility') return true;
   if (expected === 'opponentCharacter')
-    return Boolean(sourceCard && sourceCard.type === 'character');
-  if (expected === 'opponentEvent') return sourceCard?.type === 'event';
+    return Boolean(sourceCard && resolveCardDefinition(sourceCard).type === 'character');
+  if (expected === 'opponentEvent') return optionalCardDefinition(sourceCard)?.type === 'event';
   return false;
 }

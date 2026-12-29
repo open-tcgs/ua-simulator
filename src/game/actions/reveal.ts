@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import { moveTargetCards } from './moveToZone';
 import { nanoid } from 'nanoid';
 import type { ActionZones } from '../../types/primitives/concepts';
@@ -96,18 +97,18 @@ function createRevealCardSnapshot(
 ): RevealCardSnapshot {
   return {
     cardNumber: card.cardNumber,
-    name: card.name,
+    name: resolveCardDefinition(card).name,
     effectiveName: getEffectiveCardName(G, card, playerId),
-    baseBp: card.power ?? undefined,
-    effectiveBp: typeof card.power === 'number' ? getPower(card, G, playerId) : undefined,
-    baseRequiredEnergy: card.requiredEnergy,
+    baseBp: resolveCardDefinition(card).power ?? undefined,
+    effectiveBp: typeof resolveCardDefinition(card).power === 'number' ? getPower(card, G, playerId) : undefined,
+    baseRequiredEnergy: resolveCardDefinition(card).requiredEnergy,
     effectiveRequiredEnergy: getEffectiveRequiredEnergy(G, card, playerId),
-    apCost: card.apCost,
-    type: card.type,
-    color: card.color,
-    intrinsicColorIdentity: card.intrinsicColorIdentity,
-    affinities: card.affinities,
-    ...getPrintedRaidSnapshot(card),
+    apCost: resolveCardDefinition(card).apCost,
+    type: resolveCardDefinition(card).type,
+    color: resolveCardDefinition(card).color,
+    intrinsicColorIdentity: resolveCardDefinition(card).intrinsicColorIdentity,
+    affinities: resolveCardDefinition(card).affinities,
+    ...getPrintedRaidSnapshot(resolveCardDefinition(card)),
   };
 }
 
@@ -195,7 +196,7 @@ function getDirectDeckReveal(card: CardInstance, sourceZone: string, batchId: nu
   if (sourceZone !== 'deck') return undefined;
   return {
     lookId: `direct-reveal:${batchId}`,
-    card: { cardNumber: card.cardNumber, name: card.name, imageSrc: card.imageSrc },
+    card: { cardNumber: card.cardNumber, name: resolveCardDefinition(card).name, imageSrc: resolveCardDefinition(card).imageSrc },
   };
 }
 

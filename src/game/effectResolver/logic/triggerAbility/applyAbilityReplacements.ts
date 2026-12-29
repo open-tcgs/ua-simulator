@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import { getAllAbilities } from '../../../selectors/cardRuntime';
 import { createOnTriggerAbility } from '../../../abilities';
 import { hasMatchingRequiredEnergy } from '../../queries/hasMatchingRequiredEnergy';
@@ -132,7 +133,7 @@ function hasRequiredEnergy(
   card: CardInstance,
   turnPlayerId: string,
 ): boolean {
-  if (card.type !== 'character') return false;
+  if (resolveCardDefinition(card).type !== 'character') return false;
   const field = getPlayerField(G, playerId);
   const required = getMinimumRaidRequiredEnergy(G, card, playerId, turnPlayerId);
   return hasMatchingRequiredEnergy(G, field, playerId, card, required);
@@ -556,7 +557,7 @@ function getReplacementBranch(
   return {
     actions:
       source && sourceKey
-        ? createOnTriggerAbility(substitution.to, source.color, sourceKey).actions
+        ? createOnTriggerAbility(substitution.to, resolveCardDefinition(source).color, sourceKey).actions
         : [],
   };
 }
@@ -592,7 +593,7 @@ function buildChainedChoices(
         id: `${CHOICE_CHAINED_SUBSTITUTE}-${provider.sourceKey ?? provider.card.gameCardId}-${secondaryProvider.sourceKey ?? secondaryProvider.card.gameCardId}`,
         description:
           replacementBranch.description ||
-          `Change to ${secondaryProvider.substitution.to} Trigger (Chained via ${provider.card.name} & ${secondaryProvider.card.name})`,
+          `Change to ${secondaryProvider.substitution.to} Trigger (Chained via ${resolveCardDefinition(provider.card).name} & ${resolveCardDefinition(secondaryProvider.card).name})`,
         cost: replacementBranch.cost,
         actions: replacementBranch.actions,
         namedOPTsToMark: [provider.namedOPT, secondaryProvider.namedOPT].filter(
@@ -609,7 +610,7 @@ function buildDirectSubstituteChoice(provider: SubstitutionProvider, source: Car
   return {
     id: `${CHOICE_SUBSTITUTE_TRIGGER}-${provider.sourceKey ?? provider.card.gameCardId}`,
     description:
-      replacementBranch.description || `Change to ${sub.to} Trigger (via ${provider.card.name})`,
+      replacementBranch.description || `Change to ${sub.to} Trigger (via ${resolveCardDefinition(provider.card).name})`,
     cost: replacementBranch.cost,
     actions: replacementBranch.actions,
     namedOPTsToMark: provider.namedOPT ? [provider.namedOPT] : [],

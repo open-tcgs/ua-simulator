@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { hasGrantedRaidTargetAbility, isPrintedRaidCard, isRaidTargetMatch } from '@engine/utils';
 import { getGameCardId } from '../../../../selectors/cardRuntime';
@@ -10,7 +11,7 @@ import { checkFrozenRestriction, checkRestingRestriction } from './physicalStatu
 import { getEffectiveCardName } from '../../getEffectiveCardName';
 
 export function checkRaidAndResting(card: CardInstance, r: CardRestrictions): boolean {
-  if (r.excludeRaid && isPrintedRaidCard(card)) {
+  if (r.excludeRaid && isPrintedRaidCard(resolveCardDefinition(card))) {
     logMatchFail(card, `excludeRaid (is a raid card)`);
     return false;
   }
@@ -27,7 +28,7 @@ export function checkRaidAndResting(card: CardInstance, r: CardRestrictions): bo
 export function checkHasRaidRestriction(card: CardInstance, r: CardRestrictions): boolean {
   if (r.hasRaid === undefined) return true;
 
-  const cardHasRaid = isPrintedRaidCard(card);
+  const cardHasRaid = isPrintedRaidCard(resolveCardDefinition(card));
   if (cardHasRaid === r.hasRaid) return true;
 
   logMatchFail(card, `hasRaid (expected ${r.hasRaid})`);
@@ -117,7 +118,7 @@ export function checkRaidSource(
         effectiveName: (candidate) => getEffectiveCardName(G, candidate, playerId),
       })
     ) {
-      logMatchFail(card, `raidSource (not a valid raid target for ${sourceCard.name})`);
+      logMatchFail(card, `raidSource (not a valid raid target for ${resolveCardDefinition(sourceCard).name})`);
       return false;
     }
   }
@@ -144,7 +145,7 @@ export function canUseTriggerRaidTargetReplacement(
 export function isUnraidedBaseTarget(card: CardInstance): boolean {
   return (
     !card.isRaided &&
-    (card.raidTargets?.length ?? 0) === 0 &&
-    (card.raidTargetRestrictions?.length ?? 0) === 0
+    (resolveCardDefinition(card).raidTargets?.length ?? 0) === 0 &&
+    (resolveCardDefinition(card).raidTargetRestrictions?.length ?? 0) === 0
   );
 }

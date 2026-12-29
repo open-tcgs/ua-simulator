@@ -1,3 +1,5 @@
+import type { CardDefinition } from '@core-types';
+import { optionalCardDefinition, resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import { AbilityCost, CardInstance, GameEvent, GameState } from '@core-types';
 import { ConditionBranch, ConditionHandler } from '../types';
 import { matchesName, matchesAffinity } from '@engine/utils';
@@ -187,7 +189,7 @@ export const sidelinedByCardNameHandler: ConditionHandler<ConditionBranch<'histo
   const sourceCard = findCardById(G, lastEvent.sourceCardId);
   if (!sourceCard) return false;
 
-  const match = matchesName(sourceCard, condition.targetCardName || '', {
+  const match = matchesName(resolveCardDefinition(sourceCard), condition.targetCardName || '', {
     // The identity query owns strict zone/provenance inference. Do not pass
     // the condition actor as a fallback for revealed or transient cards.
     effectiveName: getEffectiveCardName(G, sourceCard),
@@ -323,7 +325,7 @@ function snapshotPlayedCardMatches(
 
 function matchesPlayedSnapshotRestrictionsWithTypes(
   snapshot: NonNullable<Extract<GameEvent, { type: 'playedCard' }>['cardSnapshot']>,
-  playedTypes: CardInstance['type'][],
+  playedTypes: CardDefinition['type'][],
   restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
   currentZone: () => string | undefined,
 ): boolean {
@@ -363,7 +365,7 @@ function livePlayedCardMatches(
     G,
     event,
     playedCard,
-    [playedCard.type, ...(event.playedAsTypes ?? [])],
+    [resolveCardDefinition(playedCard).type, ...(event.playedAsTypes ?? [])],
     restrictions,
     sourceCardId,
     playerId,
@@ -387,7 +389,7 @@ function distinctPlayedCardNameCount(
     const name =
       event.cardSnapshot?.effectiveName ??
       event.cardSnapshot?.name ??
-      findCardById(G, event.cardId)?.name;
+      optionalCardDefinition(findCardById(G, event.cardId))?.name;
     if (name) names.add(name);
   }
   return names.size;
@@ -425,7 +427,7 @@ function playedCardMatchesSnapshot(
   const card = event.cardSnapshot ?? findCardById(G, event.cardId);
   if (!card) return false;
   if (!restrictions) return true;
-  const snapshot = { ...card, effectiveName: event.cardSnapshot?.effectiveName };
+  const snapshot = 'gameCardId' in card ? resolveCardDefinition(card) : card;
   return (
     matchesSnapshotNames(snapshot, restrictions) &&
     matchesSnapshotAttributes(snapshot, restrictions)
@@ -1143,7 +1145,7 @@ export const attackedThisTurnHandler: ConditionHandler<ConditionBranch<'historyC
       const snapshot = event.cardSnapshot;
       if (
         condition.targetCardName &&
-        !matchesName(snapshot as CardInstance, condition.targetCardName, {
+        !matchesName(snapshot, condition.targetCardName, {
           effectiveName: snapshot.effectiveName,
         })
       ) {

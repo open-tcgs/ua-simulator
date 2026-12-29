@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import { expect, it } from 'vitest';
 import type { GameState } from '../../types/gameState/state';
 import { calculateAvailableEnergy } from '../effectResolver/mutators/updateEnergyAvailable';
@@ -48,5 +49,5 @@ it('retains saved generation and combines independently scoped gains before reso
   red.abilitiesSuppressed = true;
   expect(getEffectiveEnergyGeneration(G, red, '0')).toBe(6);
   expect(calculateAvailableEnergy(G, G.playerField, '0', 'red')).toBe(12);
-  expect(red.energyGeneration).toBe(3);
+  expect(resolveCardDefinition(red).energyGeneration).toBe(3);
 });

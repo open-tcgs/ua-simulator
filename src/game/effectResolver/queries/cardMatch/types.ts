@@ -1,3 +1,4 @@
+import type { CardDefinition } from '@core-types';
 import type { EffectiveTypeMatchContext } from '../effectiveCardType';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import type { ProtectionOperationContext } from '@core-types';
@@ -20,7 +21,7 @@ export type CardMatchContext = {
   effectiveTypeUse?: EffectiveTypeMatchContext['use'];
   skipEffectiveType?: boolean;
   /** Play history includes both recorded and source-scoped types. */
-  playedTypes?: readonly CardInstance['type'][];
+  playedTypes?: readonly CardDefinition['type'][];
   effectiveEnergy?: number;
   effectivePower?: number;
   effectiveName?: string;

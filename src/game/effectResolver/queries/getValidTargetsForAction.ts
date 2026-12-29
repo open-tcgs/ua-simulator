@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { findCopyableAbility } from './findCopyableAbility';
 import { filterFieldSelectionByStatSum } from './fieldSelectionStatSum';
 import { CardInstance, CardRestrictions, EffectAction, Field, GameState, Zones } from '@core-types';
@@ -439,7 +440,7 @@ function passesPlayAndCostAdmission(
   if (!matchesSelectedCardCostRule(G, action, card, playField, playPlayerId, sourceCardId)) {
     return false;
   }
-  if (card.type === 'event') {
+  if (resolveCardDefinition(card).type === 'event') {
     if (action.playStateByLine) return false;
     if (playField.hand.some((candidate) => candidate.gameCardId === card.gameCardId)) {
       return canUseEventFromHandByEffect(

@@ -8,6 +8,7 @@ import {
   CardDefinitionSchema,
   CardInstanceRuntimeFieldsSchema,
   CardInstanceSchema,
+  LegacyCardInstanceSchema,
   CardsUnderDefinitionSchema,
   CardSchema,
 } from './schemas';
@@ -78,7 +79,7 @@ describe('card schema ownership', () => {
         },
       ],
     });
-    expect(CardInstanceSchema.parse(instance)).toEqual(instance);
+    expect(LegacyCardInstanceSchema.parse(instance)).toEqual(instance);
     expect(definition.abilities[0].id).toBe('draw');
     expect(definition.gameCardId).toBe('old-id');
     expect(CardInstanceRuntimeFieldsSchema.safeParse(instance).success).toBe(true);
@@ -90,7 +91,7 @@ describe('card schema ownership', () => {
     ).toBe(false);
     expectTypeOf<CardInstance>().toMatchTypeOf<z.infer<typeof CardInstanceSchema>>();
     expectTypeOf<z.infer<typeof CardInstanceSchema>>().toMatchTypeOf<CardInstance>();
-    expectTypeOf<CardInstance>().toMatchTypeOf<InstantiatedCard<CardAbility, CardDefinition>>();
+    expectTypeOf<CardInstance>().not.toHaveProperty('abilities');
     expectTypeOf<InstantiatedCard<CardAbility, CardDefinition>>().toMatchTypeOf<CardInstance>();
     expectTypeOf<CardInstance>().toMatchTypeOf<CardInstanceRuntimeFields>();
   });
@@ -103,7 +104,7 @@ describe('card schema ownership', () => {
     expect(instance.tempKeywords).toEqual({});
     expect(instance.tempAbilities).toEqual([]);
     const { cardsUnder: _cardsUnder, ...withoutAttachments } = instance;
-    expect(CardInstanceSchema.parse(withoutAttachments)).toEqual(withoutAttachments);
+    expect(LegacyCardInstanceSchema.parse(withoutAttachments)).toEqual(withoutAttachments);
   });
 });
 

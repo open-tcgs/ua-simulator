@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { GameState } from '@core-types';
 import { CombatResolutionResult, ResolverContext } from '../../../types';
 import { getAttacker, getPlayerField, isLegalBlocker } from '../../../queries';
@@ -28,8 +29,8 @@ export function handleBlockDeclaration(
     G.turnHistory.events.push({
       type: 'blockDeclared',
       playerId: targetedPlayer,
-      blockerName: blocker.name,
-      attackerName: attacker.name,
+      blockerName: resolveCardDefinition(blocker).name,
+      attackerName: resolveCardDefinition(attacker).name,
     });
 
     G.combatState.phase = 'RESOLVING_BLOCK_TRIGGERS';

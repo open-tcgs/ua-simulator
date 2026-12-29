@@ -1,13 +1,13 @@
-import { CardCondition, CardsUnder } from '@core-types';
+import { CardCondition, Card } from '@core-types';
 import { createTestCard, createTestGameState } from '../../test/factories';
 import { describe, expect, it } from 'vitest';
 import { cardsUnderCountHandler } from './cardsUnderCount';
 
 function createUnderCard(
   gameCardId: string,
-  visibility: CardsUnder['visibility'],
-  overrides: Partial<CardsUnder> = {},
-): CardsUnder {
+  visibility: Card['visibility'],
+  overrides: Partial<Card> = {},
+): Card {
   return {
     ...createTestCard({ gameCardId, visibility }),
     ...overrides,

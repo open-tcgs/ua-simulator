@@ -1,4 +1,4 @@
-import { GameState, CardsUnder } from '@core-types';
+import { GameState, Card } from '@core-types';
 import { describe, it, expect } from 'vitest';
 import { payCost } from './payCost';
 import { createTestGameState, createTestCard, createTestAbility } from '../../test/factories';
@@ -193,9 +193,9 @@ describe('payCost', () => {
       const source = createTestCard({ gameCardId: 'source', name: 'Source' });
       const cardUnder = {
         ...createTestCard({ gameCardId: 'under', name: 'Under' }),
-        visibility: 'public',
+        visibility: 'public' as const,
       };
-      source.cardsUnder = [cardUnder as CardsUnder];
+      source.cardsUnder = [cardUnder];
       G.playerField.frontLine.push(source);
 
       const cost = {
@@ -221,9 +221,9 @@ describe('payCost', () => {
       });
       const cardUnder = {
         ...createTestCard({ gameCardId: 'under', name: 'Under' }),
-        visibility: 'public',
+        visibility: 'public' as const,
       };
-      source.cardsUnder = [cardUnder as CardsUnder];
+      source.cardsUnder = [cardUnder];
       G.playerField.frontLine.push(source);
 
       const cost = {
@@ -243,13 +243,13 @@ describe('payCost', () => {
       const source = createTestCard({ gameCardId: 'source', name: 'Source' });
       const cardUnder1 = {
         ...createTestCard({ gameCardId: 'under1', name: 'Target' }),
-        visibility: 'public',
+        visibility: 'public' as const,
       };
       const cardUnder2 = {
         ...createTestCard({ gameCardId: 'under2', name: 'Other' }),
-        visibility: 'public',
+        visibility: 'public' as const,
       };
-      source.cardsUnder = [cardUnder1 as CardsUnder, cardUnder2 as CardsUnder];
+      source.cardsUnder = [cardUnder1, cardUnder2];
       G.playerField.frontLine.push(source);
 
       const cost = {
@@ -272,9 +272,9 @@ describe('payCost', () => {
       const source = createTestCard({ gameCardId: 'source', name: 'Source' });
       const cardUnder = {
         ...createTestCard({ gameCardId: 'under', name: 'Under' }),
-        visibility: 'public',
+        visibility: 'public' as const,
       };
-      source.cardsUnder = [cardUnder as CardsUnder];
+      source.cardsUnder = [cardUnder];
       G.playerField.frontLine.push(source);
 
       // Fill energy line
@@ -301,11 +301,11 @@ describe('payCost', () => {
       const source = createTestCard({ gameCardId: 'source', name: 'Source' });
       const ally = createTestCard({ gameCardId: 'ally', name: 'Ally' });
       source.cardsUnder = [
-        { ...createTestCard({ gameCardId: 'u1' }), visibility: 'private' } as CardsUnder,
-        { ...createTestCard({ gameCardId: 'u2' }), visibility: 'private' } as CardsUnder,
+        { ...createTestCard({ gameCardId: 'u1' }), visibility: 'private' } satisfies Card,
+        { ...createTestCard({ gameCardId: 'u2' }), visibility: 'private' } satisfies Card,
       ];
       ally.cardsUnder = [
-        { ...createTestCard({ gameCardId: 'u3' }), visibility: 'private' } as CardsUnder,
+        { ...createTestCard({ gameCardId: 'u3' }), visibility: 'private' } satisfies Card,
       ];
       G.playerField.frontLine.push(source);
       G.playerField.energyLine.push(ally);
@@ -336,7 +336,7 @@ describe('payCost', () => {
             name: 'ProtectedUnder',
           }),
           visibility: 'private',
-        } as CardsUnder,
+        } satisfies Card,
       ];
       G.playerField.frontLine.push(source);
       G.fieldEffects = [

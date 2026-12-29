@@ -1,3 +1,4 @@
+import { optionalCardDefinition, resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { GameState, CardInstance, CardRestrictions, Field } from '@core-types';
 import { getPlayerField } from './getPlayerField';
 import { getOpponentField } from './getOpponentField';
@@ -142,7 +143,7 @@ function resolveLastMovedRequiredEnergy(G: GameState): number {
   const lki = getLastKnownFieldRequiredEnergy(G, cardId);
   if (lki !== undefined) return lki;
   const card = findCardById(G, cardId);
-  return card?.requiredEnergy ?? 0;
+  return optionalCardDefinition(card)?.requiredEnergy ?? 0;
 }
 
 function resolveLastMovedAttributeValue(
@@ -158,7 +159,7 @@ function resolveLastMovedAttributeValue(
   const cardId = G.activeResolution?.lastMovedCardId;
   if (!cardId) return 0;
   const card = findCardById(G, cardId);
-  return card?.[attribute] ?? 0;
+  return (card ? resolveCardDefinition(card) : undefined)?.[attribute] ?? 0;
 }
 
 function resolveLastMovedCardBp(
@@ -273,7 +274,7 @@ function getDistinctValue(
   card: CardInstance,
   attribute: NonNullable<ZoneAggregateDynamicBpSource['distinctBy']>,
 ): string | number | null {
-  const value = card[attribute];
+  const value = resolveCardDefinition(card)[attribute];
   if (value === undefined) return null;
   return value;
 }
@@ -317,7 +318,7 @@ function resolveHighestBp(
     : allFieldCards;
 
   return candidates.reduce(
-    (max, card) => (card.type === 'character' ? Math.max(max, getPower(card, G, playerId)) : max),
+    (max, card) => (resolveCardDefinition(card).type === 'character' ? Math.max(max, getPower(card, G, playerId)) : max),
     0,
   );
 }

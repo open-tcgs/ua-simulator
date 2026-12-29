@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardCondition } from '../../../types/rules/conditions';
 import type { CardAbility } from '../../../types/actions/publicTypes';
 import type { CardInstance } from '../../atoms/runtimeCard';
@@ -162,7 +163,7 @@ function canSettleMinimumGates(
     !G.fieldEffects.length &&
     sources.every(
       ({ source, abilities }) =>
-        source.energyGeneration + (source.tempEnergyGeneration ?? 0) >= 0 &&
+        resolveCardDefinition(source).energyGeneration + (source.tempEnergyGeneration ?? 0) >= 0 &&
         abilities.every((ability) =>
           (ability.actions ?? []).every(
             (action) =>
@@ -277,7 +278,7 @@ export function getCardEnergyAuras(
     )
       continue;
     generatesFromFrontLine ||= aura.frontLinePermission;
-    if (!color || (aura.color ?? card.color) === color) energyBonus += aura.generation;
+    if (!color || (aura.color ?? resolveCardDefinition(card).color) === color) energyBonus += aura.generation;
   }
   return { energyBonus, generatesFromFrontLine };
 }

@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/factories';
 import { describe, it, expect } from 'vitest';
 import { GameState } from '@core-types';
 import { checkAbilityPreamble } from './logic/checkAbilityPreamble';
@@ -376,7 +377,7 @@ describe('restTarget cost', () => {
 
       const missing = createCostState();
       missing.G.playerField.frontLine = missing.G.playerField.frontLine.filter(
-        (card) => card.name !== 'Bomb',
+        (card) => embeddedTestCard(card).name !== 'Bomb',
       );
       expect(payCost(missing.G, cost, 'source-1', '0', ['fixtureDV-1', 'bomb-1'])).toBe(false);
       expect(missing.fixtureDV.restForDuration).toBe(0);

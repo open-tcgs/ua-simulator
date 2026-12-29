@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameState } from '@core-types';
 import { getAllAbilities } from '../../selectors/cardRuntime';
 import { findCardContainer } from './findCardContainer';
@@ -20,11 +21,11 @@ export function getEffectiveCardName(
 ): string {
   const cardId = card.gameCardId;
   const active = resolvingNames.get(G);
-  if (resolvingCardIds.has(cardId) || active?.has(cardId)) return card.name;
-  if (!hasNameReplacementMetadata(G, card)) return card.name;
+  if (resolvingCardIds.has(cardId) || active?.has(cardId)) return resolveCardDefinition(card).name;
+  if (!hasNameReplacementMetadata(G, card)) return resolveCardDefinition(card).name;
 
   const ownerContext = resolveNameOwner(G, cardId, playerId);
-  if (!ownerContext) return card.name;
+  if (!ownerContext) return resolveCardDefinition(card).name;
 
   const controller = ownerContext.playerId;
   const guard = active ?? new Set<string>();
@@ -187,5 +188,5 @@ function resolveReplacementName(
     const name = ability.nameReplacement?.name.trim();
     if (name) replacements.add(name);
   }
-  return replacements.size === 1 ? [...replacements][0]! : card.name;
+  return replacements.size === 1 ? [...replacements][0]! : resolveCardDefinition(card).name;
 }

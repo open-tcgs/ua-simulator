@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { getPrintedPowerWithTemporaryBp } from '../../../../selectors/cardRuntime';
 import type { CardMatchContext } from '../types';
@@ -28,11 +29,11 @@ export function checkPowerRestrictions(
   }
   if (
     r.bpBelowBase !== undefined &&
-    compare(comparableCurrentBP, '<', card.power ?? 0) !== r.bpBelowBase
+    compare(comparableCurrentBP, '<', resolveCardDefinition(card).power ?? 0) !== r.bpBelowBase
   ) {
     logMatchFail(
       card,
-      `bpBelowBase (expected ${r.bpBelowBase}, current ${comparableCurrentBP}, base ${card.power})`,
+      `bpBelowBase (expected ${r.bpBelowBase}, current ${comparableCurrentBP}, base ${resolveCardDefinition(card).power})`,
     );
     return false;
   }
@@ -62,12 +63,12 @@ function resolveCurrentBpForRestriction(
 }
 
 export function checkBasePowerRestrictions(card: CardInstance, r: CardRestrictions): boolean {
-  if (r.baseBpMax !== undefined && (card.power ?? 0) > r.baseBpMax) {
-    logMatchFail(card, `baseBpMax (${card.power} > ${r.baseBpMax})`);
+  if (r.baseBpMax !== undefined && (resolveCardDefinition(card).power ?? 0) > r.baseBpMax) {
+    logMatchFail(card, `baseBpMax (${resolveCardDefinition(card).power} > ${r.baseBpMax})`);
     return false;
   }
-  if (r.baseBpMin !== undefined && (card.power ?? 0) < r.baseBpMin) {
-    logMatchFail(card, `baseBpMin (${card.power} < ${r.baseBpMin})`);
+  if (r.baseBpMin !== undefined && (resolveCardDefinition(card).power ?? 0) < r.baseBpMin) {
+    logMatchFail(card, `baseBpMin (${resolveCardDefinition(card).power} < ${r.baseBpMin})`);
     return false;
   }
   return true;
@@ -96,7 +97,7 @@ export function resolveComparableBp(
   context: CardMatchContext,
 ): number {
   if (typeof basisOrValue === 'number') return basisOrValue;
-  if (basisOrValue === 'base') return card.power ?? 0;
+  if (basisOrValue === 'base') return resolveCardDefinition(card).power ?? 0;
   if (context.effectivePower !== undefined) return context.effectivePower;
 
   if (!context.G) {

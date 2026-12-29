@@ -3,7 +3,6 @@ import {
   Card,
   CardAbility,
   CardDefinition,
-  CardInstance,
   CardsUnder,
   Field,
   GameState,
@@ -147,14 +146,14 @@ function instantiateUnderCard(
   seed: string | UnderSeedObj,
   fallbackId: string,
   overrides: CardSource,
-): CardsUnder {
+): Card {
   const spec: UnderSeedObj = typeof seed === 'string' ? { cardNumber: seed } : seed;
-  const overrideId = (spec.overrides as Partial<CardInstance> | undefined)?.gameCardId;
+  const overrideId = (spec.overrides as Partial<Card> | undefined)?.gameCardId;
   const instanceId = spec.id ?? overrideId ?? fallbackId;
   const base = createBaseUnderCard(spec, instanceId, overrides);
-  const result: CardsUnder = {
+  const result: Card = {
     ...base,
-    ...(spec.overrides as Partial<CardInstance> | undefined),
+    ...(spec.overrides as Partial<Card> | undefined),
     gameCardId: instanceId,
   };
   if (spec.name) result.name = spec.name;

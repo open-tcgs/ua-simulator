@@ -1,3 +1,4 @@
+import { optionalCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import { Immer } from 'immer';
 import { finishEnergyReplacement, resumeFailedEnergyReplacement } from './moveReplacement';
 import { offerLineOverflowReplacement } from '../../../movement/replacements';
@@ -104,7 +105,7 @@ function isSiteFrontLinePlacement(
   cardId: string,
   placement: 'frontLine' | 'energyLine',
 ): boolean {
-  return placement === 'frontLine' && findCardById(G, cardId)?.type === 'site';
+  return placement === 'frontLine' && optionalCardDefinition(findCardById(G, cardId))?.type === 'site';
 }
 
 function canPlacePendingCard(

@@ -1,3 +1,5 @@
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
+import { embeddedTestCard } from '../test/factories';
 import { expect, it } from 'vitest';
 import type { GameState } from '../../types/gameState/state';
 import type { ResolvedCardAttribute } from '../../types/gameState/fieldEffects/resolvedCardAttribute';
@@ -74,8 +76,8 @@ it.each([0, 500, 1000])(
       { amount: 500, duration: 'untilStartOfNextTurn' },
       { amount: 2000, duration: 'untilStartOfNextTurn', sourcePlayerId: '0' },
     ]);
-    expect(card.energyGeneration).toBe(3);
-    expect(legacyCard.energyGeneration).toBe(5);
+    expect(resolveCardDefinition(card).energyGeneration).toBe(3);
+    expect(resolveCardDefinition(legacyCard).energyGeneration).toBe(5);
     expect(getEffectiveEnergyGeneration(candidate, card, '0')).toBe(11);
     expect(getEffectiveEnergyGeneration(projected, legacyCard, '0')).toBe(11);
     expect(matchesRestrictions(card, { energyGenerationMax: 4 }, { G: candidate })).toBe(false);
@@ -143,7 +145,7 @@ it.each([0, 500])(
   (legacyBp) => {
     const candidate = savedGame(legacyBp);
     const [card] = candidate.playerField.energyLine;
-    card.requiredEnergy = 3;
+    embeddedTestCard(card).requiredEnergy = 3;
     candidate.fieldEffects.push(
       {
         type: 'modifyRequiredEnergy',

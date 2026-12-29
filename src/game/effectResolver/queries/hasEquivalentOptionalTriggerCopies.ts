@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardAbility, GameState } from '@core-types';
 import { isInteractiveAction } from '../logic/interactiveActions';
 import { getPlayerField } from './getPlayerField';
@@ -46,7 +47,7 @@ export function hasEquivalentOptionalTriggerCopies(G: GameState, playerId: strin
   const firstSource = sideline.find((card) => card.gameCardId === first.sourceCardId);
   if (!firstSource) return false;
 
-  const printings = new Set([firstSource.cardNumber, ...(firstSource.alternateCardNumbers ?? [])]);
+  const printings = new Set([firstSource.cardNumber, ...(resolveCardDefinition(firstSource).alternateCardNumbers ?? [])]);
   const definition = JSON.stringify({ ...ability, id: '' });
   return (
     new Set(triggers.map((trigger) => trigger.sourceCardId)).size === triggers.length &&
@@ -61,7 +62,7 @@ export function hasEquivalentOptionalTriggerCopies(G: GameState, playerId: strin
           (card) =>
             card.gameCardId === trigger.sourceCardId &&
             (printings.has(card.cardNumber) ||
-              card.alternateCardNumbers?.includes(firstSource.cardNumber)),
+              resolveCardDefinition(card).alternateCardNumbers?.includes(firstSource.cardNumber)),
         ) &&
         JSON.stringify({ ...trigger.ability, id: '' }) === definition,
     )

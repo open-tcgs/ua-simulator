@@ -49,13 +49,13 @@ describe('Energy Reduction - Aura Logic', () => {
 
     field.frontLine = [auraCard];
     field.energyLine = [
-      {
+      createTestCard({
         ...createTestCard({ color: 'green' }),
         gameCardId: 'energy-line',
         name: 'Energy Line',
         affinities: '[SampleFK]',
         energyGeneration: 5,
-      },
+      }),
     ];
     field.hand = [targetCard];
     field.energyAvailable = 5; // Less than 6, normally can't play

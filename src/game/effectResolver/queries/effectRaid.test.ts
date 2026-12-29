@@ -54,7 +54,7 @@ describe('source-bound effect Raid', () => {
     expect(resolvedBpDelta(G, liveTop)).toBe(1000);
     expect(top.tempBP).toBe(0);
     expect(isEffectRaidNameAvailable(G, top, '0', 'attack-end')).toBe(false);
-    expect(isEffectRaidNameAvailable(G, { ...top, name: 'Other' }, '0', 'attack-end')).toBe(true);
+    expect(isEffectRaidNameAvailable(G, createTestCard({ ...top, name: 'Other' }), '0', 'attack-end')).toBe(true);
     expect(isEffectRaidNameAvailable(G, top, '1', 'attack-end')).toBe(true);
     G.turnHistory.usedNamedAbilities = [];
     expect(isEffectRaidNameAvailable(G, top, '0', 'attack-end')).toBe(true);

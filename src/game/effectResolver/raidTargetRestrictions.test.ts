@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/factories';
 import { describe, it, expect } from 'vitest';
 import { createTestGameState, createTestCtx, createTestEvents, createTestCard } from '../test/factories';
 import { pickTargetMoves } from '../stages/ability';
@@ -16,11 +17,11 @@ describe('Duelist Raid Ability', () => {
   it('should respect excludeSource restriction', () => {
     const G = createTestGameState();
     const sourceCard = createCard1('blue');
-    sourceCard.name = 'Source';
+    embeddedTestCard(sourceCard).name = 'Source';
     sourceCard.gameCardId = 'source-1';
 
     const targetCard = createCard1('blue');
-    targetCard.name = 'Target';
+    embeddedTestCard(targetCard).name = 'Target';
     targetCard.gameCardId = 'target-1';
 
     // Restriction: exclude self
@@ -40,15 +41,15 @@ describe('Duelist Raid Ability', () => {
     const ctx = createTestCtx({ currentPlayer: '0' });
 
     const sourceCard = createCard1('blue');
-    sourceCard.name = 'Source';
+    embeddedTestCard(sourceCard).name = 'Source';
     sourceCard.gameCardId = 'source-1';
     G.playerField.hand.push(sourceCard);
 
     const protectedCard = createCard1('blue');
-    protectedCard.name = 'Protected';
+    embeddedTestCard(protectedCard).name = 'Protected';
     protectedCard.gameCardId = 'protected-1';
     // Add Ward: Discard 1 to target
-    protectedCard.abilities = [
+    embeddedTestCard(protectedCard).abilities = [
       {
         id: 'ward-1',
         timing: 'continuous',
@@ -67,7 +68,7 @@ describe('Duelist Raid Ability', () => {
     G.playerTwoField.frontLine.push(protectedCard);
 
     const costCard = createCard1('blue');
-    costCard.name = 'Cost';
+    embeddedTestCard(costCard).name = 'Cost';
     costCard.gameCardId = 'cost-1';
     G.playerField.hand.push(costCard);
 

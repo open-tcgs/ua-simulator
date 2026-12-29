@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, CardRestrictions, GameState } from '@core-types';
 import type { SavedBpReference } from '../../../types/gameState/resolution/bpReference';
 import { matchesRestrictions } from './matchesRestrictions';
@@ -26,7 +27,7 @@ export function matchesBpReference(
   delete ordinary.anyOf;
   const snapshot = {
     ...card,
-    type: reference.effectiveType ?? card.type,
+    type: reference.effectiveType ?? resolveCardDefinition(card).type,
     power: reference.resolvedBp,
     tempBP: 0,
   };

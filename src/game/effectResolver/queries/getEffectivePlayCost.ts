@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, GameState, PlayCostReductionScope } from '@core-types';
 import { getEffectiveRequiredEnergy } from './getEffectiveRequiredEnergy';
 import { evaluateCardPassives } from './evaluatePassiveEffects';
@@ -97,9 +98,9 @@ function evaluatePlayCost(
 
   return {
     cardId: card.gameCardId,
-    printedRequiredEnergy: card.requiredEnergy,
+    printedRequiredEnergy: resolveCardDefinition(card).requiredEnergy,
     cost: {
-      apCost: combineAttribute('apCost', card.apCost, [-self.ap, -field.ap]),
+      apCost: combineAttribute('apCost', resolveCardDefinition(card).apCost, [-self.ap, -field.ap]),
       energyCost: combineAttribute('requiredEnergy', baseEnergy, [-self.energy, -field.energy]),
     },
     effects,
