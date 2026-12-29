@@ -1,6 +1,9 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameState } from '@core-types';
+import { getRuleCardNames } from '../../utils/card-utils';
 import { getPower } from './getPower';
 import { findCardById } from './findCardById';
+import { getActiveCardNameReplacement } from './getEffectiveCardName';
 import type { ActionWithField } from './actionLike';
 
 type SelectionRelation = NonNullable<ActionWithField<'selectionRelation'>['selectionRelation']>;
@@ -23,6 +26,14 @@ export function matchesSelectionRelation(
 
   const cards = targetIds.map((targetId) => findCardById(G, targetId));
   if (cards.some((card) => !card)) return false;
+
+  if (relation.attribute === 'name') {
+    return cardsShareAnyName(
+      G,
+      cards.filter((card): card is CardInstance => !!card),
+      turnPlayerId,
+    );
+  }
 
   return cards.every((card, index, selectedCards) => {
     if (index === 0) return true;
@@ -59,4 +70,37 @@ function getSelectionRelationValue(
     return getPower(card, G, undefined, turnPlayerId);
   }
   throw new Error(`Unsupported selection relation attribute: ${relation.attribute}`);
+}
+
+/**
+ * Rule card names used for "same card name" checks, matching `getRuleCardNames`:
+ * plain lookup `aliases` are excluded. An active live name replacement replaces
+ * all other names (even when it equals the printed name); otherwise
+ * `treatedAsNames` (or the printed name when unset) are used.
+ */
+function getComparableCardNames(
+  G: GameState,
+  card: CardInstance,
+  playerId?: string,
+): readonly string[] {
+  const replacementName = getActiveCardNameReplacement(G, card, playerId);
+  if (replacementName !== undefined) return [replacementName];
+  return getRuleCardNames(resolveCardDefinition(card));
+}
+
+function cardsShareName(
+  G: GameState,
+  first: CardInstance,
+  second: CardInstance,
+  playerId?: string,
+): boolean {
+  const secondNames = new Set(getComparableCardNames(G, second, playerId));
+  return getComparableCardNames(G, first, playerId).some((name) => secondNames.has(name));
+}
+
+/** Every selected card must share at least one card name with the first selection. */
+function cardsShareAnyName(G: GameState, cards: CardInstance[], playerId?: string): boolean {
+  const [first, ...rest] = cards;
+  if (!first) return true;
+  return rest.every((card) => cardsShareName(G, first, card, playerId));
 }

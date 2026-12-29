@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const SelectionRelationSchema = z
   .object({
     type: z.literal('sharedAttribute'),
-    attribute: z.literal('currentBp'),
+    attribute: z.enum(['currentBp', 'name']),
   })
   .strict();
 

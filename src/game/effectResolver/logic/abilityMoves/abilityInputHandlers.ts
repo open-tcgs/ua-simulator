@@ -566,14 +566,15 @@ function validateTargetMatch(
     return validateMoveGroupedCardsMatch(G, card, action, targets, playerId, sourceCardId);
   }
 
+  // For swap, selectionRelation is a resolution-time condition, not a pick restriction.
+  const pickSelectionRelation =
+    action.type !== 'swap' && hasActionField(action, 'selectionRelation')
+      ? action.selectionRelation
+      : undefined;
+
   return (
     matchesSelectedCardRestrictions(G, card, action, targets, playerId, sourceCardId) &&
-    targetMatchesSelectionRelation(
-      G,
-      hasActionField(action, 'selectionRelation') ? action.selectionRelation : undefined,
-      targets,
-      card,
-    )
+    targetMatchesSelectionRelation(G, pickSelectionRelation, targets, card)
   );
 }
 

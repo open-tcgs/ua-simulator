@@ -1,5 +1,5 @@
 {
-  "digestSha256": "196af8d819e5c0b50d464f0924176df1904115c21d0dd436a6bed2d28cff73b9",
+  "digestSha256": "144ce5eb647d2a21afd210a26bb7e7a583757c25d83b5724d60cbe02e4314544",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -1266,7 +1266,8 @@
         "targetReplacementEffectId",
         "targetGroup",
         "restrictions",
-        "targetGroups"
+        "targetGroups",
+        "selectionRelation"
       ]
     },
     {
