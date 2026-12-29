@@ -54,22 +54,26 @@ function matchesRetry(
       actions.length === authored.length &&
       actionKey(actions) === actionKey(authored)
     );
-  return matchesSingleAction(authored, actions[0], owner.actionIndex, actionIndex);
+  return matchesSingleAction(authored, actions[0], owner, actionIndex);
 }
 
 function matchesSingleAction(
   authored: EffectAction[],
   action: EffectAction,
-  ownerIndex: number,
+  owner: NonNullable<ReturnType<typeof placementSuspension>>,
   requestedIndex?: number,
 ): boolean {
+  const { actionIndex: ownerIndex, chosenTargets } = owner;
   if (requestedIndex !== undefined && requestedIndex !== ownerIndex) return false;
-  const key = actionKey([action]);
-  if (key !== actionKey([authored[ownerIndex]])) return false;
+  const original = authored[ownerIndex];
+  const executed = { ...original };
+  if (chosenTargets) executed.chosenTargets = chosenTargets;
+  if (actionKey([action]) !== actionKey([executed])) return false;
+  if (requestedIndex !== undefined) return true;
+  const key = actionKey([original]);
   // A value-only retry is unambiguous only if no other position matches.
-  return (
-    requestedIndex !== undefined ||
-    !authored.some((candidate, index) => index !== ownerIndex && actionKey([candidate]) === key)
+  return !authored.some(
+    (candidate, index) => index !== ownerIndex && actionKey([candidate]) === key,
   );
 }
 
@@ -156,12 +160,20 @@ export function executeActions(
     );
     actionContext = clearExecutionScopedContext(actionContext);
     if (typeof result === 'object' && 'status' in result) {
+      retainPlacementSelection(G, action);
       return result;
     }
     lastActionResultCount = result;
   }
 
   return lastActionResultCount;
+}
+
+function retainPlacementSelection(G: GameState, action: EffectAction): void {
+  const owner = G.activeResolution?.suspendedPlacement;
+  if (owner?.actionType === action.type && action.chosenTargets && !owner.chosenTargets) {
+    owner.chosenTargets = [...action.chosenTargets];
+  }
 }
 
 function clearExecutionScopedContext(

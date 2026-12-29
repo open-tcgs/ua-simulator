@@ -132,7 +132,12 @@ function resumePlacedMovement(
         createPlacementResolverContext(G, continuation, placementCause(G, pending)),
       )
     : resumeFieldPlacementMoveToZone(G, continuation, placedCount, placementCause(G, pending));
-  if (typeof result === 'object') return result;
+  if (typeof result === 'object') {
+    // A later target can open another prompt for the same confirmed action.
+    const next = suspendedMovement(G);
+    if (next && continuation.chosenTargets) next.chosenTargets = continuation.chosenTargets;
+    return result;
+  }
   if (!matchesPlacementAction(G, continuation)) {
     return { status: 'INVALID', playerId: continuation.resolverPlayerId };
   }

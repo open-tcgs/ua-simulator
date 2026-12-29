@@ -380,3 +380,79 @@ it('fills the last slot before an identical second move waits for its own decisi
   expect(G.activeResolution).toBeUndefined();
   expect(G.pendingPlayCard).toBeUndefined();
 });
+
+function confirmMoveToFullLine(selected: string[]) {
+  const action: EffectAction = {
+    type: 'moveToZone',
+    target: 'choice',
+    destinationZone: 'energyLine',
+    restrictions: {
+      zones: ['sidelined'],
+      targetField: 'self',
+      minSelection: selected.length,
+      maxSelection: selected.length,
+    },
+  };
+  const ability = createTestAbility({ id: 'confirmed', timing: 'activateMain', actions: [action] });
+  const G = createTestGameState({
+    stage: 'resolveAbilities',
+    pendingAbilities: [{ ability, playerId: '0', sourceCardId: 'host' }],
+  });
+  G.playerField.frontLine = [card('host')];
+  G.playerField.energyLine = ['a', 'b', 'c', 'd'].map(card);
+  G.playerField.sidelined = ['incoming', 'other', 'last'].map(card);
+  expect(orchestration.resolveNextAbility(G, '0')).toMatchObject({ stage: 'pickAbilityTarget' });
+  G.stage = 'pickAbilityTarget';
+  for (const id of selected) {
+    expect(orchestration.pickAbilityTarget(G, id, G.activeResolution!.resolutionDecision)).not.toBe(
+      'INVALID_MOVE',
+    );
+  }
+  expect(
+    orchestration.confirmAbilityTargets(G, '0', G.activeResolution!.resolutionDecision),
+  ).toMatchObject({ stage: 'pickFieldReplacement' });
+  expect(G.activeResolution!.ability!.actions[0].chosenTargets).toBeUndefined();
+  expect(G.pendingPlayCard?.cardId).toBe(selected[0]);
+  return { G, action };
+}
+
+it.each([['incoming'], ['incoming', 'last']].map((selected) => ({ selected })))(
+  'checks the confirmed choice $selected on a placement retry',
+  ({ selected }) => {
+    const { G: state, action } = confirmMoveToFullLine(selected);
+    const G: GameState = JSON.parse(JSON.stringify(state));
+    const executed = { ...action, chosenTargets: selected };
+    const retry = (payload: EffectAction, index = 0, source = 'host') =>
+      executeActions(G, [payload], source, '0', 0, undefined, index);
+    const before = structuredClone(G);
+    const waiting = { status: 'WAITING_FOR_INPUT', stage: 'pickFieldReplacement', playerId: '0' };
+    expect(retry(executed)).toEqual(waiting);
+    expect(retry(action)).toMatchObject({ status: 'INVALID' });
+    expect(retry({ ...action, chosenTargets: ['other', ...selected.slice(1)] })).toMatchObject({
+      status: 'INVALID',
+    });
+    expect(retry(executed, 1)).toMatchObject({ status: 'INVALID' });
+    expect(retry(executed, 0, 'other')).toMatchObject({ status: 'INVALID' });
+    expect(G).toEqual(before);
+    replace(G, 'a');
+    if (selected.length > 1) {
+      expect(G.pendingPlayCard?.cardId).toBe('last');
+      const next = structuredClone(G);
+      expect(retry({ ...action, chosenTargets: [...selected].reverse() })).toMatchObject({
+        status: 'INVALID',
+      });
+      expect(retry(executed)).toEqual(waiting);
+      expect(retry({ ...action, chosenTargets: ['incoming', 'other'] })).toMatchObject({
+        status: 'INVALID',
+      });
+      expect(G).toEqual(next);
+      replace(G, 'b');
+    }
+    expect(G.activeResolution).toBeUndefined();
+    expect(G.pendingPlayCard).toBeUndefined();
+    expect(G.playerField.energyLine.map((c) => c.gameCardId)).toEqual([
+      ...['a', 'b', 'c', 'd'].slice(selected.length),
+      ...selected,
+    ]);
+  },
+);

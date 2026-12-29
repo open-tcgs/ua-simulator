@@ -24,6 +24,8 @@ import type { PendingDamagePacket } from './pendingDamagePacket';
 export interface PlacementOwner {
   actionIndex: number;
   actionType: EffectAction['type'] | undefined;
+  /** Ordered selection on the executed copy, absent from the authored action. */
+  chosenTargets?: CardInstanceId[];
   abilityId?: string;
   sourceCardId: CardInstanceId;
   resolverPlayerId: string;

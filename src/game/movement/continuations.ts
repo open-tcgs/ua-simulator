@@ -40,6 +40,7 @@ export function storeReplacementFieldPlacementBatch(
   const action = continuation?.action;
   active.suspendedPlacement = {
     actionType: active.ability?.actions[active.actionIndex ?? 0]?.type,
+    chosenTargets: action?.chosenTargets?.slice(),
     actionIndex: originalMove.actionIndex ?? active.actionIndex ?? 0,
     abilityId: active.ability?.id,
     sourceCardId: active.sourceCardId ?? originalMove.sourceCardId ?? '',
