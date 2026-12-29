@@ -161,14 +161,11 @@ function filterLegalSwapTargets(
     });
   }
 
-  const groupLines = action.targetGroups?.flatMap(({ count, restrictions }) =>
+  if (action.targetGroups?.length !== 2) return candidates;
+  const groupLines = action.targetGroups.flatMap(({ count, restrictions }) =>
     count === 1 && restrictions?.zones?.length === 1 ? restrictions.zones : [],
   );
-  if (
-    action.targetGroups?.length !== 2 ||
-    !groupLines?.includes('frontLine') ||
-    !groupLines.includes('energyLine')
-  ) {
+  if (!groupLines.includes('frontLine') || !groupLines.includes('energyLine')) {
     return candidates;
   }
 
