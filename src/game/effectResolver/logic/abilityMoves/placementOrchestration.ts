@@ -360,10 +360,10 @@ function resolveBatchFieldReplacement(
   if (!cause || !getLineBatchReplacementTargets(G)?.includes(targetId)) return INVALID_MOVE;
   const offer = offerLineOverflowReplacement(G, targetId, acceptedRemoval);
   if (offer) return offer;
-  const activeContext = G.activeResolution?.context;
+  const { context: activeContext, suspendedPlacement } = G.activeResolution ?? {};
   const context = {
     executeActions,
-    resolvingPlayerId: G.activeResolution?.suspendedPlacement?.resolverPlayerId,
+    resolvingPlayerId: suspendedPlacement?.resolverPlayerId,
     sourceAbilityId: cause.sourceAbilityId,
     sourceTiming: cause.timing,
     triggerContext: activeContext,

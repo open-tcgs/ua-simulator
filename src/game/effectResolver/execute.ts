@@ -22,6 +22,18 @@ import { assignedTargetGroups } from './queries/targetGroups';
 import { isInteractiveAction } from './logic/interactiveActions';
 import { trackMovementEvent } from './mutators/trackMovementEvent';
 
+function suspendedPlacementResult(G: GameState, playerId: string): ResolutionResult | undefined {
+  const suspension = G.activeResolution?.suspendedPlacement;
+  if (!suspension) return;
+  const pending = G.pendingPlayCard;
+  if (!pending || !matchesPlacementAction(G, suspension)) return { status: 'INVALID', playerId };
+  return {
+    status: 'WAITING_FOR_INPUT',
+    stage: pending.targetZone ? 'pickFieldReplacement' : 'resolveAbilities',
+    playerId: pending.playerId,
+  };
+}
+
 export function executeActions(
   G: GameState,
   actions: EffectAction[],
@@ -30,16 +42,8 @@ export function executeActions(
   initialCount: number = 0,
   context?: TriggerContext,
 ): number | ResolutionResult {
-  const suspension = G.activeResolution?.suspendedPlacement;
-  if (suspension) {
-    const pending = G.pendingPlayCard;
-    if (!pending || !matchesPlacementAction(G, suspension)) return { status: 'INVALID', playerId };
-    return {
-      status: 'WAITING_FOR_INPUT',
-      stage: pending.targetZone ? 'pickFieldReplacement' : 'resolveAbilities',
-      playerId: pending.playerId,
-    };
-  }
+  const blocked = suspendedPlacementResult(G, playerId);
+  if (blocked) return blocked;
   let lastActionResultCount = initialCount;
   let actionContext = context;
 
