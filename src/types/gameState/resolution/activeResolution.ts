@@ -1,5 +1,6 @@
 import type { ActionZones } from '../../primitives/concepts';
 import type { ZoneChangeCause } from '../../primitives/zoneChangeCause';
+import type { DelayedTriggerFieldEffect } from '../fieldEffects/delayedTrigger';
 import type { RevealedCardReference } from '../../gameEvent/reveal';
 import type { TriggerContext } from '../../../game/effectResolver/types';
 import type { CardAbility, CardInstanceId, CardInstanceList, EffectAction } from '@core-types';
@@ -55,6 +56,10 @@ export interface ActiveResolution {
   sourceCardId?: CardInstanceId;
   playerId?: string;
   targets?: CardInstanceId[];
+  /** Targets recorded as abilityTargetChosen during this resolution only. */
+  abilityChoices?: { id: string; targets: CardInstanceId[] };
+  /** Self-referencing observers waiting for this invocation's first confirmed target. */
+  pendingChoiceObservers?: DelayedTriggerFieldEffect[];
   targetHistory?: CardInstanceId[][];
   selectedTargets?: CardInstanceId[];
   paidTaxCardIds?: CardInstanceId[];

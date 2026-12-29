@@ -1,3 +1,4 @@
+import { orchestration } from '../../moves/ability';
 import { describe, expect, it } from 'vitest';
 import type { EffectAction, GameState } from '@core-types';
 import { createTestAbility, createTestCard, createTestGameState } from '../../test/factories';
@@ -306,4 +307,48 @@ it('retries a granted copy using the selector from its queued trigger', () => {
       specificAbilityId: 'pla',
     }),
   ).toMatchObject({ status: 'INVALID' });
+});
+
+it('fills the last slot before an identical second move waits for its own decision', () => {
+  const first: EffectAction = {
+    type: 'moveToZone',
+    target: 'frontLine',
+    count: 1,
+    destinationZone: 'energyLine',
+  };
+  const ability = createTestAbility({
+    id: 'twice',
+    timing: 'activateMain',
+    actions: [first, structuredClone(first)],
+  });
+  const context = { playerId: '0', specificAbilityId: ability.id };
+  const G = createTestGameState({
+    pendingAbilities: [{ ability, sourceCardId: 'host', playerId: '0', context }],
+  });
+  G.playerField.frontLine = ['first', 'second', 'host'].map(card);
+  G.playerField.energyLine = ['a', 'b', 'c'].map(card);
+  const energy = () => G.playerField.energyLine.map((c) => c.gameCardId);
+  const waiting = { status: 'WAITING_FOR_INPUT', stage: 'pickFieldReplacement', playerId: '0' };
+  expect(resolvePendingAbilityQueue(G, '0')).toMatchObject(waiting);
+  expect(energy()).toEqual(['a', 'b', 'c', 'first']);
+  expect(G.activeResolution).toMatchObject({
+    actionIndex: 1,
+    suspendedPlacement: { actionIndex: 1 },
+  });
+  expect(G.pendingPlayCard?.cardId).toBe('second');
+  const decision = G.pendingPlayCard!.resolutionDecision!;
+  expect(decision).toBeDefined();
+  const stale = { ...decision, revision: decision.revision + 1 };
+  const before = structuredClone(G);
+  expect(executeActions(G, [first], 'host', '0', 0, context)).toEqual(waiting);
+  expect(resolvePendingAbilityQueue(G, '0')).toMatchObject(waiting);
+  expect(orchestration.replaceCard(G, 'a')).toBe('INVALID_MOVE');
+  expect(orchestration.cancelReplacement(G)).toBe('INVALID_MOVE');
+  expect(orchestration.replaceCard(G, 'a', stale)).toBe('INVALID_MOVE');
+  expect(orchestration.cancelReplacement(G, stale)).toBe('INVALID_MOVE');
+  expect(G).toEqual(before);
+  expect(orchestration.replaceCard(G, 'a', decision)).not.toBe('INVALID_MOVE');
+  expect(energy()).toEqual(['b', 'c', 'first', 'second']);
+  expect(G.activeResolution).toBeUndefined();
+  expect(G.pendingPlayCard).toBeUndefined();
 });

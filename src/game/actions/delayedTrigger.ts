@@ -1,5 +1,6 @@
 import { AbilityTiming, AbilityTimingSchema, DelayedTriggerAction, GameState } from '@core-types';
 import { ResolverContext } from '../effectResolver/types';
+import { matchesAuthoredAbility } from '../effectResolver/queries/abilityTargetChoiceHistory';
 import { registerDelayedTrigger } from '../effectResolver/reactionRegistrations';
 
 export const delayedTriggerHandler = (
@@ -22,14 +23,13 @@ export const delayedTriggerHandler = (
     timing,
     triggerEvent: action.triggerEvent,
     triggerRestrictions: action.triggerRestrictions,
+    ...bindObserverTargets(G, action, sourceCardId),
     ability,
     observerId,
     sourceCardId,
     playerId,
     duration: action.duration,
-    ...(action.repeatUntilExpiry
-      ? { repeatUntilExpiry: true as const }
-      : { useLimit: action.useLimit ?? 1 }),
+    ...observerUses(action),
     oncePerTurn: action.oncePerTurn,
     createdCorrelationId: ctx?.triggerContext?.correlationId,
   });
@@ -43,4 +43,25 @@ function resolveDelayedTriggerTiming(
 ): AbilityTiming {
   const parsedTiming = AbilityTimingSchema.safeParse(actionTiming);
   return parsedTiming.success ? parsedTiming.data : fallbackTiming;
+}
+
+function observerUses(action: DelayedTriggerAction) {
+  return action.repeatUntilExpiry
+    ? { repeatUntilExpiry: true as const }
+    : { useLimit: action.useLimit ?? 1 };
+}
+
+// An empty bound selection waits on the active resolution. Unbound observers
+// continue to use ordinary turn-wide history.
+function bindObserverTargets(G: GameState, action: DelayedTriggerAction, sourceCardId: string) {
+  const choice = action.triggerRestrictions?.chosenByAbilityThisTurn;
+  const resolution = G.activeResolution;
+  if (!choice?.sourceAbilityId || choice.expected === false) return;
+  if (resolution?.sourceCardId !== sourceCardId) return;
+
+  if (!matchesAuthoredAbility(resolution.ability?.id, choice.sourceAbilityId, sourceCardId)) return;
+  const choices = resolution.abilityChoices;
+  return choices
+    ? { choiceBindingId: choices.id, chosenTargetIds: [...choices.targets] }
+    : { chosenTargetIds: [] };
 }

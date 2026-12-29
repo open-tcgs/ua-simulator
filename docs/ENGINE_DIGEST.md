@@ -204,8 +204,13 @@ extra authored conditions to simulate this timing.
   resumed move uses `pendingPlayCard.zoneChangeCause` to preserve the original
   timing, ability, player and batch. Cancelling a placement skips that card
   without repeating earlier moves. The resolver also reads older saves with
-  the action or batch cursor on the pending card. A missing cause blocks
-  resumption when a move still has targets to process.
+  the action or batch cursor on the pending card. Legacy `moveToZone` saves
+  can recover a missing cause from a retained batch ID. Without a recoverable
+  cause, a movement with remaining targets cannot resume.
+- Single-action execution uses the active resolution's action index. Repeating
+  the same action data while placement is pending returns the current prompt
+  without advancing the queue. Replacement and cancellation require the
+  pending card's decision ID and revision when a token is present.
 - `moveToZone.saveDisplacedResultAs` records the cards the line's owner placed
   into removal to make room when the move lands on a full line. Gate "if no card
   was placed into removal due to this move" with `savedResultCount` `== 0` on that
@@ -2417,6 +2422,7 @@ as an unconditional block prohibition for `hasActionRestriction`.
 - Set `triggerEvent: "completedRaid"` with `onPlayed` timing to observe the exact completed Raid. The observer joins simultaneous effects from that Raid. Replaying a When Played ability does not create a completed-Raid event.
 - Use `repeatUntilExpiry: true` to observe every qualifying card event during the duration. Omit `useLimit` and `oncePerTurn` in that mode. The default observer still has one use.
 - Use this for one-shot future triggers like "the next time a matching card is played this turn." The observer lives as a field effect; do not carry extra state on the source card.
+- When a positive `triggerRestrictions.chosenByAbilityThisTurn.sourceAbilityId` names the registering ability itself, the observer remembers only targets chosen in that resolution. The observer waits for a confirmed target and tracks later choices in that resolution while it remains live. If every choice is declined, no observer is registered. Observers sharing a once-per-turn ID check that limit again before firing. Separate resolutions can watch the same or different targets independently. Other history queries still check the whole turn.
 - Continuous abilities can also use `delayedTrigger` to observe matching activations while the source remains on the field. The source ability's `oncePerTurn` gate is preserved when the delayed observer fires.
 - `delayedAbility` is required. The effective observer timing is `abilityTiming` when specified, otherwise `delayedAbility.timing`. It must be a card-event timing; turn/phase boundaries, `continuous`, and `duringYourTurn`/`duringOpponentsTurn` are rejected. `activateMain` is supported because its event supplies the activating source card.
 - Supported observer durations are `turn`, `permanent`, and `untilStartOfNextTurn`; `attack` is rejected because the handler does not preserve that lifetime. `useLimit`, when present, must be a positive integer.
