@@ -1,4 +1,4 @@
-import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
+import { resolveCardDefinition, getStoredEnergyGeneration } from '../../selectors/cardDefinitionResolver';
 import type { CardCondition } from '../../../types/rules/conditions';
 import type { CardAbility } from '../../../types/actions/publicTypes';
 import type { CardInstance } from '../../atoms/runtimeCard';
@@ -163,7 +163,7 @@ function canSettleMinimumGates(
     !G.fieldEffects.length &&
     sources.every(
       ({ source, abilities }) =>
-        resolveCardDefinition(source).energyGeneration + (source.tempEnergyGeneration ?? 0) >= 0 &&
+        getStoredEnergyGeneration(source) + (source.tempEnergyGeneration ?? 0) >= 0 &&
         abilities.every((ability) =>
           (ability.actions ?? []).every(
             (action) =>

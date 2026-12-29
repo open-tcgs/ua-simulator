@@ -1,4 +1,5 @@
-import { CardCondition, Card } from '@core-types';
+import type { Card } from '../../../types/card/publicTypes';
+import type { CardCondition } from '@core-types';
 import { createTestCard, createTestGameState } from '../../test/factories';
 import { describe, expect, it } from 'vitest';
 import { cardsUnderCountHandler } from './cardsUnderCount';

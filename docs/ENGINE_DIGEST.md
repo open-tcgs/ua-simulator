@@ -2417,6 +2417,7 @@ as an unconditional block prohibition for `hasActionRestriction`.
 - Set `triggerEvent: "completedRaid"` with `onPlayed` timing to observe the exact completed Raid. The observer joins simultaneous effects from that Raid. Replaying a When Played ability does not create a completed-Raid event.
 - Use `repeatUntilExpiry: true` to observe every qualifying card event during the duration. Omit `useLimit` and `oncePerTurn` in that mode. The default observer still has one use.
 - Use this for one-shot future triggers like "the next time a matching card is played this turn." The observer lives as a field effect; do not carry extra state on the source card.
+- When a positive `triggerRestrictions.chosenByAbilityThisTurn.sourceAbilityId` names the registering ability itself, the observer remembers only targets chosen in that resolution. The observer waits for a confirmed target and tracks later choices in that resolution while it remains live. If every choice is declined, no observer is registered. Observers sharing a once-per-turn ID check that limit again before firing. Separate resolutions can watch the same or different targets independently. Other history queries still check the whole turn.
 - Continuous abilities can also use `delayedTrigger` to observe matching activations while the source remains on the field. The source ability's `oncePerTurn` gate is preserved when the delayed observer fires.
 - `delayedAbility` is required. The effective observer timing is `abilityTiming` when specified, otherwise `delayedAbility.timing`. It must be a card-event timing; turn/phase boundaries, `continuous`, and `duringYourTurn`/`duringOpponentsTurn` are rejected. `activateMain` is supported because its event supplies the activating source card.
 - Supported observer durations are `turn`, `permanent`, and `untilStartOfNextTurn`; `attack` is rejected because the handler does not preserve that lifetime. `useLimit`, when present, must be a positive integer.
@@ -3347,7 +3348,7 @@ These restrict which cards actions and conditions consider. Combined via AND.
   currently attacking in the active combat state. Use this for "attacking
   character"; use `hasAttackedThisTurn` only for text that explicitly cares
   about prior attacks in the turn.
-- **`energyGenerationMax`**: `number`.
+- **`energyGenerationMax`**: `number`. Compare stored generation including permanent gains exactly once. Exclude temporary gains and auras. Native player views retain the permanent delta without its source.
 - **`effectiveEnergyGenerationMax`**: `number`. Compares the candidate's live energy generation, including continuous and temporary bonuses, using the candidate's controller.
 - **`hasPrintedAbilityTiming`**: `AbilityTiming | AbilityTiming[]` - Matches
   cards with a base printed ability at the requested timing. Ignores temporary

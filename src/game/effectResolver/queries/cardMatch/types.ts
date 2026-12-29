@@ -1,4 +1,4 @@
-import type { CardDefinition } from '@core-types';
+import type { CardDefinition } from '../../../../types/card/publicTypes';
 import type { EffectiveTypeMatchContext } from '../effectiveCardType';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import type { ProtectionOperationContext } from '@core-types';

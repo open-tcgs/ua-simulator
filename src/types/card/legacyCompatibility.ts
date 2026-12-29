@@ -17,6 +17,17 @@ export function extractLegacyInstance(input: unknown): CardInstance {
   return extract(legacy);
 }
 
+/** Registry defaults must never restore cleared runtime values on a snapshot. */
+export function printedSnapshotFields(
+  definition: Readonly<CardDefinition>,
+): Omit<CardDefinition, keyof CardInstance> {
+  const printed = { ...definition };
+  for (const key of Object.keys(CardInstanceRuntimeFieldsSchema.shape))
+    Reflect.deleteProperty(printed, key);
+  delete printed.cardsUnder;
+  return printed;
+}
+
 /** Temporary wire representation. Supply a mask for hidden cards in a player view.
  * Authoritative comparisons alone may resolve hidden cards. */
 export function projectLegacyCard(
@@ -30,13 +41,13 @@ export function projectLegacyCard(
   const definition = lookup(card.cardNumber);
   if (!definition || definition.cardNumber !== card.cardNumber)
     throw new Error('Missing or mismatched definition for ' + card.cardNumber);
-  const printed = { ...definition };
-  for (const key of Object.keys(CardInstanceRuntimeFieldsSchema.shape))
-    Reflect.deleteProperty(printed, key);
+  const { projectedPermanentEnergy = 0, ...runtime } = card;
+  const printed = printedSnapshotFields(definition);
+  if (projectedPermanentEnergy) printed.energyGeneration += projectedPermanentEnergy;
   // Runtime fields absent from this snapshot must not inherit authored defaults.
   return {
     ...printed,
-    ...card,
+    ...runtime,
     abilities: definition.abilities.map((ability, i) => ({
       ...ability,
       id: getAbilityInstanceId(card.gameCardId, ability.id, i),

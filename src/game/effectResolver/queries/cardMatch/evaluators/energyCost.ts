@@ -1,4 +1,4 @@
-import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
+import { resolveCardDefinition, getStoredEnergyGeneration } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { matchesBaseRequiredEnergyBounds } from '@engine/utils';
 import { evaluateCardPassives } from '../../evaluatePassiveEffects';
@@ -201,7 +201,7 @@ export function checkEnergyGenerationRestrictions(
       }
       return total;
     }, 0) ?? 0;
-  const generation = (resolveCardDefinition(card).energyGeneration ?? 0) + permanent;
+  const generation = getStoredEnergyGeneration(card) + permanent;
   if (generation > r.energyGenerationMax) {
     logMatchFail(card, `energyGenerationMax (${generation} > ${r.energyGenerationMax})`);
     return false;
@@ -213,7 +213,7 @@ function checkEffectiveGenerationMax(card: CardInstance, max?: number, G?: GameS
   if (max === undefined) return true;
   const owner = G && findCardContainer(G, card.gameCardId)?.playerId;
   const generation =
-    G && owner ? getEffectiveEnergyGeneration(G, card, owner) : (resolveCardDefinition(card).energyGeneration ?? 0);
+    G && owner ? getEffectiveEnergyGeneration(G, card, owner) : getStoredEnergyGeneration(card);
   if (generation <= max) return true;
   logMatchFail(card, `effectiveEnergyGenerationMax (${generation} > ${max})`);
   return false;

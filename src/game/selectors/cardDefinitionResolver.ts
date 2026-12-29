@@ -1,3 +1,4 @@
+import { CardInstanceRuntimeFieldsSchema } from '../../types/card/schemas';
 import type { CardAbility } from '../../types/actions/publicTypes';
 import { getAbilityInstanceId } from '../../types/card/abilityIdentity';
 import type { CardDefinition, CardInstance, CardInstanceId } from '../../types/card/publicTypes';
@@ -48,9 +49,15 @@ export function optionalCardDefinition(
   return card ? resolveCardDefinition(card) : undefined;
 }
 
+/** Stored generation includes permanent gains already folded into a player view. */
+export function getStoredEnergyGeneration(card: CardInstance): number {
+  return (resolveCardDefinition(card).energyGeneration ?? 0) + (card.projectedPermanentEnergy ?? 0);
+}
+
 /** Data-driven selection rules may refer to either an instance or a printed field. */
 export function getCardProperty(card: CardInstance, key: string): unknown {
-  if (Object.hasOwn(card, key)) return card[key as keyof CardInstance];
+  if (Object.hasOwn(card, key) || key === 'cardsUnder' || Object.hasOwn(CardInstanceRuntimeFieldsSchema.shape, key))
+    return card[key as keyof CardInstance];
   const printed = resolveCardDefinition(card);
   return Object.hasOwn(printed, key) ? printed[key as keyof CardDefinition] : undefined;
 }

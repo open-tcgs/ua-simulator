@@ -1,3 +1,4 @@
+import { clearRaidBaseLink } from '../../game/movement/stackTopology';
 import { describe, expect, it } from 'vitest';
 import {
   BaseCardDefinitionSchema,
@@ -9,6 +10,7 @@ import { instantiateCardDefinition } from './runtime';
 import { createNativeInstance } from './nativeInstance';
 
 import {
+  getCardProperty,
   getPrintedAbilities,
   resolveCardDefinition,
   withCardDefinitions,
@@ -181,11 +183,33 @@ it('requires explicit ownership of every authored and runtime field', () => {
   ];
   // Authored gameCardId is accepted for compatibility. The factory assigns a fresh ID per copy.
   const keys = ['cardNumber', 'gameCardId'];
-  const liveOnly = ['visibility', 'privateWindowHandEntry', 'drawnThisTurn'];
+  const liveOnly = ['projectedPermanentEnergy', 'visibility', 'privateWindowHandEntry', 'drawnThisTurn'];
   expect(Object.keys(BaseCardDefinitionSchema.shape).sort()).toEqual(
     [...printedOnly, ...keys, ...initialValues].sort(),
   );
   expect(Object.keys(CardInstanceRuntimeFieldsSchema.shape).sort()).toEqual(
     [...keys, ...initialValues, ...liveOnly].sort(),
+  );
+});
+
+it('never restores cleared runtime properties from registry defaults after JSON', () => {
+  const definition = {
+    ...printed,
+    isRaided: true,
+    raidedCard: 'old-base',
+    abilitiesSuppressed: true,
+  };
+  const copy = createNativeInstance(definition, 'top');
+  clearRaidBaseLink(copy);
+  delete copy.abilitiesSuppressed;
+  const restored = CardInstanceSchema.parse(JSON.parse(JSON.stringify(copy)));
+  withCardDefinitions(
+    () => definition,
+    () => {
+      expect(getCardProperty(restored, 'raidedCard')).toBeUndefined();
+      expect(getCardProperty(restored, 'abilitiesSuppressed')).toBeUndefined();
+      expect(getCardProperty(restored, 'isRaided')).toBe(false);
+      expect(getCardProperty(restored, 'name')).toBe(printed.name);
+    },
   );
 });

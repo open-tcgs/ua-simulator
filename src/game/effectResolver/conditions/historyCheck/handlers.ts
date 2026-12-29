@@ -1,4 +1,4 @@
-import type { CardDefinition } from '@core-types';
+import type { CardDefinition } from '../../../../types/card/publicTypes';
 import { optionalCardDefinition, resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import { AbilityCost, CardInstance, GameEvent, GameState } from '@core-types';
 import { ConditionBranch, ConditionHandler } from '../types';

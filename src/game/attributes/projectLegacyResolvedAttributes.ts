@@ -35,8 +35,10 @@ function projectCardDelta(card: CardInstance, effect: ResolvedCardAttribute): vo
         { amount: effect.amount, duration: effect.duration, sourcePlayerId: effect.playerId },
       ];
     }
-  } else if (effect.duration === 'turn' || !('energyGeneration' in card)) {
+  } else if (effect.duration === 'turn') {
     card.tempEnergyGeneration = (card.tempEnergyGeneration ?? 0) + effect.amount;
+  } else if (!('energyGeneration' in card)) {
+    card.projectedPermanentEnergy = (card.projectedPermanentEnergy ?? 0) + effect.amount;
   } else {
     // Only legacy projections have an embedded base value to adjust.
     if (typeof card.energyGeneration === 'number') card.energyGeneration += effect.amount;

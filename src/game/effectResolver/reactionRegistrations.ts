@@ -22,7 +22,9 @@ export function registerDelayedTrigger(
   const { timing, observerId, sourceCardId, playerId, duration } = registration;
   const dedupeWithinPlay =
     registration.repeatUntilExpiry === true && !registration.continuousSourceAbilityId;
+  // Each resolution watching its own selection earns a separate observer.
   if (
+    !registration.chosenTargetIds &&
     someResolvedFieldEffect(
       G,
       'delayedTrigger',
@@ -37,10 +39,15 @@ export function registerDelayedTrigger(
     return false;
   }
 
-  G.fieldEffects.push({
+  const observer: DelayedTrigger = {
     ...registration,
     duration: duration === 'permanent' || duration === 'untilStartOfNextTurn' ? duration : 'turn',
-  });
+  };
+  if (observer.chosenTargetIds?.length === 0 && G.activeResolution) {
+    (G.activeResolution.pendingChoiceObservers ??= []).push(observer);
+  } else {
+    G.fieldEffects.push(observer);
+  }
   return true;
 }
 
