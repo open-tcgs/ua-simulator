@@ -360,6 +360,7 @@ function matchesDelayedTrigger(
 ): boolean {
   return (
     effect.timing === timing &&
+    (!effect.chosenTargetIds || effect.chosenTargetIds.includes(card.gameCardId)) &&
     effect.createdCorrelationId !== context.correlationId &&
     (effect.triggerEvent !== 'completedRaid' || context.completedRaidCardId === card.gameCardId) &&
     isDelayedTriggerEffectAvailable(G, effect, context) &&

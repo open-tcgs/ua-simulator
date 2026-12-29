@@ -29,6 +29,8 @@ export interface ActiveResolution {
   sourceCardId?: CardInstanceId;
   playerId?: string;
   targets?: CardInstanceId[];
+  /** Targets recorded as abilityTargetChosen during this resolution only. */
+  abilityChoiceIds?: CardInstanceId[];
   targetHistory?: CardInstanceId[][];
   selectedTargets?: CardInstanceId[];
   paidTaxCardIds?: CardInstanceId[];

@@ -22,7 +22,9 @@ export function registerDelayedTrigger(
   const { timing, observerId, sourceCardId, playerId, duration } = registration;
   const dedupeWithinPlay =
     registration.repeatUntilExpiry === true && !registration.continuousSourceAbilityId;
+  // Each resolution watching its own selection earns a separate observer.
   if (
+    !registration.chosenTargetIds &&
     someResolvedFieldEffect(
       G,
       'delayedTrigger',

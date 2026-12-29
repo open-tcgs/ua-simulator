@@ -65,6 +65,11 @@ function recordAbilityTargetChoices(
     const targetOwner = findCardContainer(G, targetCardId)?.playerId;
     if (!targetOwner) continue;
 
+    const resolution = G.activeResolution;
+    if (resolution?.sourceCardId === sourceCardId) {
+      (resolution.abilityChoiceIds ??= []).push(targetCardId);
+    }
+
     G.turnHistory.events.push({
       type: 'abilityTargetChosen',
       playerId: sourcePlayerId,
