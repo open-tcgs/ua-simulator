@@ -5,18 +5,18 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 import movement from './scripts/movement-lint.mjs';
 
-function restrictCoreImports(directory, depth) {
-  return {
-    files: ['src/game/' + directory + '/**/*.ts'],
-    rules: {
-      'no-restricted-imports': ['error', {
-        patterns: [{
-          regex: '^(\\.\\./){' + depth + ',}(types|utils)(/.*)?$',
-          message: 'Use @core-types or @engine/utils for core imports.',
-        }],
-      }],
-    },
-  };
+const blockedPaths = ['src/types', 'src/utils', '@types', '@coreTypes'];
+const blockedSources = { group: ['src/types/**', 'src/utils/**'] };
+
+function coreImports(depth) {
+  const patterns = [blockedSources];
+  if (depth) {
+    patterns.push({
+      regex: '^(\\.\\./){' + depth + ',}(types|utils)(/.*)?$',
+      message: 'Use @core-types or @engine/utils for core imports.',
+    });
+  }
+  return ['error', { paths: blockedPaths, patterns }];
 }
 
 export default defineConfig(
@@ -30,14 +30,18 @@ export default defineConfig(
       complexity: ['error', 10],
       'max-depth': ['error', 3],
       'max-lines-per-function': ['error', { max: 50, skipBlankLines: true, skipComments: true }],
-      'no-restricted-imports': ['error', {
-        paths: ['src/types', 'src/utils', '@types', '@coreTypes'],
-        patterns: ['src/types/**', 'src/utils/**'],
-      }],
+      'no-restricted-imports': coreImports(),
     },
   },
-  restrictCoreImports('moves', 2),
-  restrictCoreImports('effectResolver', 4),
+  {
+    files: ['src/game/moves/**/*.ts'],
+    rules: { 'no-restricted-imports': coreImports(2) },
+  },
+  {
+    // Resolver submodules permit relative imports up to three levels deep.
+    files: ['src/game/effectResolver/**/*.ts'],
+    rules: { 'no-restricted-imports': coreImports(4) },
+  },
   {
     files: ['src/game/**/*.test.ts'],
     rules: { 'max-lines-per-function': 'off' },

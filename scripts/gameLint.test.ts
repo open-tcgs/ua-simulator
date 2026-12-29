@@ -44,6 +44,96 @@ describe('game lint configuration', () => {
   it('exempts long tests only from the function length limit', async () => {
     const source = 'export function run(input: any) {\n' + 'input();\n'.repeat(51) + '}';
     expect(await errors(source)).toContain('max-lines-per-function');
-    expect(await errors(source, 'moves/example.test.ts')).toEqual(['@typescript-eslint/no-explicit-any']);
+    expect(await errors(source, 'moves/example.test.ts')).toEqual([
+      '@typescript-eslint/no-explicit-any',
+    ]);
+  });
+
+  it('allows three nested blocks and rejects four', async () => {
+    const nested = (depth: number) =>
+      'export function run(ok: boolean) {' +
+      'if (ok) {'.repeat(depth) +
+      'return true;' +
+      '}'.repeat(depth + 1);
+    expect(await errors(nested(3))).toEqual([]);
+    expect(await errors(nested(4))).toEqual(['max-depth']);
+  });
+
+  it.each(['moves', 'effectResolver', 'actions'])(
+    'retains shared import bans in %s',
+    async (dir) => {
+      for (const path of [
+        'src/types',
+        'src/utils/foo',
+        'src/types/gameState/state',
+        '@types',
+        '@coreTypes',
+      ]) {
+        expect(await errors("import '" + path + "';", dir + '/probe.ts')).toEqual([
+          'no-restricted-imports',
+        ]);
+      }
+    },
+  );
+
+  it('keeps the resolver three-level relative import boundary', async () => {
+    const file = 'effectResolver/logic/example.ts';
+    expect(await errors("import '../../../types/actions/publicTypes';", file)).toEqual([]);
+    expect(
+      await errors("import '../../../../types/card';", 'effectResolver/logic/sub/example.ts'),
+    ).toEqual(['no-restricted-imports']);
+  });
+
+  it.each([
+    'const cards = ok ? field.hand : []; cards.pop();',
+    'const cards = ok ? [] : field.hand; cards.reverse();',
+    'const hand = field.hand; const cards = ok ? hand : []; cards.pop();',
+    'host.cardsUnder!.push(card);',
+    'G.playerField.hand.push(card);',
+    'context.triggeringCardPreviousState.cardsUnder = [];',
+    'const cards = field.hand ?? []; cards.pop();',
+    '(host.cardsUnder as CardInstance[]).push(card);',
+    'const { hand = [] } = field; hand.push(card);',
+    'const { log, hand } = field; const cards = ok ? log : hand; cards.pop();',
+    'const { hand: cards = [] } = field; cards.push(card);',
+    'Object.assign(G.playerField, { hand: [] });',
+    'const patch = { hand: [] }; Object.assign(G.playerTwoField, patch);',
+    'Object.assign(G, { resolution: [] });',
+    'Object.assign(field, {}, { ["hand"]: [] });',
+    'const cards = field.deck; Object.assign(cards, { length: 0 });',
+    'const preview = { hand: field.hand }; preview.hand.reverse();',
+    'const preview = { hand: [], ...field }; preview.hand.reverse();',
+  ])('rejects a possible live write through %s', async (source) => {
+    expect(await errors(source)).toEqual(['movement/no-direct-zone-writes']);
+  });
+
+  it.each([
+    'const preview = { hand: [...field.hand] }; preview.hand.reverse();',
+    'const preview = { hand: [] }; preview.hand.push(card);',
+    'Object.assign(preview, { hand: [] });',
+    'Object.assign(G.playerField, { energy: 3 });',
+    'const cards = ok ? [...field.hand] : []; cards.pop();',
+  ])('permits detached or unrelated writes through %s', async (source) => {
+    expect(await errors(source)).toEqual([]);
+  });
+
+  it('applies the same writer exemptions to Object.assign', async () => {
+    const src = 'export function submitDeck(field) { Object.assign(field, { deck: [] }); }';
+    expect(await errors(src, 'moves/setup.ts')).toEqual([]);
+    expect(await errors(src, 'moves/other.ts')).toEqual(['movement/no-direct-zone-writes']);
+  });
+
+  it.each([
+    "export { drawCard as draw } from '../atoms';",
+    "export * from '../atoms';",
+    "export * from '../atoms/moveCard';",
+  ])('rejects retired atom re-exports through %s', async (source) => {
+    expect(await errors(source)).toEqual(['movement/no-legacy-atom-imports']);
+  });
+
+  it('allows local exports and unrelated barrel exports', async () => {
+    expect(await errors("export { payAp } from '../atoms'; const x = 1; export { x };")).toEqual(
+      [],
+    );
   });
 });

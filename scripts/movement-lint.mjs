@@ -56,21 +56,69 @@ function propertyName(node) {
   return undefined;
 }
 
-function isFieldReference(node) {
+const transparentExpressions = new Set([
+  'TSNonNullExpression',
+  'TSAsExpression',
+  'TSTypeAssertion',
+  'TSSatisfiesExpression',
+  'ChainExpression',
+]);
+
+function unwrap(node) {
+  while (transparentExpressions.has(node?.type)) node = node.expression;
+  return node;
+}
+
+function keyName(property) {
+  if (property.type !== 'Property') return undefined;
+  return property.computed ? property.key.value : (property.key.name ?? property.key.value);
+}
+
+function isFieldReference(value) {
+  const node = unwrap(value);
   return fieldNames.has(node?.name) || fieldProperties.has(propertyName(node));
 }
 
-function isZoneReference(node) {
-  if (cardZones.has(propertyName(node))) return true;
-  if (propertyName(node) === 'resolution' && node.object.name === 'G') return true;
-  if (node?.type === 'ConditionalExpression') {
-    return isZoneReference(node.consequent) && isZoneReference(node.alternate);
+function objectLiteral(sourceCode, value) {
+  const node = unwrap(value);
+  const declaration =
+    node?.type === 'Identifier' ? getConstDeclaration(sourceCode, node) : undefined;
+  const init = declaration?.id.type === 'Identifier' ? unwrap(declaration.init) : node;
+  return init?.type === 'ObjectExpression' ? init : undefined;
+}
+
+// Later spreads or dynamic keys can replace a detached display copy.
+function hasDetachedArray(sourceCode, receiver, name) {
+  const init = objectLiteral(sourceCode, receiver);
+  if (!init) return false;
+  const last = init.properties.findLast((p) => keyName(p) === name || keyName(p) === undefined);
+  return last && keyName(last) === name && unwrap(last.value).type === 'ArrayExpression';
+}
+
+function isZoneReference(sourceCode, value, seen = new Set()) {
+  const node = unwrap(value);
+  if (!node) return false;
+  if (node.type === 'Identifier') return isZoneAlias(sourceCode, node, seen);
+  if (node.type === 'ConditionalExpression') {
+    return (
+      isZoneReference(sourceCode, node.consequent, seen) ||
+      isZoneReference(sourceCode, node.alternate, seen)
+    );
   }
+  if (node.type === 'LogicalExpression') {
+    return (
+      (node.operator !== '&&' && isZoneReference(sourceCode, node.left, seen)) ||
+      isZoneReference(sourceCode, node.right, seen)
+    );
+  }
+  const name = propertyName(node);
+  if (cardZones.has(name)) return !hasDetachedArray(sourceCode, node.object, name);
+  if (name === 'resolution') return unwrap(node.object).name === 'G';
   return (
-    node?.type === 'MemberExpression' &&
+    node.type === 'MemberExpression' &&
     node.computed &&
     isFieldReference(node.object) &&
-    zoneNames.has(node.property.name)
+    zoneNames.has(unwrap(node.property).name)
   );
 }
 
@@ -85,36 +133,53 @@ function getConstDeclaration(sourceCode, node) {
   }
 }
 
-function isZoneAlias(sourceCode, node, seen = new Set()) {
-  if (node?.type !== 'Identifier') return false;
+function isZoneAlias(sourceCode, node, seen) {
   const declaration = getConstDeclaration(sourceCode, node);
-  if (!declaration || seen.has(declaration)) return false;
-  seen.add(declaration);
-  if (declaration.id.type === 'ObjectPattern') {
-    return isDestructuredZone(declaration, node.name);
+  // One destructuring declaration can introduce several distinct bindings.
+  if (!declaration || seen.has(node)) return false;
+  seen.add(node);
+  if (declaration.id.type !== 'ObjectPattern') {
+    return isZoneReference(sourceCode, declaration.init, seen);
   }
-  return isZoneReference(declaration.init) || isZoneAlias(sourceCode, declaration.init, seen);
+  for (const entry of declaration.id.properties) {
+    if (entry.type !== 'Property') continue;
+    const binding = entry.value;
+    const hasDefault = binding.type === 'AssignmentPattern';
+    if ((hasDefault ? binding.left : binding).name !== node.name) continue;
+    const name = keyName(entry);
+    const init = unwrap(declaration.init);
+    if (hasDefault && isZoneReference(sourceCode, binding.right, seen)) return true;
+    if (name === 'resolution') return init?.name === 'G';
+    return isFieldReference(init) && cardZones.has(name);
+  }
+  return false;
 }
 
-function isDestructuredZone({ id, init }, binding) {
-  const property = id.properties.find(
-    (entry) => entry.type === 'Property' && entry.value.name === binding,
-  );
-  if (!property) return false;
-  const name = property.computed ? property.key.value : (property.key.name ?? property.key.value);
-  if (name === 'resolution') return init?.name === 'G';
-  return isFieldReference(init) && cardZones.has(name);
+function assignsZone(sourceCode, node) {
+  const [target, ...sources] = node.arguments;
+  if (isZoneReference(sourceCode, target)) return true;
+  const isField = isFieldReference(target);
+  const isGame = unwrap(target)?.name === 'G';
+  if (!isField && !isGame) return false;
+  return sources.some((source) => {
+    const object = objectLiteral(sourceCode, source);
+    return object?.properties.some((p) =>
+      isField ? cardZones.has(keyName(p)) : keyName(p) === 'resolution',
+    );
+  });
 }
 
-function isLegacyAtomImport(node) {
+function exposesLegacyAtom(node) {
+  if (!node.source) return false;
   const path = node.source.value;
   if (/(?:^|\/)atoms\/(?:drawCard|moveCard)(?:\.(?:js|ts))?$/.test(path)) return true;
   if (!/(?:^|\/)atoms(?:\/index)?(?:\.(?:js|ts))?$/.test(path)) return false;
-  return node.specifiers.some(
-    (specifier) =>
-      specifier.type === 'ImportNamespaceSpecifier' ||
-      legacyAtomNames.has(specifier.imported?.name ?? specifier.imported?.value),
-  );
+  if (node.type === 'ExportAllDeclaration') return true;
+  return node.specifiers.some((specifier) => {
+    if (specifier.type === 'ImportNamespaceSpecifier') return true;
+    const original = specifier.imported ?? specifier.local;
+    return legacyAtomNames.has(original.name ?? original.value);
+  });
 }
 
 export const noLegacyMovementAtomImports = {
@@ -127,11 +192,10 @@ export const noLegacyMovementAtomImports = {
     },
   },
   create(context) {
-    return {
-      ImportDeclaration(node) {
-        if (isLegacyAtomImport(node)) context.report({ node, messageId: 'legacyAtom' });
-      },
-    };
+    function check(node) {
+      if (exposesLegacyAtom(node)) context.report({ node, messageId: 'legacyAtom' });
+    }
+    return { ImportDeclaration: check, ExportNamedDeclaration: check, ExportAllDeclaration: check };
   },
 };
 
@@ -158,15 +222,7 @@ export const noDirectZoneWrites = {
   create(context) {
     const file = ('/' + context.filename.replaceAll('\\', '/')).split('/src/game/').at(-1);
 
-    function check(node, target, throughAlias = false) {
-      if (
-        !isZoneReference(target) &&
-        !isZoneReference(target?.object) &&
-        !isZoneAlias(context.sourceCode, target?.object) &&
-        !(throughAlias && isZoneAlias(context.sourceCode, target))
-      ) {
-        return;
-      }
+    function report(node) {
       const scope = context.sourceCode
         .getAncestors(node)
         .reverse()
@@ -176,6 +232,15 @@ export const noDirectZoneWrites = {
       if (!existingWriters.has(writer)) {
         context.report({ node, messageId: 'directWrite', data: { writer } });
       }
+    }
+
+    function check(node, value) {
+      const target = unwrap(value);
+      if (
+        isZoneReference(context.sourceCode, target) ||
+        isZoneReference(context.sourceCode, target.object)
+      )
+        report(node);
     }
 
     return {
@@ -189,7 +254,15 @@ export const noDirectZoneWrites = {
         if (node.operator === 'delete') check(node, node.argument);
       },
       CallExpression(node) {
-        if (arrayMutations.has(propertyName(node.callee))) check(node, node.callee.object, true);
+        const callee = unwrap(node.callee);
+        const method = propertyName(callee);
+        if (arrayMutations.has(method)) check(node, callee.object);
+        if (
+          method === 'assign' &&
+          callee.object.name === 'Object' &&
+          assignsZone(context.sourceCode, node)
+        )
+          report(node);
       },
     };
   },

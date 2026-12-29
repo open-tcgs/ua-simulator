@@ -22,7 +22,7 @@ marks and content belong to their respective owners.
 
 ## Run a game setup
 
-Use **Node.js 22.12 or newer** and **Yarn Classic (1.x)**. From the repository root, run
+Use **Node.js 22.x (22.13 or later) or Node 24+** and **Yarn Classic (1.x)**. From the repository root, run
 
 ```sh
 yarn install --frozen-lockfile
@@ -99,6 +99,10 @@ its exports. For a faster feedback loop, run individual steps.
 | `yarn type-check` | TypeScript source and tests |
 | `yarn build` | Runtime files and declarations in `dist/` |
 | `yarn check:exports` | After a build, check NodeNext and bundler types, Node import and require identity, and a Vite browser bundle |
+
+Use the core aliases for deep imports. Relative imports of `types` or `utils` may go up
+one directory in moves and three in the effect resolver. The same bans on absolute
+`src/types` and `src/utils` imports apply throughout `src/game`.
 
 See [Contributing](CONTRIBUTING.md) for UI checks and changes that span both projects.
 

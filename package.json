@@ -48,7 +48,7 @@
     }
   },
   "engines": {
-    "node": ">=22.12"
+    "node": "^22.13.0 || >=24"
   },
   "scripts": {
     "mcp:engine": "node node_modules/vite-node/dist/cli.mjs mcp/index.ts",
