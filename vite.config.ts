@@ -17,6 +17,7 @@ export default defineConfig({
     outDir: 'dist',
     lib: {
       entry: {
+        testing: 'src/game/test/testing.ts',
         index: 'src/game/production.ts',
         utils: 'src/game/utils/index.ts',
         cards: 'src/game/utils/cards.ts',

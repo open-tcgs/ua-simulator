@@ -13,6 +13,18 @@ import { matchesName } from '@ua/engine/utils/cards';
 import { cardAccess, setEngineLogger } from '@ua/engine/utils';
 import { STANDARD_AP_LINE_SIZE } from '@ua/engine/utils/decks';
 import { findCardAbilityById, findCardContainer, resolveCardDefinition } from '@ua/engine/queries';
+import { GameTestDriver, disposeActiveIntegrationMatches, getActiveIntegrationMatchCount } from '@ua/engine/testing';
+
+try {
+  const driver = new GameTestDriver();
+  const id = driver.addCard('SYNTHETIC', { zone: 'hand' });
+  await driver.apply();
+  assert.equal(driver.findCard(id)?.cardNumber, 'SYNTHETIC');
+  assert.equal(getActiveIntegrationMatchCount(), 1);
+} finally {
+  disposeActiveIntegrationMatches();
+}
+assert.equal(getActiveIntegrationMatchCount(), 0);
 
 const require = createRequire(import.meta.url);
 assert.equal(require('@ua/engine').createGame, createGame);

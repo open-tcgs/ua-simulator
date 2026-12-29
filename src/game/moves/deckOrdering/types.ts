@@ -1,4 +1,4 @@
-import { INVALID_MOVE } from '@core-types';
+import type { INVALID_MOVE } from 'boardgame.io/core';
 
 export type OrderCardsArgs = {
   order: string[];

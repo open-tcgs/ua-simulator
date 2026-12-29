@@ -73,6 +73,7 @@ for how to start the client and submit moves.
 | `@ua/engine/utils/cards` | Card helpers such as `matchesName` |
 | `@ua/engine/utils/decks` | Deck assembly and validation with `assembleGameReadyDeck` and `getDeckSizeError` |
 | `@ua/engine/queries` | Read-only game-state queries for card status, power breakdown, restrictions, and keywords |
+| `@ua/engine/testing` | Node test driver, card builders and local match helpers |
 | `@ua/engine/types` | Zod validators `CardSchema`, `AnyCardSchema`, `ApCardSchema`, and `CardAbilitySchema` |
 
 These three paths expose TypeScript types only.
@@ -84,6 +85,32 @@ import type { GameState } from '@ua/engine/types/gameState/state';
 ```
 
 Other internal paths are private. The [package export map](package.json) defines the public API.
+
+### Test a game rule
+
+Use the testing entry point in Node. The default `SyntheticCardLoader` assigns
+the requested card number to a mock card. Pass an object to `addCard` to specify
+the card directly. Both forms accept per-instance overrides.
+
+```ts
+import { afterEach, expect, it } from 'vitest';
+import { GameTestDriver, disposeActiveIntegrationMatches } from '@ua/engine/testing';
+
+afterEach(disposeActiveIntegrationMatches);
+
+it('seeds the hand', async () => {
+  const driver = new GameTestDriver();
+  const id = driver.addCard('MOCK-1', { zone: 'hand', overrides: { power: 3000 } });
+  await driver.apply();
+  expect(driver.findCard(id)?.power).toBe(3000);
+});
+```
+
+To exercise real cards, pass an `ICardLoader` with a synchronous
+`loadCard(cardNumber)` method that returns card data and throws for missing
+cards. The constructor also accepts initial state overrides and a game
+configured with local moves as its second and third arguments. Dispose
+local clients after each test, including tests that throw.
 
 ## Verify a change
 
