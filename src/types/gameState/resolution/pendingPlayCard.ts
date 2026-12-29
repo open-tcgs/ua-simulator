@@ -1,3 +1,4 @@
+import type { PlacementOwner, SuspendedMovement } from './activeResolution';
 import type { CardInstanceId } from '../../card';
 import type { DeckEdge } from '../../primitives/deckEdge';
 import type { ZoneChangeCause } from '../../primitives/zoneChangeCause';
@@ -70,3 +71,11 @@ export interface PendingPlayCard {
   apCostPaid?: number;
   handUse?: PlayedCardEvent['handUse'];
 }
+
+/** Read-only compatibility shape for saves written before resolution-owned placement. */
+export type SavedPlacement = PendingPlayCard & {
+  readonly actionContinuation?: Omit<PlacementOwner, 'actionType'>;
+  readonly fieldPlacementContinuation?: Omit<SuspendedMovement, 'actionType'> & {
+    movementCause?: ZoneChangeCause;
+  };
+};

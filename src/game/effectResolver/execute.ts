@@ -57,10 +57,13 @@ function suspendedPlacementResult(
   actions: EffectAction[],
   sourceCardId: string,
   playerId: string,
+  context?: TriggerContext,
 ): ResolutionResult | undefined {
   const pending = G.pendingPlayCard;
   const owner = placementSuspension(G);
   if (!owner) return;
+  if (resolveSourceAbilityDetails(G, context).sourceAbilityId !== owner.abilityId)
+    return { status: 'INVALID', playerId };
   if (!pending || !matchesRetry(G, owner, actions, sourceCardId, playerId))
     return { status: 'INVALID', playerId };
   return {
@@ -78,7 +81,7 @@ export function executeActions(
   initialCount: number = 0,
   context?: TriggerContext,
 ): number | ResolutionResult {
-  const blocked = suspendedPlacementResult(G, actions, sourceCardId, playerId);
+  const blocked = suspendedPlacementResult(G, actions, sourceCardId, playerId, context);
   if (blocked) return blocked;
   let lastActionResultCount = initialCount;
   let actionContext = context;

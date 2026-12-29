@@ -89,7 +89,41 @@ function replace(G: GameState, id: string) {
   expect(replaceFieldCard(G, id, G.pendingPlayCard?.resolutionDecision)).not.toBe('INVALID_MOVE');
 }
 
+function expectRaidLink(G: GameState, linked: boolean) {
+  const host = G.playerField.frontLine[0];
+  expect(host.gameCardId).toBe('host');
+  expect(host.isRaided).toBe(linked);
+  expect(host.raidedCard).toBe(linked ? 'base' : undefined);
+  expect(host.cardsUnder?.map((card) => card.gameCardId)).toEqual(linked ? ['base'] : []);
+}
+
+function expectEnergyLine(G: GameState, cancelled: boolean) {
+  expect(G.playerField.energyLine.map((card) => card.gameCardId)).toEqual(
+    cancelled ? ['energy-0', 'energy-2', 'first', 'third'] : ['energy-2', ...ids],
+  );
+}
+
 describe.each([true, false])('saved placement with legacy encoding %s', (legacy) => {
+  it('rejects a different ability with identical actions on the same source', () => {
+    const G = loadPrompt('play', legacy);
+    const ability = G.activeResolution!.ability!;
+    const other = { ...structuredClone(ability), id: 'other-play' };
+    G.playerField.frontLine[0].abilities = [ability, other];
+    const before = structuredClone(G);
+    const retry = (specificAbilityId: string) =>
+      executeActions(G, structuredClone(ability.actions), 'host', '0', 0, {
+        playerId: '0',
+        specificAbilityId,
+      });
+    expect(retry(other.id)).toEqual({ status: 'INVALID', playerId: '0' });
+    expect(G).toEqual(before);
+    expect(retry('play')).toMatchObject({
+      status: 'WAITING_FOR_INPUT',
+      stage: 'pickFieldReplacement',
+    });
+    expect(G).toEqual(before);
+  });
+
   it.each([true, false])(
     'preserves the prefix, suffix and original cause when cancel is %s',
     (cancel) => {
@@ -108,6 +142,7 @@ describe.each([true, false])('saved placement with legacy encoding %s', (legacy)
         runningCount: cancel ? 1 : 2,
       });
       replace(G, 'energy-1');
+      expectEnergyLine(G, cancel);
       const moves = G.turnHistory.events.flatMap((e) =>
         e.type === 'movedToZone' && ids.includes(e.cardId) ? [e] : [],
       );
@@ -136,7 +171,7 @@ describe.each([true, false])('saved placement with legacy encoding %s', (legacy)
         } else replace(G, 'energy-0');
         expect(G.pendingPlayCard).toBeUndefined();
         expect(G.activeResolution).toBeUndefined();
-        expect(G.playerField.frontLine[0].isRaided).toBe(cancel);
+        expectRaidLink(G, cancel);
         expect(G.playerField.energyLine.filter((c) => c.gameCardId === 'base')).toHaveLength(
           cancel ? 0 : 1,
         );
