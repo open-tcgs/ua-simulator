@@ -59,8 +59,11 @@ function setup() {
   }
 
   function sideline(sourceCardId: string) {
+    const previous = new Set(G.pendingAbilities);
     triggerAbilities(G, 'onSidelined', { playerId: '1', sourceCardId });
-    return G.pendingAbilities.map((entry) => entry.sourceCardId);
+    return G.pendingAbilities
+      .filter((entry) => !previous.has(entry))
+      .map((entry) => entry.sourceCardId);
   }
   return { G, watch, sideline };
 }
@@ -72,7 +75,7 @@ describe('delayed observers of this effect’s choices', () => {
     watch(second, ['y']);
     expect(sideline('x')).toEqual(['a']);
     expect(G.fieldEffects).toHaveLength(1);
-    expect(sideline('y')).toEqual(['a', second]);
+    expect(sideline('y')).toEqual([second]);
     expect(G.fieldEffects).toHaveLength(0);
   });
 
@@ -83,20 +86,40 @@ describe('delayed observers of this effect’s choices', () => {
     watch('b', [], { before: true });
     expect(G.fieldEffects).toHaveLength(2);
     expect(sideline('x')).toEqual(['a']);
-    expect(sideline('y')).toEqual(['a', 'b']);
+    expect(sideline('y')).toEqual(['b']);
   });
 
-  it.each([true, false])('includes later choices when the first was declined: %s', (declined) => {
-    const { watch, sideline } = setup();
-    watch('a', declined ? [] : ['x'], { before: true, next: ['y'] });
+  it('waits through a declined choice for a later selection', () => {
+    const { G, watch, sideline } = setup();
+    watch('a', [], { before: true, next: ['y'] });
+    expect(sideline('x')).toEqual([]);
     expect(sideline('y')).toEqual(['a']);
+    expect(G.fieldEffects).toHaveLength(0);
   });
 
-  it('tracks later targets when declared between choices', () => {
-    const { watch, sideline } = setup();
-    watch('a', ['x'], { next: ['y'] });
-    expect(sideline('y')).toEqual(['a']);
-    expect(sideline('x')).toEqual(['a']);
+  it.each([
+    { before: true, first: 'x', second: 'y' },
+    { before: true, first: 'y', second: 'x' },
+    { before: false, first: 'x', second: 'y' },
+    { before: false, first: 'y', second: 'x' },
+  ])(
+    'retains both choices with before=$before and $first sidelined first',
+    ({ before, first, second }) => {
+      const { G, watch, sideline } = setup();
+      watch('a', ['x'], { before, next: ['y'] });
+      expect(G.pendingAbilities).toHaveLength(0);
+      expect(G.fieldEffects).toHaveLength(1);
+      expect(sideline(first)).toEqual(['a']);
+      expect(G.fieldEffects).toHaveLength(0);
+      expect(sideline(second)).toEqual([]);
+    },
+  );
+
+  it('registers nothing if every choice is declined', () => {
+    const { G, watch, sideline } = setup();
+    watch('a', [], { before: true, next: [] });
+    expect(G.fieldEffects).toHaveLength(0);
+    expect(sideline('x')).toEqual([]);
   });
 
   it('does not revive a consumed observer on a later choice in the same resolution', () => {
@@ -116,7 +139,7 @@ describe('delayed observers of this effect’s choices', () => {
       .map((event) => event.targetCardId);
     expect(chosen).toEqual(['x', 'y']);
     expect(G.fieldEffects).toHaveLength(0);
-    expect(sideline('y')).toEqual(['a']);
+    expect(sideline('y')).toEqual([]);
   });
 
   it.each(['x', 'y'])('checks oncePerTurn before consuming a second observer for %s', (target) => {
@@ -125,7 +148,7 @@ describe('delayed observers of this effect’s choices', () => {
     watch('a', [target], { oncePerTurn: true });
     expect(G.fieldEffects).toHaveLength(2);
     expect(sideline('x')).toEqual(['a']);
-    expect(sideline(target)).toEqual(['a']);
+    expect(sideline(target)).toEqual([]);
     expect(G.fieldEffects).toHaveLength(1);
   });
 
