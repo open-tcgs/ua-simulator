@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GameTestDriver } from './gameTestDriver';
+import {
+  GameTestDriver,
+  createIntegrationMatch,
+  setupClient,
+  getActiveIntegrationMatchCount,
+  createTestGameState,
+} from './testing';
+import { withoutLocalMoves } from '../withoutLocalMoves';
+import { testGame } from './testGame';
 
 describe('GameTestDriver (Integration Mode)', () => {
   it('enforces setup-only boundaries after the first behavioral move attempt', async () => {
@@ -91,4 +99,43 @@ it('loads only string sources and applies overrides without mutating loaded data
   expect(loadCard).toHaveBeenCalledExactlyOnceWith('X');
   expect(driver.findCard(id)).toMatchObject({ name: 'Loaded', power: 3000 });
   expect(template.power).toBe(2000);
+});
+
+it('can replay setup more than once and locks setup on a rejected move', async () => {
+  const match = await createIntegrationMatch(createTestGameState());
+  await match.applyState({ turn: 4 });
+  await match.applyState({ turn: 5 });
+  expect(match.getState().turn).toBe(5);
+  expect((await match.skipAbility('0')).applied).toBe(false);
+  await expect(match.applyState({ turn: 6 })).rejects.toThrow('setup-only');
+});
+
+it('keeps the current turn when reapplying a player one seed', async () => {
+  const driver = new GameTestDriver();
+  driver.setTurn('1').setLife('0', 5).setLife('1', 5);
+  await driver.apply();
+  expect(driver.ctx.currentPlayer).toBe('1');
+  const turn = driver.ctx.turn;
+  const id = driver.addCard({ name: 'Replay' }, { player: '1', zone: 'hand' });
+  await driver.apply();
+  expect(driver.ctx.currentPlayer).toBe('1');
+  expect(driver.ctx.turn).toBe(turn);
+  expect(driver.isInZone(id, 'hand', '1')).toBe(true);
+  driver.setTurn('0');
+  await driver.apply();
+  expect(driver.ctx.currentPlayer).toBe('0');
+});
+
+it('releases failed setup clients without disposing existing matches', async () => {
+  const existing = await createIntegrationMatch();
+  const before = getActiveIntegrationMatchCount();
+  const game = withoutLocalMoves(testGame);
+  await expect(createIntegrationMatch({ stage: 'main' }, '0', undefined, game)).rejects.toThrow(
+    /forcePlayPhase/,
+  );
+  expect(getActiveIntegrationMatchCount()).toBe(before);
+  await expect(setupClient({ setupComplete: true }, game)).rejects.toThrow(/forcePlayPhase/);
+  expect(getActiveIntegrationMatchCount()).toBe(before);
+  existing.dispose();
+  expect(getActiveIntegrationMatchCount()).toBe(before - 1);
 });

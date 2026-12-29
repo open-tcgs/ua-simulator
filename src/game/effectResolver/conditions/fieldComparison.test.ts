@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { fieldComparisonHandler } from './fieldComparison';
-import { GameState, CardCondition } from '@core-types';
+import type { GameState } from '../../../types/gameState/state';
+import type { CardCondition } from '../../../types/rules/conditions/schema';
 import { createTestCard, createTestGameState, GameTestDriver } from '../../test';
 import { CardConditionSchema } from '../../../types/rules/conditions/schema';
 

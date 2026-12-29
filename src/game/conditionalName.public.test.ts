@@ -72,12 +72,11 @@ describe('conditional effective names through public moves', () => {
       player: '1',
     });
     const opposingRaid = addRaidCard(opposing);
-    expect(
-      await opposing.runtime?.raidCard(
-        { handCardId: opposingRaid, targetCardId: opposingBase, targetZone: 'frontLine' },
-        '0',
-      ),
-    ).toBeUndefined();
+    await expect(opposing.raidCard(opposingRaid, opposingBase, 'frontLine')).rejects.toThrow(
+      /raidCard.*was illegal/,
+    );
+    expect(opposing.isInZone(opposingRaid, 'hand', '0')).toBe(true);
+    expect(opposing.isInZone(opposingBase, 'frontLine', '0')).toBe(true);
 
     const suppressed = new GameTestDriver();
     suppressed
@@ -88,12 +87,11 @@ describe('conditional effective names through public moves', () => {
       .addEnergy('0', 2);
     const { base: suppressedBase } = addConditionalBase(suppressed, '0', true);
     const suppressedRaid = addRaidCard(suppressed);
-    expect(
-      await suppressed.runtime?.raidCard(
-        { handCardId: suppressedRaid, targetCardId: suppressedBase, targetZone: 'frontLine' },
-        '0',
-      ),
-    ).toBeUndefined();
+    await expect(suppressed.raidCard(suppressedRaid, suppressedBase, 'frontLine')).rejects.toThrow(
+      /raidCard.*was illegal/,
+    );
+    expect(suppressed.isInZone(suppressedRaid, 'hand', '0')).toBe(true);
+    expect(suppressed.isInZone(suppressedBase, 'frontLine', '0')).toBe(true);
   });
 
   it('captures printed and effective names at play-event time', async () => {

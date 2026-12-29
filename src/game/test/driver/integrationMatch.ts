@@ -227,14 +227,18 @@ async function alignSeedTurn(
   clients: IntegrationClients,
   turnPlayer: PlayerId,
   invokeMove: ReturnType<typeof createMoveInvoker>,
+  access: IntegrationStateAccess,
 ) {
-  if (turnPlayer !== '1') return;
+  const current = access.getCtx().currentPlayer as PlayerId;
+  if (current === turnPlayer) return;
 
-  const endedTurn = await invokeMove('0', 'debugForceEndTurn', () => {
-    clients['0'].moves.debugForceEndTurn();
+  const endedTurn = await invokeMove(current, 'debugForceEndTurn', () => {
+    clients[current].moves.debugForceEndTurn();
   });
-  if (!endedTurn.applied) {
-    throw new Error('debugForceEndTurn failed while seeding integration match for player 1');
+  if (!endedTurn.applied || access.getCtx().currentPlayer !== turnPlayer) {
+    throw new Error(
+      `debugForceEndTurn failed while seeding integration match for player ${turnPlayer}`,
+    );
   }
 }
 
@@ -276,7 +280,7 @@ async function applyIntegrationState(
     },
     invokeMove,
   );
-  await alignSeedTurn(clients, turnPlayer, invokeMove);
+  await alignSeedTurn(clients, turnPlayer, invokeMove, access);
   await alignSeedStage(clients, state, turnPlayer, invokeMove, access);
 }
 
@@ -716,9 +720,19 @@ export async function createIntegrationMatch(
 ) {
   const { matchID, clients } = createIntegrationClients(game, seed);
   const dispose = registerIntegrationMatchClients(matchID, [clients['0'], clients['1']]);
-  await startIntegrationClients(clients);
-
   const access = createIntegrationStateAccess(clients);
+  // Seeding moves must never trip the one-way behavioral lock.
+  const seedMove = createMoveInvoker(matchID, clients, access.getStoreState);
+  try {
+    await startIntegrationClients(clients);
+    if (initialState) {
+      await applyIntegrationState(clients, initialState, initialTurnPlayer, seedMove, access);
+    }
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+
   let hasExecutedBehavioralMove = false;
   const invokeMove = createMoveInvoker(matchID, clients, access.getStoreState, () => {
     hasExecutedBehavioralMove = true;
@@ -726,11 +740,6 @@ export async function createIntegrationMatch(
   const stageWaiters = createStageWaiters(clients);
   const actions = createIntegrationActions(clients, invokeMove);
   const primeDeckForNextTurn = createTestDeckPrimer(clients, access, invokeMove);
-
-  if (initialState) {
-    await applyIntegrationState(clients, initialState, initialTurnPlayer, invokeMove, access);
-    hasExecutedBehavioralMove = false;
-  }
 
   return {
     getMoveLog: (playerId: PlayerId) => clients[playerId].getState()?.log ?? [],
@@ -747,7 +756,7 @@ export async function createIntegrationMatch(
           'createIntegrationMatch.applyState is setup-only and cannot be called after a behavioral move has executed',
         );
       }
-      await applyIntegrationState(clients, state, turnPlayer, invokeMove, access);
+      await applyIntegrationState(clients, state, turnPlayer, seedMove, access);
     },
     primeDeckForNextTurn,
     waitForStage: stageWaiters.waitForStage,

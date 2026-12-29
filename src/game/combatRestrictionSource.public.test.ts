@@ -4,7 +4,7 @@ import { preventAttackingHandler } from './actions/preventAttacking';
 import { preventBlockingHandler } from './actions/preventBlocking';
 import { matchesRestrictions } from './effectResolver/queries/matchesRestrictions';
 import { CardRestrictionsSchema } from '../types/rules/restrictions';
-import type { CardRestrictions } from '@core-types';
+import type { CardRestrictions } from '../types/rules/restrictions/schema';
 
 const restrictions: CardRestrictions = {
   hasActionRestriction: {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EffectAction } from '@core-types';
+import type { EffectAction } from '../types/actions/publicTypes';
 import {
   createTestCard,
   createTestField,

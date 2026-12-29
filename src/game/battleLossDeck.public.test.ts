@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTestCard, createTestField, GameTestDriver } from './test';
-import type { EffectAction, CardAbility } from '@core-types';
+import type { EffectAction, CardAbility } from '../types/actions/publicTypes';
 import { EffectActionSchema } from '../types/actions/schemas';
 
 const upgrade: EffectAction = {

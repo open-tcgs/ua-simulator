@@ -1,3 +1,4 @@
+import { skipPendingAbility } from './logic/abilityMoves/abilityInputHandlers';
 import { setupChoiceTest } from '../test/setupChoiceTest';
 import { moveCard } from './mutators/moveCard';
 import { canPlayCard } from './queries/canPlayCard';
@@ -1857,12 +1858,8 @@ describe('Effect System - Atoms', () => {
 
       expect(G.pendingAbilities.length).toBe(1);
 
-      // Simulate skipAbility move logic (usually via stage move)
-      // Since we are testing the move's logic, we can just perform the shifts here
-      // but in a real test we'd invoke the move. Let's assume the move does this:
-      G.pendingAbilities.shift();
-      G.activeResolution = undefined;
-
+      expect(skipPendingAbility(G)).toEqual({ skipped: true });
+      expect(G.playerField.deck.map((c) => c.gameCardId)).toEqual(['d1']);
       expect(G.pendingAbilities.length).toBe(0);
       expect(G.playerField.hand.length).toBe(0); // No draw happened
     });

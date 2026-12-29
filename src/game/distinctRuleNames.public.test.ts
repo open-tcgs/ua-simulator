@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CardCondition } from '@core-types';
+import type { CardCondition } from '../types/rules/conditions/schema';
 import { createTestCard, GameTestDriver } from './test';
 
 const squad = 'The 7th Squad';

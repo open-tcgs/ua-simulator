@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PlayCardAction } from '@core-types';
+import type { PlayCardAction } from '../types/actions/families';
 import { createTestCard, GameTestDriver } from './test';
 
 const stateByLine = { frontLine: 'resting', energyLine: 'active' } as const;

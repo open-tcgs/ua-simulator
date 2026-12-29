@@ -4,7 +4,7 @@ import { getValidTargetsForAction } from '../effectResolver/queries/getValidTarg
 import { canExecuteActionStep } from '../effectResolver/logic/confirmAbilityTargets/executeActionStep';
 import { lineMoveHandler } from './lineMove';
 import { LineMoveActionSchema } from '../../types/actions/lineMove';
-import type { EffectAction } from '@core-types';
+import type { EffectAction } from '../../types/actions/publicTypes';
 
 const actions: EffectAction[] = [
   {

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createTestCard } from '../test';
 import { createTestGameState, setupClient, waitForSync } from '../test';
-import { Card } from '@core-types';
+import type { Card } from '../../types/card/publicTypes';
 
 describe('Double Attack Keyword', () => {
   it('should reset restForDuration after the first attack (direct)', async () => {
@@ -23,7 +23,7 @@ describe('Double Attack Keyword', () => {
     G.setupComplete = true;
     G.stage = 'combat';
 
-    const { p0, p1 } = await setupClient(G);
+    const { p0 } = await setupClient(G);
     await waitForSync();
 
     // 1. Start Attack
@@ -36,11 +36,8 @@ describe('Double Attack Keyword', () => {
     expect(state.turnHistory.attackCountByPlayer?.['0']).toBe(1);
     expect(state.playerField.frontLine[0].restForDuration).toBe(1);
 
-    // 2. Direct Attack (targetLife -> skipBlock -> resolve)
+    // 2. Direct attack resolves automatically with no blocker
     p0.moves.targetLife(0);
-    await waitForSync();
-
-    p1.moves.skipBlock();
     await waitForSync();
 
     state = p0.store.getState().G;
@@ -69,14 +66,11 @@ describe('Double Attack Keyword', () => {
     G.setupComplete = true;
     G.stage = 'combat';
 
-    const { p0, p1 } = await setupClient(G);
+    const { p0 } = await setupClient(G);
     await waitForSync();
 
     // 1. Start Second Attack
     p0.moves.startAttack(0);
-    await waitForSync();
-
-    p1.moves.skipBlock();
     await waitForSync();
 
     const state = p0.store.getState().G;
@@ -120,10 +114,8 @@ describe('Double Attack Keyword', () => {
     p0.moves.startAttack(0);
     await waitForSync();
 
-    p0.moves.targetLife(0);
-    await waitForSync();
-
     // 2. Declare Block
+    expect(p1.store.getState().ctx.activePlayers?.['1']).toBe('block');
     p1.moves.declareBlock(0);
     await waitForSync();
 
@@ -146,7 +138,7 @@ describe('Double Attack Keyword', () => {
     };
     G.playerField.frontLine = [attacker];
     G.playerField.life = [createTestCard({ color: 'blue' })];
-    G.playerTwoField.frontLine = [createTestCard({ color: 'yellow' })];
+    G.playerTwoField.frontLine = [createTestCard({ color: 'yellow', restForDuration: 0 })];
     G.playerTwoField.life = [createTestCard({ color: 'blue' })];
     G.playerId = '0';
     G.playerTwoId = '1';
@@ -158,12 +150,16 @@ describe('Double Attack Keyword', () => {
 
     p0.moves.startAttack(0);
     await waitForSync();
-    p0.moves.targetLife(0);
-    await waitForSync();
+    const before = p1.store.getState();
+    expect(before.ctx.activePlayers?.['1']).toBe('block');
+    expect(before.G.playerField.frontLine[0].restForDuration).toBeGreaterThan(0);
     p1.moves.skipBlock();
     await waitForSync();
 
-    const state = p0.store.getState().G;
+    const after = p0.store.getState();
+    expect(after._stateID).toBeGreaterThan(before._stateID);
+    expect(after.ctx.activePlayers?.['1']).not.toBe('block');
+    const state = after.G;
     expect(state.playerField.frontLine[0].restForDuration).toBe(0);
   });
 
@@ -199,10 +195,9 @@ describe('Double Attack Keyword', () => {
     // 1. Attack
     p0.moves.startAttack(0);
     await waitForSync();
-    p0.moves.targetLife(0);
-    await waitForSync();
 
     // 2. Block
+    expect(p1.store.getState().ctx.activePlayers?.['1']).toBe('block');
     p1.moves.declareBlock(0);
     await waitForSync();
 

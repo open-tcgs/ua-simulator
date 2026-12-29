@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { setupClient, waitForSync } from './test/test-utils';
-import { Card } from '@core-types';
+import type { Card } from '../types/card/publicTypes';
 import { createTestCard } from './test';
 import { createTestGameState } from './test';
 
