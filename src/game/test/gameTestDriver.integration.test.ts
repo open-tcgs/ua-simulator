@@ -166,3 +166,27 @@ it('honors the requested starting player without a state and disposes only that 
   first.dispose();
   expect(getActiveIntegrationMatchCount()).toBe(0);
 });
+
+it('keeps simultaneous local matches synchronized independently', async () => {
+  const first = await createIntegrationMatch({ stage: 'main' });
+  const second = await createIntegrationMatch({ stage: 'main' });
+  const other = await setupClient({ setupComplete: true });
+  const last = await setupClient({ setupComplete: true });
+  await first.applyState({ stage: 'pickAbilityTarget' });
+  expect(first.getCtx('1').activePlayers?.['0']).toBe('pickAbilityTarget');
+  expect(second.getCtx().activePlayers?.['0']).toBe('main');
+  other.p0.moves.forceStage('pickAbilityTarget');
+  expect(other.p1.store.getState().ctx.activePlayers?.['0']).toBe('pickAbilityTarget');
+  expect(last.p1.store.getState().ctx.activePlayers?.['0']).toBe('main');
+});
+
+it('restores the active stage when replaying an explicit or default main seed', async () => {
+  const match = await createIntegrationMatch({ stage: 'main' });
+  for (const state of [{ stage: 'main' } as const, {}]) {
+    await match.applyState({ stage: 'pickAbilityTarget' });
+    expect(match.getCtx().activePlayers?.['0']).toBe('pickAbilityTarget');
+    await match.applyState(state);
+    expect(match.getState('0').stage).toBe('main');
+    expect(match.getCtx().activePlayers?.['0']).toBe('main');
+  }
+});

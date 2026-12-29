@@ -2,7 +2,7 @@ import { it, expect } from 'vitest';
 import { GameTestDriver, createTestCard } from '../test';
 import { createTestField, createTestGameState, createTestTurnHistory } from '../test';
 import { setupClient, waitForSync } from '../test/test-utils';
-import type { GameState } from '@core-types';
+import type { GameState } from '../../types/gameState/state';
 import { CardAbilitySchema } from '../../types/actions/schemas';
 const replacement = CardAbilitySchema.parse({
   id: 'UA57BT/STG-1-011-continuous-optional-departure',

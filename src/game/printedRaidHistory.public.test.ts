@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTestCard, createTestField, GameTestDriver } from './test';
-import type { CardInstance } from '@core-types';
+import type { CardInstance } from '../types/card/publicTypes';
 
 function createRevealDriver(revealed: CardInstance, isPublic = true): GameTestDriver {
   const driver = new GameTestDriver(undefined, {

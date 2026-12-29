@@ -15,7 +15,8 @@ export async function setupClient(
   const spec = {
     game,
     numPlayers: 2,
-    multiplayer: Local(),
+    // Local reuses the master (and its player callbacks) when the storage key matches.
+    multiplayer: Local({ storageKey: matchID }),
     matchID,
   };
 

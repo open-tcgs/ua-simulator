@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CardAbility } from '@core-types';
+import type { CardAbility } from '../types/actions/publicTypes';
 import { CardAbilitySchema } from '../types/actions/schemas';
 import { createTestCard, createTestField, GameTestDriver } from './test';
 

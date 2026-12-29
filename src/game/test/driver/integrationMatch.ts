@@ -128,7 +128,8 @@ function createIntegrationClients(
   const spec = {
     game: seed === undefined ? game : { ...game, seed },
     numPlayers: 2,
-    multiplayer: Local(),
+    // Local reuses the master (and its player callbacks) when the storage key matches.
+    multiplayer: Local({ storageKey: matchID }),
     matchID,
   };
 
@@ -249,17 +250,17 @@ async function alignSeedStage(
   invokeMove: ReturnType<typeof createMoveInvoker>,
   access: IntegrationStateAccess,
 ) {
-  if (!state.stage || state.stage === 'main') return;
+  const stage = state.stage ?? 'main';
+  const aligned = () =>
+    access.getState(turnPlayer).stage === stage &&
+    access.getCtx(turnPlayer).activePlayers?.[turnPlayer] === stage;
+  if (aligned()) return;
 
-  const actingPlayer = turnPlayer;
-  const currentStage = access.getState(actingPlayer).stage;
-  if (currentStage === state.stage) return;
-
-  await invokeMove(actingPlayer, 'forceStage', () => {
-    clients[actingPlayer].moves.forceStage(state.stage!);
+  await invokeMove(turnPlayer, 'forceStage', () => {
+    clients[turnPlayer].moves.forceStage(stage);
   });
-  if (access.getState(actingPlayer).stage !== state.stage) {
-    throw new Error(`forceStage('${state.stage}') failed while seeding integration match`);
+  if (!aligned()) {
+    throw new Error(`forceStage('${stage}') failed while seeding integration match`);
   }
 }
 

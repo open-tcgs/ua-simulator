@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CardAbilitySchema } from '../../types/actions/schemas';
-import type { GameState } from '@core-types';
+import type { GameState } from '../../types/gameState/state';
 import { createTestCard, GameTestDriver, createTestField } from '../test';
 import { createIntegrationMatch } from '../test/driver/integrationMatch';
 const actions = [

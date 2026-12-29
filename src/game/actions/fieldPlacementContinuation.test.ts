@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CardAbility, MovedToZoneEvent, MoveToZoneAction } from '@core-types';
+import type { CardAbility } from '../../types/actions/publicTypes';
+import type { MovedToZoneEvent } from '../../types/gameEvent/movedToZone';
+import type { MoveToZoneAction } from '../../types/actions/families';
 import { createTestCard, createTestGameState, GameTestDriver } from '../test';
 import { moveToZoneHandler } from './moveToZone';
 import {

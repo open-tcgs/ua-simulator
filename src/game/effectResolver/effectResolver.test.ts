@@ -7,15 +7,12 @@ import { getGrantedAbilities } from '../selectors/cardRuntime';
 import { isAbilitySuppressed } from './queries/isAbilitySuppressed';
 import { getEffectiveEnergyGeneration } from './queries/getEffectiveEnergyGeneration';
 import { getEffectiveMergedKeywordValue } from './queries/cardKeywords';
-import {
-  Card,
-  CardAbility,
-  Events,
-  GameEvent,
-  GameState,
-  getActiveResolutionDecisionToken,
-  RandomAPI,
-} from '@core-types';
+import type { Card } from '../../types/card/publicTypes';
+import type { CardAbility } from '../../types/actions/publicTypes';
+import type { Events, RandomAPI } from '../../types/integrations/boardgameio';
+import type { GameEvent } from '../../types/gameEvent/schema';
+import type { GameState } from '../../types/gameState/state';
+import { getActiveResolutionDecisionToken } from '../../types/gameState/resolution/resolutionDecision';
 import { describe, it, expect } from 'vitest';
 import { Ctx } from 'boardgame.io';
 

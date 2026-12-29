@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GameTestDriver, createTestCard, createTestField, createTestGameState } from './test';
-import type { AbilityCost } from '@core-types';
+import type { AbilityCost } from '../types/abilities/cost/schema';
 import { GrantCostReplacementActionSchema } from '../types/actions/grantCostReplacement';
 import { canActivateAbility } from './effectResolver/queries/canActivateAbility';
 

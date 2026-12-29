@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '@core-types';
+import type { GameState } from '../../types/gameState/state';
 import { GameTestDriver } from '../test';
 import { getEffectiveEnergyGeneration } from '../effectResolver/queries/getEffectiveEnergyGeneration';
 import { getPower } from '../effectResolver/queries/getPower';

@@ -7,7 +7,7 @@ import { GameTestDriver } from '../test/gameTestDriver';
 import { getPower } from '../effectResolver/queries/getPower';
 import { processEndOfTurn } from '../moves/end';
 import { orchestration as startTurn } from '../moves/start';
-import type { GainAbilityAction } from '@core-types';
+import type { GainAbilityAction } from '../../types/actions/families';
 
 describe('gainAbility field effects', () => {
   it('grants a live front-line aura and preserves an earlier keyword removal from the same card', async () => {
