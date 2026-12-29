@@ -61,7 +61,7 @@ describe('combat moves', () => {
         createTestField({
           frontLine: [
             createTestCard(),
-            createTestCard({ keywords: { snipe: { name: 'snipe', value: 1 } } }),
+            createTestCard({ restForDuration: 0, keywords: { snipe: { name: 'snipe', value: 1 } } }),
           ],
         }),
       );

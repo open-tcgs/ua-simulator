@@ -14,7 +14,7 @@ import { beginAttackPhaseEnd } from './attackPhaseEnd';
 import {
   hasAbleMustAttackIfAbleAttacker,
   hasRequiredAttacker,
-  hasCannotAttackEffect,
+  isLegalAttacker,
   hasTemporaryCannotAttackEffect,
 } from '../effectResolver/logic/combat/queries';
 import {
@@ -160,7 +160,7 @@ export function canStartAttack(
   if (attackerCardId !== undefined || (phase !== undefined && phase !== 'ATTACK_DECLARATION')) {
     return false;
   }
-  if (!attacker || hasCannotAttackEffect(G, attacker, currentPlayer)) return false;
+  if (!attacker || !isLegalAttacker(G, attacker, currentPlayer)) return false;
   if (
     zone === 'energyLine' &&
     !hasGrantedKeyword(attacker, 'attackFromEnergyLine', G, currentPlayer)
