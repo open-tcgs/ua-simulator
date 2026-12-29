@@ -153,12 +153,16 @@ describe('game lint configuration', () => {
     'const field = getPlayerField(G, playerId); const { hand } = field; hand.pop();',
     'const field = getPlayerField(G, id); const alias = field; const { hand } = alias; hand.pop();',
     'const cards = field.hand; const { hand } = { hand: cards }; hand.pop();',
-    'const preview = { hand: [] }; Object.assign(preview, patch, { hand: [] }); preview.hand.pop();',
+    'const preview = { hand: [], deck: [] }; Object.assign(preview, patch, { hand: [] }); preview.deck.pop();',
+    'const preview = { hand: [] }; Object.assign(preview, { hand: [] }, patch); preview.hand.pop();',
   ])('retains live or unknown writes through %s', async (source) => {
     expect(await errors(source)).toEqual(['movement/no-direct-zone-writes']);
   });
 
   it.each([
+    'const preview = { hand: [] }; Object.assign(preview, patch, { hand: [] }); preview.hand.pop();',
+    'const preview = { hand: field.hand }; preview.hand = []; preview.hand.pop();',
+    'const preview = { hand: field.hand }; Object.assign(preview, { hand: [] }); preview.hand.pop();',
     'const cards = []; const { hand } = { hand: cards }; hand.reverse();',
     'const cards = []; const preview = { hand: cards }; preview.hand.pop();',
     'const cards = []; const preview = { hand: [] }; preview.hand = cards; preview.hand.pop();',
@@ -180,6 +184,41 @@ describe('game lint configuration', () => {
       ${capture}
       function reorder() { cards.reverse(); }
       reorder();
+    }`;
+    expect(await errors(source, 'moves/setup.ts')).toEqual(
+      Array(count).fill('movement/no-direct-zone-writes'),
+    );
+  });
+
+  it.each([
+    ['if (reset) preview.hand = [];', 1],
+    ['void (reset && Object.assign(preview, { hand: [] }));', 1],
+    ['if (reset) preview.hand = field.hand; else preview.hand = [];', 1],
+    ['preview.hand = [];', 0],
+  ])('checks whether a reset can be skipped in %s', async (reset, count) => {
+    const source = `export function submitDeck(field) {
+      const preview = { hand: [] };
+      preview.hand = field.hand;
+      ${reset}
+      function reorder() { preview.hand.pop(); }
+      reorder();
+    }`;
+    expect(await errors(source, 'moves/setup.ts')).toEqual(
+      Array(count).fill('movement/no-direct-zone-writes'),
+    );
+  });
+
+  it.each([
+    ['const cards = preview.hand;', 'preview.hand = field.hand; reorder();', 1],
+    ['const { hand: cards } = preview;', 'preview.hand = field.hand; reorder();', 1],
+    ['const cards = preview.hand;', 'reorder(); preview.hand = field.hand;', 0],
+    ['const cards = preview.hand;', 'preview.hand = field.hand; preview.hand = []; reorder();', 0],
+    ['const cards = preview.hand;', 'reorder(); preview.hand = field.hand; reorder();', 1],
+  ])('checks nested captures at invocation for %s %s', async (capture, calls, count) => {
+    const source = `export function submitDeck(field) {
+      const preview = { hand: [...field.hand] };
+      function reorder() { ${capture} cards.reverse(); }
+      ${calls}
     }`;
     expect(await errors(source, 'moves/setup.ts')).toEqual(
       Array(count).fill('movement/no-direct-zone-writes'),

@@ -99,30 +99,80 @@ function objectLiteral(sourceCode, value) {
   return node?.type === 'ObjectExpression' ? node : undefined;
 }
 
-// Key by the initializer node so aliases of the same preview share invalidations.
-// An unknown property or spread may replace any of its arrays.
-const replacedKeys = new WeakMap();
+// Keep writes in source order, including the order of Object.assign sources.
+// A wildcard affects every key until a later explicit write to that key.
+const replacements = new WeakMap();
 
-function recordReplacement(sourceCode, receiver, key, value) {
+function recordReplacement(sourceCode, node, receiver, key, value) {
   const init = objectLiteral(sourceCode, receiver);
   if (!init) return;
-  if (key !== undefined && resolveReceiver(sourceCode, value)?.type === 'ArrayExpression') {
-    replacedKeys.get(init)?.delete(key);
-    return;
+  const detached = key !== undefined && resolveReceiver(sourceCode, value)?.type === 'ArrayExpression';
+  if (!replacements.has(init)) replacements.set(init, []);
+  replacements.get(init).push({ node, key, detached });
+}
+
+function contains(parent, node) {
+  return parent.range[0] <= node.range[0] && parent.range[1] >= node.range[1];
+}
+
+// A reset in a branch, loop or short-circuit expression may never run.
+// Only trust a standalone reset in a block that also contains the read.
+function reachesRead(write, read) {
+  const statement = write.parent;
+  return (
+    statement.type === 'ExpressionStatement' &&
+    ['BlockStatement', 'Program'].includes(statement.parent.type) &&
+    contains(statement.parent, read)
+  );
+}
+
+function detachedAt(sourceCode, writes, read, initial) {
+  const scope = read && sourceCode.getScope(read).variableScope;
+  let detached = initial;
+  for (const { node, detached: fresh } of writes) {
+    if (sourceCode.getScope(node).variableScope !== scope) {
+      // A different function may run later than its position suggests.
+      if (!fresh) return false;
+      continue;
+    }
+    if (node.type === 'AssignmentExpression' && node.left === read.parent) return fresh;
+    if (node.range[1] > read.range[0]) continue;
+    if (!fresh || reachesRead(node, read)) detached = fresh;
   }
-  if (!replacedKeys.has(init)) replacedKeys.set(init, new Set());
-  replacedKeys.get(init).add(key);
+  return detached;
+}
+
+// A nested declaration captures its receiver when invoked. Use direct calls
+// when all uses are known, otherwise conservatively allow any live replacement.
+function readSites(sourceCode, init, receiver) {
+  const owner = sourceCode.getScope(init).variableScope;
+  const scope = sourceCode.getScope(receiver).variableScope;
+  if (scope === owner) return [receiver];
+  if (scope.block.type !== 'FunctionDeclaration') return [undefined];
+  const [binding] = sourceCode.getDeclaredVariables(scope.block);
+  const calls = [];
+  for (const { identifier } of binding?.references ?? []) {
+    const call = identifier.parent;
+    if (
+      call.type !== 'CallExpression' ||
+      call.callee !== identifier ||
+      sourceCode.getScope(call).variableScope !== owner
+    ) return [undefined];
+    calls.push(call);
+  }
+  return calls.length ? calls : [undefined];
 }
 
 function hasDetachedArray(sourceCode, receiver, name) {
   const init = objectLiteral(sourceCode, receiver);
   if (!init) return false;
-  const replaced = replacedKeys.get(init);
-  if (replaced?.has(name) || replaced?.has(undefined)) return false;
   const last = init.properties.findLast((p) => keyName(p) === name || keyName(p) === undefined);
-  return (
-    last && keyName(last) === name &&
-    resolveReceiver(sourceCode, last.value)?.type === 'ArrayExpression'
+  const initial = last && keyName(last) === name &&
+    resolveReceiver(sourceCode, last.value)?.type === 'ArrayExpression';
+  const writes = replacements.get(init)?.filter((w) => w.key === name || w.key === undefined);
+  if (!writes?.length) return initial;
+  return readSites(sourceCode, init, receiver).every((read) =>
+    detachedAt(sourceCode, writes, read, initial),
   );
 }
 
@@ -164,15 +214,10 @@ function getConstDeclaration(sourceCode, node) {
   }
 }
 
-// A const captures the current array even if the receiver later replaces it.
-const capturedZones = new WeakMap();
-
 function isZoneAlias(sourceCode, node, seen) {
   const declaration = getConstDeclaration(sourceCode, node);
   // One destructuring declaration can introduce several distinct bindings.
   if (!declaration || seen.has(node)) return false;
-  const captured = capturedZones.get(declaration);
-  if (captured) return captured.has(node.name);
   seen.add(node);
   if (declaration.id.type === 'Identifier') {
     return isZoneReference(sourceCode, declaration.init, seen);
@@ -187,7 +232,7 @@ function isZoneAlias(sourceCode, node, seen) {
     const init = resolveReceiver(sourceCode, declaration.init);
     if (hasDefault && isZoneReference(sourceCode, binding.right, seen)) return true;
     if (name === 'resolution') return init?.name === 'G';
-    if (!cardZones.has(name) || hasDetachedArray(sourceCode, init, name)) return false;
+    if (!cardZones.has(name) || hasDetachedArray(sourceCode, declaration.init, name)) return false;
     return init?.type === 'ObjectExpression' ||
       isFieldReference(resolveReceiver(sourceCode, declaration.init, true));
   }
@@ -282,48 +327,44 @@ export const noDirectZoneWrites = {
         report(node);
     }
 
+    // Resolve reads after collecting writes, including those following a closure.
+    const checks = [];
     return {
-      'VariableDeclarator:exit'(node) {
-        if (node.parent.kind !== 'const' || !node.init) return;
-        const zones = new Set();
-        for (const variable of context.sourceCode.getDeclaredVariables(node)) {
-          const [binding] = variable.identifiers;
-          if (binding && isZoneAlias(context.sourceCode, binding, new Set())) {
-            zones.add(binding.name);
-          }
-        }
-        capturedZones.set(node, zones);
+      'Program:exit'() {
+        for (const run of checks) run();
       },
       AssignmentExpression(node) {
         const left = unwrap(node.left);
         if (left.type === 'MemberExpression') {
           recordReplacement(
-            context.sourceCode, left.object, propertyName(left),
+            context.sourceCode, node, left.object, propertyName(left),
             node.operator === '=' ? node.right : undefined,
           );
         }
-        check(node, left);
+        checks.push(() => check(node, left));
       },
       UpdateExpression(node) {
-        check(node, node.argument);
+        checks.push(() => check(node, node.argument));
       },
       UnaryExpression(node) {
-        if (node.operator === 'delete') check(node, node.argument);
+        if (node.operator === 'delete') checks.push(() => check(node, node.argument));
       },
       CallExpression(node) {
         const callee = unwrap(node.callee);
         const method = propertyName(callee);
-        if (arrayMutations.has(method)) check(node, callee.object);
+        if (arrayMutations.has(method)) checks.push(() => check(node, callee.object));
         if (method !== 'assign' || callee.object.name !== 'Object') return;
         const [target, ...sources] = node.arguments;
         for (const source of sources) {
           const patch = objectLiteral(context.sourceCode, source);
-          if (!patch) recordReplacement(context.sourceCode, target, undefined);
+          if (!patch) recordReplacement(context.sourceCode, node, target, undefined);
           for (const property of patch?.properties ?? []) {
-            recordReplacement(context.sourceCode, target, keyName(property), property.value);
+            recordReplacement(context.sourceCode, node, target, keyName(property), property.value);
           }
         }
-        if (assignsZone(context.sourceCode, node)) report(node);
+        checks.push(() => {
+          if (assignsZone(context.sourceCode, node)) report(node);
+        });
       },
     };
   },
