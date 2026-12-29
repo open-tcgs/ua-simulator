@@ -171,8 +171,11 @@ function filterLegalSwapTargets(
     return candidates;
   }
 
+  // Once an earlier group pick exists, partners are that pick rather than the
+  // remaining candidates (which only hold the later group's cards).
+  const partners = action.chosenTargets?.length ? action.chosenTargets : candidates;
   return candidates.filter((id) =>
-    candidates.some((partnerId) => {
+    partners.some((partnerId) => {
       const pair = getLegalSwapPair(G, id, partnerId, playerId, sourceCardId ?? '');
       return pair !== undefined && pair[0].zone !== pair[1].zone;
     }),
@@ -314,6 +317,8 @@ function isValidDynamicTarget(
 }
 
 function getSelectionRelation(action: TargetAction) {
+  // For swap, selectionRelation is a resolution-time condition, not a pick restriction.
+  if (action.type === 'swap') return undefined;
   return hasActionField(action, 'selectionRelation') ? action.selectionRelation : undefined;
 }
 
@@ -813,9 +818,7 @@ function unfilteredValidTargets(
   sourceCardId?: string,
   context?: TriggerContext,
 ): string[] {
-  const selectionRelation = hasActionField(action, 'selectionRelation')
-    ? action.selectionRelation
-    : undefined;
+  const selectionRelation = getSelectionRelation(action);
   return allCards
     .filter(
       (card) =>

@@ -102,6 +102,7 @@ function canMatchSharedAttribute(
   minimum: number,
 ): boolean {
   if (
+    action.type !== 'swap' &&
     hasActionField(action, 'selectionRelation') &&
     typeof action.selectionRelation === 'object' &&
     action.selectionRelation?.type === 'sharedAttribute' &&
@@ -120,3 +121,4 @@ function canMatchSharedAttribute(
 
   return true;
 }
+
