@@ -38,7 +38,6 @@ export const swapHandler = (
     return 0;
   }
   if (
-    action.selectionRelation &&
     !matchesSelectionRelation(
       G,
       action.selectionRelation,
