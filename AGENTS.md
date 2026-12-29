@@ -34,7 +34,8 @@ your existing child branch. Read the parent's engine change skill if present.
   `scripts/generate-capabilities.ts`. Run `yarn generate-capabilities` and
   include the generated file in the same engine commit. Never hand-edit it.
 - Run `yarn vitest run <test-file>` for focused tests and `yarn verify` before
-  submitting. Verification checks types, tests, the build and export contracts.
+  submitting. Verification runs `yarn lint` on `src/game`, then checks
+  capabilities, types, tests, the build and export contracts.
   Never edit generated `dist/` files to fix a build.
 
 ## Deliver

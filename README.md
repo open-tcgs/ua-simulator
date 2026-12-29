@@ -87,12 +87,13 @@ Other internal paths are private. The [package export map](package.json) defines
 
 ## Verify a change
 
-Run **`yarn verify`** before opening a pull request. It checks the capability
+Run **`yarn verify`** before opening a pull request. It lints the game source, checks the capability
 index, type-checks the project, runs the tests, builds the package, and checks
 its exports. For a faster feedback loop, run individual steps.
 
 | Command | Scope |
 | --- | --- |
+| `yarn lint` | ESLint for `src/game`, including movement boundaries, complexity, nesting and imports |
 | `yarn test:unit` | Unit tests without integration tests |
 | `yarn test` | All engine tests, including the boardgame.io client and capability generator |
 | `yarn type-check` | TypeScript source and tests |
