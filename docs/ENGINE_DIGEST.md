@@ -217,8 +217,9 @@ extra authored conditions to simulate this timing.
   executor. A retry at the suspended index returns the current prompt without
   advancing the queue. Single-action retries must match the executed copy,
   including its ordered `chosenTargets` when confirmation supplied them.
-  A different index is rejected. Single-action retries
-  without an index must match exactly one authored position. Whole-ability
+  Without an index, a retry is ambiguous if another slot matches either
+  the authored action or its confirmed selection.
+  A different index is rejected. Whole-ability
   retries compare the full sequence. Replacement and cancellation require the
   pending card's decision ID and revision when a token is present.
 - `moveToZone.saveDisplacedResultAs` records the cards the line's owner placed

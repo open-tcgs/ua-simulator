@@ -1,5 +1,7 @@
+import type { State, StorageAPI } from 'boardgame.io';
 import { encodePlacementForSave, restorePlacementFromSave } from '../../movement/placementSnapshot';
 import {
+  createCardRegistryStorage,
   encodeCardRegistrySnapshot,
   decodeCardRegistrySnapshot,
 } from '../../movement/cardRegistryStorage';
@@ -387,7 +389,7 @@ it('fills the last slot before an identical second move waits for its own decisi
   expect(G.pendingPlayCard).toBeUndefined();
 });
 
-function confirmMoveToFullLine(selected: string[]) {
+function confirmMoveToFullLine(selected: string[], duplicate?: 'original' | 'selected') {
   const action: EffectAction = {
     type: 'moveToZone',
     target: 'choice',
@@ -399,7 +401,10 @@ function confirmMoveToFullLine(selected: string[]) {
       maxSelection: selected.length,
     },
   };
-  const ability = createTestAbility({ id: 'confirmed', timing: 'activateMain', actions: [action] });
+  const actions = [action];
+  if (duplicate)
+    actions.push(duplicate === 'original' ? { ...action } : { ...action, chosenTargets: selected });
+  const ability = createTestAbility({ id: 'confirmed', timing: 'activateMain', actions });
   const G = createTestGameState({
     stage: 'resolveAbilities',
     pendingAbilities: [{ ability, playerId: '0', sourceCardId: 'host' }],
@@ -598,3 +603,60 @@ it('refuses to project a stale owner or a missing cause for remaining moves', ()
   expect(() => encodePlacementForSave(G)).toThrow('invalid owner or movement cause');
   expect(G.activeResolution!.suspendedPlacement).toBe(owner);
 });
+
+it.each(['move', 'detach', 'play'] as const)(
+  'projects a restored %s owner even when the card registry is already normalized',
+  (kind) => {
+    const G = loadPrompt(kind, false);
+    const registry = encodeCardRegistrySnapshot({
+      G,
+      ctx: createTestCtx(),
+      plugins: {},
+      _stateID: 1,
+      _undo: [],
+      _redo: [],
+    });
+    const restored = { ...registry, G: restorePlacementFromSave(registry.G) };
+    const before = structuredClone(restored);
+    expect(restored.G.activeResolution?.suspendedPlacement).toBeDefined();
+    const encoded = encodeCardRegistrySnapshot(restored);
+    expect(encoded).toEqual(registry);
+    expect(encodeCardRegistrySnapshot(encoded)).toBe(encoded);
+    for (const options of [undefined, { writeRegistry: false }]) {
+      const setState = vi.fn<StorageAPI.Sync['setState']>();
+      const backing: StorageAPI.Sync = {
+        type: () => 0,
+        setState,
+        connect: vi.fn(),
+        createMatch: vi.fn(),
+        setMetadata: vi.fn(),
+        fetch: vi.fn(),
+        listMatches: vi.fn(),
+        wipe: vi.fn(),
+      };
+      const storage = createCardRegistryStorage(backing, options);
+      storage.setState('match', restored, []);
+      const written: State = setState.mock.calls[0][1];
+      expect(written.G).toEqual(options ? encodePlacementForSave(G) : registry.G);
+      expect(decodeCardRegistrySnapshot(JSON.parse(JSON.stringify(written))).G).toEqual(G);
+      storage.setState('match', written, []);
+      expect(setState.mock.calls[1][1]).toEqual(written);
+    }
+    expect(restored).toEqual(before);
+  },
+);
+
+it.each(['original', 'selected'] as const)(
+  'rejects an index-less retry matching a second %s slot',
+  (duplicate) => {
+    const selected = ['incoming'];
+    const { G, action } = confirmMoveToFullLine(selected, duplicate);
+    const before = structuredClone(G);
+    const retry = (index?: number) =>
+      executeActions(G, [{ ...action, chosenTargets: selected }], 'host', '0', 0, undefined, index);
+    expect(retry()).toMatchObject({ status: 'INVALID' });
+    expect(retry(1)).toMatchObject({ status: 'INVALID' });
+    expect(retry(0)).toMatchObject({ status: 'WAITING_FOR_INPUT', stage: 'pickFieldReplacement' });
+    expect(G).toEqual(before);
+  },
+);

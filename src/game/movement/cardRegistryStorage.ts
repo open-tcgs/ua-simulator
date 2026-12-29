@@ -9,8 +9,10 @@ import {
 } from './cardRegistry';
 
 export function encodeCardRegistrySnapshot(state: State): State {
-  if (isCardRegistryGameState(state.G)) return state;
-  return { ...state, G: normalizeCardRegistry(encodePlacementForSave(state.G)) };
+  // Restoring a placement can leave the card registry normalized.
+  const G = encodePlacementForSave(state.G);
+  if (isCardRegistryGameState(G)) return G === state.G ? state : { ...state, G };
+  return { ...state, G: normalizeCardRegistry(G) };
 }
 
 export function decodeCardRegistrySnapshot(

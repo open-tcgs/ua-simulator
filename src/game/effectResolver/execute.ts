@@ -68,12 +68,13 @@ function matchesSingleAction(
   const original = authored[ownerIndex];
   const executed = { ...original };
   if (chosenTargets) executed.chosenTargets = chosenTargets;
-  if (actionKey([action]) !== actionKey([executed])) return false;
+  const executedKey = actionKey([executed]);
+  if (actionKey([action]) !== executedKey) return false;
   if (requestedIndex !== undefined) return true;
-  const key = actionKey([original]);
-  // A value-only retry is unambiguous only if no other position matches.
+  // Another slot can match either the authored action or its confirmed selection.
+  const keys = new Set([actionKey([original]), executedKey]);
   return !authored.some(
-    (candidate, index) => index !== ownerIndex && actionKey([candidate]) === key,
+    (candidate, index) => index !== ownerIndex && keys.has(actionKey([candidate])),
   );
 }
 
