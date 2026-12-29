@@ -8,6 +8,7 @@ import { getActiveKeywordRemovalAmount } from '../passiveFieldEffects';
 import { findCardContainer } from './findCardContainer';
 import { evaluateCardPassives } from './evaluatePassiveEffects';
 import { getOpponentField } from './getOpponentField';
+import { getTurnPlayerId } from './getTurnPlayerId';
 import { getStoredKeywordEntry } from './resolvedKeywords';
 import { canGrantRequestedKeyword, getLiveFieldKeywordGrants } from './liveKeywordAura';
 import { getLegalSnipeTargetIds } from './snipeTargetRestrictions';
@@ -39,8 +40,8 @@ function getActiveFirstAttackKeywordValue(G: GameState, card: CardInstance, keyw
 
 const NO_PASSIVE_KEYWORDS: ReturnType<typeof evaluateCardPassives>['keywords'] = [];
 
-function resolvePassiveTurnPlayerId(G: GameState, ownerId: string, turnPlayerId?: string): string {
-  return turnPlayerId ?? G.combatState?.attackerId ?? G.activeResolution?.playerId ?? ownerId;
+function resolveKeywordTurnPlayerId(G: GameState, turnPlayerId?: string): string | undefined {
+  return turnPlayerId ?? getTurnPlayerId(G);
 }
 
 function getMaxMatchingKeywordValue(
@@ -78,10 +79,16 @@ export function getLivePassiveKeywords(
   if (container?.zone !== 'frontLine' && container?.zone !== 'energyLine')
     return NO_PASSIVE_KEYWORDS;
   if (!container.playerId) return NO_PASSIVE_KEYWORDS;
-  const fromField = getLiveFieldKeywordGrants(G, card, container.zone, requested, turnPlayerId);
+  const activeTurnPlayerId = resolveKeywordTurnPlayerId(G, turnPlayerId);
+  const fromField = getLiveFieldKeywordGrants(
+    G,
+    card,
+    container.zone,
+    requested,
+    activeTurnPlayerId,
+  );
   if (isCardAbilitiesSuppressed(card, G)) return fromField;
 
-  const activeTurnPlayerId = resolvePassiveTurnPlayerId(G, container.playerId, turnPlayerId);
   const fromSelf = evaluateCardPassives(
     G,
     card,
@@ -161,8 +168,7 @@ function removeActiveKeywordValue(
 ) {
   if (!G || mergedValue <= 0) return mergedValue;
 
-  const activeTurnPlayerId =
-    turnPlayerId ?? G.combatState?.attackerId ?? G.activeResolution?.playerId ?? '';
+  const activeTurnPlayerId = resolveKeywordTurnPlayerId(G, turnPlayerId);
   const removedValue = getActiveKeywordRemovalAmount(G, card, keyword, activeTurnPlayerId);
   if (!Number.isFinite(removedValue)) return 0;
   return Math.max(0, mergedValue - removedValue);
