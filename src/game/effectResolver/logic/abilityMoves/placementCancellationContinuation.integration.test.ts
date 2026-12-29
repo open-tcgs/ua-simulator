@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CardAbility } from '../../../../types/actions/publicTypes';
+import type { CardAbility } from '@core-types';
 import { createTestCard, GameTestDriver } from '../../../test';
 
 function setupMovement(targetCount: number, occupied: number, expectedCount: number) {

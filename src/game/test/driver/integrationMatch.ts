@@ -738,8 +738,6 @@ export async function createIntegrationMatch(
     hasExecutedBehavioralMove = true;
   });
   const stageWaiters = createStageWaiters(clients);
-  const actions = createIntegrationActions(clients, invokeMove);
-  const primeDeckForNextTurn = createTestDeckPrimer(clients, access, invokeMove);
 
   return {
     getMoveLog: (playerId: PlayerId) => clients[playerId].getState()?.log ?? [],
@@ -758,10 +756,10 @@ export async function createIntegrationMatch(
       }
       await applyIntegrationState(clients, state, turnPlayer, seedMove, access);
     },
-    primeDeckForNextTurn,
+    primeDeckForNextTurn: createTestDeckPrimer(clients, access, invokeMove),
     waitForStage: stageWaiters.waitForStage,
     waitForActivePlayerStage: stageWaiters.waitForActivePlayerStage,
-    ...actions,
+    ...createIntegrationActions(clients, invokeMove),
     ...createIntegrationZoneAccess(access),
     dispose,
   };
