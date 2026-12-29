@@ -22,6 +22,7 @@ function fail(diagnostic) {
   throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
 }
 if (config.errors.length) fail(config.errors[0]);
+config.fileNames.push(resolve(src, 'game/test/testing.ts'));
 const program = ts.createProgram(config.fileNames, config.options);
 const slash = (path) => path.split(sep).join('/');
 const pending = new Set(config.fileNames.map((path) => slash(relative(src, path))));
