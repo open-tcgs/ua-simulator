@@ -117,6 +117,38 @@ describe('game lint configuration', () => {
     expect(await errors(source)).toEqual([]);
   });
 
+  it('stops exempting a preview once its copy is replaced with a live zone', async () => {
+    const source = [
+      'const preview = { hand: [...field.hand] };',
+      'preview.hand.reverse();',
+      'preview.hand = field.hand;',
+      'preview.hand.pop();',
+    ].join('\n');
+    expect(await errors(source)).toEqual([
+      'movement/no-direct-zone-writes',
+      'movement/no-direct-zone-writes',
+    ]);
+  });
+
+  it.each([
+    'const preview = { hand: field.hand }; const { hand } = preview; hand.pop();',
+    'const f = G.playerField; const { hand } = f; hand.pop();',
+    'const f = field; const alias = f; const { hand: cards } = alias; cards.pop();',
+    'const { hand } = { hand: field.hand }; hand.reverse();',
+    'const preview = { hand: [] }; Object.assign(preview, { hand: field.hand }); preview.hand.pop();',
+  ])('traces the live zone through %s', async (source) => {
+    expect(await errors(source)).toEqual(['movement/no-direct-zone-writes']);
+  });
+
+  it.each([
+    'const [card] = ok ? field.hand : []; if (card) card.gameCardId = "replacement";',
+    'const [card] = field.hand!; card.power = 0;',
+    'const preview = { hand: [...field.hand] }; const { hand } = preview; hand.reverse();',
+    'const preview = { hand: [] }; const alias = preview; alias.hand.pop();',
+  ])('allows an element or detached array through %s', async (source) => {
+    expect(await errors(source)).toEqual([]);
+  });
+
   it('applies the same writer exemptions to Object.assign', async () => {
     const src = 'export function submitDeck(field) { Object.assign(field, { deck: [] }); }';
     expect(await errors(src, 'moves/setup.ts')).toEqual([]);

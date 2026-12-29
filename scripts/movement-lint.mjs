@@ -79,18 +79,41 @@ function isFieldReference(value) {
   return fieldNames.has(node?.name) || fieldProperties.has(propertyName(node));
 }
 
-function objectLiteral(sourceCode, value) {
-  const node = unwrap(value);
-  const declaration =
-    node?.type === 'Identifier' ? getConstDeclaration(sourceCode, node) : undefined;
-  const init = declaration?.id.type === 'Identifier' ? unwrap(declaration.init) : node;
-  return init?.type === 'ObjectExpression' ? init : undefined;
+// Follow only bindings that preserve the entire value. Array destructuring
+// binds an element (or a fresh rest array), not the zone itself.
+function resolveReceiver(sourceCode, value) {
+  let node = unwrap(value);
+  const seen = new Set();
+  while (node?.type === 'Identifier' && !seen.has(node)) {
+    seen.add(node);
+    const declaration = getConstDeclaration(sourceCode, node);
+    if (declaration?.id.type !== 'Identifier') break;
+    node = unwrap(declaration.init);
+  }
+  return node;
 }
 
-// Later spreads or dynamic keys can replace a detached display copy.
+function objectLiteral(sourceCode, value) {
+  const node = resolveReceiver(sourceCode, value);
+  return node?.type === 'ObjectExpression' ? node : undefined;
+}
+
+// Key by the initializer node so aliases of the same preview share invalidations.
+// An unknown property or spread may replace any of its arrays.
+const replacedKeys = new WeakMap();
+
+function invalidateCopy(sourceCode, receiver, key) {
+  const init = objectLiteral(sourceCode, receiver);
+  if (!init) return;
+  if (!replacedKeys.has(init)) replacedKeys.set(init, new Set());
+  replacedKeys.get(init).add(key);
+}
+
 function hasDetachedArray(sourceCode, receiver, name) {
   const init = objectLiteral(sourceCode, receiver);
   if (!init) return false;
+  const replaced = replacedKeys.get(init);
+  if (replaced?.has(name) || replaced?.has(undefined)) return false;
   const last = init.properties.findLast((p) => keyName(p) === name || keyName(p) === undefined);
   return last && keyName(last) === name && unwrap(last.value).type === 'ArrayExpression';
 }
@@ -138,19 +161,21 @@ function isZoneAlias(sourceCode, node, seen) {
   // One destructuring declaration can introduce several distinct bindings.
   if (!declaration || seen.has(node)) return false;
   seen.add(node);
-  if (declaration.id.type !== 'ObjectPattern') {
+  if (declaration.id.type === 'Identifier') {
     return isZoneReference(sourceCode, declaration.init, seen);
   }
+  if (declaration.id.type !== 'ObjectPattern') return false;
   for (const entry of declaration.id.properties) {
     if (entry.type !== 'Property') continue;
     const binding = entry.value;
     const hasDefault = binding.type === 'AssignmentPattern';
     if ((hasDefault ? binding.left : binding).name !== node.name) continue;
     const name = keyName(entry);
-    const init = unwrap(declaration.init);
+    const init = resolveReceiver(sourceCode, declaration.init);
     if (hasDefault && isZoneReference(sourceCode, binding.right, seen)) return true;
     if (name === 'resolution') return init?.name === 'G';
-    return isFieldReference(init) && cardZones.has(name);
+    if (!cardZones.has(name) || hasDetachedArray(sourceCode, init, name)) return false;
+    return isFieldReference(init) || init?.type === 'ObjectExpression';
   }
   return false;
 }
@@ -158,7 +183,7 @@ function isZoneAlias(sourceCode, node, seen) {
 function assignsZone(sourceCode, node) {
   const [target, ...sources] = node.arguments;
   if (isZoneReference(sourceCode, target)) return true;
-  const isField = isFieldReference(target);
+  const isField = isFieldReference(target) || isFieldReference(resolveReceiver(sourceCode, target));
   const isGame = unwrap(target)?.name === 'G';
   if (!isField && !isGame) return false;
   return sources.some((source) => {
@@ -245,7 +270,11 @@ export const noDirectZoneWrites = {
 
     return {
       AssignmentExpression(node) {
-        check(node, node.left);
+        const left = unwrap(node.left);
+        if (left.type === 'MemberExpression' && unwrap(node.right).type !== 'ArrayExpression') {
+          invalidateCopy(context.sourceCode, left.object, propertyName(left));
+        }
+        check(node, left);
       },
       UpdateExpression(node) {
         check(node, node.argument);
@@ -257,12 +286,18 @@ export const noDirectZoneWrites = {
         const callee = unwrap(node.callee);
         const method = propertyName(callee);
         if (arrayMutations.has(method)) check(node, callee.object);
-        if (
-          method === 'assign' &&
-          callee.object.name === 'Object' &&
-          assignsZone(context.sourceCode, node)
-        )
-          report(node);
+        if (method !== 'assign' || callee.object.name !== 'Object') return;
+        const [target, ...sources] = node.arguments;
+        for (const source of sources) {
+          const patch = objectLiteral(context.sourceCode, source);
+          if (!patch) invalidateCopy(context.sourceCode, target, undefined);
+          for (const property of patch?.properties ?? []) {
+            if (unwrap(property.value)?.type !== 'ArrayExpression') {
+              invalidateCopy(context.sourceCode, target, keyName(property));
+            }
+          }
+        }
+        if (assignsZone(context.sourceCode, node)) report(node);
       },
     };
   },

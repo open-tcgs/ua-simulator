@@ -53,7 +53,7 @@
   "scripts": {
     "mcp:engine": "node node_modules/vite-node/dist/cli.mjs mcp/index.ts",
     "build": "vite build && node scripts/declarations.mjs",
-    "lint": "eslint --cache --cache-strategy content --cache-location .cache/eslint/game.cache src/game",
+    "lint": "eslint src/game",
     "type-check": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:unit": "vitest run --exclude \"**/*.integration.test.ts\"",
