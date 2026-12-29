@@ -225,6 +225,60 @@ describe('game lint configuration', () => {
     );
   });
 
+  it.each([
+    'preview.hand = (preview.hand = field.hand, []);',
+    'preview.hand = [(preview.hand = field.hand)];',
+    'Object.assign(preview, { hand: [(preview.hand = field.hand)] });',
+  ])('reports only the inner live assignment in %s', async (write) => {
+    const source = `const preview = { hand: [] }; ${write} preview.hand.pop();`;
+    expect(await errors(source)).toEqual(['movement/no-direct-zone-writes']);
+  });
+
+  it.each([
+    ['reorder(preview.hand = field.hand);', 1],
+    ['reorder(Object.assign(preview, { hand: field.hand }));', 1],
+    ['preview.hand = field.hand; reorder(preview.hand = []);', 0],
+    ['reorder(); preview.hand = field.hand;', 0],
+  ])('evaluates arguments before entering the function in %s', async (calls, count) => {
+    const source = `export function submitDeck(field) {
+      const preview = { hand: [] };
+      ${calls}
+      function reorder() { preview.hand.reverse(); }
+    }`;
+    expect(await errors(source, 'moves/setup.ts')).toEqual(
+      Array(count).fill('movement/no-direct-zone-writes'),
+    );
+  });
+
+  it.each([
+    ['await Promise.resolve(); preview.hand.reverse();', 1],
+    ['for await (const card of field.deck) { preview.hand.push(card); }', 1],
+    ['preview.hand.reverse(); await Promise.resolve();', 0],
+    ['const cards = preview.hand; await Promise.resolve(); cards.reverse();', 0],
+    ['await Promise.resolve(); const cards = preview.hand; cards.reverse();', 1],
+  ])('distinguishes reads before and after suspension in %s', async (body, count) => {
+    const source = `export function submitDeck(field) {
+      const preview = { hand: [] };
+      reorder();
+      preview.hand = field.hand;
+      async function reorder() { ${body} }
+    }`;
+    expect(await errors(source, 'moves/setup.ts')).toEqual(
+      Array(count).fill('movement/no-direct-zone-writes'),
+    );
+  });
+
+  it('checks a generator when iteration can start after a live replacement', async () => {
+    const source = `export function submitDeck(field) {
+      const preview = { hand: [] };
+      const iterator = reorder();
+      preview.hand = field.hand;
+      iterator.next();
+      function* reorder() { yield preview.hand.pop(); }
+    }`;
+    expect(await errors(source, 'moves/setup.ts')).toEqual(['movement/no-direct-zone-writes']);
+  });
+
   it('applies the same writer exemptions to Object.assign', async () => {
     const src = 'export function submitDeck(field) { Object.assign(field, { deck: [] }); }';
     expect(await errors(src, 'moves/setup.ts')).toEqual([]);

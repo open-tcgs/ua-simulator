@@ -65,7 +65,9 @@ const transparentExpressions = new Set([
 ]);
 
 function unwrap(node) {
-  while (transparentExpressions.has(node?.type)) node = node.expression;
+  while (transparentExpressions.has(node?.type) || node?.type === 'SequenceExpression') {
+    node = node.type === 'SequenceExpression' ? node.expressions.at(-1) : node.expression;
+  }
   return node;
 }
 
@@ -99,7 +101,7 @@ function objectLiteral(sourceCode, value) {
   return node?.type === 'ObjectExpression' ? node : undefined;
 }
 
-// Keep writes in source order, including the order of Object.assign sources.
+// Keep writes in evaluation order, including the order of Object.assign sources.
 // A wildcard affects every key until a later explicit write to that key.
 const replacements = new WeakMap();
 
@@ -118,6 +120,7 @@ function contains(parent, node) {
 // A reset in a branch, loop or short-circuit expression may never run.
 // Only trust a standalone reset in a block that also contains the read.
 function reachesRead(write, read) {
+  if (read.type === 'CallExpression' && read.arguments.includes(write)) return true;
   const statement = write.parent;
   return (
     statement.type === 'ExpressionStatement' &&
@@ -136,10 +139,20 @@ function detachedAt(sourceCode, writes, read, initial) {
       continue;
     }
     if (node.type === 'AssignmentExpression' && node.left === read.parent) return fresh;
-    if (node.range[1] > read.range[0]) continue;
+    // Arguments finish evaluating before a direct call enters its body.
+    const cutoff = read.type === 'CallExpression' ? read.range[1] : read.range[0];
+    if (node.range[1] > cutoff) continue;
     if (!fresh || reachesRead(node, read)) detached = fresh;
   }
   return detached;
+}
+
+// After suspension the caller may have replaced a property before resumption.
+const firstSuspension = new WeakMap();
+
+function recordSuspension(sourceCode, node, offset) {
+  const fn = sourceCode.getScope(node).variableScope.block;
+  firstSuspension.set(fn, Math.min(firstSuspension.get(fn) ?? Infinity, offset));
 }
 
 // A nested declaration captures its receiver when invoked. Use direct calls
@@ -148,7 +161,8 @@ function readSites(sourceCode, init, receiver) {
   const owner = sourceCode.getScope(init).variableScope;
   const scope = sourceCode.getScope(receiver).variableScope;
   if (scope === owner) return [receiver];
-  if (scope.block.type !== 'FunctionDeclaration') return [undefined];
+  if (scope.block.type !== 'FunctionDeclaration' || scope.block.generator) return [undefined];
+  if (receiver.range[0] >= (firstSuspension.get(scope.block) ?? Infinity)) return [undefined];
   const [binding] = sourceCode.getDeclaredVariables(scope.block);
   const calls = [];
   for (const { identifier } of binding?.references ?? []) {
@@ -333,7 +347,13 @@ export const noDirectZoneWrites = {
       'Program:exit'() {
         for (const run of checks) run();
       },
-      AssignmentExpression(node) {
+      AwaitExpression(node) {
+        recordSuspension(context.sourceCode, node, node.range[1]);
+      },
+      ForOfStatement(node) {
+        if (node.await) recordSuspension(context.sourceCode, node, node.right.range[1]);
+      },
+      'AssignmentExpression:exit'(node) {
         const left = unwrap(node.left);
         if (left.type === 'MemberExpression') {
           recordReplacement(
@@ -349,7 +369,7 @@ export const noDirectZoneWrites = {
       UnaryExpression(node) {
         if (node.operator === 'delete') checks.push(() => check(node, node.argument));
       },
-      CallExpression(node) {
+      'CallExpression:exit'(node) {
         const callee = unwrap(node.callee);
         const method = propertyName(callee);
         if (arrayMutations.has(method)) checks.push(() => check(node, callee.object));
