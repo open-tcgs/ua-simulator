@@ -138,6 +138,17 @@ function getValidPreviouslyChosenSwap(
   return getLegalSwapPair(G, first, second, playerId, sourceCardId) ? targets : [];
 }
 
+function hasOppositeLineGroups(action: SwapAction): boolean {
+  const groupLines = action.targetGroups?.flatMap(({ count, restrictions }) =>
+    count === 1 && restrictions?.zones?.length === 1 ? restrictions.zones : [],
+  );
+  return (
+    action.targetGroups?.length === 2 &&
+    groupLines?.includes('frontLine') === true &&
+    groupLines.includes('energyLine')
+  );
+}
+
 function filterLegalSwapTargets(
   G: GameState,
   action: SwapAction,
@@ -160,16 +171,7 @@ function filterLegalSwapTargets(
     });
   }
 
-  const groupLines = action.targetGroups?.flatMap(({ count, restrictions }) =>
-    count === 1 && restrictions?.zones?.length === 1 ? restrictions.zones : [],
-  );
-  if (
-    action.targetGroups?.length !== 2 ||
-    !groupLines?.includes('frontLine') ||
-    !groupLines.includes('energyLine')
-  ) {
-    return candidates;
-  }
+  if (!hasOppositeLineGroups(action)) return candidates;
 
   // Once an earlier group pick exists, partners are that pick rather than the
   // remaining candidates (which only hold the later group's cards).

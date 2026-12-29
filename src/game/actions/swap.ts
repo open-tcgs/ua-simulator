@@ -9,7 +9,15 @@ import { getLegalSwapPair } from '../effectResolver/queries/swap';
 import { matchesSelectionRelation } from '../effectResolver/queries/selectionRelation';
 import { buildAbilityMoveCause } from './zoneChangeCause';
 
-function getTargetIds(action: SwapAction, sourceCardId: string): string[] {
+function getTargetIds(
+  G: GameState,
+  action: SwapAction,
+  sourceCardId: string,
+  playerId: string,
+  ctx?: ResolverContext,
+): string[] {
+  if (action.target === 'lastChosen')
+    return resolveTargetIds(G, action, sourceCardId, playerId, ctx?.triggerContext);
   const ids = [...(action.chosenTargets ?? [])];
   if (ids.length === 1 && sourceCardId) ids.push(sourceCardId);
   return ids;
@@ -23,10 +31,7 @@ export const swapHandler = (
   _lastCount: number,
   ctx?: ResolverContext,
 ): number | ResolutionResult => {
-  const targetIds =
-    action.target === 'lastChosen'
-      ? resolveTargetIds(G, action, sourceCardId, playerId, ctx?.triggerContext)
-      : getTargetIds(action, sourceCardId);
+  const targetIds = getTargetIds(G, action, sourceCardId, playerId, ctx);
   if (targetIds.length !== 2) {
     logger.debug(`executeActions: swap requires exactly 2 targets, got ${targetIds.length}`);
     return 0;
