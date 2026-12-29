@@ -138,7 +138,9 @@ export function enumerateConfirmableTargetSelections(
   const selections: string[][] = [];
   const seen = new Set<string>();
   const orderSensitive =
-    (hasActionField(action, 'selectionRelation') && action.selectionRelation !== undefined) ||
+    (action.type !== 'swap' &&
+      hasActionField(action, 'selectionRelation') &&
+      action.selectionRelation !== undefined) ||
     (hasActionField(action, 'targetGroups') && (action.targetGroups?.length ?? 0) > 1);
   let overflow = false;
   let visitedNodes = 0;
@@ -504,6 +506,7 @@ function hasValidGroupedSelection(
   }
 
   if (
+    action.type !== 'swap' &&
     hasActionField(action, 'target') &&
     hasActionField(action, 'selectionRelation') &&
     action.selectionRelation &&
@@ -555,8 +558,6 @@ function hasValidExactGroupedSelection(
       chosenTargets: targets.slice(0, offset),
       targetGroups: undefined,
       restrictions: group.restrictions,
-      // Swap relation completion is checked on the grouped action as a whole.
-      ...(action.type === 'swap' ? { selectionRelation: undefined } : {}),
     });
     const validGroupTargets = getValidTargetsForAction(
       G,

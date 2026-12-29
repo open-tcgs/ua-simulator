@@ -1141,11 +1141,11 @@ Saved-result chaining:
   requires all selected targets to share current BP. Use this for text like
   "choose any number of characters with the same BP."
 - `selectionRelation: { "type": "sharedAttribute", "attribute": "name" }`
-  requires every later selected target to share at least one card name with the
-  first selected target. Lookup `aliases` count as card names, a card with
-  `treatedAsNames` uses those rule names, and a live name replacement replaces
-  the printed name and its aliases, so only the replacement name counts. Use
-  this for text like "if the chosen characters have the same card name".
+  checks whether targets share a rule card name. Plain lookup `aliases` are
+  excluded: when a live name replacement is active, only the replacement name
+  counts (even if it equals the printed name); otherwise `treatedAsNames` (or
+  the printed name when unset) are used. Use this for text like "if the chosen
+  characters have the same card name".
 
 ```json
 {
@@ -1815,7 +1815,7 @@ There is no second target prompt and no fallback if the outcome is prevented.
 - To swap the source with one chosen partner, use `target: "choice"` and `restrictions.maxSelection: 1`. Set `minSelection: 1` for a mandatory choice. Use `sameLine: false` for a partner on the opposite line.
 - A cost-free, optional `onAttack` or `onAttackEnd` ability with a single swap action spends its once-per-turn use when the player confirms a legal swap partner. Declining leaves the use available for a later attack.
 - Use `targetGroups` when a card must choose one card from each of multiple zones, such as one front-line character and one energy-line character. The selected cards become `lastChosen` for follow-up actions in the same resolution.
-- A `swap` can add `selectionRelation` with `attribute: "name"`. A pick is accepted only when the selection can still be completed so that the swapped pair is legal and shares a card name. For a grouped `swap`, a later-group pick must share a card name with the earlier pick and legally swap with it, and an earlier-group pick must have at least one completion in the remaining required groups. A single-partner `swap` (one chosen partner that swaps with the source, including one `targetGroups` entry selecting one card) compares the partner with the source. If no complete selection fills every required group and satisfies the relation, the selection is skipped and nothing swaps. Make the ability `optional` so the player can decline; declining resolves with no swap. Execution also refuses to swap a confirmed pair that fails the relation.
+- A `swap` can add `selectionRelation` with `attribute: "name"` as a resolution-time condition, not a pick restriction. The prompt opens whenever otherwise-legal targets exist, and players may choose and confirm any otherwise-legal targets (even if no matching pair exists on the board). At execution, the swap happens only if the chosen pair (or the chosen partner and implicit source for a single-partner `swap`) shares a rule card name — using only an active live name replacement when present, otherwise `treatedAsNames` or the printed name, and excluding plain lookup `aliases`. If the relation is not satisfied, nothing moves and the ability resolves normally. Make the ability `optional` so the player can decline; declining resolves with no swap.
 - Use `target: "lastChosen"` to swap exactly two characters already selected by this ability. A shorter selection cannot swap with the source. For a rest effect with a subsequent optional swap, select the pair with `chooseTarget`, rest `lastChosen`, and offer the swap choice only when `savedResultCount` is two.
 
 ```json

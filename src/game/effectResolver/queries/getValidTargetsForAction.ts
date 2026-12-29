@@ -45,7 +45,6 @@ import { getEffectiveActionValue } from './getEffectiveActionValue';
 import { getProtectionOperationContext } from './getProtectionOperationContext';
 import { filterTargetsByTargetingTax } from './targetingTaxes';
 import { getLegalSwapPair, isSinglePartnerSwap } from './swap';
-import { canCompleteSwapSelectionRelation } from './swapSelectionRelation';
 import type { SwapAction } from '../../../types/actions/swap';
 
 type FieldKeys = Pick<Field, 'frontLine' | 'energyLine' | 'sidelined' | 'removal'>;
@@ -96,14 +95,7 @@ export function getValidTargetsForAction(
   const candidates = getCandidateTargetsForAction(G, action, playerId, sourceCardId, context);
   const legalCandidates =
     action.type === 'swap'
-      ? filterCompletableSwapRelationTargets(
-          G,
-          action,
-          playerId,
-          sourceCardId,
-          context,
-          filterLegalSwapTargets(G, action, playerId, sourceCardId, candidates),
-        )
+      ? filterLegalSwapTargets(G, action, playerId, sourceCardId, candidates)
       : filterSavedLineMoveChoices(G, action, playerId, sourceCardId, candidates);
   return filterTargetsByTargetingTax(
     G,
@@ -187,35 +179,6 @@ function filterLegalSwapTargets(
       const pair = getLegalSwapPair(G, id, partnerId, playerId, sourceCardId ?? '');
       return pair !== undefined && pair[0].zone !== pair[1].zone;
     }),
-  );
-}
-
-/**
- * A `swap` with a selection relation only offers a pick that can still lead to
- * a complete selection whose swapped pair is legal and satisfies the relation.
- * A single-partner swap compares the partner with the implicit source.
- */
-function filterCompletableSwapRelationTargets(
-  G: GameState,
-  action: SwapAction,
-  playerId: string,
-  sourceCardId: string | undefined,
-  context: TriggerContext | undefined,
-  candidates: string[],
-): string[] {
-  if (!action.selectionRelation || action.target === 'lastChosen') return candidates;
-  const prefix = action.chosenTargets ?? [];
-  return candidates.filter((id) =>
-    canCompleteSwapSelectionRelation(
-      G,
-      action,
-      prefix,
-      id,
-      playerId,
-      sourceCardId ?? '',
-      context,
-      candidates,
-    ),
   );
 }
 
@@ -354,6 +317,8 @@ function isValidDynamicTarget(
 }
 
 function getSelectionRelation(action: TargetAction) {
+  // For swap, selectionRelation is a resolution-time condition, not a pick restriction.
+  if (action.type === 'swap') return undefined;
   return hasActionField(action, 'selectionRelation') ? action.selectionRelation : undefined;
 }
 
@@ -794,8 +759,6 @@ function resolveTargetGroupTargets(
     const groupAction = withActionFields(action, {
       targetGroups: undefined,
       restrictions: group.restrictions,
-      // Swap relation completion is checked on the grouped action as a whole.
-      ...(action.type === 'swap' ? { selectionRelation: undefined } : {}),
     });
     for (const targetId of getValidTargetsForAction(
       G,
@@ -855,9 +818,7 @@ function unfilteredValidTargets(
   sourceCardId?: string,
   context?: TriggerContext,
 ): string[] {
-  const selectionRelation = hasActionField(action, 'selectionRelation')
-    ? action.selectionRelation
-    : undefined;
+  const selectionRelation = getSelectionRelation(action);
   return allCards
     .filter(
       (card) =>

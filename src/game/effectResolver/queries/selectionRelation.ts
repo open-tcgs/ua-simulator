@@ -2,7 +2,7 @@ import type { CardInstance, GameState } from '@core-types';
 import { getRuleCardNames } from '../../utils/card-utils';
 import { getPower } from './getPower';
 import { findCardById } from './findCardById';
-import { getActiveCardNameReplacement, getEffectiveCardName } from './getEffectiveCardName';
+import { getActiveCardNameReplacement } from './getEffectiveCardName';
 import type { ActionWithField } from './actionLike';
 
 type SelectionRelation = NonNullable<ActionWithField<'selectionRelation'>['selectionRelation']>;
@@ -72,18 +72,19 @@ function getSelectionRelationValue(
 }
 
 /**
- * Card names used for "same card name" checks. Lookup aliases count, and a card
- * with `treatedAsNames` uses those rule names. A live name replacement replaces
- * the printed name and its aliases, so only the replacement name counts.
+ * Rule card names used for "same card name" checks, matching `getRuleCardNames`:
+ * plain lookup `aliases` are excluded. An active live name replacement replaces
+ * all other names (even when it equals the printed name); otherwise
+ * `treatedAsNames` (or the printed name when unset) are used.
  */
-function getComparableCardNames(G: GameState, card: CardInstance, playerId?: string): string[] {
-  // A live name replacement replaces the card's names entirely, including aliases,
-  // even when the replacement name equals the printed name.
+function getComparableCardNames(
+  G: GameState,
+  card: CardInstance,
+  playerId?: string,
+): readonly string[] {
   const replacementName = getActiveCardNameReplacement(G, card, playerId);
   if (replacementName !== undefined) return [replacementName];
-  const effectiveName = getEffectiveCardName(G, card, playerId);
-  if (card.treatedAsNames) return [...getRuleCardNames(card, effectiveName)];
-  return [effectiveName, ...(card.aliases ?? [])];
+  return getRuleCardNames(card);
 }
 
 function cardsShareName(

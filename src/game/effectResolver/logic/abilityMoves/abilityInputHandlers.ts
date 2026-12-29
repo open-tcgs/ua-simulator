@@ -28,12 +28,7 @@ import {
   hasRangeTargetGroups,
   matchesAnyRangeTargetGroupWithCapacity,
 } from '../../queries/targetGroups';
-import {
-  GroupedTargetAction,
-  hasActionField,
-  TargetAction,
-  withActionFields,
-} from '../../queries/actionLike';
+import { GroupedTargetAction, hasActionField, TargetAction } from '../../queries/actionLike';
 import { normalizeUnderCardRestrictions } from '../../queries/underCardVisibility';
 import { matchesHandToSidelineRestrictions } from '../../queries/handToSidelineEnergy';
 import { advanceOptionalFallback } from '../pendingAbility/optionalFallback';
@@ -55,7 +50,6 @@ import { hasMandatoryHandMovement } from '../../queries/handDiscardSelection';
 import { hasCommittedOptionalCost } from '../../queries/hasCommittedOptionalCost';
 import { hasMandatoryRaidCompletion } from './raid/mandatoryRaidTrigger';
 import { getValidTargetsForAction } from '../../queries/getValidTargetsForAction';
-import { canCompleteSwapSelectionRelation } from '../../queries/swapSelectionRelation';
 import { isOwnerChosenMove } from '../../queries/isOwnerChosenMove';
 import {
   getRequiredTargetCandidates,
@@ -550,43 +544,6 @@ function getActivePlayerField(G: GameState, playerId?: string) {
   return G.playerField;
 }
 
-/**
- * A `swap` with a selection relation only accepts a pick that can still lead
- * to a complete selection whose swapped pair is legal and satisfies the
- * relation. This covers later-group picks, earlier-group picks that need a
- * matching partner in a remaining group, and single-partner swaps against the
- * implicit source.
- */
-function matchesSwapSelectionRelationPick(
-  G: GameState,
-  action: EffectAction,
-  card: CardInstance,
-  targets: string[],
-  playerId: string,
-  sourceCardId: string,
-): boolean {
-  if (action.type !== 'swap' || !action.selectionRelation || action.target === 'lastChosen') {
-    return true;
-  }
-  const context = G.activeResolution?.context;
-  return canCompleteSwapSelectionRelation(
-    G,
-    action,
-    targets,
-    card.gameCardId,
-    playerId,
-    sourceCardId,
-    context,
-    getValidTargetsForAction(
-      G,
-      withActionFields(action, { selectionRelation: undefined, chosenTargets: undefined }),
-      playerId,
-      sourceCardId,
-      context,
-    ),
-  );
-}
-
 function validateTargetMatch(
   G: GameState,
   card: CardInstance,
@@ -601,35 +558,23 @@ function validateTargetMatch(
     return validateRangeTargetGroupMatch(G, card, action, targets, playerId, sourceCardId);
   }
 
-  // A selection limit of one replaces the current pick instead of appending,
-  // so a swap relation pick is validated against the selection that remains.
-  const replacesSelection =
-    targets.length > 0 &&
-    action.type === 'swap' &&
-    !!action.selectionRelation &&
-    getMaxSelectionCount(G, action, sourceCardId, playerId) === 1;
-  const relationPrefix = replacesSelection ? [] : targets;
-
   if (targetGroup) {
-    return (
-      validateExactTargetGroupMatch(G, card, targetGroup, targets, playerId, sourceCardId) &&
-      matchesSwapSelectionRelationPick(G, action, card, relationPrefix, playerId, sourceCardId)
-    );
+    return validateExactTargetGroupMatch(G, card, targetGroup, targets, playerId, sourceCardId);
   }
 
   if (action.type === 'moveGroupedCards') {
     return validateMoveGroupedCardsMatch(G, card, action, targets, playerId, sourceCardId);
   }
 
+  // For swap, selectionRelation is a resolution-time condition, not a pick restriction.
+  const pickSelectionRelation =
+    action.type !== 'swap' && hasActionField(action, 'selectionRelation')
+      ? action.selectionRelation
+      : undefined;
+
   return (
     matchesSelectedCardRestrictions(G, card, action, targets, playerId, sourceCardId) &&
-    matchesSwapSelectionRelationPick(G, action, card, relationPrefix, playerId, sourceCardId) &&
-    targetMatchesSelectionRelation(
-      G,
-      hasActionField(action, 'selectionRelation') ? action.selectionRelation : undefined,
-      relationPrefix,
-      card,
-    )
+    targetMatchesSelectionRelation(G, pickSelectionRelation, targets, card)
   );
 }
 
