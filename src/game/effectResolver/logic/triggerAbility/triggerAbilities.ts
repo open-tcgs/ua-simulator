@@ -426,6 +426,7 @@ function isDelayedTriggerEffectAvailable(
   effect: DelayedTriggerEffect,
   context: TriggerContext,
 ): boolean {
+  if (effect.oncePerTurn && G.turnHistory.usedAbilities.includes(effect.observerId)) return false;
   if (!effect.continuousSourceAbilityId) return true;
 
   const source = Array.from(

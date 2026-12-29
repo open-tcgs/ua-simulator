@@ -19,7 +19,7 @@ export const delayedTriggerHandler = (
   if (action.oncePerTurn && G.turnHistory.usedAbilities.includes(observerId)) return 0;
 
   const chosenTargetIds = bindObserverTargets(G, action, sourceCardId);
-  if (chosenTargetIds?.length === 0) return 0;
+  if (chosenTargetIds === null) return 0;
 
   const registered = registerDelayedTrigger(G, {
     type: 'delayedTrigger',
@@ -54,18 +54,23 @@ function observerUses(action: DelayedTriggerAction) {
     : { useLimit: action.useLimit ?? 1 };
 }
 
-// A self-reference means the choices of this invocation. An empty selection
-// cannot fire, while undefined leaves the ordinary turn-wide query intact.
+// undefined keeps the turn-wide query. A self-reference binds immediately,
+// waits for a first choice (empty array), or skips a declined choice (null).
 function bindObserverTargets(
   G: GameState,
   action: DelayedTriggerAction,
   sourceCardId: string,
-): string[] | undefined {
+): string[] | null | undefined {
   const choice = action.triggerRestrictions?.chosenByAbilityThisTurn;
   const resolution = G.activeResolution;
   if (!choice?.sourceAbilityId || choice.expected === false) return;
   if (resolution?.sourceCardId !== sourceCardId) return;
 
   if (!matchesAuthoredAbility(resolution.ability?.id, choice.sourceAbilityId, sourceCardId)) return;
-  return [...(resolution.abilityChoiceIds ?? [])];
+  return snapshotChoices(resolution.abilityChoiceIds);
+}
+
+function snapshotChoices(ids: string[] | undefined): string[] | null {
+  if (!ids) return [];
+  return ids.length ? [...ids] : null;
 }

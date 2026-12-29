@@ -1,3 +1,4 @@
+import type { EffectAction } from '@core-types';
 import { describe, expect, it } from 'vitest';
 import { executeActions } from '../effectResolver/execute';
 import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
@@ -8,30 +9,31 @@ function setup() {
   G.playerField.frontLine = ['a', 'b'].map((gameCardId) => createTestCard({ gameCardId }));
   G.playerTwoField.sidelined = ['x', 'y'].map((gameCardId) => createTestCard({ gameCardId }));
 
-  function watch(sourceCardId: string, chosenTargets: string[], abilityId = 'watch') {
+  function watch(
+    sourceCardId: string,
+    chosenTargets: string[],
+    { abilityId = 'watch', before = false, oncePerTurn = false } = {},
+  ) {
     G.activeResolution = {
       sourceCardId,
       playerId: '0',
       ability: { id: abilityId + '-' + sourceCardId, timing: 'onPlayed', actions: [] },
     };
-    executeActions(
-      G,
-      [
-        { type: 'chooseTarget', target: 'opponentChoice', chosenTargets },
-        {
-          type: 'delayedTrigger',
-          triggerRestrictions: { chosenByAbilityThisTurn: { sourceAbilityId: 'watch' } },
-          delayedAbility: {
-            id: 'reward',
-            timing: 'onSidelined',
-            optional: true,
-            actions: [{ type: 'draw', count: 1 }],
-          },
+    const actions: EffectAction[] = [
+      { type: 'chooseTarget', target: 'opponentChoice', chosenTargets },
+      {
+        type: 'delayedTrigger',
+        oncePerTurn,
+        triggerRestrictions: { chosenByAbilityThisTurn: { sourceAbilityId: 'watch' } },
+        delayedAbility: {
+          id: 'reward',
+          timing: 'onSidelined',
+          optional: true,
+          actions: [{ type: 'draw', count: 1 }],
         },
-      ],
-      sourceCardId,
-      '0',
-    );
+      },
+    ];
+    executeActions(G, before ? actions.reverse() : actions, sourceCardId, '0');
     G.activeResolution = undefined;
   }
 
@@ -53,6 +55,26 @@ describe('delayed observers of this effect’s choices', () => {
     expect(G.fieldEffects).toHaveLength(0);
   });
 
+  it('binds an observer declared before the choice only to that resolution', () => {
+    const { G, watch, sideline } = setup();
+    watch('a', ['x'], { before: true });
+    watch('b', ['y'], { before: true });
+    watch('b', [], { before: true });
+    expect(G.fieldEffects).toHaveLength(2);
+    expect(sideline('x')).toEqual(['a']);
+    expect(sideline('y')).toEqual(['a', 'b']);
+  });
+
+  it.each(['x', 'y'])('checks oncePerTurn before consuming a second observer for %s', (target) => {
+    const { G, watch, sideline } = setup();
+    watch('a', ['x'], { oncePerTurn: true });
+    watch('a', [target], { oncePerTurn: true });
+    expect(G.fieldEffects).toHaveLength(2);
+    expect(sideline('x')).toEqual(['a']);
+    expect(sideline('y')).toEqual(['a']);
+    expect(G.fieldEffects).toHaveLength(1);
+  });
+
   it('resolves both observers for a shared target', () => {
     const { watch, sideline } = setup();
     watch('a', ['x']);
@@ -63,7 +85,7 @@ describe('delayed observers of this effect’s choices', () => {
   it('keeps turn-wide history for references to another ability', () => {
     const { watch, sideline } = setup();
     watch('a', ['x']);
-    watch('b', ['y'], 'different');
+    watch('b', ['y'], { abilityId: 'different' });
     expect(sideline('x')).toEqual(['a', 'b']);
   });
 

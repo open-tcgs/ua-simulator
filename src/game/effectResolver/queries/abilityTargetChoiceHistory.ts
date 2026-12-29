@@ -57,7 +57,8 @@ function recordAbilityTargetChoices(
   sourcePlayerId: string,
 ): void {
   const targets = action.chosenTargets ?? [];
-  if (targets.length === 0 || !isTargetChoiceAction(action)) return;
+  if (!isTargetChoiceAction(action)) return;
+  const confirmed: string[] = [];
 
   const { sourceAbilityId, timing } = getSourceAbilityMetadata(G);
 
@@ -65,10 +66,7 @@ function recordAbilityTargetChoices(
     const targetOwner = findCardContainer(G, targetCardId)?.playerId;
     if (!targetOwner) continue;
 
-    const resolution = G.activeResolution;
-    if (resolution?.sourceCardId === sourceCardId) {
-      (resolution.abilityChoiceIds ??= []).push(targetCardId);
-    }
+    confirmed.push(targetCardId);
 
     G.turnHistory.events.push({
       type: 'abilityTargetChosen',
@@ -81,6 +79,21 @@ function recordAbilityTargetChoices(
       actionType: action.type,
       timing,
     });
+  }
+
+  bindConfirmedChoices(G, sourceCardId, confirmed);
+}
+
+function bindConfirmedChoices(G: GameState, sourceCardId: string, confirmed: string[]): void {
+  const resolution = G.activeResolution;
+  if (resolution?.sourceCardId !== sourceCardId) return;
+  (resolution.abilityChoiceIds ??= []).push(...confirmed);
+  const pending = resolution.pendingChoiceObservers;
+  if (!pending) return;
+  delete resolution.pendingChoiceObservers;
+  if (!confirmed.length) return;
+  for (const observer of pending) {
+    G.fieldEffects.push({ ...observer, chosenTargetIds: [...confirmed] });
   }
 }
 

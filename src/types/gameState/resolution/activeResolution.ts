@@ -1,3 +1,4 @@
+import type { DelayedTriggerFieldEffect } from '../fieldEffects/delayedTrigger';
 import type { RevealedCardReference } from '../../gameEvent/reveal';
 import type { TriggerContext } from '../../../game/effectResolver/types';
 import type { CardAbility, CardInstanceId, CardInstanceList, EffectAction } from '@core-types';
@@ -31,6 +32,8 @@ export interface ActiveResolution {
   targets?: CardInstanceId[];
   /** Targets recorded as abilityTargetChosen during this resolution only. */
   abilityChoiceIds?: CardInstanceId[];
+  /** Self-referencing observers waiting for this invocation's first choice. */
+  pendingChoiceObservers?: DelayedTriggerFieldEffect[];
   targetHistory?: CardInstanceId[][];
   selectedTargets?: CardInstanceId[];
   paidTaxCardIds?: CardInstanceId[];
