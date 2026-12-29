@@ -16,7 +16,7 @@ export function placementSuspension(
   const saved = pending.fieldPlacementContinuation ?? pending.actionContinuation;
   if (!saved) return;
   const actionType = active?.ability?.actions[saved.actionIndex]?.type;
-  return { ...saved, actionType };
+  return { actionType, ...saved };
 }
 
 export function placementCause(G: GameState, pending: SavedPlacement) {

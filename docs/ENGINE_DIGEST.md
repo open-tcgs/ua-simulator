@@ -207,12 +207,12 @@ extra authored conditions to simulate this timing.
   the action or batch cursor on the pending card. Legacy `moveToZone` saves
   can recover a missing cause from a retained batch ID. Without a recoverable
   cause, a movement with remaining targets cannot resume.
-- Engines that only read pending-card continuations cannot safely resume
-  these new saves. Before enabling the new writer, use a rollback build
-  that reads both formats. It can translate a validated suspended movement
-  into `fieldPlacementContinuation` using the pending cause, batch ID and
-  source ability. Translate a single placement into `actionContinuation`.
-  Preserve the decision token and consume the suspension only once.
+- For rollback compatibility, call `encodePlacementForSave(G)` before saving
+  and `restorePlacementFromSave(G)` after loading. The storage copy moves the
+  cursor to the pending card and includes the movement cause for older readers.
+  The current reader restores the resolution owner. The registry storage adapter
+  handles both write modes. Direct serialization of live state bypasses this
+  conversion. Rewrite any such suspended saves before downgrading.
 - The queue and target confirmation pass the selected action index to the
   executor. A retry at the suspended index returns the current prompt without
   advancing the queue. Single-action retries must match the executed copy,

@@ -72,10 +72,12 @@ export interface PendingPlayCard {
   handUse?: PlayedCardEvent['handUse'];
 }
 
-/** Read-only compatibility shape for saves written before resolution-owned placement. */
+type SavedOwner<T extends PlacementOwner> = Omit<T, 'actionType'> & Partial<Pick<T, 'actionType'>>;
+
+/** Storage representation only. Older saves omit the authored action type. */
 export type SavedPlacement = PendingPlayCard & {
-  readonly actionContinuation?: Omit<PlacementOwner, 'actionType'>;
-  readonly fieldPlacementContinuation?: Omit<SuspendedMovement, 'actionType'> & {
+  readonly actionContinuation?: SavedOwner<PlacementOwner>;
+  readonly fieldPlacementContinuation?: SavedOwner<SuspendedMovement> & {
     movementBatchId: string;
     sourceAbilityId?: string;
     movementCause?: ZoneChangeCause;

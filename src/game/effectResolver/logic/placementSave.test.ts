@@ -1,3 +1,9 @@
+import { encodePlacementForSave, restorePlacementFromSave } from '../../movement/placementSnapshot';
+import {
+  encodeCardRegistrySnapshot,
+  decodeCardRegistrySnapshot,
+} from '../../movement/cardRegistryStorage';
+import { createTestCtx } from '../../test/factories';
 import { orchestration } from '../../moves/ability';
 import { nanoid } from 'nanoid';
 import { describe, expect, it, vi } from 'vitest';
@@ -456,3 +462,139 @@ it.each([['incoming'], ['incoming', 'last']].map((selected) => ({ selected })))(
     ]);
   },
 );
+
+function roundTrip(G: GameState) {
+  return restorePlacementFromSave(JSON.parse(JSON.stringify(encodePlacementForSave(G))));
+}
+
+it.each(['move', 'detach', 'play'] as const)(
+  'writes a single compatible %s owner without changing live state',
+  (kind) => {
+    const G = loadPrompt(kind, false);
+    const before = structuredClone(G);
+    const wire = encodePlacementForSave(G);
+    const saved: SavedPlacement = wire.pendingPlayCard!;
+    expect(wire.activeResolution?.suspendedPlacement).toBeUndefined();
+    expect(saved.resolutionDecision).toEqual(before.pendingPlayCard?.resolutionDecision);
+    if (kind === 'play') {
+      expect(saved.actionContinuation).toMatchObject(before.activeResolution!.suspendedPlacement!);
+      expect(saved.fieldPlacementContinuation).toBeUndefined();
+    } else {
+      expect(saved.actionContinuation).toBeUndefined();
+      expect(saved.fieldPlacementContinuation).toMatchObject({
+        ...before.activeResolution!.suspendedPlacement,
+        movementCause: before.pendingPlayCard!.zoneChangeCause,
+        movementBatchId: kind === 'move' ? 'newBatch' : '',
+      });
+    }
+    expect(encodePlacementForSave(wire)).toBe(wire);
+    const loaded = restorePlacementFromSave(JSON.parse(JSON.stringify(wire)));
+    expect(loaded).toEqual(before);
+    saved.fieldPlacementContinuation?.remainingTargetIds.push('stale');
+    expect(G).toEqual(before);
+    expect(loaded).toEqual(before);
+    const registry = encodeCardRegistrySnapshot({
+      G,
+      ctx: createTestCtx(),
+      plugins: {},
+      _stateID: 1,
+      _undo: [],
+      _redo: [],
+    });
+    expect(registry.G.activeResolution.suspendedPlacement).toBeUndefined();
+    expect(decodeCardRegistrySnapshot(JSON.parse(JSON.stringify(registry))).G).toEqual(before);
+  },
+);
+
+it('ignores conflicting saved owners and rejects replay across a second overflow', () => {
+  const G = loadPrompt('move', false);
+  const original = structuredClone(G);
+  Object.assign(G.pendingPlayCard!, {
+    actionContinuation: saved.play.actionContinuation,
+    fieldPlacementContinuation: {
+      ...saved.move.fieldPlacementContinuation,
+      remainingTargetIds: ['stale'],
+      runningCount: 99,
+    },
+  });
+  expect(restorePlacementFromSave(G)).toEqual(original);
+  const loaded = roundTrip(G);
+  expect(loaded).toEqual(original);
+  const stale = loaded.pendingPlayCard!.resolutionDecision;
+  replace(loaded, 'energy-0');
+  const next = roundTrip(loaded);
+  expect(next.activeResolution?.suspendedPlacement).toMatchObject({
+    runningCount: 2,
+    remainingTargetIds: [],
+  });
+  const before = structuredClone(next);
+  expect(replaceFieldCard(next, 'energy-1', stale)).toBe('INVALID_MOVE');
+  expect(cancelFieldReplacement(next, stale)).toBe('INVALID_MOVE');
+  expect(next).toEqual(before);
+  replace(next, 'energy-1');
+  expectEnergyLine(next, false);
+  expect(next.activeResolution).toBeUndefined();
+  expect(next.pendingPlayCard).toBeUndefined();
+  expect(encodePlacementForSave(next)).toBe(next);
+});
+
+it('keeps the owner when a legacy simultaneous line move needs another displacement', () => {
+  const action: EffectAction = {
+    type: 'moveToZone',
+    target: 'choice',
+    chosenTargets: ['first', 'second'],
+    simultaneous: true,
+    destinationZone: 'otherLine',
+  };
+  const ability = createTestAbility({
+    id: 'lines',
+    timing: 'activateMain',
+    actions: [action, { type: 'draw', count: 1, executeIfCount: { operator: '==', value: 2 } }],
+  });
+  const owner = { ability, sourceCardId: 'host', playerId: '0' };
+  const G = createTestGameState({
+    activeResolution: { ...owner, phase: 'ITERATING_ACTIONS', actionIndex: 0 },
+    pendingAbilities: [owner],
+  });
+  G.playerField.frontLine = ['host', 'first', 'second'].map(card);
+  G.playerField.energyLine = ['a', 'b', 'c', 'd'].map(card);
+  G.playerField.hand = [];
+  G.playerField.deck = [card('draw')];
+  expect(executeActions(G, [action], 'host', '0', 0, undefined, 0)).toMatchObject({
+    stage: 'pickFieldReplacement',
+  });
+  const legacy = encodePlacementForSave(G);
+  const old = { actionIndex: 0, abilityId: 'lines', resolverPlayerId: '0', sourceCardId: 'host' };
+  Object.assign(legacy.pendingPlayCard!, { actionContinuation: old });
+  const firstDecision = legacy.pendingPlayCard!.resolutionDecision;
+  replace(legacy, 'a');
+  expect(legacy.activeResolution?.suspendedPlacement).toMatchObject(old);
+  const wire = encodePlacementForSave(legacy);
+  expect(wire.pendingPlayCard).toMatchObject({
+    actionContinuation: old,
+    lineMovementBatch: { removals: ['a'] },
+  });
+  const next = restorePlacementFromSave(JSON.parse(JSON.stringify(wire)));
+  expect(replaceFieldCard(next, 'b', firstDecision)).toBe('INVALID_MOVE');
+  replace(next, 'b');
+  expect(next.playerField.energyLine.map((c) => c.gameCardId)).toEqual([
+    'c',
+    'd',
+    'first',
+    'second',
+  ]);
+  expect(next.playerField.hand.map((c) => c.gameCardId)).toEqual(['draw']);
+  expect(next.activeResolution).toBeUndefined();
+  expect(next.pendingPlayCard).toBeUndefined();
+});
+
+it('refuses to project a stale owner or a missing cause for remaining moves', () => {
+  const G = loadPrompt('move', false);
+  const owner = G.activeResolution!.suspendedPlacement!;
+  G.activeResolution!.suspendedPlacement = { ...owner, actionIndex: owner.actionIndex + 1 };
+  expect(() => encodePlacementForSave(G)).toThrow('invalid owner or movement cause');
+  G.activeResolution!.suspendedPlacement = owner;
+  delete G.pendingPlayCard!.zoneChangeCause;
+  expect(() => encodePlacementForSave(G)).toThrow('invalid owner or movement cause');
+  expect(G.activeResolution!.suspendedPlacement).toBe(owner);
+});

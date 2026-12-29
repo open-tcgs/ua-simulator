@@ -67,6 +67,55 @@ function makeInterruptedPlay(requiredAfterPreviousAction = false) {
   return G;
 }
 
+function makeFullLinePlay() {
+  const G = makeInterruptedPlay();
+  G.playerField.frontLine = ['occupant', 'two', 'three', 'four'].map((gameCardId) =>
+    createTestCard({ gameCardId }),
+  );
+  return G;
+}
+
+function makeSavedPlacement(key: string) {
+  const G = makeFullLinePlay();
+  const active = G.activeResolution!;
+  const pending = G.pendingPlayCard!;
+  const owner = {
+    actionIndex: 0,
+    abilityId: active.ability!.id,
+    resolverPlayerId: '0',
+    sourceCardId: 'incoming',
+  };
+  if (key === 'fieldPlacementContinuation') {
+    active.ability!.actions[0] = {
+      type: 'moveToZone',
+      target: 'self',
+      destinationZone: 'frontLine',
+    };
+    Object.assign(pending, {
+      placementKind: 'movement',
+      zoneChangeCause: {
+        category: 'ability',
+        sourceCardId: 'incoming',
+        sourcePlayerId: '0',
+        movementBatchId: 'batch',
+      },
+      fieldPlacementContinuation: {
+        ...owner,
+        remainingTargetIds: [],
+        runningCount: 0,
+        moveSourceCardId: 'incoming',
+        targetZone: 'frontLine',
+        requestedDestination: 'frontLine',
+        faceUpTopCard: false,
+        movementBatchId: 'batch',
+      },
+    });
+  } else Object.assign(pending, { actionContinuation: owner });
+  pending.autoPlacement = 'frontLine';
+  delete active.suspendedPlacement;
+  return G;
+}
+
 function makeRaidBasePlacement() {
   const base = createTestCard({ gameCardId: 'raid-base', visibility: 'private' });
   const host = createTestCard({
@@ -269,19 +318,20 @@ describe('pending placement lifecycle', () => {
   it.each(['actionContinuation', 'fieldPlacementContinuation'])(
     'rejects a stale saved %s before automatic play, cancellation or placement',
     (key) => {
-      const G = makeInterruptedPlay();
+      const G = makeSavedPlacement(key);
       const active = G.activeResolution!;
       const pending = G.pendingPlayCard!;
-      Object.assign(pending, {
-        [key]: {
-          ...active.suspendedPlacement,
-          sourceCardId: 'stale',
-          remainingTargetIds: ['next'],
-          runningCount: 1,
-        },
-        autoPlacement: 'frontLine',
-      });
-      delete active.suspendedPlacement;
+      const valid = structuredClone(G);
+      expect(replaceFieldCard(valid, 'occupant', pending.resolutionDecision)).not.toBe(
+        'INVALID_MOVE',
+      );
+      expect(valid.playerField.frontLine.map((card) => card.gameCardId)).toEqual([
+        'two',
+        'three',
+        'four',
+        'incoming',
+      ]);
+      active.sourceCardId = 'other';
       const before = structuredClone(G);
       expect(handleCheckPendingPlay(G, '0')).toMatchObject({ status: 'INVALID' });
       expect(executeActions(G, active.ability!.actions, 'incoming', '0')).toMatchObject({
@@ -361,7 +411,7 @@ describe('pending placement lifecycle', () => {
   it.each(['actionIndex', 'sourceCardId', 'playerId', 'ability'] as const)(
     'rejects a stale %s owner before changing any state',
     (field) => {
-      const G = makeInterruptedPlay();
+      const G = makeFullLinePlay();
       const active = G.activeResolution!;
       const replacements = {
         actionIndex: 1,
