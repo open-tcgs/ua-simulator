@@ -42,14 +42,35 @@ function matchesRetry(
   actions: EffectAction[],
   sourceCardId: string,
   playerId: string,
+  actionIndex?: number,
 ): boolean {
   const active = G.activeResolution!;
   if (sourceCardId !== owner.sourceCardId || playerId !== owner.resolverPlayerId) return false;
   if (!validPlacementSuspension(G, owner)) return false;
-  // The action loop passes one action. Direct callers can retry the whole ability.
   const authored = active.ability!.actions;
-  const expected = actions.length === 1 ? [authored[owner.actionIndex]] : authored;
-  return actions.length === expected.length && actionKey(actions) === actionKey(expected);
+  if (actions.length !== 1)
+    return (
+      actionIndex === undefined &&
+      actions.length === authored.length &&
+      actionKey(actions) === actionKey(authored)
+    );
+  return matchesSingleAction(authored, actions[0], owner.actionIndex, actionIndex);
+}
+
+function matchesSingleAction(
+  authored: EffectAction[],
+  action: EffectAction,
+  ownerIndex: number,
+  requestedIndex?: number,
+): boolean {
+  if (requestedIndex !== undefined && requestedIndex !== ownerIndex) return false;
+  const key = actionKey([action]);
+  if (key !== actionKey([authored[ownerIndex]])) return false;
+  // A value-only retry is unambiguous only if no other position matches.
+  return (
+    requestedIndex !== undefined ||
+    !authored.some((candidate, index) => index !== ownerIndex && actionKey([candidate]) === key)
+  );
 }
 
 // triggerAbility selects copies by prefix. Only accept the selector actually
@@ -63,19 +84,20 @@ function matchesRetryAbility(G: GameState, abilityId?: string, requested?: strin
   );
 }
 
-function suspendedPlacementResult(
+function placementRetry(
   G: GameState,
   actions: EffectAction[],
   sourceCardId: string,
   playerId: string,
   context?: TriggerContext,
+  actionIndex?: number,
 ): ResolutionResult | undefined {
   const pending = G.pendingPlayCard;
   const owner = placementSuspension(G);
   if (!owner) return;
   if (!matchesRetryAbility(G, owner.abilityId, context?.specificAbilityId))
     return { status: 'INVALID', playerId };
-  if (!pending || !matchesRetry(G, owner, actions, sourceCardId, playerId))
+  if (!pending || !matchesRetry(G, owner, actions, sourceCardId, playerId, actionIndex))
     return { status: 'INVALID', playerId };
   return {
     status: 'WAITING_FOR_INPUT',
@@ -84,6 +106,7 @@ function suspendedPlacementResult(
   };
 }
 
+/** actionIndex identifies a single authored action and is never inherited by nested actions. */
 export function executeActions(
   G: GameState,
   actions: EffectAction[],
@@ -91,8 +114,9 @@ export function executeActions(
   playerId: string,
   initialCount: number = 0,
   context?: TriggerContext,
+  actionIndex?: number,
 ): number | ResolutionResult {
-  const blocked = suspendedPlacementResult(G, actions, sourceCardId, playerId, context);
+  const blocked = placementRetry(G, actions, sourceCardId, playerId, context, actionIndex);
   if (blocked) return blocked;
   let lastActionResultCount = initialCount;
   let actionContext = context;
@@ -110,10 +134,6 @@ export function executeActions(
 
   // Process any pending events (e.g. from costs paid before executeActions was called)
   processEventsForTriggers(G, ctx);
-
-  if (actions.length === 0) {
-    return lastActionResultCount;
-  }
 
   for (const action of actions) {
     if (!action?.type) continue;

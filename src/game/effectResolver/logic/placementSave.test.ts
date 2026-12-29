@@ -1,5 +1,6 @@
 import { orchestration } from '../../moves/ability';
-import { describe, expect, it } from 'vitest';
+import { nanoid } from 'nanoid';
+import { describe, expect, it, vi } from 'vitest';
 import type { EffectAction, GameState } from '@core-types';
 import { createTestAbility, createTestCard, createTestGameState } from '../../test/factories';
 import { moveToZoneHandler } from '../../actions/moveToZone';
@@ -17,6 +18,19 @@ import type { SavedPlacement } from '../../../types/gameState/resolution/pending
 import { gainAbilityHandler } from '../../actions/gainAbility';
 import { triggerAbilityHandler } from '../../actions/triggerAbility';
 import { resolvePendingAbilityQueue } from './pendingAbility/resolvePendingAbilityQueue';
+
+vi.mock('nanoid', { spy: true });
+
+function expectedMoveCause(legacy: boolean) {
+  return {
+    category: 'ability',
+    sourceCardId: 'host',
+    sourcePlayerId: '0',
+    sourceAbilityId: 'move',
+    timing: 'activateMain',
+    movementBatchId: legacy ? 'bAbWxodo' : 'newBatch',
+  };
+}
 
 type Kind = keyof typeof saved;
 const ids = ['first', 'second', 'third'];
@@ -65,7 +79,7 @@ function setupPlacement(kind: Kind) {
   return { G, ability, action };
 }
 
-function makePrompt(kind: Kind) {
+function makePrompt(kind: Kind, legacy = false) {
   const { G, action } = setupPlacement(kind);
   const ctx = {
     resolvingPlayerId: '0',
@@ -73,8 +87,10 @@ function makePrompt(kind: Kind) {
     sourceTiming: 'activateMain' as const,
     executeActions: () => 0,
   };
-  if (action.type === 'moveToZone') moveToZoneHandler(G, action, 'host', '0', 0, ctx);
-  else if (action.type === 'deRaid') deRaidHandler(G, action, 'host', '0', 0, ctx);
+  if (action.type === 'moveToZone') {
+    vi.mocked(nanoid).mockReturnValueOnce(expectedMoveCause(legacy).movementBatchId);
+    moveToZoneHandler(G, action, 'host', '0', 0, ctx);
+  } else if (action.type === 'deRaid') deRaidHandler(G, action, 'host', '0', 0, ctx);
   else playCardHandler(G, action, 'host', '0', 0, ctx);
   expect(G.activeResolution?.suspendedPlacement).toMatchObject({ actionType: action.type });
   return G;
@@ -83,14 +99,10 @@ function makePrompt(kind: Kind) {
 // The pending cards are JSON captured from the same three handlers on f58bddec388d.
 // Keep the original decision and cause on every replay, including the first committed move.
 function loadPrompt(kind: Kind, legacy: boolean): GameState {
-  const G = makePrompt(kind);
+  const G = makePrompt(kind, legacy);
   if (legacy) {
     delete G.activeResolution!.suspendedPlacement;
     G.pendingPlayCard = JSON.parse(JSON.stringify(saved[kind]));
-    if (kind === 'move') {
-      const first = G.turnHistory.events.find((e) => e.type === 'movedToZone');
-      if (first?.type === 'movedToZone') first.zoneChangeCause = G.pendingPlayCard?.zoneChangeCause;
-    }
   }
   return JSON.parse(JSON.stringify(G));
 }
@@ -113,7 +125,7 @@ function expectEnergyLine(G: GameState, cancelled: boolean) {
   );
 }
 
-function expectMatchingRetry(G: GameState) {
+function expectMatchingRetry(G: GameState, actionIndex?: number) {
   const before = structuredClone(G);
   const active = G.activeResolution!;
   expect(
@@ -124,6 +136,7 @@ function expectMatchingRetry(G: GameState) {
       '0',
       0,
       active.context,
+      actionIndex,
     ),
   ).toEqual({
     status: 'WAITING_FOR_INPUT',
@@ -174,7 +187,8 @@ describe.each([true, false])('saved placement with legacy encoding %s', (legacy)
     'preserves the prefix, suffix and original cause when cancel is %s',
     (cancel) => {
       const G = loadPrompt('move', legacy);
-      const cause = G.pendingPlayCard!.zoneChangeCause;
+      const cause = expectedMoveCause(legacy);
+      expect(G.pendingPlayCard!.zoneChangeCause).toEqual(cause);
       expect(G.pendingPlayCard!.cardId).toBe('second');
       expectMatchingRetry(G);
       if (cancel) {
@@ -213,8 +227,12 @@ describe.each([true, false])('saved placement with legacy encoding %s', (legacy)
           stage: 'pickFieldReplacement',
         });
         if (cancel) {
+          const originalEnergy = structuredClone(G.playerField.energyLine);
+          const originalFront = structuredClone(G.playerField.frontLine);
           cancelFieldReplacement(G, G.pendingPlayCard!.resolutionDecision);
           if (G.pendingPlayCard) cancelPendingPlayCard(G, '0');
+          expect(G.playerField.energyLine).toEqual(originalEnergy);
+          expect(G.playerField.frontLine).toEqual(originalFront);
         } else replace(G, 'energy-0');
         expect(G.pendingPlayCard).toBeUndefined();
         expect(G.activeResolution).toBeUndefined();
@@ -243,11 +261,17 @@ it('recognizes a legacy movement even without placementKind and skips automatic 
 it('recovers a legacy move cause from the retained batch and source', () => {
   const G = loadPrompt('move', true);
   const pending: SavedPlacement = G.pendingPlayCard!;
-  const cause = pending.zoneChangeCause;
+  const cause = expectedMoveCause(true);
+  delete pending.placementKind;
   delete pending.zoneChangeCause;
   delete pending.fieldPlacementContinuation!.movementCause;
   expectMatchingRetry(G);
+  const start = G.turnHistory.events.length;
   replace(G, 'energy-0');
+  const replacement = G.turnHistory.events.slice(start).filter((e) => e.type === 'movedToZone');
+  expect(replacement.map((e) => e.cardId)).toEqual(['energy-0', 'second']);
+  for (const event of replacement) expect(event.zoneChangeCause).toEqual(cause);
+  expect(G.turnHistory.events.some((e) => e.type === 'playedCard')).toBe(false);
   expect(G.pendingPlayCard?.zoneChangeCause).toEqual(cause);
   replace(G, 'energy-1');
   expectEnergyLine(G, false);
@@ -267,7 +291,7 @@ it('uses the active cursor for identical actions and rejects stale decisions', (
   const active = G.activeResolution!;
   expect(active.suspendedPlacement?.actionIndex).toBe(1);
   expect(G.pendingPlayCard!.resolutionDecision).not.toEqual(stale);
-  expectMatchingRetry(G);
+  expectMatchingRetry(G, 1);
   const before = structuredClone(G);
   expect(replaceFieldCard(G, 'energy-0', stale)).toBe('INVALID_MOVE');
   expect(cancelFieldReplacement(G, stale)).toBe('INVALID_MOVE');
@@ -340,7 +364,11 @@ it('fills the last slot before an identical second move waits for its own decisi
   expect(decision).toBeDefined();
   const stale = { ...decision, revision: decision.revision + 1 };
   const before = structuredClone(G);
-  expect(executeActions(G, [first], 'host', '0', 0, context)).toEqual(waiting);
+  const retry = (index?: number) =>
+    executeActions(G, [structuredClone(first)], 'host', '0', 0, context, index);
+  expect(retry(0)).toEqual({ status: 'INVALID', playerId: '0' });
+  expect(retry()).toEqual({ status: 'INVALID', playerId: '0' });
+  expect(retry(1)).toEqual(waiting);
   expect(resolvePendingAbilityQueue(G, '0')).toMatchObject(waiting);
   expect(orchestration.replaceCard(G, 'a')).toBe('INVALID_MOVE');
   expect(orchestration.cancelReplacement(G)).toBe('INVALID_MOVE');

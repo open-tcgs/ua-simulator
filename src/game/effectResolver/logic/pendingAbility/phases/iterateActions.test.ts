@@ -183,6 +183,7 @@ describe('handleIteratingActions', () => {
       '0',
       0,
       undefined,
+      0,
     );
     expect(G.activeResolution).toBeUndefined();
     expect(G.pendingAbilities.length).toBe(0);
@@ -339,6 +340,7 @@ describe('handleIteratingActions', () => {
     handleIteratingActions(G, pending, '0', 0);
 
     expect(execute.executeActions).toHaveBeenCalledTimes(1); // Only the second action
+    expect(vi.mocked(execute.executeActions).mock.calls[0][6]).toBe(1);
     expect(G.activeResolution).toBeUndefined();
   });
 

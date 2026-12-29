@@ -207,9 +207,11 @@ extra authored conditions to simulate this timing.
   the action or batch cursor on the pending card. Legacy `moveToZone` saves
   can recover a missing cause from a retained batch ID. Without a recoverable
   cause, a movement with remaining targets cannot resume.
-- Single-action execution uses the active resolution's action index. Repeating
-  the same action data while placement is pending returns the current prompt
-  without advancing the queue. Replacement and cancellation require the
+- The queue and target confirmation pass the selected action index to the
+  executor. A retry at the suspended index returns the current prompt without
+  advancing the queue. A different index is rejected. Single-action retries
+  without an index must match exactly one authored position. Whole-ability
+  retries compare the full sequence. Replacement and cancellation require the
   pending card's decision ID and revision when a token is present.
 - `moveToZone.saveDisplacedResultAs` records the cards the line's owner placed
   into removal to make room when the move lands on a full line. Gate "if no card
