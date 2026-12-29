@@ -585,7 +585,7 @@ function replayOriginalMove(
       getRequestedDestination(original.toZone, sourceZone) ?? 'none',
     );
     // Placement owns the continuation. The old offer's bypass must stop here.
-    if (G.pendingPlayCard?.fieldPlacementContinuation) {
+    if (G.activeResolution?.suspendedPlacement) {
       clearReplayedMovementReplacement(G, pending);
     }
   }

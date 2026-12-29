@@ -1,3 +1,4 @@
+import { executeActions } from '../execute';
 import { describe, expect, it } from 'vitest';
 import { createTestAbility, createTestCard, createTestGameState } from '../../test/factories';
 import { handleCheckPendingPlay } from './pendingAbility/phases/checkPendingPlay';
@@ -226,6 +227,19 @@ describe('pending placement lifecycle', () => {
     },
   );
 
+  it('blocks executor re-entry and rejects a changed action before mutating the field', () => {
+    const G = makeInterruptedPlay();
+    const active = G.activeResolution!;
+    const run = () => executeActions(G, active.ability!.actions, 'incoming', '0');
+    const before = structuredClone(G);
+    expect(run()).toMatchObject({ status: 'WAITING_FOR_INPUT', stage: 'pickFieldReplacement' });
+    expect(G).toEqual(before);
+    active.ability!.actions[0] = { type: 'draw', count: 1 };
+    expect(run()).toMatchObject({ status: 'INVALID' });
+    expect(canCompletePendingPlacement(G, G.pendingPlayCard!)).toBe(false);
+    expect(G.playerField.hand.map((card) => card.gameCardId)).toEqual(['incoming']);
+  });
+
   it('records a committed placement and advances only its captured action once', () => {
     const G = makeInterruptedPlay();
     const pending = G.pendingPlayCard!;
@@ -257,7 +271,7 @@ describe('pending placement lifecycle', () => {
 
   it('does not advance a queued play whose executor already advanced', () => {
     const G = makeInterruptedPlay();
-    delete G.pendingPlayCard!.actionContinuation;
+    delete G.activeResolution!.suspendedPlacement;
     G.activeResolution!.actionIndex = 1;
     completePendingPlacement(G, G.pendingPlayCard!, 'cancelled', 0);
     expect(G.activeResolution?.actionIndex).toBe(1);

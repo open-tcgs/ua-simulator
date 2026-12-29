@@ -272,6 +272,9 @@ function resolveAutomaticPendingPlay(G: GameState, playerId: string): Resolution
  * Returns a ResolutionResult if an interrupt is needed, otherwise void.
  */
 export function handleCheckPendingPlay(G: GameState, playerId: string): ResolutionResult | void {
+  if (G.activeResolution?.suspendedPlacement && !G.pendingPlayCard) {
+    return { status: 'INVALID', playerId };
+  }
   if (G.pendingPlayCard) {
     if (!canCompletePendingPlacement(G, G.pendingPlayCard)) {
       return { status: 'INVALID', playerId: G.pendingPlayCard.playerId };

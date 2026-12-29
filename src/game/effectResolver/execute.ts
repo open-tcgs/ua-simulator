@@ -1,3 +1,4 @@
+import { matchesPlacementAction } from './logic/placementActionContinuation';
 import { EffectAction, GameEvent, GameState } from '@core-types';
 import type { AbilityTiming } from '../../types/abilities/timing';
 import { logger } from '@engine/utils';
@@ -29,6 +30,16 @@ export function executeActions(
   initialCount: number = 0,
   context?: TriggerContext,
 ): number | ResolutionResult {
+  const suspension = G.activeResolution?.suspendedPlacement;
+  if (suspension) {
+    const pending = G.pendingPlayCard;
+    if (!pending || !matchesPlacementAction(G, suspension)) return { status: 'INVALID', playerId };
+    return {
+      status: 'WAITING_FOR_INPUT',
+      stage: pending.targetZone ? 'pickFieldReplacement' : 'resolveAbilities',
+      playerId: pending.playerId,
+    };
+  }
   let lastActionResultCount = initialCount;
   let actionContext = context;
 

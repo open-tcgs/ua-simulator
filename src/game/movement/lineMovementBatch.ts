@@ -155,7 +155,6 @@ export function resolveLineMovementBatch(
   );
   const pending = G.pendingPlayCard!;
   pending.lineMovementBatch = batch;
-  if (previous?.actionContinuation) pending.actionContinuation = previous.actionContinuation;
   if (previous?.resolutionDecision) {
     pending.resolutionDecision = reviseResolutionDecision(previous.resolutionDecision);
   }

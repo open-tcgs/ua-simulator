@@ -1,3 +1,5 @@
+import type { ActionZones } from '../../primitives/concepts';
+import type { ZoneChangeCause } from '../../primitives/zoneChangeCause';
 import type { RevealedCardReference } from '../../gameEvent/reveal';
 import type { TriggerContext } from '../../../game/effectResolver/types';
 import type { CardAbility, CardInstanceId, CardInstanceList, EffectAction } from '@core-types';
@@ -17,6 +19,30 @@ import type { SavedBpReference, PendingBpReferenceDecision } from './bpReference
 import type { RequiredEnergyProfile } from '../../card/requiredEnergyProfile';
 import type { PendingHandToSidelineEnergyDecision } from './handToSidelineEnergy';
 import type { PendingDamagePacket } from './pendingDamagePacket';
+/** An interrupted action whose final advance is owned by pending placement. */
+export interface PlacementOwner {
+  actionIndex: number;
+  actionType: EffectAction['type'] | undefined;
+  abilityId?: string;
+  sourceCardId: CardInstanceId;
+  resolverPlayerId: string;
+}
+
+/** Only a partially processed movement needs a cursor beyond the action fingerprint. */
+export interface SuspendedMovement extends PlacementOwner {
+  remainingTargetIds: CardInstanceId[];
+  runningCount: number;
+  /** Fixed action result retained when movement is only part of the action. */
+  resultCount?: number;
+  targetZone: ActionZones;
+  /** Concrete authored destination for the card currently awaiting placement. */
+  requestedDestination: ActionZones;
+  moveSourceCardId: CardInstanceId;
+  moveLocation?: 'top' | 'bottom';
+  faceUpTopCard: boolean;
+  triggerZoneChangeCause?: ZoneChangeCause;
+}
+
 export type CompletedActionResult =
   | { kind: 'play'; entries: { cardId: CardInstanceId; fromZone?: string; raid: boolean }[] }
   | { kind: 'sideline'; entries: { cardId: CardInstanceId }[] };
@@ -123,6 +149,7 @@ export interface ActiveResolution {
   // remainingCardsPosition, allowSplit, validTargets, or destinationZone heuristics.
   deckWindows?: Record<string, DeckWindowState>;
   activeDeckWindowId?: string;
+  suspendedPlacement?: PlacementOwner | SuspendedMovement;
   pendingMoveReplacement?: PendingMoveReplacement;
   sidelineCostChoices?: { cardId: string; accepted: boolean; baseId?: string }[];
   pendingDamagePacket?: PendingDamagePacket;

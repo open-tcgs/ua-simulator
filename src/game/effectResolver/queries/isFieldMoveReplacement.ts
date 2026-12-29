@@ -6,9 +6,7 @@ import type { GameState } from '@core-types';
 export function isFieldMoveReplacement(
   pendingPlayCard: GameState['pendingPlayCard'] | undefined,
 ): boolean {
-  return (
-    pendingPlayCard?.placementKind === 'movement' || !!pendingPlayCard?.fieldPlacementContinuation
-  );
+  return pendingPlayCard?.placementKind === 'movement';
 }
 
 export function isRequiredFieldMovement(pending: GameState['pendingPlayCard']): boolean {

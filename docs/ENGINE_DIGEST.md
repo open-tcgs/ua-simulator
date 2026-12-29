@@ -197,6 +197,13 @@ extra authored conditions to simulate this timing.
   in a separate result. Use `savedResultCount` and `restrictions.savedResultKey`
   with `zones: ['sidelined']` to recover only those exact cards after replaying
   the tops. A prevented departure or an unraided character saves no base.
+- A full line pauses placement before extraction. The incoming card stays in
+  its source zone and a Raid base stays linked until extraction succeeds.
+  `activeResolution.suspendedPlacement` identifies the action that must resume.
+  For a batch it also tracks completed moves and remaining targets. Each
+  resumed move uses `pendingPlayCard.zoneChangeCause` to preserve the original
+  timing, ability, player and batch. Cancelling a placement skips that card
+  without repeating earlier moves.
 - `moveToZone.saveDisplacedResultAs` records the cards the line's owner placed
   into removal to make room when the move lands on a full line. Gate "if no card
   was placed into removal due to this move" with `savedResultCount` `== 0` on that

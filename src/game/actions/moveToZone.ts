@@ -2,6 +2,7 @@ import { getSimultaneousMoveIds, resolveLineMovementBatch } from '../movement/li
 import {
   bindInterruptedPlacement,
   capturePlacementAction,
+  matchesPlacementAction,
 } from '../effectResolver/logic/placementActionContinuation';
 import {
   GameState,
@@ -10,11 +11,11 @@ import {
   ZoneChangeCause,
   EffectAction,
 } from '@core-types';
-import type { PendingFieldPlacementContinuation } from '../../types/gameState/resolution/pendingPlayCard';
+import type { SuspendedMovement } from '../../types/gameState/resolution/activeResolution';
 import { ResolutionResult, ResolverContext } from '../effectResolver/types';
 import { moveCard } from '../effectResolver/mutators/moveCard';
 import { executeAttachment } from '../movement/movement';
-import { canResumeFieldPlacementBatch, storeFieldPlacementBatch } from '../movement/continuations';
+import { storeFieldPlacementBatch } from '../movement/continuations';
 import { canAttachCardUnder, clearRaidBaseLink } from '../movement/stackTopology';
 import {
   resolveTargetIds,
@@ -252,7 +253,7 @@ function moveTargetCard(
   const saveBase = captureRaidBaseResult(G, action, id);
   const result = applyZoneMove(G, id, destination, movement, cause);
   if (result) {
-    return { result, cause, requestedDestination: destination };
+    return { result, requestedDestination: destination };
   }
   if (
     !recordSuccessfulSavedMove(G, action?.saveResultAs, id, destination, eventStart, bpBeforeMove)
@@ -310,7 +311,6 @@ function clearDepartedRaidLink(
 
 type InterruptedZoneMove = {
   result: ResolutionResult;
-  cause: ZoneChangeCause;
   requestedDestination: ActionZones;
 };
 
@@ -320,7 +320,7 @@ function storeInterruptedMovement(
   nextIndex: number,
   movedCount: number,
   movement: ZoneMovement,
-  { cause, requestedDestination }: InterruptedZoneMove,
+  { requestedDestination }: InterruptedZoneMove,
 ): void {
   const {
     targetZone,
@@ -330,7 +330,6 @@ function storeInterruptedMovement(
     context,
     moveLocation,
     faceUpTopCard,
-    movementBatchId,
     action,
     resultCount,
   } = movement;
@@ -345,9 +344,6 @@ function storeInterruptedMovement(
     moveSourceCardId: attachmentHostId ?? sourceCardId,
     moveLocation,
     faceUpTopCard: faceUpTopCard ?? false,
-    movementBatchId,
-    movementCause: cause,
-    sourceAbilityId: context?.sourceAbilityId ?? context?.triggerContext?.specificAbilityId,
     triggerZoneChangeCause: context?.triggerContext?.zoneChangeCause,
   });
 }
@@ -358,10 +354,10 @@ function storeInterruptedMovement(
  */
 export function recordFieldPlacementDisplacement(
   G: GameState,
-  continuation: PendingFieldPlacementContinuation | undefined,
+  continuation: SuspendedMovement | undefined,
   displacedCardId: string,
 ): void {
-  if (!continuation || !canResumeFieldPlacementBatch(G, continuation)) return;
+  if (!continuation || !matchesPlacementAction(G, continuation)) return;
   const action = G.activeResolution?.ability?.actions[continuation.actionIndex];
   if (action?.type !== 'moveToZone') return;
   appendSavedActionResult(G, action.saveDisplacedResultAs, displacedCardId);
@@ -369,21 +365,22 @@ export function recordFieldPlacementDisplacement(
 
 export function createPlacementResolverContext(
   G: GameState,
-  continuation: PendingFieldPlacementContinuation,
+  continuation: SuspendedMovement,
+  cause?: ZoneChangeCause,
 ): ResolverContext {
   // The caller has validated the continuation against this active resolution.
   const activeResolution = G.activeResolution!;
   const triggerContext = activeResolution.context ?? {
     playerId: continuation.resolverPlayerId,
-    specificAbilityId: continuation.sourceAbilityId,
+    specificAbilityId: cause?.sourceAbilityId,
     zoneChangeCause: continuation.triggerZoneChangeCause,
   };
   return {
     executeActions: (state, actions, sourceCardId, playerId, initialCount) =>
       executeActions(state, actions, sourceCardId, playerId, initialCount, triggerContext),
     resolvingPlayerId: continuation.resolverPlayerId,
-    sourceAbilityId: continuation.movementCause?.sourceAbilityId ?? continuation.sourceAbilityId,
-    sourceTiming: continuation.movementCause?.timing ?? activeResolution.ability?.timing,
+    sourceAbilityId: cause?.sourceAbilityId ?? triggerContext.specificAbilityId,
+    sourceTiming: cause?.timing ?? activeResolution.ability?.timing,
     triggerContext,
   };
 }
@@ -397,14 +394,15 @@ function isMovementAreaEffect(action?: EffectAction): boolean {
 /** Resume the exact moveToZone action that was paused by a field replacement. */
 export function resumeFieldPlacementMoveToZone(
   G: GameState,
-  continuation: PendingFieldPlacementContinuation,
+  continuation: SuspendedMovement,
   placedCount: 0 | 1 = 1,
+  cause?: ZoneChangeCause,
 ): number | ResolutionResult {
-  if (!canResumeFieldPlacementBatch(G, continuation)) {
+  if (!matchesPlacementAction(G, continuation)) {
     return { status: 'INVALID', playerId: continuation.resolverPlayerId };
   }
 
-  const ctx = createPlacementResolverContext(G, continuation);
+  const ctx = createPlacementResolverContext(G, continuation, cause);
   const action = G.activeResolution?.ability?.actions[continuation.actionIndex];
   return moveTargetCards(
     G,
@@ -417,9 +415,9 @@ export function resumeFieldPlacementMoveToZone(
       context: ctx,
       moveLocation: continuation.moveLocation,
       faceUpTopCard: continuation.faceUpTopCard,
-      movementBatchId: continuation.movementBatchId,
+      movementBatchId: cause?.movementBatchId ?? '',
       action: action?.type === 'moveToZone' ? action : undefined,
-      movementCause: continuation.movementCause,
+      movementCause: cause,
       isAreaEffect: isMovementAreaEffect(action),
       resultCount: continuation.resultCount,
     },
