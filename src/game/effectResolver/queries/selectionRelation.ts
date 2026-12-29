@@ -73,10 +73,11 @@ function getSelectionRelationValue(
 }
 
 /**
- * Rule card names used for "same card name" checks, matching `getRuleCardNames`:
- * plain lookup `aliases` are excluded. An active live name replacement replaces
- * all other names (even when it equals the printed name); otherwise
- * `treatedAsNames` (or the printed name when unset) are used.
+ * Card names used for "same card name" checks. An active live name replacement
+ * replaces all other names (even when it equals the printed name). Otherwise a
+ * card counts as its `treatedAsNames` (or its printed name when unset) plus
+ * its plain lookup `aliases`, since aliases
+ * are additional card names the card is treated as.
  */
 function getComparableCardNames(
   G: GameState,
@@ -85,7 +86,8 @@ function getComparableCardNames(
 ): readonly string[] {
   const replacementName = getActiveCardNameReplacement(G, card, playerId);
   if (replacementName !== undefined) return [replacementName];
-  return getRuleCardNames(resolveCardDefinition(card));
+  const definition = resolveCardDefinition(card);
+  return [...new Set([...getRuleCardNames(definition), ...(definition.aliases ?? [])])];
 }
 
 function cardsShareName(

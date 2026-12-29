@@ -315,7 +315,7 @@ describe('swap with same-name selectionRelation (resolution-time condition)', ()
     expect(ids(G.playerField.energyLine)).toEqual(['alias-rule']);
   });
 
-  it('excludes plain lookup aliases (DEVIL JIN with alias JIN KAZAMA does not match JIN KAZAMA)', () => {
+  it('counts plain lookup aliases (DEVIL JIN with alias JIN KAZAMA swaps with JIN KAZAMA)', () => {
     const s = setup({
       front: [{ gameCardId: 'devil', name: 'DEVIL JIN', aliases: ['JIN KAZAMA'] }],
       energy: [{ gameCardId: 'jin', name: 'JIN KAZAMA' }],
@@ -326,8 +326,52 @@ describe('swap with same-name selectionRelation (resolution-time condition)', ()
     expect(pick(G, 'jin')).not.toBe(INVALID_MOVE);
     expect(confirm(s)).not.toBe(INVALID_MOVE);
     expect(G.activeResolution).toBeUndefined();
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'jin']);
+    expect(ids(G.playerField.energyLine)).toEqual(['devil']);
+  });
+
+  it("matches a card's alias against another card's printed name in either order", () => {
+    const s = setup({
+      front: [{ gameCardId: 'jin', name: 'JIN KAZAMA' }],
+      energy: [{ gameCardId: 'devil', name: 'DEVIL JIN', aliases: ['JIN KAZAMA'] }],
+    });
+    const { G } = s;
+    expect(G.stage).toBe('pickAbilityTarget');
+    expect(pick(G, 'jin')).not.toBe(INVALID_MOVE);
+    expect(pick(G, 'devil')).not.toBe(INVALID_MOVE);
+    expect(confirm(s)).not.toBe(INVALID_MOVE);
     expect(ids(G.playerField.frontLine)).toEqual(['lili', 'devil']);
     expect(ids(G.playerField.energyLine)).toEqual(['jin']);
+  });
+
+  it('matches two cards that share an alias but not a printed name', () => {
+    const s = setup({
+      front: [{ gameCardId: 'devil', name: 'DEVIL JIN', aliases: ['JIN KAZAMA'] }],
+      energy: [
+        { gameCardId: 'angel', name: 'ANGEL JIN', aliases: ['KAZUYA', 'JIN KAZAMA'] },
+      ],
+    });
+    const { G } = s;
+    expect(G.stage).toBe('pickAbilityTarget');
+    expect(pick(G, 'devil')).not.toBe(INVALID_MOVE);
+    expect(pick(G, 'angel')).not.toBe(INVALID_MOVE);
+    expect(confirm(s)).not.toBe(INVALID_MOVE);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'angel']);
+    expect(ids(G.playerField.energyLine)).toEqual(['devil']);
+  });
+
+  it('does not match cards whose printed names and aliases are all different', () => {
+    const s = setup({
+      front: [{ gameCardId: 'devil', name: 'DEVIL JIN', aliases: ['JIN KAZAMA'] }],
+      energy: [{ gameCardId: 'asuka', name: 'ASUKA KAZAMA', aliases: ['ASUKA'] }],
+    });
+    const { G } = s;
+    expect(G.stage).toBe('pickAbilityTarget');
+    expect(pick(G, 'devil')).not.toBe(INVALID_MOVE);
+    expect(pick(G, 'asuka')).not.toBe(INVALID_MOVE);
+    expect(confirm(s)).not.toBe(INVALID_MOVE);
+    expect(ids(G.playerField.frontLine)).toEqual(['lili', 'devil']);
+    expect(ids(G.playerField.energyLine)).toEqual(['asuka']);
   });
 
   it('uses only an active live replacement name, dropping printed name, treatedAsNames, and aliases', () => {
