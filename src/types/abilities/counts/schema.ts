@@ -32,7 +32,7 @@ export const DynamicCountSchema = z.discriminatedUnion('source', [
   EnergyCountSchema,
   HandCountSchema,
   HandCountDifferenceSchema,
-  FieldCountSchema,
+  z.lazy(() => FieldCountSchema),
   ZoneAggregateCountSchema,
   SavedResultZoneAggregateCountSchema,
   SavedResultCountSchema,
