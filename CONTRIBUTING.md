@@ -6,7 +6,7 @@ description: Set up standalone checks and keep source changes separate from priv
 
 # Contributing
 
-Use Node 22.12 or newer and Yarn Classic. Open focused changes from a topic branch. Include a short description, test results, and a screenshot for visible UI changes.
+Use Node 22.x (22.13 or later) or Node 24+ and Yarn Classic. Open focused changes from a topic branch. Include a short description, test results, and a screenshot for visible UI changes.
 
 - **Rules engine:** From the repository root, run `yarn install --frozen-lockfile` and `yarn verify`. For a rules fix, reproduce the issue through the rules entry point and add focused coverage. See the [engine guide](README.md).
 - **Presentation components:** Run `yarn --cwd ui install --frozen-lockfile`, `yarn --cwd ui test`, and `yarn --cwd ui build`. Use `yarn --cwd ui dev` to try the components in a standalone browser workshop. Keep real card data, decks, artwork, branded media, deployment settings and credentials out of the workshop. Build examples with synthetic data.

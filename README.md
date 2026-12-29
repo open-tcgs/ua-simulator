@@ -22,7 +22,7 @@ marks and content belong to their respective owners.
 
 ## Run a game setup
 
-Use **Node.js 22.12 or newer** and **Yarn Classic (1.x)**. From the repository root, run
+Use **Node.js 22.x (22.13 or later) or Node 24+** and **Yarn Classic (1.x)**. From the repository root, run
 
 ```sh
 yarn install --frozen-lockfile
@@ -114,17 +114,22 @@ local clients after each test, including tests that throw.
 
 ## Verify a change
 
-Run **`yarn verify`** before opening a pull request. It checks the capability
+Run **`yarn verify`** before opening a pull request. It lints the game source, checks the capability
 index, type-checks the project, runs the tests, builds the package, and checks
 its exports. For a faster feedback loop, run individual steps.
 
 | Command | Scope |
 | --- | --- |
+| `yarn lint` | ESLint for `src/game`, including movement boundaries, complexity, nesting and imports |
 | `yarn test:unit` | Unit tests without integration tests |
 | `yarn test` | All engine tests, including the boardgame.io client and capability generator |
 | `yarn type-check` | TypeScript source and tests |
 | `yarn build` | Runtime files and declarations in `dist/` |
 | `yarn check:exports` | After a build, check NodeNext and bundler types, Node import and require identity, and a Vite browser bundle |
+
+Use the core aliases for deep imports. Relative imports of `types` or `utils` may go up
+one directory in moves and three in the effect resolver. The same bans on absolute
+`src/types` and `src/utils` imports apply throughout `src/game`.
 
 See [Contributing](CONTRIBUTING.md) for UI checks and changes that span both projects.
 
