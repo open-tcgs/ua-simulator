@@ -5,3 +5,4 @@ export {
   decodeCardRegistrySnapshot,
   encodeCardRegistrySnapshot,
 } from './movement/cardRegistryStorage';
+export { encodePlacementForSave, restorePlacementFromSave } from './movement/placementSnapshot';

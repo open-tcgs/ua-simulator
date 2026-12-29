@@ -981,8 +981,8 @@ describe('move replacement continuation', () => {
       expect(G.pendingPlayCard).toMatchObject({
         cardId: original.gameCardId,
         targetZone: 'energyLine',
-        fieldPlacementContinuation: { actionIndex: 0 },
       });
+      expect(G.activeResolution?.suspendedPlacement).toMatchObject({ actionIndex: 0 });
       expect(G.activeResolution?.pendingMoveReplacement).toBeUndefined();
     },
   );

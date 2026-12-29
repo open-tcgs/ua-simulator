@@ -1,3 +1,5 @@
+import { placementSuspension } from './logic/placementSave';
+import { validPlacementSuspension } from './logic/placementActionContinuation';
 import { EffectAction, GameEvent, GameState } from '@core-types';
 import type { AbilityTiming } from '../../types/abilities/timing';
 import { logger } from '@engine/utils';
@@ -21,6 +23,95 @@ import { assignedTargetGroups } from './queries/targetGroups';
 import { isInteractiveAction } from './logic/interactiveActions';
 import { trackMovementEvent } from './mutators/trackMovementEvent';
 
+// Compare authored action data across serialization, ignoring object key order.
+function actionKey(actions: EffectAction[]): string {
+  return JSON.stringify(actions, (_, value: unknown) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    const record = value as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.keys(record)
+        .sort()
+        .map((key) => [key, record[key]]),
+    );
+  });
+}
+
+function matchesRetry(
+  G: GameState,
+  owner: NonNullable<ReturnType<typeof placementSuspension>>,
+  actions: EffectAction[],
+  sourceCardId: string,
+  playerId: string,
+  actionIndex?: number,
+): boolean {
+  const active = G.activeResolution!;
+  if (sourceCardId !== owner.sourceCardId || playerId !== owner.resolverPlayerId) return false;
+  if (!validPlacementSuspension(G, owner)) return false;
+  const authored = active.ability!.actions;
+  if (actions.length !== 1)
+    return (
+      actionIndex === undefined &&
+      actions.length === authored.length &&
+      actionKey(actions) === actionKey(authored)
+    );
+  return matchesSingleAction(authored, actions[0], owner, actionIndex);
+}
+
+function matchesSingleAction(
+  authored: EffectAction[],
+  action: EffectAction,
+  owner: NonNullable<ReturnType<typeof placementSuspension>>,
+  requestedIndex?: number,
+): boolean {
+  const { actionIndex: ownerIndex, chosenTargets } = owner;
+  if (requestedIndex !== undefined && requestedIndex !== ownerIndex) return false;
+  const original = authored[ownerIndex];
+  const executed = { ...original };
+  if (chosenTargets) executed.chosenTargets = chosenTargets;
+  const executedKey = actionKey([executed]);
+  if (actionKey([action]) !== executedKey) return false;
+  if (requestedIndex !== undefined) return true;
+  // Another slot can match either the authored action or its confirmed selection.
+  const keys = new Set([actionKey([original]), executedKey]);
+  return !authored.some(
+    (candidate, index) => index !== ownerIndex && keys.has(actionKey([candidate])),
+  );
+}
+
+// triggerAbility selects copies by prefix. Only accept the selector actually
+// recorded on this activation, since a fresh lookup can match several copies.
+function matchesRetryAbility(G: GameState, abilityId?: string, requested?: string): boolean {
+  if (requested === undefined || requested === abilityId) return true;
+  return (
+    !!requested &&
+    requested === G.activeResolution?.context?.specificAbilityId &&
+    !!abilityId?.startsWith(requested)
+  );
+}
+
+function placementRetry(
+  G: GameState,
+  actions: EffectAction[],
+  sourceCardId: string,
+  playerId: string,
+  context?: TriggerContext,
+  actionIndex?: number,
+): ResolutionResult | undefined {
+  const pending = G.pendingPlayCard;
+  const owner = placementSuspension(G);
+  if (!owner) return;
+  if (!matchesRetryAbility(G, owner.abilityId, context?.specificAbilityId))
+    return { status: 'INVALID', playerId };
+  if (!pending || !matchesRetry(G, owner, actions, sourceCardId, playerId, actionIndex))
+    return { status: 'INVALID', playerId };
+  return {
+    status: 'WAITING_FOR_INPUT',
+    stage: pending.targetZone ? 'pickFieldReplacement' : 'resolveAbilities',
+    playerId: pending.playerId,
+  };
+}
+
+/** actionIndex identifies a single authored action and is never inherited by nested actions. */
 export function executeActions(
   G: GameState,
   actions: EffectAction[],
@@ -28,7 +119,10 @@ export function executeActions(
   playerId: string,
   initialCount: number = 0,
   context?: TriggerContext,
+  actionIndex?: number,
 ): number | ResolutionResult {
+  const blocked = placementRetry(G, actions, sourceCardId, playerId, context, actionIndex);
+  if (blocked) return blocked;
   let lastActionResultCount = initialCount;
   let actionContext = context;
 
@@ -45,10 +139,6 @@ export function executeActions(
 
   // Process any pending events (e.g. from costs paid before executeActions was called)
   processEventsForTriggers(G, ctx);
-
-  if (actions.length === 0) {
-    return lastActionResultCount;
-  }
 
   for (const action of actions) {
     if (!action?.type) continue;
@@ -71,12 +161,20 @@ export function executeActions(
     );
     actionContext = clearExecutionScopedContext(actionContext);
     if (typeof result === 'object' && 'status' in result) {
+      retainPlacementSelection(G, action);
       return result;
     }
     lastActionResultCount = result;
   }
 
   return lastActionResultCount;
+}
+
+function retainPlacementSelection(G: GameState, action: EffectAction): void {
+  const owner = G.activeResolution?.suspendedPlacement;
+  if (owner?.actionType === action.type && action.chosenTargets && !owner.chosenTargets) {
+    owner.chosenTargets = [...action.chosenTargets];
+  }
 }
 
 function clearExecutionScopedContext(

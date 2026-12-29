@@ -458,6 +458,7 @@ function processNonInteractiveAction(
     activePlayerId,
     runningCount,
     pending.context,
+    actionIndexBefore,
   );
 
   if (typeof result === 'object' && 'status' in result) {

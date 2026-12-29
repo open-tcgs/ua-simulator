@@ -197,6 +197,31 @@ extra authored conditions to simulate this timing.
   in a separate result. Use `savedResultCount` and `restrictions.savedResultKey`
   with `zones: ['sidelined']` to recover only those exact cards after replaying
   the tops. A prevented departure or an unraided character saves no base.
+- A full line pauses placement before extraction. The incoming card stays in
+  its source zone and a Raid base stays linked until extraction succeeds.
+  `activeResolution.suspendedPlacement` identifies the action that must resume.
+  For a batch it also tracks completed moves and remaining targets. Each
+  resumed move uses `pendingPlayCard.zoneChangeCause` to preserve the original
+  timing, ability, player and batch. Cancelling a placement skips that card
+  without repeating earlier moves. The resolver also reads older saves with
+  the action or batch cursor on the pending card. Legacy `moveToZone` saves
+  can recover a missing cause from a retained batch ID. Without a recoverable
+  cause, a movement with remaining targets cannot resume.
+- For rollback compatibility, call `encodePlacementForSave(G)` before saving
+  and `restorePlacementFromSave(G)` after loading. The storage copy moves the
+  cursor to the pending card and includes the movement cause for older readers.
+  The current reader restores the resolution owner. The registry storage adapter
+  handles both write modes. Direct serialization of live state bypasses this
+  conversion. Rewrite any such suspended saves before downgrading.
+- The queue and target confirmation pass the selected action index to the
+  executor. A retry at the suspended index returns the current prompt without
+  advancing the queue. Single-action retries must match the executed copy,
+  including its ordered `chosenTargets` when confirmation supplied them.
+  Without an index, a retry is ambiguous if another slot matches either
+  the authored action or its confirmed selection.
+  A different index is rejected. Whole-ability
+  retries compare the full sequence. Replacement and cancellation require the
+  pending card's decision ID and revision when a token is present.
 - `moveToZone.saveDisplacedResultAs` records the cards the line's owner placed
   into removal to make room when the move lands on a full line. Gate "if no card
   was placed into removal due to this move" with `savedResultCount` `== 0` on that

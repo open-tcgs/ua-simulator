@@ -66,19 +66,19 @@ describe('placementOrchestration', () => {
         playerId: '0',
         resting: false,
         fromZone: 'hand',
-        fieldPlacementContinuation: {
-          actionIndex: 0,
-          abilityId: 'original-ability',
-          sourceCardId: 'original-source',
-          resolverPlayerId: '0',
-          remainingTargetIds: [],
-          runningCount: 0,
-          targetZone: 'energyLine',
-          requestedDestination: 'energyLine',
-          moveSourceCardId: 'original-source',
-          faceUpTopCard: false,
-          movementBatchId: 'stale',
-        },
+      };
+      G.activeResolution!.suspendedPlacement = {
+        actionIndex: 0,
+        abilityId: 'original-ability',
+        sourceCardId: 'original-source',
+        resolverPlayerId: '0',
+        remainingTargetIds: [],
+        runningCount: 0,
+        targetZone: 'energyLine',
+        requestedDestination: 'energyLine',
+        moveSourceCardId: 'original-source',
+        faceUpTopCard: false,
+        actionType: 'moveToZone',
       };
 
       expect(resolveCardPlacement(G, '0', 'frontLine')).toBe('INVALID_MOVE');
@@ -585,19 +585,19 @@ describe('placementOrchestration', () => {
         targetZone: 'energyLine',
         fromZone: 'frontLine',
         resolutionDecision: { decisionId: 'stale-continuation', revision: 0 },
-        fieldPlacementContinuation: {
-          actionIndex: 0,
-          abilityId: 'original-ability',
-          sourceCardId: 'original-source',
-          resolverPlayerId: '0',
-          remainingTargetIds: [],
-          runningCount: 0,
-          targetZone: 'energyLine',
-          requestedDestination: 'energyLine',
-          moveSourceCardId: 'original-source',
-          faceUpTopCard: false,
-          movementBatchId: 'stale',
-        },
+      };
+      G.activeResolution!.suspendedPlacement = {
+        actionIndex: 0,
+        abilityId: 'original-ability',
+        sourceCardId: 'original-source',
+        resolverPlayerId: '0',
+        remainingTargetIds: [],
+        runningCount: 0,
+        targetZone: 'energyLine',
+        requestedDestination: 'energyLine',
+        moveSourceCardId: 'original-source',
+        faceUpTopCard: false,
+        actionType: 'moveToZone',
       };
 
       expect(replaceFieldCard(G, displaced.gameCardId, G.pendingPlayCard.resolutionDecision)).toBe(

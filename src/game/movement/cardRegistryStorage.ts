@@ -1,3 +1,4 @@
+import { encodePlacementForSave, restorePlacementFromSave } from './placementSnapshot';
 import { RegistryProjection, withoutRegistryProjection } from './cardRegistryTransition';
 import type { State, StorageAPI } from 'boardgame.io';
 import type { GameState } from '../../types/gameState/state';
@@ -8,8 +9,10 @@ import {
 } from './cardRegistry';
 
 export function encodeCardRegistrySnapshot(state: State): State {
-  if (isCardRegistryGameState(state.G)) return state;
-  return { ...state, G: normalizeCardRegistry(state.G) };
+  // Restoring a placement can leave the card registry normalized.
+  const G = encodePlacementForSave(state.G);
+  if (isCardRegistryGameState(G)) return G === state.G ? state : { ...state, G };
+  return { ...state, G: normalizeCardRegistry(G) };
 }
 
 export function decodeCardRegistrySnapshot(
@@ -20,8 +23,16 @@ export function decodeCardRegistrySnapshot(
     state.G,
     projectForRules ? new RegistryProjection() : undefined,
   );
-  const G = projectForRules ? hydrated : withoutRegistryProjection(hydrated);
+  const G = restorePlacementFromSave(
+    projectForRules ? hydrated : withoutRegistryProjection(hydrated),
+  );
   return G === state.G ? state : { ...state, G };
+}
+
+function encodeHydratedSnapshot(state: State): State {
+  const hydrated = decodeCardRegistrySnapshot(state);
+  const G = encodePlacementForSave(hydrated.G);
+  return G === hydrated.G ? hydrated : { ...hydrated, G };
 }
 
 function decodeFetch<T extends { state?: State; initialState?: State }>(result: T): T {
@@ -56,7 +67,7 @@ export function createCardRegistryStorage(
   storage: StorageAPI.Sync | StorageAPI.Async,
   { writeRegistry = true }: CardRegistryStorageOptions = {},
 ): StorageAPI.Sync | StorageAPI.Async {
-  const prepareWrite = writeRegistry ? encodeCardRegistrySnapshot : decodeCardRegistrySnapshot;
+  const prepareWrite = writeRegistry ? encodeCardRegistrySnapshot : encodeHydratedSnapshot;
   if (storage.type() === 0) {
     const sync = storage as StorageAPI.Sync;
     return {

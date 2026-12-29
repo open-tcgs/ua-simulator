@@ -1,20 +1,22 @@
+import { placementSuspension } from '../effectResolver/logic/placementSave';
 import type { GameState } from '../../types/gameState/state';
 import type { PendingMoveReplacement } from '../../types/gameState/resolution/pendingMoveReplacement';
-import type { PendingFieldPlacementContinuation } from '../../types/gameState/resolution/pendingPlayCard';
+import type { SuspendedMovement } from '../../types/gameState/resolution/activeResolution';
 import type { ActionZones } from '../../types/primitives/concepts';
 import { findCardContainer } from '../effectResolver/queries/findCardContainer';
 import { moveCard } from './movement';
 
 type FieldPlacementBatch = Omit<
-  PendingFieldPlacementContinuation,
-  'actionIndex' | 'abilityId' | 'sourceCardId'
+  SuspendedMovement,
+  'actionIndex' | 'actionType' | 'abilityId' | 'sourceCardId'
 >;
 
 export function storeFieldPlacementBatch(G: GameState, batch: FieldPlacementBatch): void {
   const pending = G.pendingPlayCard;
   const active = G.activeResolution;
   if (!pending?.targetZone || !active) return;
-  pending.fieldPlacementContinuation = {
+  active.suspendedPlacement = {
+    actionType: active.ability?.actions[active.actionIndex ?? 0]?.type,
     actionIndex: active.actionIndex ?? 0,
     abilityId: active.ability?.id,
     sourceCardId: active.sourceCardId ?? batch.moveSourceCardId,
@@ -36,7 +38,9 @@ export function storeReplacementFieldPlacementBatch(
   if (!pending?.targetZone || !active) return;
   const { originalMove, continuation } = replacement;
   const action = continuation?.action;
-  pending.fieldPlacementContinuation = {
+  active.suspendedPlacement = {
+    actionType: active.ability?.actions[active.actionIndex ?? 0]?.type,
+    chosenTargets: action?.chosenTargets?.slice(),
     actionIndex: originalMove.actionIndex ?? active.actionIndex ?? 0,
     abilityId: active.ability?.id,
     sourceCardId: active.sourceCardId ?? originalMove.sourceCardId ?? '',
@@ -50,24 +54,12 @@ export function storeReplacementFieldPlacementBatch(
     moveSourceCardId: originalMove.sourceCardId ?? '',
     moveLocation: originalMove.moveLocation,
     faceUpTopCard: originalMove.faceUpTopCard ?? false,
-    movementBatchId: originalMove.cause?.movementBatchId ?? '',
-    movementCause: originalMove.cause,
-    sourceAbilityId: originalMove.cause?.sourceAbilityId,
   };
 }
 
-export function canResumeFieldPlacementBatch(
-  G: GameState,
-  continuation: PendingFieldPlacementContinuation,
-): boolean {
-  const active = G.activeResolution;
-  return (
-    !!active &&
-    active.actionIndex === continuation.actionIndex &&
-    active.sourceCardId === continuation.sourceCardId &&
-    active.playerId === continuation.resolverPlayerId &&
-    active.ability?.id === continuation.abilityId
-  );
+export function suspendedMovement(G: GameState): SuspendedMovement | undefined {
+  const owner = placementSuspension(G);
+  return owner && 'requestedDestination' in owner ? owner : undefined;
 }
 
 export function getPlaceUnderContinuationAction(

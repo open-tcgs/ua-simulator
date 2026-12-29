@@ -272,6 +272,9 @@ function resolveAutomaticPendingPlay(G: GameState, playerId: string): Resolution
  * Returns a ResolutionResult if an interrupt is needed, otherwise void.
  */
 export function handleCheckPendingPlay(G: GameState, playerId: string): ResolutionResult | void {
+  if (G.activeResolution?.suspendedPlacement && !G.pendingPlayCard) {
+    return { status: 'INVALID', playerId };
+  }
   if (G.pendingPlayCard) {
     if (!canCompletePendingPlacement(G, G.pendingPlayCard)) {
       return { status: 'INVALID', playerId: G.pendingPlayCard.playerId };
@@ -282,15 +285,18 @@ export function handleCheckPendingPlay(G: GameState, playerId: string): Resoluti
     if (automaticResult) return automaticResult;
     if (!G.pendingPlayCard) return;
 
-    const pendingPlayerId = G.pendingPlayCard.playerId || playerId;
-    if (G.pendingPlayCard.targetZone) {
-      return {
-        status: 'WAITING_FOR_INPUT',
-        stage: 'pickFieldReplacement',
-        playerId: pendingPlayerId,
-      };
-    }
-    const targetStage = G.pendingPlayCard.isRaid ? 'pickRaidTarget' : 'resolveAbilities';
-    return { status: 'WAITING_FOR_INPUT', stage: targetStage, playerId: pendingPlayerId };
+    return placementPrompt(G.pendingPlayCard, playerId);
   }
+}
+
+function placementPrompt(
+  pending: NonNullable<GameState['pendingPlayCard']>,
+  playerId: string,
+): ResolutionResult {
+  const stage = pending.targetZone
+    ? 'pickFieldReplacement'
+    : pending.isRaid
+      ? 'pickRaidTarget'
+      : 'resolveAbilities';
+  return { status: 'WAITING_FOR_INPUT', stage, playerId: pending.playerId || playerId };
 }

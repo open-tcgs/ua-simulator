@@ -1,5 +1,6 @@
+import { placementSuspension, placementCause, carryPlacementOwner } from './placementSave';
 import type { GameState } from '@core-types';
-import type { PendingPlacementActionContinuation } from '../../../types/gameState/resolution/pendingPlayCard';
+import type { PlacementOwner } from '../../../types/gameState/resolution/activeResolution';
 import type { ResolutionResult } from '../types';
 import { findCardContainer } from '../queries';
 import { updateMovementTracking } from '../execute';
@@ -14,10 +15,14 @@ import {
   resumeFieldPlacementMoveToZone,
 } from '../../actions/moveToZone';
 import { getPendingDeRaidAction, resumeFieldPlacementDeRaid } from '../../actions/deraid';
-import { canResumeFieldPlacementBatch } from '../../movement/continuations';
+import { suspendedMovement } from '../../movement/continuations';
 import { returnStagedWindowCard } from '../../movement/windows';
 import { reviseResolutionDecision } from './resolutionDecision';
-import { matchesPlacementAction, setPendingPlacementResult } from './placementActionContinuation';
+import {
+  matchesPlacementAction,
+  setPendingPlacementResult,
+  validPlacementSuspension,
+} from './placementActionContinuation';
 import { isFieldMoveReplacement } from '../queries/isFieldMoveReplacement';
 import { triggerAbilities } from './triggerAbility';
 import { queuePlayedTriggerGroups } from './playTriggerOrdering';
@@ -45,6 +50,7 @@ export function retainPendingPlayOnOverflow(
   ) {
     return;
   }
+  carryPlacementOwner(G, pending);
   replacement.autoPlacement = pending.autoPlacement;
   replacement.validDestinations = pending.validDestinations;
   replacement.remainingCardIds = pending.remainingCardIds;
@@ -60,20 +66,13 @@ export function retainPendingPlayOnOverflow(
   if (pending.originalSourceZone !== undefined) {
     replacement.originalSourceZone = pending.originalSourceZone;
   }
-  if (pending.actionContinuation !== undefined) {
-    replacement.actionContinuation = pending.actionContinuation;
-  }
 }
 
 /** Guard before costs, field removal, movement, or cancellation mutate the state. */
 export function canCompletePendingPlacement(G: GameState, pending: PendingPlacement): boolean {
   if (G.pendingPlayCard !== pending) return false;
-  if (pending.actionContinuation && !matchesPlacementAction(G, pending.actionContinuation))
-    return false;
-  return (
-    !pending.fieldPlacementContinuation ||
-    canResumeFieldPlacementBatch(G, pending.fieldPlacementContinuation)
-  );
+  const owner = placementSuspension(G);
+  return !owner || validPlacementSuspension(G, owner);
 }
 
 /** Report only committed movement; saved selections are consumed by completion once. */
@@ -98,24 +97,19 @@ function recordPendingMovement(
   zone: 'frontLine' | 'energyLine',
   eventCountBefore: number,
 ): number {
-  const continuation = pending.fieldPlacementContinuation;
+  const continuation = suspendedMovement(G);
   const action = continuation && G.activeResolution?.ability?.actions[continuation.actionIndex];
   const saveResultAs =
-    action?.type === 'moveToZone'
-      ? action.saveResultAs
-      : getPendingDeRaidAction(G, pending)?.saveResultAs;
+    action?.type === 'moveToZone' ? action.saveResultAs : getPendingDeRaidAction(G)?.saveResultAs;
   const destination = continuation?.requestedDestination ?? zone;
   return Number(
     recordSuccessfulSavedMove(G, saveResultAs, pending.cardId, destination, eventCountBefore),
   );
 }
 
-function completePlacementAction(
-  G: GameState,
-  owner: PendingPlacementActionContinuation,
-  resultCount: number,
-): void {
+function completePlacementAction(G: GameState, owner: PlacementOwner, resultCount: number): void {
   // The caller validates ownership before mutation and before resuming a batch.
+  G.activeResolution!.suspendedPlacement = undefined;
   G.activeResolution!.actionIndex = owner.actionIndex + 1;
   setPendingPlacementResult(G, resultCount);
 }
@@ -125,8 +119,9 @@ function resumePlacedMovement(
   pending: PendingPlacement,
   placedCount: 0 | 1 = 1,
 ): ResolutionResult | void {
-  const continuation = pending.fieldPlacementContinuation!;
-  const deRaid = getPendingDeRaidAction(G, pending);
+  const continuation = suspendedMovement(G)!;
+  const deRaid = getPendingDeRaidAction(G);
+  G.activeResolution!.suspendedPlacement = undefined;
   G.pendingPlayCard = undefined;
   const result = deRaid
     ? resumeFieldPlacementDeRaid(
@@ -134,10 +129,15 @@ function resumePlacedMovement(
         deRaid,
         continuation,
         placedCount,
-        createPlacementResolverContext(G, continuation),
+        createPlacementResolverContext(G, continuation, placementCause(G, pending)),
       )
-    : resumeFieldPlacementMoveToZone(G, continuation, placedCount);
-  if (typeof result === 'object') return result;
+    : resumeFieldPlacementMoveToZone(G, continuation, placedCount, placementCause(G, pending));
+  if (typeof result === 'object') {
+    // A later target can open another prompt for the same confirmed action.
+    const next = suspendedMovement(G);
+    if (next && continuation.chosenTargets) next.chosenTargets = continuation.chosenTargets;
+    return result;
+  }
   if (!matchesPlacementAction(G, continuation)) {
     return { status: 'INVALID', playerId: continuation.resolverPlayerId };
   }
@@ -170,7 +170,7 @@ export function completePendingPlacement(
   if (outcome !== 'placed' || resultCount === 0) returnStagedWindowCard(G, pending);
   if (outcome === 'placed') return completePlacedCard(G, pending, resultCount);
   // A cancelled movement skips this card and attempts the remaining targets.
-  if (pending.fieldPlacementContinuation) return resumePlacedMovement(G, pending, 0);
+  if (suspendedMovement(G)) return resumePlacedMovement(G, pending, 0);
   finishPendingPlay(G, pending, resultCount);
 }
 
@@ -182,7 +182,7 @@ function completePlacedCard(
   const canContinueAutomatically =
     !!pending.autoPlacement && !pending.isRaid && !pending.savedResultKey;
   if (resultCount !== 0) consumePendingSavedResultPlay(G, pending);
-  if (pending.fieldPlacementContinuation) {
+  if (suspendedMovement(G)) {
     return resumePlacedMovement(G, pending, resultCount === 0 ? 0 : 1);
   }
   if (queueNextPendingSavedResultPlay(G, pending)) {
@@ -197,8 +197,9 @@ function finishPendingPlay(
   pending: PendingPlacement,
   resultCount: number | undefined,
 ): void {
-  if (pending.actionContinuation) {
-    completePlacementAction(G, pending.actionContinuation, resultCount ?? 0);
+  const owner = placementSuspension(G);
+  if (owner) {
+    completePlacementAction(G, owner, resultCount ?? 0);
   }
   G.pendingPlayCard = undefined;
   if (!pending.onPlayedBatch?.length) return;

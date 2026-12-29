@@ -1,42 +1,12 @@
+import type { PlacementOwner, SuspendedMovement } from './activeResolution';
 import type { CardInstanceId } from '../../card';
 import type { DeckEdge } from '../../primitives/deckEdge';
-import type { ActionZones } from '../../primitives/concepts';
 import type { ZoneChangeCause } from '../../primitives/zoneChangeCause';
 import type { ReplacementProvenance, ResolutionDecisionToken } from './resolutionDecision';
 import type { PlayedCardEvent } from '../../gameEvent/playedCard';
 import type { CapturedEffectRaid } from '../../actions/effectRaid';
 import type { PlayCardAction } from '../../actions/playCard';
 import type { TriggerContext } from '../../../game/effectResolver/types';
-
-/** An interrupted action whose final advance is owned by pending placement. */
-export interface PendingPlacementActionContinuation {
-  actionIndex: number;
-  abilityId?: string;
-  sourceCardId: CardInstanceId;
-  resolverPlayerId: string;
-}
-
-/**
- * Durable resolver state for a movement batch interrupted by a field-capacity
- * replacement. The placement owns this continuation because it owns the prompt.
- */
-export interface PendingFieldPlacementContinuation extends PendingPlacementActionContinuation {
-  remainingTargetIds: CardInstanceId[];
-  runningCount: number;
-  /** Fixed action result retained when movement is only part of the action. */
-  resultCount?: number;
-  targetZone: ActionZones;
-  /** Concrete authored destination for the card currently awaiting placement. */
-  requestedDestination: ActionZones;
-  moveSourceCardId: CardInstanceId;
-  moveLocation?: 'top' | 'bottom';
-  faceUpTopCard: boolean;
-  movementBatchId: string;
-  /** Exact cause used before interruption, retained across every placement prompt. */
-  movementCause?: ZoneChangeCause;
-  sourceAbilityId?: string;
-  triggerZoneChangeCause?: ZoneChangeCause;
-}
 
 export interface PendingLineMovementBatch {
   cardIds: CardInstanceId[];
@@ -98,10 +68,18 @@ export interface PendingPlayCard {
   resolutionDecision?: ResolutionDecisionToken;
   /** Present only when this effect-play came from a selected trigger substitution. */
   replacementProvenance?: ReplacementProvenance;
-  /** Remaining movement work paused for this field replacement. */
-  fieldPlacementContinuation?: PendingFieldPlacementContinuation;
-  /** Explicit owner for an action suspended before the normal executor advances. */
-  actionContinuation?: PendingPlacementActionContinuation;
   apCostPaid?: number;
   handUse?: PlayedCardEvent['handUse'];
 }
+
+type SavedOwner<T extends PlacementOwner> = Omit<T, 'actionType'> & Partial<Pick<T, 'actionType'>>;
+
+/** Storage representation only. Older saves omit the authored action type. */
+export type SavedPlacement = PendingPlayCard & {
+  readonly actionContinuation?: SavedOwner<PlacementOwner>;
+  readonly fieldPlacementContinuation?: SavedOwner<SuspendedMovement> & {
+    movementBatchId: string;
+    sourceAbilityId?: string;
+    movementCause?: ZoneChangeCause;
+  };
+};

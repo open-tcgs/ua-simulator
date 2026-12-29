@@ -78,6 +78,7 @@ export function executeCommittedActionStep(
     G,
     pending,
     actionToResolve,
+    actionIndex,
     targets,
     previousTargets,
   );
@@ -334,6 +335,7 @@ function executeConfirmedAction(
   G: GameState,
   pending: NonNullable<GameState['pendingAbilities'][0]>,
   actionToResolve: EffectAction,
+  actionIndex: number,
   targets: string[],
   previousTargets?: string[],
 ): ActionStepResult {
@@ -363,6 +365,7 @@ function executeConfirmedAction(
     pending.playerId,
     initialCount,
     executionContext,
+    actionIndex,
   );
 
   restoreGroupedPreviousTargets(G, actionToResolve, previousTargets);
@@ -646,12 +649,20 @@ function executeNonInteractiveTail(
 
   let runningCount = initialCount;
   while (G.activeResolution.actionIndex! < pending.ability.actions.length) {
-    const rawNextAction = pending.ability.actions[G.activeResolution.actionIndex!];
+    const actionIndex = G.activeResolution.actionIndex!;
+    const rawNextAction = pending.ability.actions[actionIndex];
     const tailTargets = getTailTargets(G, previousTargets);
     const nextAction = buildTailAction(rawNextAction, tailTargets);
     if (isInteractiveAction(nextAction)) break;
 
-    const handledResult = executeTailAction(G, pending, nextAction, tailTargets, runningCount);
+    const handledResult = executeTailAction(
+      G,
+      pending,
+      nextAction,
+      actionIndex,
+      tailTargets,
+      runningCount,
+    );
     if (handledResult.status !== 'CONTINUE') return handledResult;
     runningCount = handledResult.initialCount;
   }
@@ -678,6 +689,7 @@ function executeTailAction(
   G: GameState,
   pending: NonNullable<GameState['pendingAbilities'][0]>,
   action: EffectAction,
+  actionIndex: number,
   tailTargets: string[],
   runningCount: number,
 ): ActionStepResult {
@@ -694,6 +706,7 @@ function executeTailAction(
     pending.playerId,
     runningCount,
     pending.context,
+    actionIndex,
   );
 
   return handleActionResult(G, result, pending.playerId);

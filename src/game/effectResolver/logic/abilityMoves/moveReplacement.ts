@@ -364,9 +364,8 @@ function continueZoneMovement(
       },
       moveLocation,
       faceUpTopCard,
-      movementBatchId,
+      ...(cause ? { movementCause: cause } : { movementBatchId }),
       action,
-      movementCause: cause,
       isAreaEffect: isAreaZoneMove(action),
       resultCount: continuation.resultCount,
     },
@@ -585,7 +584,7 @@ function replayOriginalMove(
       getRequestedDestination(original.toZone, sourceZone) ?? 'none',
     );
     // Placement owns the continuation. The old offer's bypass must stop here.
-    if (G.pendingPlayCard?.fieldPlacementContinuation) {
+    if (G.activeResolution?.suspendedPlacement) {
       clearReplayedMovementReplacement(G, pending);
     }
   }
