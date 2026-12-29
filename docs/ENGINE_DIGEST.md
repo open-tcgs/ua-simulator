@@ -139,8 +139,10 @@ extra authored conditions to simulate this timing.
   `modifierSign: "negative"`. Resolved negative amounts are blocked; zero and
   positive amounts are allowed. The sign qualifier is rejected with tax
   enforcement or unrelated action types. Omitting it preserves all-sign protection.
-  Target admission, application and paused batch continuation use the same amount
-  and area classification, including conditional values with trigger context.
+  Interactive BP changes and returns to hand allow choosing a card immune
+  to that operation. Explicit choose and all-action blocks still prevent selection.
+  Check operation immunity on application, including conditional amounts with
+  trigger context and paused batch continuation. Keep area and cost checks intact.
 - Area actions preserve canonical area context through restriction matching,
   target enumeration, application and replacement continuation. Choose-only
   protection does not block an area action; explicit action/all immunity still does.
@@ -470,7 +472,9 @@ resultKey: "revealed-hand-bp" }`, or a `bpMin` condition with
 - `playCard` with `raid: true` can capture `raidOptions: { baseTarget: "self",
 nameLimitKey: "<shared-effect-key>", bpBonus: 1000 }`. Only that source can be
   the Raid base. Successful completion buffs the live Raid top and consumes its
-  name for that player/effect/turn; declined or failed Raids do not consume it.
+  name for that player/effect/turn. A keyed effect also excludes names from
+  all Raids that player completed this turn, including normal Raids and tops
+  that have left play. Declined and failed Raids do not consume a name.
 - Card-level `fieldPlayRestrictions: CardRestrictions[]` prohibits matching
   incoming cards while its owner is on the player's field and its continuous
   ability is not suppressed. This applies to normal and effect plays, including
@@ -835,7 +839,7 @@ When a card specifies prerequisites that must be met before raiding (e.g. "This 
 
 ## Optional menu selection
 
-For up to one or two distinct options, set `minChoices: 0` and `maxChoices: 1` (default) or `2`. Picking may stop early. Selected options resolve in printed order, including when selected in reverse. [Bandai Q2473 and Q2474](https://www.unionarena-tcg.com/jp/faq/list.php?series=EX18BT)
+For up to one or two distinct options, set `minChoices: 0` and `maxChoices: 1` (default) or `2`. For one optional pick per matching field card, set `maxChoices` to a `fieldCount` with `baseValue: 0`, `perCount: 1` and the matching restrictions. Only the controller’s field is supported. Omit `restrictions.targetField` or set it to `self`. The limit is captured when the menu opens and capped at the available choices. Picking may stop early. Selected options resolve in printed order, including when selected in reverse. [Bandai Q2473 and Q2474](https://www.unionarena-tcg.com/jp/faq/list.php?series=EX18BT)
 
 For MGS-2-015, use `resolveActionsBeforeChoice: true` with a `sideline` action targeting `choice` from the controller's hand (`targetField: "self"`, `minSelection: 0`, `maxSelection: 1`, `saveResultAs: "pitch"`). Set `choiceCountUpgrade: { resultKey: "pitch", maxChoices: 2 }` on the ability. Only a completed sideline grants the extra pick.
 
@@ -1140,6 +1144,12 @@ Saved-result chaining:
 - `selectionRelation: { "type": "sharedAttribute", "attribute": "currentBp" }`
   requires all selected targets to share current BP. Use this for text like
   "choose any number of characters with the same BP."
+- `selectionRelation: { "type": "sharedAttribute", "attribute": "name" }`
+  checks whether targets share a rule card name. Plain lookup `aliases` are
+  excluded: when a live name replacement is active, only the replacement name
+  counts (even if it equals the printed name); otherwise `treatedAsNames` (or
+  the printed name when unset) are used. Use this for text like "if the chosen
+  characters have the same card name".
 
 ```json
 {
@@ -1806,10 +1816,11 @@ There is no second target prompt and no fallback if the outcome is prevented.
 **`swap`**
 
 - Purpose: Swap cards between lines using restrictions.
-- Properties: `target`, `restrictions?`, `targetGroups?`.
+- Properties: `target`, `restrictions?`, `targetGroups?`, `selectionRelation?`.
 - To swap the source with one chosen partner, use `target: "choice"` and `restrictions.maxSelection: 1`. Set `minSelection: 1` for a mandatory choice. Use `sameLine: false` for a partner on the opposite line.
 - A cost-free, optional `onAttack` or `onAttackEnd` ability with a single swap action spends its once-per-turn use when the player confirms a legal swap partner. Declining leaves the use available for a later attack.
 - Use `targetGroups` when a card must choose one card from each of multiple zones, such as one front-line character and one energy-line character. The selected cards become `lastChosen` for follow-up actions in the same resolution.
+- A `swap` can add `selectionRelation` with `attribute: "name"` as a resolution-time condition, not a pick restriction. The prompt opens whenever otherwise-legal targets exist, and players may choose and confirm any otherwise-legal targets (even if no matching pair exists on the board). At execution, the swap happens only if the chosen pair (or the chosen partner and implicit source for a single-partner `swap`) shares a rule card name — using only an active live name replacement when present, otherwise `treatedAsNames` or the printed name, and excluding plain lookup `aliases`. If the relation is not satisfied, nothing moves and the ability resolves normally. Make the ability `optional` so the player can decline; declining resolves with no swap.
 - Use `target: "lastChosen"` to swap exactly two characters already selected by this ability. A shorter selection cannot swap with the source. For a rest effect with a subsequent optional swap, select the pair with `chooseTarget`, rest `lastChosen`, and offer the swap choice only when `savedResultCount` is two.
 
 ```json
@@ -2398,6 +2409,7 @@ as an unconditional block prohibition for `hasActionRestriction`.
 - Set `triggerEvent: "completedRaid"` with `onPlayed` timing to observe the exact completed Raid. The observer joins simultaneous effects from that Raid. Replaying a When Played ability does not create a completed-Raid event.
 - Use `repeatUntilExpiry: true` to observe every qualifying card event during the duration. Omit `useLimit` and `oncePerTurn` in that mode. The default observer still has one use.
 - Use this for one-shot future triggers like "the next time a matching card is played this turn." The observer lives as a field effect; do not carry extra state on the source card.
+- When a positive `triggerRestrictions.chosenByAbilityThisTurn.sourceAbilityId` names the registering ability itself, the observer remembers only targets chosen in that resolution. The observer waits for a confirmed target and tracks later choices in that resolution while it remains live. If every choice is declined, no observer is registered. Observers sharing a once-per-turn ID check that limit again before firing. Separate resolutions can watch the same or different targets independently. Other history queries still check the whole turn.
 - Continuous abilities can also use `delayedTrigger` to observe matching activations while the source remains on the field. The source ability's `oncePerTurn` gate is preserved when the delayed observer fires.
 - `delayedAbility` is required. The effective observer timing is `abilityTiming` when specified, otherwise `delayedAbility.timing`. It must be a card-event timing; turn/phase boundaries, `continuous`, and `duringYourTurn`/`duringOpponentsTurn` are rejected. `activateMain` is supported because its event supplies the activating source card.
 - Supported observer durations are `turn`, `permanent`, and `untilStartOfNextTurn`; `attack` is rejected because the handler does not preserve that lifetime. `useLimit`, when present, must be a positive integer.

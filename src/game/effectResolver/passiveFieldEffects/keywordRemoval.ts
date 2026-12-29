@@ -134,7 +134,7 @@ export function getActiveKeywordRemovalAmount(
   G: GameState,
   targetCard: CardInstance,
   keyword: Keyword,
-  turnPlayerId: string,
+  turnPlayerId?: string,
 ): number {
   const live = liveKeywordRemovalEffects(G, keyword);
   let total = 0;
@@ -154,11 +154,11 @@ function getActiveKeywordRemovalEffectAmount(
   effect: KeywordRemovalEffect,
   targetCard: CardInstance,
   keyword: Keyword,
-  turnPlayerId: string,
+  turnPlayerId?: string,
 ): number {
   if (effect.keyword !== keyword) return 0;
   if (isTargetedKeywordRemovalEffect(effect))
-    return getActiveTargetedKeywordRemovalAmount(G, effect, targetCard);
+    return getActiveTargetedKeywordRemovalAmount(G, effect, targetCard, turnPlayerId);
   return getActiveBattleOpponentKeywordRemovalAmount(G, effect, targetCard, turnPlayerId);
 }
 
@@ -166,11 +166,25 @@ function getActiveTargetedKeywordRemovalAmount(
   G: GameState,
   effect: Extract<KeywordRemovalEffect, { targetMode: 'restriction' | 'snapshot' }>,
   targetCard: CardInstance,
+  turnPlayerId?: string,
 ): number {
+  if (
+    isDerivedKeywordRemovalEffect(effect) &&
+    effect.sourceTiming &&
+    !isTimingActive(effect.sourceTiming, effect.playerId, turnPlayerId)
+  ) {
+    return 0;
+  }
   if (!matchesFieldEffectTarget(G, targetCard, effect)) return 0;
   if (isLiveFieldSourceSuppressed(G, effect)) return 0;
   if (
-    !conditionsMet(G, { conditions: effect.conditions ?? [] }, effect.sourceCardId, effect.playerId)
+    !conditionsMet(
+      G,
+      { conditions: effect.conditions ?? [] },
+      effect.sourceCardId,
+      effect.playerId,
+      { turnPlayerId, playerId: effect.playerId },
+    )
   )
     return 0;
   return effect.count ?? Number.POSITIVE_INFINITY;
@@ -180,7 +194,7 @@ function getActiveBattleOpponentKeywordRemovalAmount(
   G: GameState,
   effect: Extract<KeywordRemovalEffect, { target: 'battleOpponent' }>,
   targetCard: CardInstance,
-  turnPlayerId: string,
+  turnPlayerId?: string,
 ): number {
   if (!isBattleOpponentKeywordRemovalActive(G, effect, turnPlayerId)) return 0;
   const battleOpponent = getBattleOpponentOfSource(G, effect.sourceCardId);
@@ -192,7 +206,7 @@ function getActiveBattleOpponentKeywordRemovalAmount(
 function isBattleOpponentKeywordRemovalActive(
   G: GameState,
   effect: Extract<KeywordRemovalEffect, { target: 'battleOpponent' }>,
-  turnPlayerId: string,
+  turnPlayerId?: string,
 ): boolean {
   const sourceCard = getValidSourceCard(G, effect);
   if (

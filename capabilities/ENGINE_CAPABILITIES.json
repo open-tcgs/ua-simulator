@@ -1,5 +1,5 @@
 {
-  "digestSha256": "bf254bc7ddd8e5d4c5ae144a8f1818c6b635cc65673bce475c445561d73aec91",
+  "digestSha256": "6f5a622df7352e3a3cfa3078063cc33ba3d7a07061f287b6cfcbb6c59cb0202c",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -1266,7 +1266,8 @@
         "targetReplacementEffectId",
         "targetGroup",
         "restrictions",
-        "targetGroups"
+        "targetGroups",
+        "selectionRelation"
       ]
     },
     {
@@ -4312,7 +4313,7 @@
     },
     {
       "name": "choicesTopLevel",
-      "description": "Choices are a CardAbility field and may also be nested under a CardChoice. A selected parent pays its cost and executes its actions before offering its children in the same resolution, preserving saved results. Modal conversion preserves selected branches and their costs; noValidChoiceContinuation explicitly carries a previously selected next branch when all child options become invalid. Set resolveActionsBeforeChoice when top-level setup must precede branch selection. For up to one option, set minChoices 0 and maxChoices 1. A pre-choice optional hand sideline can increase the limit to two using choiceCountUpgrade with its saved resultKey and maxChoices 2. Distinct picks resolve in printed order.",
+      "description": "Choices are a CardAbility field and may also be nested under a CardChoice. A selected parent pays its cost and executes its actions before offering its children in the same resolution, preserving saved results. Modal conversion preserves selected branches and their costs; noValidChoiceContinuation explicitly carries a previously selected next branch when all child options become invalid. Set resolveActionsBeforeChoice when top-level setup must precede branch selection. For up to one option, set minChoices 0 and maxChoices 1. For optional distinct picks per matching field card, use minChoices 0 and a fieldCount object as maxChoices. Omit restrictions.targetField or set it to self for this count. A pre-choice optional hand sideline can increase the limit to two using choiceCountUpgrade with its saved resultKey and maxChoices 2. Distinct picks resolve in printed order.",
       "trigger": "CardAbility choices",
       "consumers": [
         "choice branch actions and conditions"

@@ -138,6 +138,14 @@ function getValidPreviouslyChosenSwap(
   return getLegalSwapPair(G, first, second, playerId, sourceCardId) ? targets : [];
 }
 
+function isCrossLineGroupedSwap(action: SwapAction): boolean {
+  if (action.targetGroups?.length !== 2) return false;
+  const groupLines = action.targetGroups.flatMap(({ count, restrictions }) =>
+    count === 1 && restrictions?.zones?.length === 1 ? restrictions.zones : [],
+  );
+  return groupLines.includes('frontLine') && groupLines.includes('energyLine');
+}
+
 function filterLegalSwapTargets(
   G: GameState,
   action: SwapAction,
@@ -160,19 +168,13 @@ function filterLegalSwapTargets(
     });
   }
 
-  const groupLines = action.targetGroups?.flatMap(({ count, restrictions }) =>
-    count === 1 && restrictions?.zones?.length === 1 ? restrictions.zones : [],
-  );
-  if (
-    action.targetGroups?.length !== 2 ||
-    !groupLines?.includes('frontLine') ||
-    !groupLines.includes('energyLine')
-  ) {
-    return candidates;
-  }
+  if (!isCrossLineGroupedSwap(action)) return candidates;
 
+  // Once an earlier group pick exists, partners are that pick rather than the
+  // remaining candidates (which only hold the later group's cards).
+  const partners = action.chosenTargets?.length ? action.chosenTargets : candidates;
   return candidates.filter((id) =>
-    candidates.some((partnerId) => {
+    partners.some((partnerId) => {
       const pair = getLegalSwapPair(G, id, partnerId, playerId, sourceCardId ?? '');
       return pair !== undefined && pair[0].zone !== pair[1].zone;
     }),
@@ -314,10 +316,18 @@ function isValidDynamicTarget(
 }
 
 function getSelectionRelation(action: TargetAction) {
+  // For swap, selectionRelation is a resolution-time condition, not a pick restriction.
+  if (action.type === 'swap') return undefined;
   return hasActionField(action, 'selectionRelation') ? action.selectionRelation : undefined;
 }
 
-function isSidelineSelectionAction(action: TargetAction): boolean {
+function checksImmunityOnResolution(action: TargetAction): boolean {
+  if (
+    isInteractiveAction(action) &&
+    (action.type === 'modifyBP' ||
+      (action.type === 'moveToZone' && action.destinationZone === 'hand'))
+  )
+    return true;
   return (
     action.type === 'sideline' ||
     (action.type === 'moveToZone' && action.destinationZone === 'sidelined')
@@ -333,10 +343,9 @@ function getSelectionProtectionContext(
   const isArea = isAreaTarget(action.target);
   const ownerChooses = isOwnerChosenMove(G, action, sourcePlayerId, card.gameCardId);
   return {
-    // Choosing a character for a sideline effect is distinct from sidelining it:
-    // "cannot be sidelined" prevents the sideline during resolution, while
-    // "cannot be chosen" still blocks selection here.
-    actionType: !isArea && isSidelineSelectionAction(action) ? undefined : action.type,
+    // Selecting a card and applying the effect are separate. Keep choose/all
+    // protection here and let the handler check immunity to the operation.
+    actionType: !isArea && checksImmunityOnResolution(action) ? undefined : action.type,
     isAreaEffect: isArea || ownerChooses,
   };
 }
@@ -813,9 +822,7 @@ function unfilteredValidTargets(
   sourceCardId?: string,
   context?: TriggerContext,
 ): string[] {
-  const selectionRelation = hasActionField(action, 'selectionRelation')
-    ? action.selectionRelation
-    : undefined;
+  const selectionRelation = getSelectionRelation(action);
   return allCards
     .filter(
       (card) =>

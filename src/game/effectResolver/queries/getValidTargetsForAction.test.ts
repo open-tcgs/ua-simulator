@@ -1,9 +1,47 @@
 import { describe, it, expect } from 'vitest';
 import type { SwapAction } from '../../../types/actions/swap';
 import { createTestCard, createTestGameState } from '../../test/factories';
+import { isTargetProtected } from './isTargetProtected';
 import { getValidTargetsForAction } from './getValidTargetsForAction';
 
-describe('getValidTargetsForAction - sideline-only immunity vs choose protection', () => {
+describe('getValidTargetsForAction - effect immunity vs choose protection', () => {
+  it.each(['modifyBP', 'moveToZone'] as const)(
+    'allows choosing a character immune to %s without bypassing explicit choice bans',
+    (type) => {
+      const G = createTestGameState();
+      G.playerField.frontLine = [createTestCard({ gameCardId: 'source' })];
+      G.playerTwoField.frontLine = ([type, 'choose', 'all'] as const).map((action) =>
+        createTestCard({
+          gameCardId: action,
+          abilities: [
+            {
+              id: 'protection-' + action,
+              timing: 'continuous',
+              actions: [],
+              protection: [
+                {
+                  actions: [action],
+                  sourceOwner: 'opponent',
+                  ...(action === 'modifyBP' ? { modifierSign: 'negative' as const } : {}),
+                  ...(action === 'moveToZone' ? { destinationZone: 'hand' as const } : {}),
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      const action: Parameters<typeof getValidTargetsForAction>[1] =
+        type === 'modifyBP'
+          ? { type, amount: -500, target: 'opponentChoice', restrictions: { zones: ['frontLine'] } }
+          : {
+              type,
+              destinationZone: 'hand',
+              target: 'opponentChoice',
+              restrictions: { zones: ['frontLine'] },
+            };
+      expect(getValidTargetsForAction(G, action, '0', 'source')).toEqual([type]);
+    },
+  );
   it('allows selecting sideline-immune characters while still blocking choose and all protection', () => {
     const G = createTestGameState();
     G.playerField.frontLine = [createTestCard({ gameCardId: 'source' })];
@@ -470,7 +508,7 @@ describe('getValidTargetsForAction - playCard', () => {
     expect(targets).not.toContain('self-life');
   });
 
-  it('should filter destination-protected cards from unrestricted move targets', () => {
+  it('allows choosing a return-immune card and blocks only the protected destination', () => {
     const G = createTestGameState();
     const source = createTestCard({ gameCardId: 'source-card', name: 'Source' });
     const protectedTarget = createTestCard({
@@ -508,7 +546,16 @@ describe('getValidTargetsForAction - playCard', () => {
       destinationZone: 'sidelined',
     };
 
-    expect(getValidTargetsForAction(G, bounceAction, '0', 'source-card')).toEqual(['other-target']);
+    expect(getValidTargetsForAction(G, bounceAction, '0', 'source-card')).toEqual([
+      'protected-target',
+      'other-target',
+    ]);
+    expect(isTargetProtected(G, protectedTarget, 'source-card', '0', 'moveToZone', 'hand')).toBe(
+      true,
+    );
+    expect(
+      isTargetProtected(G, protectedTarget, 'source-card', '0', 'moveToZone', 'sidelined'),
+    ).toBe(false);
     expect(getValidTargetsForAction(G, sidelineAction, '0', 'source-card')).toEqual([
       'protected-target',
       'other-target',

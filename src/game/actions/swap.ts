@@ -6,6 +6,7 @@ import { executeSwap } from '../movement/movement';
 import type { ResolutionResult, ResolverContext } from '../effectResolver/types';
 import { resolveTargetIds } from '../effectResolver/queries/resolveTargetIds';
 import { getLegalSwapPair } from '../effectResolver/queries/swap';
+import { matchesSelectionRelation } from '../effectResolver/queries/selectionRelation';
 import { buildAbilityMoveCause } from './zoneChangeCause';
 
 function getTargetIds(action: SwapAction, sourceCardId: string): string[] {
@@ -34,6 +35,17 @@ export const swapHandler = (
   const [firstId, secondId] = targetIds;
   if (!getLegalSwapPair(G, firstId, secondId, playerId, sourceCardId)) {
     logger.debug('executeActions: swap requires two legal destinations');
+    return 0;
+  }
+  if (
+    !matchesSelectionRelation(
+      G,
+      action.selectionRelation,
+      [firstId, secondId],
+      ctx?.triggerContext?.turnPlayerId,
+    )
+  ) {
+    logger.debug('executeActions: swap targets do not satisfy the selection relation');
     return 0;
   }
 

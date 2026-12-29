@@ -360,6 +360,7 @@ function matchesDelayedTrigger(
 ): boolean {
   return (
     effect.timing === timing &&
+    (!effect.chosenTargetIds || effect.chosenTargetIds.includes(card.gameCardId)) &&
     effect.createdCorrelationId !== context.correlationId &&
     (effect.triggerEvent !== 'completedRaid' || context.completedRaidCardId === card.gameCardId) &&
     isDelayedTriggerEffectAvailable(G, effect, context) &&
@@ -425,6 +426,7 @@ function isDelayedTriggerEffectAvailable(
   effect: DelayedTriggerEffect,
   context: TriggerContext,
 ): boolean {
+  if (effect.oncePerTurn && G.turnHistory.usedAbilities.includes(effect.observerId)) return false;
   if (!effect.continuousSourceAbilityId) return true;
 
   const source = Array.from(
