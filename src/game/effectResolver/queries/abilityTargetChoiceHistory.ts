@@ -108,6 +108,15 @@ export function withRecordedAbilityTargetChoices<T>(
   }
 }
 
+// Instantiated cards append the source instance ID to the authored ability ID.
+export function matchesAuthoredAbility(
+  id: string | undefined,
+  authoredId: string,
+  sourceCardId: string,
+): boolean {
+  return id === authoredId || id === `${authoredId}-${sourceCardId}`;
+}
+
 function eventMatchesChoice(
   event: GameEvent,
   targetCardId: string,
@@ -118,10 +127,8 @@ function eventMatchesChoice(
     event.type === 'abilityTargetChosen' &&
     event.targetCardId === targetCardId &&
     event.sourcePlayerId === playerId &&
-    // Card instantiation appends the source card's instance ID to the authored ability ID.
     (authoredAbilityId === undefined ||
-      event.sourceAbilityId === authoredAbilityId ||
-      event.sourceAbilityId === `${authoredAbilityId}-${event.sourceCardId}`)
+      matchesAuthoredAbility(event.sourceAbilityId, authoredAbilityId, event.sourceCardId))
   );
 }
 
