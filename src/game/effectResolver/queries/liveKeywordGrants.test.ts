@@ -257,6 +257,7 @@ it('uses the actual turn owner when an opponent-owned trigger moves a card', () 
     ],
   });
   const G = createTestGameState();
+  G.turnPlayerId = '0';
   G.playerField.frontLine = [card];
   const event = createTestCard({ gameCardId: 'opponent-event', type: 'event' });
   G.playerTwoField.hand.push(event);
@@ -269,4 +270,6 @@ it('uses the actual turn owner when an opponent-owned trigger moves a card', () 
     'ability',
   );
   expect(getEffectiveMergedKeywordValue(card, 'impact', G, G.turnPlayerId)).toBe(1);
+  G.turnPlayerId = '1';
+  expect(getEffectiveMergedKeywordValue(card, 'impact', G, G.turnPlayerId)).toBe(0);
 });

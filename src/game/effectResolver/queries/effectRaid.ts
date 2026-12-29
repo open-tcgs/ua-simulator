@@ -18,8 +18,15 @@ export function isEffectRaidNameAvailable(
   playerId: string,
   key?: string,
 ): boolean {
-  return (
-    !key || !G.turnHistory.usedNamedAbilities.includes(raidNameMarker(playerId, key, card.name))
+  if (!key) return true;
+  if (G.turnHistory.usedNamedAbilities.includes(raidNameMarker(playerId, key, card.name)))
+    return false;
+  return !G.turnHistory.events.some(
+    (event) =>
+      event.type === 'playedCard' &&
+      event.playerId === playerId &&
+      event.isRaid &&
+      event.cardSnapshot?.name === card.name,
   );
 }
 
