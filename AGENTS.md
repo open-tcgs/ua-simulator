@@ -9,7 +9,7 @@ schemas. It also runs as a Git submodule in a consuming application.
   commit. Create a topic branch from that commit before editing. Preserve local
   changes and any unpublished commits. Never force a checkout or reset a child
   to match its parent.
-- Use Node 22.12 or newer and Yarn Classic. From this directory run
+- Use Node 22.x (22.13 or later) or Node 24+ and Yarn Classic. From this directory run
   `yarn install --frozen-lockfile`. Do not depend on packages hoisted from a host.
 - When nested, read the host's agent guidance too. Use
   `git rev-parse --show-superproject-working-tree` to locate it. Keep host
@@ -34,7 +34,8 @@ your existing child branch. Read the parent's engine change skill if present.
   `scripts/generate-capabilities.ts`. Run `yarn generate-capabilities` and
   include the generated file in the same engine commit. Never hand-edit it.
 - Run `yarn vitest run <test-file>` for focused tests and `yarn verify` before
-  submitting. Verification checks types, tests, the build and export contracts.
+  submitting. Verification runs `yarn lint` on `src/game`, then checks
+  capabilities, types, tests, the build and export contracts.
   Never edit generated `dist/` files to fix a build.
 
 ## Deliver

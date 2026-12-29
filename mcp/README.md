@@ -7,7 +7,7 @@ engine has no MCP imports.
 
 ## Connect a client
 
-Use Node 22.12 or newer and Yarn Classic. From the engine root, run
+Use Node 22.x (22.13 or later) or Node 24+ and Yarn Classic. From the engine root, run
 `yarn install --frozen-lockfile`. Set your MCP client's working directory
 to the same root and use this command.
 
