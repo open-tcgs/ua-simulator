@@ -1,4 +1,5 @@
 import { CardInstance, CardRestrictions, EffectAction, GameEvent, GameState } from '@core-types';
+import { resolvedFieldEffects } from '../resolvedFieldEffects';
 import { findCardContainer } from './findCardContainer';
 import { findCardById } from './findCardById';
 import { hasActionField } from './actionLike';
@@ -57,7 +58,7 @@ function recordAbilityTargetChoices(
   sourcePlayerId: string,
 ): void {
   const targets = action.chosenTargets ?? [];
-  if (!isTargetChoiceAction(action)) return;
+  if (!targets.length || !isTargetChoiceAction(action)) return;
   const confirmed: string[] = [];
 
   const { sourceAbilityId, timing } = getSourceAbilityMetadata(G);
@@ -86,15 +87,28 @@ function recordAbilityTargetChoices(
 
 function bindConfirmedChoices(G: GameState, sourceCardId: string, confirmed: string[]): void {
   const resolution = G.activeResolution;
-  if (resolution?.sourceCardId !== sourceCardId) return;
-  (resolution.abilityChoiceIds ??= []).push(...confirmed);
-  const pending = resolution.pendingChoiceObservers;
-  if (!pending) return;
-  delete resolution.pendingChoiceObservers;
-  if (!confirmed.length) return;
-  for (const observer of pending) {
-    G.fieldEffects.push({ ...observer, chosenTargetIds: [...confirmed] });
+  if (resolution?.sourceCardId !== sourceCardId || !confirmed.length) return;
+  // The first recorded choice event gives this invocation a stable identity
+  // across serialized prompts, including repeated uses of the same source.
+  resolution.abilityChoices ??= {
+    id: `${G.turn}:${G.turnHistory.events.length - confirmed.length}`,
+    targets: [],
+  };
+  const choices = resolution.abilityChoices;
+  choices.targets.push(...confirmed);
+
+  // Only update live observers. A one-shot observer may already have fired.
+  for (const observer of resolvedFieldEffects(G, 'delayedTrigger')) {
+    if (observer.choiceBindingId === choices.id) observer.chosenTargetIds = [...choices.targets];
   }
+  for (const observer of resolution.pendingChoiceObservers ?? []) {
+    G.fieldEffects.push({
+      ...observer,
+      choiceBindingId: choices.id,
+      chosenTargetIds: [...choices.targets],
+    });
+  }
+  delete resolution.pendingChoiceObservers;
 }
 
 export function withRecordedAbilityTargetChoices<T>(

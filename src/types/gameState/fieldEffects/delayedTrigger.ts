@@ -6,6 +6,7 @@ export const DelayedTriggerFieldEffectSchema = z.object({
   type: z.literal('delayedTrigger'),
   timing: AbilityTimingSchema,
   triggerEvent: z.literal('completedRaid').optional(),
+  choiceBindingId: z.string().optional(),
   chosenTargetIds: z.array(z.string()).optional(),
   triggerRestrictions: CardRestrictionsSchema.optional(),
   ability: CardAbilitySchema,

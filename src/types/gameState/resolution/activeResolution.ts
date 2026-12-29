@@ -31,8 +31,8 @@ export interface ActiveResolution {
   playerId?: string;
   targets?: CardInstanceId[];
   /** Targets recorded as abilityTargetChosen during this resolution only. */
-  abilityChoiceIds?: CardInstanceId[];
-  /** Self-referencing observers waiting for this invocation's first choice. */
+  abilityChoices?: { id: string; targets: CardInstanceId[] };
+  /** Self-referencing observers waiting for this invocation's first confirmed target. */
   pendingChoiceObservers?: DelayedTriggerFieldEffect[];
   targetHistory?: CardInstanceId[][];
   selectedTargets?: CardInstanceId[];

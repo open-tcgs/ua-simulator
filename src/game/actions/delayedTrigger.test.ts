@@ -12,7 +12,17 @@ function setup() {
   function watch(
     sourceCardId: string,
     chosenTargets: string[],
-    { abilityId = 'watch', before = false, oncePerTurn = false } = {},
+    {
+      abilityId = 'watch',
+      before = false,
+      oncePerTurn = false,
+      next = undefined,
+    }: {
+      abilityId?: string;
+      before?: boolean;
+      oncePerTurn?: boolean;
+      next?: string[];
+    } = {},
   ) {
     G.activeResolution = {
       sourceCardId,
@@ -34,6 +44,14 @@ function setup() {
       },
     ];
     executeActions(G, before ? actions.reverse() : actions, sourceCardId, '0');
+    if (next) {
+      executeActions(
+        G,
+        [{ type: 'chooseTarget', target: 'opponentChoice', chosenTargets: next }],
+        sourceCardId,
+        '0',
+      );
+    }
     G.activeResolution = undefined;
   }
 
@@ -65,13 +83,26 @@ describe('delayed observers of this effect’s choices', () => {
     expect(sideline('y')).toEqual(['a', 'b']);
   });
 
+  it.each([true, false])('includes later choices when the first was declined: %s', (declined) => {
+    const { watch, sideline } = setup();
+    watch('a', declined ? [] : ['x'], { before: true, next: ['y'] });
+    expect(sideline('y')).toEqual(['a']);
+  });
+
+  it('keeps tracking when declared between choices without reviving consumed observers', () => {
+    const { watch, sideline } = setup();
+    watch('a', ['x'], { next: ['y'] });
+    expect(sideline('y')).toEqual(['a']);
+    expect(sideline('x')).toEqual(['a']);
+  });
+
   it.each(['x', 'y'])('checks oncePerTurn before consuming a second observer for %s', (target) => {
     const { G, watch, sideline } = setup();
     watch('a', ['x'], { oncePerTurn: true });
     watch('a', [target], { oncePerTurn: true });
     expect(G.fieldEffects).toHaveLength(2);
     expect(sideline('x')).toEqual(['a']);
-    expect(sideline('y')).toEqual(['a']);
+    expect(sideline(target)).toEqual(['a']);
     expect(G.fieldEffects).toHaveLength(1);
   });
 
