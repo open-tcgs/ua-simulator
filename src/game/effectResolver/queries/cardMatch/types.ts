@@ -1,4 +1,4 @@
-import type { CardDefinition } from '../../../../types/card/publicTypes';
+import type { resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import type { EffectiveTypeMatchContext } from '../effectiveCardType';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import type { ProtectionOperationContext } from '@core-types';
@@ -21,7 +21,7 @@ export type CardMatchContext = {
   effectiveTypeUse?: EffectiveTypeMatchContext['use'];
   skipEffectiveType?: boolean;
   /** Play history includes both recorded and source-scoped types. */
-  playedTypes?: readonly CardDefinition['type'][];
+  playedTypes?: readonly ReturnType<typeof resolveCardDefinition>['type'][];
   effectiveEnergy?: number;
   effectivePower?: number;
   effectiveName?: string;

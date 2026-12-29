@@ -1,4 +1,4 @@
-import type { CardDefinition } from '../../../../types/card/publicTypes';
+import type { CardMatchContext } from '../../queries/cardMatch/types';
 import { optionalCardDefinition, resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import { AbilityCost, CardInstance, GameEvent, GameState } from '@core-types';
 import { ConditionBranch, ConditionHandler } from '../types';
@@ -325,7 +325,7 @@ function snapshotPlayedCardMatches(
 
 function matchesPlayedSnapshotRestrictionsWithTypes(
   snapshot: NonNullable<Extract<GameEvent, { type: 'playedCard' }>['cardSnapshot']>,
-  playedTypes: CardDefinition['type'][],
+  playedTypes: NonNullable<CardMatchContext['playedTypes']>,
   restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
   currentZone: () => string | undefined,
 ): boolean {
