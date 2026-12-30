@@ -3195,7 +3195,9 @@ When one ability cost places multiple cards from hand into the sideline, the
 engine places the full payment before checking movement-trigger conditions.
 Each card keeps its own movement event, with a common movement batch ID.
 A hand-count condition observes the remaining hand after the full payment,
-independent of the order in which the player selected the cards.
+independent of the order in which the player selected the cards. Temporary
+effects expire as each card moves. A moved card's own triggered abilities can
+still use the abilities it had just before cleanup.
 
 ### `cardExists` with `isSource`
 
