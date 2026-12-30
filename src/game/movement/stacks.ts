@@ -255,7 +255,7 @@ export function deRaidStack(
     ...card.cardsUnder,
   ]);
   cardStorage.replaceZone(card, 'cardsUnder', []);
-  promotedBase.restForDuration = card.restForDuration ?? 0;
+  promotedBase.restForDuration = Math.min(card.restForDuration ?? 0, 1);
   promotedBase.visibility = 'public';
   cardStorage.replaceAt(containerInfo.container, fieldIndex, promotedBase);
   syncPassiveStatModifierFieldEffects(G, promotedBase, targetOwnerId);
