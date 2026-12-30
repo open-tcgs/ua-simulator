@@ -537,6 +537,22 @@ describe('payCost', () => {
       ).toBe(true);
       expect(G.playerField.hand.map((card) => card.gameCardId)).toEqual(['left-1', 'left-2']);
       expect(G.playerField.sidelined.map((card) => card.gameCardId)).toEqual(selected);
+      const movements = G.turnHistory.events.filter((event) => event.type === 'movedToZone');
+      const batchId = movements[0]?.zoneChangeCause?.movementBatchId;
+      expect(batchId).toEqual(expect.any(String));
+      expect(movements).toEqual(
+        selected.map((cardId) =>
+          expect.objectContaining({
+            cardId,
+            from: 'hand',
+            to: 'sidelined',
+            zoneChangeCause: expect.objectContaining({
+              category: 'cost',
+              movementBatchId: batchId,
+            }),
+          }),
+        ),
+      );
       expect([...G.triggerBuffer, ...G.pendingAbilities].map(({ ability }) => ability.id)).toEqual([
         'hand-count-2',
       ]);
