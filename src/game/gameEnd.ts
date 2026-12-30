@@ -1,6 +1,6 @@
 import type { GameState } from '../types/gameState';
 import type { PendingGameEnd } from '../types/gameState';
-import { getPlayerField } from './effectResolver/queries';
+import { getPlayerField } from './effectResolver/queries/getPlayerField';
 
 /** Records the rules-level loss that occurs when the normal Start-phase draw finds an empty deck. */
 export function recordDeckDepletionLoss(G: GameState, playerId: string): void {
@@ -38,6 +38,13 @@ function isResolvingLifeMove(G: GameState, playerId: string): boolean {
   );
 }
 
+export function hasDepletedLife(G: GameState, playerId: string): boolean {
+  return (
+    getPlayerField(G, playerId).life.length + getHeldLifeWindowCount(G, playerId) === 0 &&
+    !isResolvingLifeMove(G, playerId)
+  );
+}
+
 export function getGameEndState(G: GameState, playOrder: string[]): PendingGameEnd | false {
   if (G.pendingGameEnd) {
     return G.pendingGameEnd;
@@ -63,13 +70,12 @@ export function getGameEndState(G: GameState, playOrder: string[]): PendingGameE
   const losses = playOrder.map((playerId) => ({
     playerId,
     lost:
-      getPlayerField(G, playerId).life.length + getHeldLifeWindowCount(G, playerId) === 0 &&
+      hasDepletedLife(G, playerId) &&
       !hasUnresolvedLifeTrigger(playerId) &&
       !(
         G.combatState.targetedPlayer === playerId &&
         G.combatState.impactFollowUp?.phase === 'afterImpact'
-      ) &&
-      !isResolvingLifeMove(G, playerId),
+      ),
   }));
 
   const loser = losses.find((loss) => loss.lost);

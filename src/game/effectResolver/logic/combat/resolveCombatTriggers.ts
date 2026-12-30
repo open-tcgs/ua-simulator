@@ -3,6 +3,7 @@ import { ResolutionResult } from '../../types';
 import { commitTriggers } from '../commitTriggers';
 import { resolvePendingAbilityQueue } from '../pendingAbility';
 import { advanceCombatLifeTriggerWindow, hasCombatLifeTriggerWork } from './lifeTriggerWindow';
+import { finishLethalCombatDamage } from './finishLethalCombatDamage';
 
 type WorkResult = ResolutionResult | 'continue' | null;
 
@@ -55,6 +56,8 @@ function resolveLifeTriggerWindowWork(G: GameState): WorkResult {
  */
 export function resolveCombatTriggers(G: GameState, playerId: string): ResolutionResult {
   while (true) {
+    if (finishLethalCombatDamage(G)) return { status: 'COMPLETE', playerId };
+
     // A selected life-trigger group owns the ordinary pending queue until the
     // group and any Raid/When Played/replacement work it creates have drained.
     const queuedResult = resolveQueuedAbilityWork(G, playerId);

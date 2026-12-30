@@ -30,7 +30,7 @@ describe('Draw Trigger Bug Reproduction', () => {
         actions: [{ type: 'draw', count: 1 }],
       },
     ];
-    G.playerTwoField.life = [drawTriggerCard];
+    G.playerTwoField.life = [drawTriggerCard, createTestCard({ gameCardId: 'remaining-life' })];
 
     const initialHandSizeP2 = G.playerTwoField.hand.length;
     const initialDeckSizeP2 = G.playerTwoField.deck.length;

@@ -9,6 +9,7 @@ import {
 import { acceptMoveReplacement, declineMoveReplacement } from '../abilityMoves/moveReplacement';
 import { resolveCombatState } from './resolveCombatState';
 import { orchestration } from '../../../moves/triggerOrdering';
+import { moves as combatMoves } from '../../../moves/combat';
 
 function createBattleWithReplacementProviders() {
   const attacker = createTestCard({
@@ -61,7 +62,10 @@ function createBattleWithReplacementProviders() {
     }),
     playerTwoField: createTestField({
       frontLine: [blocker, ...providers],
-      life: [createTestCard({ gameCardId: 'impact-life' })],
+      life: [
+        createTestCard({ gameCardId: 'impact-life' }),
+        createTestCard({ gameCardId: 'remaining-life' }),
+      ],
     }),
     combatState: createTestCombatState({
       phase: 'BATTLE_RESOLUTION',
@@ -148,7 +152,15 @@ describe('chained battle movement replacements', () => {
         order: decision === 'accept' ? [impact, draw] : [draw, impact],
       }),
     ).toEqual({});
-    expect(resolveCombatState(restored, context)).toEqual({ status: 'COMPLETE', playerId: '0' });
+    expect(resolveCombatState(restored, context)).toEqual({
+      status: 'WAITING_FOR_INPUT',
+      stage: 'combat',
+      playerId: '0',
+    });
+    expect(combatMoves.targetLife(restored, 0, '0')).toEqual({
+      status: 'COMPLETE',
+      playerId: '0',
+    });
     expect(restored.combatState.phase).toBe('ATTACK_DECLARATION');
     expect(restored.turnHistory.events.filter((event) => event.type === 'battleResolved')).toEqual([
       {
@@ -165,7 +177,7 @@ describe('chained battle movement replacements', () => {
     expect(restored.playerField.frontLine[0].restForDuration).toBe(0);
     expect(restored.playerField.hand.map((card) => card.gameCardId)).toEqual(['win-draw']);
     expect(restored.playerField.deck.map((card) => card.gameCardId)).toEqual(['extra-draw']);
-    expect(restored.playerTwoField.life).toEqual([]);
+    expect(restored.playerTwoField.life.map((card) => card.gameCardId)).toEqual(['remaining-life']);
     expect(restored.playerTwoField.sidelined.map((card) => card.gameCardId)).toEqual([
       decision === 'accept' ? 'second-provider' : 'blocker',
       'impact-life',

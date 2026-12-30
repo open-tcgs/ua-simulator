@@ -11,6 +11,7 @@ import { handleIteratingActions } from './phases/iterateActions';
 import { createResolutionDecision } from '../resolutionDecision';
 import { getTurnPlayerId } from '../../queries/getTurnPlayerId';
 import { openQueuedPlayTriggerOrder } from '../playTriggerOrdering';
+import { finishLethalCombatDamage } from '../combat/finishLethalCombatDamage';
 
 type PhaseHandler = (
   G: GameState,
@@ -81,6 +82,8 @@ function resolveSingleStep(
   playerId: string,
   initialCount: number,
 ): ResolutionResult | 'CONTINUE' {
+  if (finishLethalCombatDamage(G)) return cleanupComplete(G, playerId);
+
   if (G.pendingGameEnd) {
     G.pendingAbilities = [];
     G.triggerBuffer = [];
