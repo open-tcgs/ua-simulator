@@ -12,6 +12,10 @@
       "browser": "./dist/index.js",
       "default": "./dist/index.cjs"
     },
+    "./testing": {
+      "types": "./dist/declarations/game/test/testing.d.ts",
+      "default": "./dist/testing.cjs"
+    },
     "./utils": {
       "types": "./dist/declarations/game/utils/index.d.ts",
       "browser": "./dist/utils.js",
