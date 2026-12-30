@@ -504,6 +504,43 @@ describe('payCost', () => {
     });
   });
 
+  it.each([{ selected: ['watcher', 'payment'] }, { selected: ['payment', 'watcher'] }])(
+    'checks hand sideline observers after the complete cost ($selected)',
+    ({ selected }) => {
+      const G = createInitialState();
+      const watcher = createTestCard({
+        gameCardId: 'watcher',
+        abilities: [2, 3].map((value) =>
+          createTestAbility({
+            id: 'hand-count-' + value,
+            timing: 'onSidelined',
+            conditions: [
+              { type: 'isSource' },
+              { type: 'zoneCheck', checkProperty: 'previousZone', value: 'hand' },
+              { type: 'handCount', operator: '==', value, targetField: 'self' },
+            ],
+            actions: [{ type: 'draw', count: 1 }],
+          }),
+        ),
+      });
+      G.playerField.hand = [
+        watcher,
+        createTestCard({ gameCardId: 'payment' }),
+        createTestCard({ gameCardId: 'left-1' }),
+        createTestCard({ gameCardId: 'left-2' }),
+      ];
+
+      expect(
+        payCost(G, { placeFromHandToSideline: true, sidelineCount: 2 }, 'source', '0', selected),
+      ).toBe(true);
+      expect(G.playerField.hand.map((card) => card.gameCardId)).toEqual(['left-1', 'left-2']);
+      expect(G.playerField.sidelined.map((card) => card.gameCardId)).toEqual(selected);
+      expect([...G.triggerBuffer, ...G.pendingAbilities].map(({ ability }) => ability.id)).toEqual([
+        'hand-count-2',
+      ]);
+    },
+  );
+
   describe('dynamicSidelineCount', () => {
     const makeCost = () => ({
       placeFromHandToSideline: true,

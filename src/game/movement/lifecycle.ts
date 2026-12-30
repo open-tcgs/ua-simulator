@@ -79,15 +79,7 @@ export function runCommittedMovementLifecycle(
   targetField: Field,
   lifecycle: MovementLifecycleInput,
 ) {
-  const {
-    event,
-    sourceCardId,
-    ctx,
-    previousState,
-    sidelineEntryAbilityIds,
-    placedInSideline = false,
-    orderWithUnderCardDeparture = false,
-  } = lifecycle;
+  const { event, sourceCardId, previousState, placedInSideline = false } = lifecycle;
   const { from, to: finalToZone, playerId, zoneChangeCause } = event;
   const source = { playerId, zone: from };
   if (source.zone === 'energyLine' || finalToZone === 'energyLine') {
@@ -105,42 +97,26 @@ export function runCommittedMovementLifecycle(
     );
   }
 
-  triggerMovementAbilities(
-    G,
-    card,
-    source,
-    finalToZone,
-    sourceCardId,
-    ctx,
-    zoneChangeCause,
-    previousState,
-    sidelineEntryAbilityIds,
-    placedInSideline,
-    orderWithUnderCardDeparture,
-  );
-
-  if (isFieldLineZone(source.zone) && !isFieldLineZone(finalToZone)) {
-    cleanFieldDepartureState(G, event.cardId, source.playerId);
-  }
-
-  if (TEMPORARY_EFFECT_CLEARING_ZONES.has(finalToZone)) {
-    clearTemporaryEffects(G, card);
-  }
+  const dispatch = () => finishMovementLifecycle(G, card, source, lifecycle);
+  if (lifecycle.deferTriggers) lifecycle.deferTriggers(dispatch);
+  else dispatch();
 }
 
-function triggerMovementAbilities(
+function finishMovementLifecycle(
   G: GameState,
   card: CardInstance,
   source: { playerId: string; zone: string },
-  finalToZone: string,
-  causeCardId?: string,
-  ctx?: ResolverContext,
-  zoneChangeCause?: ZoneChangeCause,
-  previousState?: MovementPreviousState,
-  sidelineEntryAbilityIds?: string[],
-  placedInSideline = false,
-  orderWithUnderCardDeparture?: boolean,
+  lifecycle: MovementLifecycleInput,
 ) {
+  const {
+    event: { to: finalToZone, zoneChangeCause },
+    sourceCardId: causeCardId,
+    ctx,
+    previousState,
+    sidelineEntryAbilityIds,
+    placedInSideline = false,
+    orderWithUnderCardDeparture,
+  } = lifecycle;
   const triggerContext = buildMovementTriggerContext(
     G,
     card,
@@ -167,6 +143,14 @@ function triggerMovementAbilities(
   );
   if (finalToZone === 'sidelined') flushUnclaimedStack(G, card, source, previousState);
   triggerUnderCardHandMovement(G, triggerContext, previousState?.underCardMovement, ctx);
+
+  if (isFieldLineZone(source.zone) && !isFieldLineZone(finalToZone)) {
+    cleanFieldDepartureState(G, lifecycle.event.cardId, source.playerId);
+  }
+
+  if (TEMPORARY_EFFECT_CLEARING_ZONES.has(finalToZone)) {
+    clearTemporaryEffects(G, card);
+  }
 }
 
 function flushUnclaimedStack(
