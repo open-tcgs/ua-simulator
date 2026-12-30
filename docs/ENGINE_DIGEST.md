@@ -3191,6 +3191,14 @@ that total with `operator` and `value`.
 }
 ```
 
+When one ability cost places multiple cards from hand into the sideline, the
+engine places the full payment before checking movement-trigger conditions.
+Each card keeps its own movement event, with a common movement batch ID.
+A hand-count condition observes the remaining hand after the full payment,
+independent of the order in which the player selected the cards. Temporary
+effects expire as each card moves. A moved card's own triggered abilities can
+still use the abilities it had just before cleanup.
+
 ### `cardExists` with `isSource`
 
 Checks whether the ability's host card (the source card) satisfies specified restrictions or properties while in the evaluated zone(s). Use `isSource: true` when printed text conditions on "this character" having a particular attribute (such as "if this character's required energy is 5 or more" or "if this character has 4000 BP or more").

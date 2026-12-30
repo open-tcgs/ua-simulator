@@ -4,6 +4,8 @@ import { payCost } from './payCost';
 import { createTestGameState, createTestCard, createTestAbility } from '../../test/factories';
 import { executeActions } from '../execute';
 import { switchStateHandler } from '../../actions/switchState';
+import { recordResolvedBp } from '../../attributes/recordResolvedBp';
+import { recordResolvedAbilityGrant } from './resolvedAbilityGrants';
 
 describe('payCost', () => {
   const createInitialState = (): GameState =>
@@ -502,6 +504,118 @@ describe('payCost', () => {
       expect(G.pendingAbilities).toHaveLength(1);
       expect(G.pendingAbilities[0].ability.id).toBe('resting-trigger');
     });
+  });
+
+  it.each([{ selected: ['watcher', 'payment'] }, { selected: ['payment', 'watcher'] }])(
+    'checks hand sideline observers after the complete cost ($selected)',
+    ({ selected }) => {
+      const G = createInitialState();
+      const watcher = createTestCard({
+        gameCardId: 'watcher',
+        abilities: [2, 3].map((value) =>
+          createTestAbility({
+            id: 'hand-count-' + value,
+            timing: 'onSidelined',
+            conditions: [
+              { type: 'isSource' },
+              { type: 'zoneCheck', checkProperty: 'previousZone', value: 'hand' },
+              { type: 'handCount', operator: '==', value, targetField: 'self' },
+            ],
+            actions: [{ type: 'draw', count: 1 }],
+          }),
+        ),
+      });
+      G.playerField.hand = [
+        watcher,
+        createTestCard({ gameCardId: 'payment' }),
+        createTestCard({ gameCardId: 'left-1' }),
+        createTestCard({ gameCardId: 'left-2' }),
+      ];
+
+      expect(
+        payCost(G, { placeFromHandToSideline: true, sidelineCount: 2 }, 'source', '0', selected),
+      ).toBe(true);
+      expect(G.playerField.hand.map((card) => card.gameCardId)).toEqual(['left-1', 'left-2']);
+      expect(G.playerField.sidelined.map((card) => card.gameCardId)).toEqual(selected);
+      const movements = G.turnHistory.events.filter((event) => event.type === 'movedToZone');
+      const batchId = movements[0]?.zoneChangeCause?.movementBatchId;
+      expect(batchId).toEqual(expect.any(String));
+      expect(movements).toEqual(
+        selected.map((cardId) =>
+          expect.objectContaining({
+            cardId,
+            from: 'hand',
+            to: 'sidelined',
+            zoneChangeCause: expect.objectContaining({
+              category: 'cost',
+              movementBatchId: batchId,
+            }),
+          }),
+        ),
+      );
+      expect([...G.triggerBuffer, ...G.pendingAbilities].map(({ ability }) => ability.id)).toEqual([
+        'hand-count-2',
+      ]);
+    },
+  );
+
+  it.each([
+    ['watcher', 'boosted'],
+    ['boosted', 'watcher'],
+  ])('cleans both cards before evaluating triggers (%s first)', (first, second) => {
+    const G = createInitialState();
+    const watcher = createTestCard({
+      gameCardId: 'watcher',
+      power: 1000,
+      abilities: [
+        createTestAbility({
+          id: 'sees-boosted-card',
+          timing: 'onSidelined',
+          conditions: [
+            { type: 'isSource' },
+            { type: 'zoneCheck', checkProperty: 'previousZone', value: 'hand' },
+            {
+              type: 'cardExists',
+              targetField: 'self',
+              restrictions: { zones: ['sidelined'], bpMin: 3000 },
+            },
+          ],
+          actions: [{ type: 'draw', count: 1 }],
+        }),
+      ],
+    });
+    G.playerField.hand = [watcher, createTestCard({ gameCardId: 'boosted', power: 1000 })];
+    recordResolvedBp(G, {
+      targetCardId: 'boosted',
+      sourceCardId: 'source',
+      playerId: '0',
+      amount: 3000,
+      duration: 'turn',
+    });
+    recordResolvedAbilityGrant(
+      G,
+      createTestAbility({
+        id: 'granted-own-sideline-trigger',
+        timing: 'onSidelined',
+        duration: 'turn',
+        conditions: [
+          { type: 'isSource' },
+          { type: 'zoneCheck', checkProperty: 'previousZone', value: 'hand' },
+        ],
+        actions: [{ type: 'draw', count: 1 }],
+      }),
+      { targetCardId: 'boosted', sourceCardId: 'source', playerId: '0' },
+    );
+
+    expect(
+      payCost(G, { placeFromHandToSideline: true, sidelineCount: 2 }, 'source', '0', [
+        first,
+        second,
+      ]),
+    ).toBe(true);
+    expect([...G.triggerBuffer, ...G.pendingAbilities].map(({ ability }) => ability.id)).toEqual([
+      'granted-own-sideline-trigger',
+    ]);
   });
 
   describe('dynamicSidelineCount', () => {

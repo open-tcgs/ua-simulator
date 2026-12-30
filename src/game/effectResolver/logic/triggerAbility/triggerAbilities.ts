@@ -28,6 +28,8 @@ import { clearResolvedFieldEffects, resolvedFieldEffects } from '../../resolvedF
 export type TriggerAbilityOptions = {
   deferLifeTriggerPreValidation?: true;
   capturedLifeSource?: true;
+  /** Grants owned by the source at its committed movement, before cleanup. */
+  movementSourceGrants?: { cardId: string; abilities: readonly CardAbility[] };
 };
 
 const PHASE_TIMINGS = new Set<AbilityTiming>([
@@ -86,6 +88,7 @@ export function triggerAbilities(
   }
   context.turnPlayerId = resolveTriggerTurnPlayerId(G, timing, context);
   const candidates = collectTriggerCandidates(G, timing, context, extraCards);
+  restoreMovementSourceGrants(candidates, options);
   const triggerDeduplicationKeys = new Set<string>();
   consumeDelayedAbilityEffects(G, candidates);
   registerContinuousDelayedTriggers(G, timing, context);
@@ -122,6 +125,18 @@ export function triggerAbilities(
     `triggerAbilities: DONE. final pendingAbilities.length = ${G.pendingAbilities.length}`,
   );
   return G.pendingAbilities.length > 0;
+}
+
+function restoreMovementSourceGrants(
+  candidates: TriggerCandidate[],
+  options?: TriggerAbilityOptions,
+): void {
+  const grants = options?.movementSourceGrants;
+  if (!grants) return;
+  const source = candidates.find(
+    ({ card, delayedAbilityEffect }) => !delayedAbilityEffect && card.gameCardId === grants.cardId,
+  );
+  if (source) source.card = { ...source.card, tempAbilities: [...grants.abilities] };
 }
 
 function processActivateMainDelayedTriggers(
