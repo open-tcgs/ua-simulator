@@ -64,9 +64,17 @@ export function getFrontLineLimitAfterPlacement(
   playerId: string,
   cardId: string,
   swappedCardId?: string,
+  entryRestForDuration?: number,
 ): number {
   return getFrontLineLimit(
-    projectFieldCardPlacement(G, playerId, cardId, 'frontLine', swappedCardId),
+    projectFieldCardPlacement(
+      G,
+      playerId,
+      cardId,
+      'frontLine',
+      swappedCardId,
+      entryRestForDuration,
+    ),
     playerId,
   );
 }
@@ -78,6 +86,7 @@ export function projectFieldCardPlacement(
   cardId: string,
   destination: 'frontLine' | 'energyLine',
   swappedCardId?: string,
+  entryRestForDuration?: number,
 ): GameState {
   const field = getPlayerField(G, playerId);
   const sourceZone = findSourceZone(field, cardId);
@@ -87,6 +96,8 @@ export function projectFieldCardPlacement(
   const sourceIndex = sourceContainer.findIndex((card) => card?.gameCardId === cardId);
   const card = sourceContainer[sourceIndex];
   if (!card) return G;
+  const entrant =
+    entryRestForDuration === undefined ? card : { ...card, restForDuration: entryRestForDuration };
   const swappedCard = swappedCardId
     ? field[destination].find((occupant) => occupant?.gameCardId === swappedCardId)
     : undefined;
@@ -97,11 +108,34 @@ export function projectFieldCardPlacement(
   const projectedField = withPlacementOverrides(field, {
     [sourceZone]: swappedCard ? [...remainingSource, swappedCard] : remainingSource,
     [destination]: swappedCard
-      ? field[destination].map((occupant) => (occupant === swappedCard ? card : occupant))
-      : [...field[destination], card],
+      ? field[destination].map((occupant) => (occupant === swappedCard ? entrant : occupant))
+      : [...field[destination], entrant],
   });
   const fieldKey = playerId === G.playerId ? 'playerField' : 'playerTwoField';
   return withPlacementOverrides(G, { [fieldKey]: projectedField });
+}
+
+/** Project the entrant and consume only the one-use grants it uses. */
+export function projectFieldPlayEntry(
+  G: GameState,
+  playerId: string,
+  cardId: string,
+  line: 'frontLine' | 'energyLine',
+  restForDuration: number,
+  usedGrants: GameState['fieldEffects'],
+): GameState {
+  const projected = projectFieldCardPlacement(
+    G,
+    playerId,
+    cardId,
+    line,
+    undefined,
+    restForDuration,
+  );
+  if (!usedGrants.length) return projected;
+  return withPlacementOverrides(projected, {
+    fieldEffects: G.fieldEffects.filter((effect) => !usedGrants.includes(effect)),
+  });
 }
 
 // Keep the original getter reads observable without probing their descriptors.

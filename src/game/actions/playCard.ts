@@ -191,6 +191,7 @@ function getPlacementFields(
   isRaid: boolean,
   autoPlacement: 'frontLine' | 'energyLine' | undefined,
   remainingCardIds: string[],
+  resting: boolean,
 ) {
   if (!action.emptySlotsOnly) {
     return {
@@ -206,6 +207,7 @@ function getPlacementFields(
       G,
       playerId,
       [card.gameCardId, ...remainingCardIds],
+      { resting, playStateByLine: action.playStateByLine },
       fixedLine,
     ),
   };
@@ -262,7 +264,16 @@ function queuePendingPlay(
     ...getPendingPlayAuthoredFields(G, action, isRaid),
     savedResultKey: action.target === 'savedResult' ? action.resultKey : undefined,
     remainingCardIds,
-    ...getPlacementFields(G, card, playerId, action, isRaid, autoPlacement, remainingCardIds),
+    ...getPlacementFields(
+      G,
+      card,
+      playerId,
+      action,
+      isRaid,
+      autoPlacement,
+      remainingCardIds,
+      resting,
+    ),
     ...getOnPlayedBatch(G, action, card, isRaid, remainingCardIds),
     resolutionDecision: createResolutionDecision(),
     ...(replacementProvenance ? { replacementProvenance: { ...replacementProvenance } } : {}),

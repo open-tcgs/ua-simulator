@@ -6,7 +6,7 @@ import type { AbilityTiming, CardType, GameState, ZoneChangeCause } from '@core-
 import type { CardInstance } from '../../atoms/runtimeCard';
 import type { PendingPlayCard } from '../../../types/gameState/resolution/pendingPlayCard';
 import { triggerAbilities } from '../logic';
-import { canEnterFieldZone, getPlayerField, findCardContainer, conditionsMet } from '../queries';
+import { canEnterFieldZone, getPlayerField, findCardContainer } from '../queries';
 import { updateEnergyAvailable } from './updateEnergyAvailable';
 import { executeActions } from '../execute';
 import {
@@ -17,10 +17,13 @@ import {
 import { ResolutionResult } from '../types';
 import { syncPassiveStatModifierFieldEffects } from '../passiveFieldEffects';
 import { getPlayedAsTypes } from '../queries/getPlayedAsTypes';
-import { isCardAbilitiesSuppressed, isCardBaseSuppressed } from '../../selectors/cardRuntime';
+
 import { projectResolvedCardSuppression } from '../../attributes/projectLegacyResolvedAttributes';
 import { getEffectiveCardName } from '../queries/getEffectiveCardName';
-import { getPlayStateOverride } from '../queries/matchesPlayCostReduction';
+import {
+  getPlayEntryRestDuration,
+  matchesPlayEntryGrant,
+} from '../queries/getPlayEntryRestDuration';
 
 const DELAYED_EVENT_TIMINGS: ReadonlySet<AbilityTiming> = new Set([
   'onMainPhaseEnd',
@@ -68,16 +71,11 @@ export function playCardLogic(
     return playEventCard(G, playerId, cardId, playedAsTypes, recordedOptions);
   }
   if (!targetZone) return false;
-  const effectivePlayState = resolveEffectivePlayState(
-    G,
-    card,
-    playerId,
-    targetZone,
-    source.zone,
-    recordedOptions,
-  );
-  const restValue = resolveRestValue(effectivePlayState, options.restForDuration);
-  return playUnitCard(G, playerId, cardId, targetZone, restValue, playedAsTypes, recordedOptions);
+  const restValue = getPlayEntryRestDuration(G, card, playerId, targetZone, source.zone, {
+    ...recordedOptions,
+    playMode: resolvePlayMode(recordedOptions),
+  });
+  return playUnitCard(G, playerId, card, targetZone, restValue, playedAsTypes, recordedOptions);
 }
 
 function resolveRecordedPlayOptions(
@@ -104,23 +102,6 @@ function resolveRecordedPlayOptions(
   return { ...options, handUse, playStateByLine };
 }
 
-function resolveEffectivePlayState(
-  G: GameState,
-  card: CardInstance | null,
-  playerId: string,
-  targetZone: 'frontLine' | 'energyLine',
-  sourceZone: string,
-  options: PlayCardOptions,
-): 'active' | 'resting' | undefined {
-  const fallback = options.playStateByLine?.[targetZone] ?? options.playState;
-  if (!card) return fallback;
-  return (
-    resolveCardPlayStateOverride(G, card, playerId, targetZone) ??
-    getPairedPlayStateOverride(G, card, playerId, sourceZone, resolvePlayMode(options)) ??
-    fallback
-  );
-}
-
 function resolvePlayMode(
   options: PlayCardOptions,
   pending?: GameState['pendingPlayCard'],
@@ -128,41 +109,6 @@ function resolvePlayMode(
   if (options.playMode !== undefined) return options.playMode;
   if (options.zoneChangeCause?.category === 'ability') return 'effect';
   return pending?.originalPlayMode ?? pending?.playMode;
-}
-
-function getPairedPlayStateOverride(
-  G: GameState,
-  card: CardInstance,
-  playerId: string,
-  sourceZone: string,
-  playMode?: 'normal' | 'effect',
-): 'active' | undefined {
-  if (playMode === 'effect') return undefined;
-  return getPlayStateOverride(G, card, playerId, sourceZone);
-}
-
-function resolveRestValue(playState?: 'active' | 'resting', restForDuration?: number): number {
-  if (playState === 'active') return 0;
-  if (playState === 'resting') return 1;
-  return restForDuration !== undefined ? restForDuration : 1;
-}
-
-function resolveCardPlayStateOverride(
-  G: GameState,
-  card: CardInstance | null | undefined,
-  playerId: string,
-  targetZone: 'frontLine' | 'energyLine',
-): 'active' | 'resting' | undefined {
-  if (!card || isCardAbilitiesSuppressed(card, G) || isCardBaseSuppressed(card, G))
-    return undefined;
-
-  return card.playRestrictions?.find(
-    (restriction) =>
-      restriction.playState &&
-      !restriction.cost &&
-      (restriction.zone === 'any' || restriction.zone === targetZone) &&
-      conditionsMet(G, restriction, card.gameCardId, playerId),
-  )?.playState;
 }
 
 function finalizePlayedEvent(
@@ -396,21 +342,36 @@ function finalizeUnitCardPlacement(
   );
 }
 
+function getEmptySlotEntryRestDuration(
+  G: GameState,
+  card: CardInstance,
+  playerId: string,
+  restForDuration: number,
+): number | undefined {
+  const pending = G.pendingPlayCard;
+  if (pending?.cardId !== card.gameCardId || !pending.emptySlotsOnly) return undefined;
+  return G.fieldEffects.some((effect) => matchesPlayEntryGrant(effect, card, playerId))
+    ? 0
+    : restForDuration;
+}
+
 function playUnitCard(
   G: GameState,
   playerId: string,
-  cardId: string,
+  card: CardInstance,
   targetZone: 'frontLine' | 'energyLine',
   restForDuration: number,
   playedAsTypes: CardType[] | undefined,
   options: RecordedPlayOptions,
 ): boolean | ResolutionResult {
   const { triggerOnPlayed = true } = options;
+  const cardId = card.gameCardId;
   const placement = placeUnitForPlay(G, {
     cardId,
     playerId,
     destination: targetZone,
     playMode: resolvePlayMode(options) ?? 'normal',
+    entryRestForDuration: getEmptySlotEntryRestDuration(G, card, playerId, restForDuration),
     cause: options.zoneChangeCause,
   });
   if (placement.kind === 'pending') {

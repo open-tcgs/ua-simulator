@@ -322,6 +322,7 @@ function passesLinePlacement(
 ): boolean {
   if (raidOnly) return true;
   if (card.type === 'site' && placement === 'frontLine') return false;
+  if (pendingPlayCard?.emptySlotsOnly && !playAsRaid) return true;
   if (!canEnterFieldZone(G, card, playerId, placement)) return false;
   return checkPlayRestrictions(G, card, playerId, placement, {
     playAsRaid,

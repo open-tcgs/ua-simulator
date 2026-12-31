@@ -4,7 +4,11 @@ import { queueNextPendingSavedResultPlay } from '../../actions/saveActionResult'
 import { playCardLogic } from '../mutators/playCardLogic';
 import { findCardContainer } from '../queries/findCardContainer';
 import type { ResolutionResult } from '../types';
-import { completePendingPlacement, recordPendingPlacement } from './pendingPlacement';
+import {
+  completePendingPlacement,
+  recordPendingPlacement,
+  retainPendingPlayOnOverflow,
+} from './pendingPlacement';
 import { resolvePendingAbilityQueue } from './pendingAbility/resolvePendingAbilityQueue';
 
 type Line = 'frontLine' | 'energyLine';
@@ -24,16 +28,25 @@ export function placeStagedHandPlay(
   }
 
   let count = 0;
-  for (const placement of placements) {
+  for (const [index, placement] of placements.entries()) {
     const entry = { ...pending, cardId: placement.cardId };
     G.pendingPlayCard = entry;
     const eventCount = G.turnHistory.events.length;
-    playCardLogic(G, playerId, entry.cardId, placement.line, 'hand', {
+    const result = playCardLogic(G, playerId, entry.cardId, placement.line, 'hand', {
       restForDuration: entry.resting ? 1 : 0,
       triggerOnPlayed: entry.triggerOnPlayed,
       zoneChangeCause: entry.zoneChangeCause,
       playMode: 'effect',
     });
+    if (typeof result === 'object') {
+      const remainingCardIds = placements.slice(index + 1).map(({ cardId }) => cardId);
+      retainPendingPlayOnOverflow(
+        G,
+        { ...entry, validDestinations: undefined, remainingCardIds },
+        result,
+      );
+      return result;
+    }
     count += recordPendingPlacement(G, entry, placement.line, eventCount);
   }
   G.pendingPlayCard = pending;
