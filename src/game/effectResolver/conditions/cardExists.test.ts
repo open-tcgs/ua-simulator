@@ -1160,6 +1160,41 @@ describe('cardExistsHandler', () => {
   });
 
   describe('effectiveRequiredEnergy checkProperty', () => {
+    it.each(['self', 'opponent'] as const)(
+      'uses the %s field controller’s aura and excludes play-only reductions',
+      (targetField) => {
+        const G = createTestGameState();
+        const field = targetField === 'self' ? G.playerField : G.playerTwoField;
+        const guard = createTestCard({ gameCardId: 'guard', name: 'Guard', requiredEnergy: 4 });
+        field.frontLine = [guard];
+        field.energyLine = [
+          createTestCard({
+            gameCardId: 'provider',
+            abilities: [
+              createTestAbility({
+                timing: 'continuous',
+                actions: [
+                  { type: 'reduceRequiredEnergy', target: 'all', amount: 1 },
+                  { type: 'reduceRequiredEnergy', target: 'all', amount: 1, appliesTo: ['play'] },
+                ],
+              }),
+            ],
+          }),
+        ];
+        const condition: CardCondition = {
+          type: 'cardExists',
+          targetField,
+          restrictions: { zones: ['frontLine'], name: 'Guard' },
+          checkProperty: 'effectiveRequiredEnergy',
+          operator: '==',
+          value: 3,
+        };
+        expect(cardExistsHandler(G, condition, sourceCardId, '0')).toBe(true);
+        field.energyLine = [];
+        expect(cardExistsHandler(G, condition, sourceCardId, '0')).toBe(false);
+      },
+    );
+
     it('should match based on effectiveRequiredEnergy if it exists', () => {
       const G = createTestGameState();
       const card = createTestCard({

@@ -9,7 +9,7 @@ import { getPower } from './getPower';
 import { resolveAggregateCountSource } from './resolveAggregateCountSources';
 import { getSavedActionResult } from '../../actions/saveActionResult';
 import { resolveSelectedCardAggregateCount } from './resolveSelectedCardAggregateCount';
-import { getLastKnownFieldRequiredEnergy } from './getLastKnownFieldRequiredEnergy';
+import { getDepartedCardRequiredEnergy } from './getLastKnownFieldRequiredEnergy';
 import { resolveDynamicCount } from './resolveDynamicCount';
 
 type DynamicBpConfig = NonNullable<CardRestrictions['dynamicBpMax']>;
@@ -140,7 +140,7 @@ function resolveLastMovedRequiredEnergy(G: GameState): number {
   }
   const cardId = G.activeResolution?.lastMovedCardId;
   if (!cardId) return 0;
-  const lki = getLastKnownFieldRequiredEnergy(G, cardId);
+  const lki = getDepartedCardRequiredEnergy(G, cardId);
   if (lki !== undefined) return lki;
   const card = findCardById(G, cardId);
   return optionalCardDefinition(card)?.requiredEnergy ?? 0;

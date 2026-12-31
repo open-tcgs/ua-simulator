@@ -1923,7 +1923,10 @@ There is no second target prompt and no fallback if the outcome is prevented.
 - Purpose: Lower required energy for matching cards.
 - Target and blocker thresholds use the card controller's reductions, including
   all-location auras. Ordinary and explicit effective-energy bounds use the
-  same field value, including the last known value recorded on departure.
+  same field value as the `cardExists` property `effectiveRequiredEnergy`.
+  A movement's own recorded value takes precedence. Saved and last-moved
+  card checks can fall back to departure history only while the card is
+  outside both field lines. Returning to a line restores live energy checks.
   Field values exclude reductions scoped by `appliesTo` or `raidBase`.
   Dynamic limits use the effect player's perspective. Base required-energy
   filters retain printed values.

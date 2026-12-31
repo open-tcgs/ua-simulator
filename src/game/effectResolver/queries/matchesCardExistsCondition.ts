@@ -4,7 +4,7 @@ import { matchesAffinity, matchesName } from '@engine/utils';
 import { compare } from '../compare';
 import { matchesRestrictions } from './matchesRestrictions';
 
-import { getEffectiveRequiredEnergy } from './getEffectiveRequiredEnergy';
+import { currentRequirement } from './cardMatch/helpers/energyProfiles';
 import { getGameCardId } from '../../selectors/cardRuntime';
 import { getEffectiveCardName } from './getEffectiveCardName';
 
@@ -102,7 +102,7 @@ function getComparablePropertyValue(
     case 'requiredEnergy':
       return resolveCardDefinition(card).requiredEnergy ?? 0;
     case 'effectiveRequiredEnergy':
-      return getEffectiveRequiredEnergy(context.G, card, context.playerId);
+      return currentRequirement(card, context.G, context.playerId);
     case 'power':
     case undefined:
       return resolveCardDefinition(card).power ?? 0;

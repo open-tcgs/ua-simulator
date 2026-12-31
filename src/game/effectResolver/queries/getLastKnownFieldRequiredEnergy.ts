@@ -1,4 +1,15 @@
 import { CardInstanceId, GameState } from '@core-types';
+import { findCardContainer } from './findCardContainer';
+
+/** An earlier departure no longer describes a card that has returned to either line. */
+export function getDepartedCardRequiredEnergy(
+  G: GameState,
+  cardId: CardInstanceId,
+): number | undefined {
+  const zone = findCardContainer(G, cardId)?.zone;
+  if (zone === 'frontLine' || zone === 'energyLine') return undefined;
+  return getLastKnownFieldRequiredEnergy(G, cardId);
+}
 
 /**
  * Returns the effective required energy of a card immediately prior to its most
