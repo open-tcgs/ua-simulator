@@ -90,6 +90,8 @@ export interface PendingPlayCard {
   };
   remainingCardIds?: CardInstanceId[];
   emptySlotsOnly?: true;
+  /** Chosen lines for a hand play group that has not entered the field yet. */
+  stagedHandPlays?: Array<{ cardId: CardInstanceId; line: 'frontLine' | 'energyLine' }>;
   /** When Played events collected while placing one group of non-Raid units. */
   onPlayedBatch?: TriggerContext[];
   /** Current legal field-line placements for this effect-play; never infer these in the UI. */

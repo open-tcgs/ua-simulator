@@ -60,8 +60,19 @@ export function getPendingEmptySlotPlayDestinations(
   pending: PendingPlayCard | undefined,
 ): FieldLine[] | undefined {
   if (!pending?.emptySlotsOnly) return undefined;
+  let projected = G;
+  for (const { cardId, line } of pending.stagedHandPlays ?? []) {
+    const hand = getPlayerField(projected, pending.playerId).hand;
+    if (
+      !hand.some((card) => card.gameCardId === cardId) ||
+      !getEmptySlotPlayDestinations(projected, pending.playerId, [cardId], line).length
+    ) {
+      return [];
+    }
+    projected = projectFieldCardPlacement(projected, pending.playerId, cardId, line);
+  }
   return getEmptySlotPlayDestinations(
-    G,
+    projected,
     pending.playerId,
     [pending.cardId, ...(pending.remainingCardIds ?? [])],
     pending.autoPlacement,

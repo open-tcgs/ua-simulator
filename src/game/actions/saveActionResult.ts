@@ -5,7 +5,7 @@ import type { CompletedPlayFilter } from '../../types/rules/conditions/history/s
 import { createResolutionDecision } from '../effectResolver/logic/resolutionDecision';
 import { findCardContainer } from '../effectResolver/queries/findCardContainer';
 import { findCardById } from '../effectResolver/queries/findCardById';
-import { getEmptySlotPlayDestinations } from '../effectResolver/queries/emptySlotPlay';
+import { getPendingEmptySlotPlayDestinations } from '../effectResolver/queries/emptySlotPlay';
 import { getEffectPlayValidDestinations } from '../effectResolver/queries/checkPlayRestrictions';
 
 type SavedResultOwner = NonNullable<GameState['pendingPlayCard']>['savedResultOwner'];
@@ -282,12 +282,11 @@ function getNextPlayFields(
   const { autoPlacement, isRaid, paySelectedCardCost, playerId, validDestinations } = pending;
   if (pending.emptySlotsOnly) {
     return {
-      validDestinations: getEmptySlotPlayDestinations(
-        G,
-        playerId,
-        [cardId, ...remainingCardIds],
-        autoPlacement,
-      ),
+      validDestinations: getPendingEmptySlotPlayDestinations(G, {
+        ...pending,
+        cardId,
+        remainingCardIds,
+      }),
       ...(paySelectedCardCost ? { apCostPaid: undefined } : {}),
     };
   }

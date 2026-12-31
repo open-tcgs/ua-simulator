@@ -56,6 +56,8 @@ import {
   setPendingPlacementResult,
 } from '../pendingPlacement';
 
+import { placeStagedHandPlay } from '../stagedHandPlay';
+
 export function matchesPendingPlayDecision(
   G: GameState,
   expectedDecision: ResolutionDecisionToken | undefined,
@@ -245,6 +247,8 @@ export function resolveCardPlacement(
     return INVALID_MOVE;
   }
   const targetPlayerId = G.pendingPlayCard.playerId || playerId;
+  const stagedPlay = placeStagedHandPlay(G, G.pendingPlayCard, placement);
+  if (stagedPlay) return stagedPlay;
   const field = getPlayerField(G, targetPlayerId);
   if (
     fieldLineNeedsDisplacement(
