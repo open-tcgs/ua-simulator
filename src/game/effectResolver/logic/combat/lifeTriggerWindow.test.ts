@@ -138,6 +138,53 @@ describe('combat life trigger window', () => {
     expect(getGameEndState(G, ['0', '1'])).toBe(false);
   });
 
+  it.each([false, true])(
+    'flushes lethal triggers once no Final remains (had Final: %s)',
+    (hasFinal) => {
+      const G = setupWindow(['draw-life', 'other-life']);
+      G.playerField.life = [createTestCard({ gameCardId: 'attacker-life' })];
+      G.playerTwoField.life = [];
+      Object.assign(G.combatState, {
+        attackerId: '0',
+        targetedPlayer: '1',
+        phase: 'RESOLVING_LIFE_TRIGGERS',
+      });
+
+      if (hasFinal) {
+        const window = G.lifeTriggerWindows[0];
+        const final = window.unresolvedGroups[1];
+        final.abilities[0].ability = {
+          ...final.abilities[0].ability,
+          triggerType: 'final',
+          optional: true,
+          actions: [{ type: 'draw', destinationZone: 'life', count: 1 }],
+        };
+        expect(resolveCombatTriggers(G, '0')).toMatchObject({
+          status: 'WAITING_FOR_INPUT',
+          stage: 'orderTriggers',
+        });
+        chooseNextCombatLifeTrigger(G, '1', { batchId: window.id, groupId: final.id });
+        expect(resolveCombatTriggers(G, '1')).toMatchObject({
+          status: 'WAITING_FOR_INPUT',
+          stage: 'resolveAbilities',
+        });
+        abilityOrchestration.skipAbility(G, '1', G.activeResolution?.resolutionDecision);
+      }
+
+      expect(resolveCombatTriggers(G, '1')).toMatchObject({ status: 'COMPLETE' });
+      expect(getGameEndState(G, ['0', '1'])).toEqual({ winner: '0', reason: 'lifeDepleted' });
+      expect(G.lifeTriggerWindows).toEqual([]);
+      expect(G.triggerBuffer).toEqual([]);
+      expect(G.pendingAbilities).toEqual([]);
+      expect(G.activeResolution).toBeUndefined();
+      expect(G.resolution).toEqual([]);
+      expect(G.playerTwoField.hand).toEqual([]);
+      expect(G.playerTwoField.sidelined.map((card) => card.gameCardId)).toEqual(
+        expect.arrayContaining(['draw-life', 'other-life']),
+      );
+    },
+  );
+
   it('treats a declined optional life trigger as complete and does not reoffer it', () => {
     const G = setupWindow(['life-optional', 'life-remainder']);
     const window = G.lifeTriggerWindows[0];

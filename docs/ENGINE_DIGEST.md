@@ -1003,6 +1003,11 @@ the response. Ordinary `onSidelined` keeps its existing origin rules. EX11BT/ARK
 | `onResting`      | **Self Card**   | Triggers explicitly when this card transitions to resting.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `whenRaidedOn`   | **Both Fields** | Triggers when a character is raided onto. Injected candidate collection ensures the base character (now under the raid card) evaluates its abilities, with `triggeringCardPreviousState` preserving pre-raid state such as attached cards. For stepped Raid, the base is the original card identified by `raidedCard`, not the previous top tucked face-down. `causeCardId` identifies the new Raid character; use `causeRestriction` with a `cardsUnderCount` restriction to check its attachments. |
 
+After attack or Impact damage exhausts the defender's Life, a pending Final
+keeps the Life Trigger window open and the defender chooses the order as usual.
+If no Final remains and Life is still empty, the game ends immediately. Pending
+triggers are discarded and unclaimed Life cards go to the sideline.
+
 If a declared blocker leaves the Front Line before battle, the attack reaches
 `onAttackEnd` without Life damage or a battle result. Effects conditioned on
 `battleResult` do not match that attack. This includes Sunraku (SNF-1-007)
