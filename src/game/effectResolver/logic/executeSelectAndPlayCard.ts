@@ -32,6 +32,8 @@ import {
   recordTargetHistoryForAction,
 } from './confirmAbilityTargets/executeActionStep';
 
+import { placeStagedHandPlay } from './stagedHandPlay';
+
 export type PlayCardSelectionMode = 'play' | 'raid';
 
 const DIRECT_SOURCE_ZONES = new Set([
@@ -321,6 +323,7 @@ function passesLinePlacement(
 ): boolean {
   if (raidOnly) return true;
   if (resolveCardDefinition(card).type === 'site' && placement === 'frontLine') return false;
+  if (pendingPlayCard?.emptySlotsOnly && !playAsRaid) return true;
   if (!canEnterFieldZone(G, card, playerId, placement)) return false;
   return checkPlayRestrictions(G, card, playerId, placement, {
     playAsRaid,
@@ -477,6 +480,8 @@ function handlePendingPlayCard(
   const targetPlayerId = resolveSelectionPlayer(G, playerId, pendingPlayCard);
 
   if (pendingPlayCard.isRaid) return resolvePendingRaidEntry(G, targetPlayerId, pendingPlayCard);
+  const stagedPlay = placeStagedHandPlay(G, pendingPlayCard, placement);
+  if (stagedPlay) return stagedPlay;
 
   const sourceZone = resolvePlaySourceZone(G, playCardId, fromZone);
 

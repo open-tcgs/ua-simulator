@@ -108,6 +108,7 @@ export type PlayPlacementRequest = Readonly<{
   playerId: string;
   destination: 'frontLine' | 'energyLine';
   playMode: 'normal' | 'effect';
+  entryRestForDuration?: number;
   cause?: ZoneChangeCause;
 }>;
 

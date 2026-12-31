@@ -192,6 +192,7 @@ function getPlacementFields(
   isRaid: boolean,
   autoPlacement: 'frontLine' | 'energyLine' | undefined,
   remainingCardIds: string[],
+  resting: boolean,
 ) {
   if (!action.emptySlotsOnly) {
     return {
@@ -207,6 +208,7 @@ function getPlacementFields(
       G,
       playerId,
       [card.gameCardId, ...remainingCardIds],
+      { resting, playStateByLine: action.playStateByLine },
       fixedLine,
     ),
   };
@@ -226,7 +228,10 @@ function getOnPlayedBatch(
     resolveCardDefinition(card).type !== 'event' &&
     remainingCardIds.length > 0 &&
     remainingCardIds.every((id) => optionalCardDefinition(findCardById(G, id))?.type !== 'event');
-  return isUnitBatch && action.triggerOnPlayed !== false ? { onPlayedBatch: [] } : {};
+  // Empty-slot groups use the batch marker to stage placements even when When Played is suppressed.
+  return isUnitBatch && (action.emptySlotsOnly || action.triggerOnPlayed !== false)
+    ? { onPlayedBatch: [] }
+    : {};
 }
 
 function queuePendingPlay(
@@ -263,7 +268,16 @@ function queuePendingPlay(
     ...getPendingPlayAuthoredFields(G, action, isRaid),
     savedResultKey: action.target === 'savedResult' ? action.resultKey : undefined,
     remainingCardIds,
-    ...getPlacementFields(G, card, playerId, action, isRaid, autoPlacement, remainingCardIds),
+    ...getPlacementFields(
+      G,
+      card,
+      playerId,
+      action,
+      isRaid,
+      autoPlacement,
+      remainingCardIds,
+      resting,
+    ),
     ...getOnPlayedBatch(G, action, card, isRaid, remainingCardIds),
     resolutionDecision: createResolutionDecision(),
     ...(replacementProvenance ? { replacementProvenance: { ...replacementProvenance } } : {}),
