@@ -167,6 +167,46 @@ describe('empty-slot staging review regressions', () => {
     );
   });
 
+  it('offers a group that fits after the first ability play increases capacity', async () => {
+    const driver = setup([group]);
+    driver.addCard(
+      createTestCard({
+        abilities: [
+          {
+            id: 'limit-after-effect-play',
+            timing: 'continuous',
+            actions: [
+              {
+                type: 'modifyFrontLineLimit',
+                amount: 1,
+                conditions: [
+                  { type: 'historyCheck', value: 'playedThisTurn', count: 1, cause: 'ability' },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+      { id: 'limit', zone: 'frontLine' },
+    );
+    for (const id of ['front-a', 'front-b']) {
+      driver.addCard(createTestCard(), { id, zone: 'frontLine' });
+    }
+    for (const id of ['energy-a', 'energy-b', 'energy-c']) {
+      driver.addCard(createTestCard(), { id, zone: 'energyLine' });
+    }
+    driver.addCard(createTestCard(), { id: 'first', zone: 'hand' });
+    driver.addCard(createTestCard(), { id: 'second', zone: 'hand' });
+
+    await driver.activateMainAbility('source', 'play-entrants');
+    await driver.pickTargets(['first', 'second']);
+    await driver.pickPlacement('energyLine');
+    expect(driver.G.pendingPlayCard?.validDestinations).toEqual(['frontLine']);
+    await driver.pickPlacement('frontLine');
+    expect(driver.isInZone('first', 'energyLine', '0')).toBe(true);
+    expect(driver.isInZone('second', 'frontLine', '0')).toBe(true);
+  });
+
   it('does not offer an occupied line for an entrant from under a card', async () => {
     const driver = new GameTestDriver();
     driver.setLife('0', 2).setLife('1', 2);

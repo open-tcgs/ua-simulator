@@ -72,7 +72,7 @@ function projectOrdinaryPlayHistory(
       handUse: false,
       apCostPaid: 0,
       ...(playedAsTypes && { playedAsTypes }),
-      ...(entry.zoneChangeCause && { provenance: entry.zoneChangeCause }),
+      provenance: entry.zoneChangeCause ?? { category: 'ability' },
     }),
   );
 }
