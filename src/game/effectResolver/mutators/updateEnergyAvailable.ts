@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { Field, GameState } from '@core-types';
 import type { CardColor } from '../../../types/card/properties';
 import { getEffectiveEnergyGeneration } from '../queries/getEffectiveEnergyGeneration';
@@ -57,7 +58,7 @@ function calculateFrontLineEnergy(
       auras,
       color,
     );
-    if (color !== undefined && card.color !== color && !energyBonus) continue;
+    if (color !== undefined && resolveCardDefinition(card).color !== color && !energyBonus) continue;
     const passives = evaluateCardPassives(G, card, playerId, turnPlayerId, [
       'generateEnergyFromFrontLine',
     ]);

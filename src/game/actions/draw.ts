@@ -1,4 +1,4 @@
-import { findPrintedAbilityById, getPrintedAbilities } from '../selectors/cardDefinitionResolver';
+import { resolveCardDefinition,  findPrintedAbilityById, getPrintedAbilities } from '../selectors/cardDefinitionResolver';
 import { GameState, DrawAction, Field } from '@core-types';
 import type { CardsDrawnEvent } from '../../types/gameEvent/cardsDrawn';
 import type { CardInstance } from '../../types/card/publicTypes';
@@ -191,7 +191,7 @@ function getPublicDrawSource(
   if (!card) return undefined;
   const ability = resolveDrawAbility(G, card, action, sourceAbilityId);
   return {
-    cardName: card.name,
+    cardName: resolveCardDefinition(card).name,
     ...(ability?.timing ? { timing: ability.timing } : {}),
     ...(ability?.description ? { description: ability.description } : {}),
   };

@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/builders';
 import { describe, expect, it } from 'vitest';
 import { createTestCard, createTestField, GameTestDriver } from '../test';
 import { getValidTargetsForAction } from '../effectResolver/queries/getValidTargetsForAction';
@@ -194,11 +195,13 @@ describe('simultaneous line movement from a saved same-line pair', () => {
     const pending = structuredClone(d.G);
     pending.activeResolution!.targets = ['partner'];
     expect(canExecuteActionStep(pending, pending.pendingAbilities[0])).toBe(true);
-    for (const site of pending.playerField.energyLine.slice(1)) site.type = 'site';
+    for (const site of pending.playerField.energyLine.slice(1))
+      embeddedTestCard(site).type = 'site';
     expect(canExecuteActionStep(pending, pending.pendingAbilities[0])).toBe(false);
     await d.pickTargets(['partner']);
     const G = structuredClone(d.G);
-    for (const site of G.playerField.energyLine.slice(1)) site.type = 'site';
+    for (const site of G.playerField.energyLine.slice(1))
+      embeddedTestCard(site).type = 'site';
     expect(getValidTargetsForAction(G, actions[2]!, '0', 'event')).toEqual([]);
   });
   it('allows a swap alongside a move when the destination has one space', async () => {

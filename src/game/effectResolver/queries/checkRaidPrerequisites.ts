@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, GameState } from '@core-types';
 import { conditionsMet } from './conditions';
 
@@ -7,7 +8,7 @@ export function isRaidPrerequisitesMet(
   card: CardInstance,
   playerId: string,
 ): boolean {
-  const prerequisites = card.keywords?.raid?.raidPrerequisites;
+  const prerequisites = resolveCardDefinition(card).keywords?.raid?.raidPrerequisites;
   if (!prerequisites?.length) return true;
 
   return conditionsMet(G, { conditions: prerequisites }, card.gameCardId, playerId);

@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardInstance } from '@core-types';
 
 /**
@@ -10,9 +11,9 @@ export function resolveDynamicValue(
   multiplier: number,
 ): number {
   const attrMap: Record<string, (c: CardInstance) => number> = {
-    requiredEnergy: (c) => c.requiredEnergy ?? 0,
-    power: (c) => c.power ?? 0,
-    apCost: (c) => c.apCost ?? 0,
+    requiredEnergy: (c) => resolveCardDefinition(c).requiredEnergy ?? 0,
+    power: (c) => resolveCardDefinition(c).power ?? 0,
+    apCost: (c) => resolveCardDefinition(c).apCost ?? 0,
   };
 
   const getter = attrMap[attribute];

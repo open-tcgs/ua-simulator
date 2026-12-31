@@ -1,10 +1,11 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardColorSchema, CardInstance } from '@core-types';
 
 /** Returns the rules colors currently represented by a card's identity. */
 export function getEffectiveCardColors(card: CardInstance) {
-  if (card.intrinsicColorIdentity?.colors === 'all') {
+  if (resolveCardDefinition(card).intrinsicColorIdentity?.colors === 'all') {
     return CardColorSchema.options;
   }
 
-  return [card.color] as const;
+  return [resolveCardDefinition(card).color] as const;
 }

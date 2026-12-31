@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../src/game/selectors/cardDefinitionResolver';
 import { getResolutionOwner } from '../../src/game/effectResolver/queries/getEffectiveCardName';
 import type {
   CardsUnder,
@@ -103,7 +104,7 @@ function indexUnderCards(
     out.set(under.gameCardId, {
       cardId: under.gameCardId,
       cardNumber: under.cardNumber,
-      name: under.name,
+      name: resolveCardDefinition(under).name,
       playerId,
       zone: `${zone}.cardsUnder`,
       parentCardId,
@@ -123,13 +124,13 @@ function indexFieldCards(
   for (const zone of TOP_ZONES) {
     for (const card of field[zone]) {
       const bp =
-        (zone === 'frontLine' || zone === 'energyLine') && card.type === 'character'
+        (zone === 'frontLine' || zone === 'energyLine') && resolveCardDefinition(card).type === 'character'
           ? getPower(card, G, playerId)
           : null;
       out.set(card.gameCardId, {
         cardId: card.gameCardId,
         cardNumber: card.cardNumber,
-        name: card.name,
+        name: resolveCardDefinition(card).name,
         playerId,
         zone,
         parentCardId: null,
@@ -153,7 +154,7 @@ function indexResolution(
       out.set(card.gameCardId, {
         cardId: card.gameCardId,
         cardNumber: card.cardNumber,
-        name: card.name,
+        name: resolveCardDefinition(card).name,
         playerId,
         zone: 'resolution',
         parentCardId: null,

@@ -153,7 +153,7 @@ describe('checkCardMatch', () => {
         frontLine: [base],
       },
     });
-    const admission = (raidCard: typeof base, targetZone: 'frontLine' | 'energyLine') =>
+    const admission = (raidCard: typeof G.playerField.hand[number], targetZone: 'frontLine' | 'energyLine') =>
       checkPlayRestrictions(G, raidCard, '0', targetZone, { playAsRaid: true }) &&
       canEnterFieldZone(G, raidCard, '0', targetZone);
 

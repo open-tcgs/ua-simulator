@@ -1,3 +1,4 @@
+import { getCardProperty, resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import type {
   CardInstance,
   GameState,
@@ -65,17 +66,15 @@ export function getDeckSelectionPropertyValues(
   ownerId?: string,
   sourceCardId?: string,
 ): DeckSelectionPropertyValues {
-  const property = rule.uniqueProperty as keyof CardInstance | undefined;
+  const property = rule.uniqueProperty;
   const values: Record<string, unknown> = {};
   const selectionStatValues: Record<string, number> = {};
   for (const card of cards) {
-    if (property) values[card.gameCardId] = card[property];
+    if (property) values[card.gameCardId] = getCardProperty(card, property);
     if (rule.selectionStatSumMax?.stat === 'currentBp') {
       selectionStatValues[card.gameCardId] = G
         ? getPower(card, G, ownerId)
-        : typeof card.power === 'number'
-          ? card.power
-          : Number.NaN;
+        : resolveCardDefinition(card).power ?? Number.NaN;
     }
   }
   if (rule.selectionStatSumMax) values.selectionStatValues = selectionStatValues;

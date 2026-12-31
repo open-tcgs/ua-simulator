@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createTestGameState } from '../test/factories';
+import { createTestCard, createTestGameState } from '../test/factories';
 import { debugMoves } from './debugMoves';
 import { GameState } from '../../types';
 
@@ -17,18 +17,18 @@ describe('debugMoves', () => {
 
   it('replaces the selected life card and sidelines the replaced card', () => {
     const G = createTestGameState();
-    const firstLife = { name: 'First Life', gameCardId: 'first-life', visibility: 'hidden' };
-    const selectedLife = {
+    const firstLife = createTestCard({ name: 'First Life', gameCardId: 'first-life', visibility: 'hidden' });
+    const selectedLife = createTestCard({
       name: 'Selected Life',
       gameCardId: 'selected-life',
       visibility: 'hidden',
-    };
-    const replacement = {
+    });
+    const replacement = createTestCard({
       name: 'Replacement',
       gameCardId: 'replacement',
       visibility: 'public',
-    } as GameState['playerField']['life'][number];
-    G.playerField.life = [firstLife, selectedLife] as typeof G.playerField.life;
+    });
+    G.playerField.life = [firstLife, selectedLife];
 
     debugMoves.replaceLifeCard({ G } as { G: GameState }, {
       card: replacement,
@@ -47,14 +47,14 @@ describe('debugMoves', () => {
 
   it('does not replace a missing life card', () => {
     const G = createTestGameState();
-    const originalLife = { name: 'Life', gameCardId: 'life', visibility: 'hidden' };
-    G.playerField.life = [originalLife] as typeof G.playerField.life;
+    const originalLife = createTestCard({ name: 'Life', gameCardId: 'life', visibility: 'hidden' });
+    G.playerField.life = [originalLife];
 
     const result = debugMoves.replaceLifeCard({ G } as { G: GameState }, {
-      card: {
+      card: createTestCard({
         name: 'Replacement',
         gameCardId: 'replacement',
-      } as GameState['playerField']['life'][number],
+      }),
       lifeIndex: 1,
       playerId: '0',
     });

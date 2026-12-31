@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createTestCard, createTestField, GameTestDriver } from './test';
-import type { CardInstance } from '../types/card/publicTypes';
+import type { Card } from '../types/card/publicTypes';
 
-function createRevealDriver(revealed: CardInstance, isPublic = true): GameTestDriver {
+function createRevealDriver(revealed: Card, isPublic = true): GameTestDriver {
   const driver = new GameTestDriver(undefined, {
     stage: 'main',
     turn: 3,
@@ -44,7 +44,7 @@ function createRevealDriver(revealed: CardInstance, isPublic = true): GameTestDr
   return driver;
 }
 
-function historyGatedRaid(overrides: Partial<CardInstance> = {}): CardInstance {
+function historyGatedRaid(overrides: Partial<Card> = {}): Card {
   return createTestCard({
     gameCardId: 'revealed-raid',
     name: 'Revealed Raider',

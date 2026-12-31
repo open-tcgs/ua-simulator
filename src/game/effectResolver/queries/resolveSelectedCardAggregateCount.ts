@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import {
   AggregateCountSource,
   CardInstance,
@@ -43,7 +44,7 @@ function getDistinctValue(
   card: CardInstance,
   attribute: ZoneAggregateAttribute,
 ): string | number | null {
-  const value = card[attribute];
+  const value = resolveCardDefinition(card)[attribute];
   if (value === undefined || value === null) return null;
   if (Array.isArray(value)) return value.join('|');
   if (typeof value === 'string' || typeof value === 'number') return value;

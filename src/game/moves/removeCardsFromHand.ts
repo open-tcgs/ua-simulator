@@ -1,3 +1,4 @@
+import { optionalCardDefinition } from '../selectors/cardDefinitionResolver';
 import { GameState } from '@core-types';
 import { transferWithinField } from '../movement/placement';
 import { getPlayerField } from '../effectResolver/queries/getPlayerField';
@@ -13,7 +14,7 @@ export const orchestration = {
     const field = getPlayerField(G, playerID);
     const limit = getPlayerMaxHandSize(G, playerID);
     const card = field.hand.find((candidate) => candidate.gameCardId === cardId);
-    const destination = field.hand.length > limit ? (card?.limitOverflowDestination ?? to) : to;
+    const destination = field.hand.length > limit ? (optionalCardDefinition(card)?.limitOverflowDestination ?? to) : to;
     transferWithinField(field, cardId, 'hand', destination);
     if (destination === 'sidelined') {
       G.turnHistory.sidelinedThisTurn = true;

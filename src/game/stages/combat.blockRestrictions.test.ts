@@ -66,11 +66,11 @@ describe('Combat Block Restrictions', () => {
 
     // Setup: Attacker has Force Block
     G.playerField.frontLine = [
-      {
+      createTestCard({
         ...createTestCard(),
         keywords: { forceBlock: { name: 'forceBlock' as const, value: 1 } },
         restForDuration: 0,
-      },
+      }),
     ];
     G.playerTwoField.frontLine = []; // No units
     G.combatState = createTestCombatState({
@@ -94,11 +94,11 @@ describe('Combat Block Restrictions', () => {
 
     // Setup: Attacker restricted (can't be blocked by BP <= 3000)
     G.playerField.frontLine = [
-      {
+      createTestCard({
         ...createTestCard(),
         keywords: { cantBeBlockedBpMax: { name: 'cantBeBlockedBpMax' as const, value: 3000 } },
         restForDuration: 0,
-      },
+      }),
     ];
     const weakBlocker = { ...createTestCard(), power: 3000, restForDuration: 0 };
     G.playerTwoField.frontLine = [weakBlocker];
@@ -124,12 +124,12 @@ describe('Combat Block Restrictions', () => {
     const { G, ctx, events } = setupCombatTest();
 
     G.playerField.frontLine = [
-      {
+      createTestCard({
         ...createTestCard(),
         power: 5000,
         keywords: { cantBeBlockedBpMax: { name: 'cantBeBlockedBpMax' as const, value: 3000 } },
         restForDuration: 0,
-      },
+      }),
     ];
     const strongBlocker = { ...createTestCard(), power: 3500, restForDuration: 0 };
     G.playerTwoField.frontLine = [strongBlocker];
@@ -157,14 +157,14 @@ describe('Combat Block Restrictions', () => {
 
     // Setup: Force Block AND check BP
     G.playerField.frontLine = [
-      {
+      createTestCard({
         ...createTestCard(),
         keywords: {
           forceBlock: { name: 'forceBlock' as const, value: 1 },
           cantBeBlockedBpMax: { name: 'cantBeBlockedBpMax' as const, value: 3000 },
         },
         restForDuration: 0,
-      },
+      }),
     ];
     const weakBlocker = { ...createTestCard(), power: 3000, restForDuration: 0 };
     const strongBlocker = { ...createTestCard(), power: 5000, restForDuration: 0 };
@@ -203,14 +203,14 @@ describe('Combat Block Restrictions', () => {
 
     // Setup: Force Block active, but only weak blocker available and attacker has BP restriction
     G.playerField.frontLine = [
-      {
+      createTestCard({
         ...createTestCard(),
         keywords: {
           forceBlock: { name: 'forceBlock' as const, value: 1 },
           cantBeBlockedBpMax: { name: 'cantBeBlockedBpMax' as const, value: 5000 },
         },
         restForDuration: 0,
-      },
+      }),
     ];
     const weakBlocker = { ...createTestCard(), power: 3000, restForDuration: 0 };
     G.playerTwoField.frontLine = [weakBlocker];
@@ -326,12 +326,12 @@ describe('Combat Block Restrictions', () => {
 
     G.playerField.frontLine = [{ ...createTestCard(), gameCardId: 'attacker', restForDuration: 0 }];
     G.playerTwoField.frontLine = [
-      {
+      createTestCard({
         ...createTestCard(),
         gameCardId: 'blockRequirementUnit',
         restForDuration: 0,
         keywords: { mustBlockIfAble: { name: 'mustBlockIfAble' as const, value: 1 } },
-      },
+      }),
     ];
     G.combatState = createTestCombatState({
       attackerIndex: 0,
@@ -384,12 +384,12 @@ describe('Combat Block Restrictions', () => {
 
     G.playerField.frontLine = [{ ...createTestCard(), gameCardId: 'attacker', restForDuration: 0 }];
     G.playerTwoField.frontLine = [
-      {
+      createTestCard({
         ...createTestCard(),
         gameCardId: 'blockRequirementUnit',
         restForDuration: 1,
         keywords: { mustBlockIfAble: { name: 'mustBlockIfAble' as const, value: 1 } },
-      },
+      }),
     ];
     G.combatState = createTestCombatState({
       attackerIndex: 0,
@@ -446,12 +446,12 @@ describe('Combat Block Restrictions', () => {
 
     G.playerField.frontLine = [{ ...createTestCard(), gameCardId: 'attacker', restForDuration: 1 }];
     G.playerTwoField.frontLine = [
-      {
+      createTestCard({
         ...createTestCard(),
         gameCardId: 'blockRequirementUnit',
         restForDuration: 0,
         keywords: { mustBlockIfAble: { name: 'mustBlockIfAble' as const, value: 1 } },
-      },
+      }),
     ];
     G.turnHistory.attackCountByPlayer = { '0': 1 };
     G.fieldEffects.push({

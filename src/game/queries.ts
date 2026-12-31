@@ -1,3 +1,4 @@
+export { hiddenCardBack } from './privateLookView';
 import type { CardInstance, GameState } from '@core-types';
 import {
   canAutomaticallyReadyCard as canAutomaticallyReadyCardInternal,
@@ -64,6 +65,9 @@ export {
 export {
   findPrintedAbilityById,
   getPrintedAbilities,
+  installCardDefinitionLookup,
+  optionalCardDefinition,
   resolveCardDefinition,
   resolveDefinitionAbility,
+  withCardDefinitions,
 } from './selectors/cardDefinitionResolver';

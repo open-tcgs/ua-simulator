@@ -7,6 +7,15 @@ description: Authoritative reference for card engine capabilities and patterns.
 
 # ENGINE_DIGEST.md
 
+## Native card instances
+
+A physical main-deck copy stores gameCardId, cardNumber and runtime fields.
+Use resolveCardDefinition for printed values and getPrintedAbilities for
+abilities bound to the copy. The host installs a synchronous lookup before
+native play. Scoped simulations can use withCardDefinitions. Full cards
+remain readable for legacy matches. Rule-name comparisons use the resolved
+definition when no live name replacement applies.
+
 ## Raid base identity and departure discards
 
 For a source's current location, `zoneCheck` with `value: "raidBase"` requires
@@ -3352,7 +3361,7 @@ These restrict which cards actions and conditions consider. Combined via AND.
   currently attacking in the active combat state. Use this for "attacking
   character"; use `hasAttackedThisTurn` only for text that explicitly cares
   about prior attacks in the turn.
-- **`energyGenerationMax`**: `number`.
+- **`energyGenerationMax`**: `number`. Compare stored generation including permanent gains exactly once. Exclude temporary gains and auras. Native player views retain the permanent delta without its source.
 - **`effectiveEnergyGenerationMax`**: `number`. Compares the candidate's live energy generation, including continuous and temporary bonuses, using the candidate's controller.
 - **`hasPrintedAbilityTiming`**: `AbilityTiming | AbilityTiming[]` - Matches
   cards with a base printed ability at the requested timing. Ignores temporary

@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import {
   AggregateCardRestrictions,
   AggregateCountSource,
@@ -30,12 +31,12 @@ export function buildPrePlayTargetAction(card: CardInstance): EffectAction {
     type: 'chooseTarget',
     target: 'choice',
     count: 1,
-    restrictions: card.prePlayTargetSelection!.restrictions,
+    restrictions: resolveCardDefinition(card).prePlayTargetSelection!.restrictions,
   };
 }
 
 export function buildPrePlayRevealAction(card: CardInstance): EffectAction {
-  const selection = card.prePlayRevealSelection!;
+  const selection = resolveCardDefinition(card).prePlayRevealSelection!;
   return {
     type: 'chooseTarget',
     target: 'choice',
@@ -71,7 +72,7 @@ export function quotePrePlayEvent(
   if (!targetCard) return quote;
 
   const extraReduction =
-    card.prePlayTargetSelection?.apCostModifiers?.reduce((total, modifier) => {
+    resolveCardDefinition(card).prePlayTargetSelection?.apCostModifiers?.reduce((total, modifier) => {
       return matchesRestrictions(targetCard, modifier.restrictions, {
         G,
         playerId,
@@ -118,7 +119,7 @@ export function getPrePlayRevealApReduction(
   selectedCardIds: string[],
 ): number {
   return (
-    card.prePlayRevealSelection?.apCostModifiers?.reduce((total, modifier) => {
+    resolveCardDefinition(card).prePlayRevealSelection?.apCostModifiers?.reduce((total, modifier) => {
       const count = resolvePrePlayRevealCountSources(
         G,
         playerId,
@@ -189,7 +190,7 @@ export function canAffordPrePlayRevealEvent(
   candidateIds: string[],
   sourceZone: 'hand' | 'removal' = 'hand',
 ): boolean {
-  const maxSelection = card.prePlayRevealSelection?.maxSelection ?? 16;
+  const maxSelection = resolveCardDefinition(card).prePlayRevealSelection?.maxSelection ?? 16;
   const relevantCandidateIds = rankPrePlayRevealCandidates(G, card, playerId, candidateIds).slice(
     0,
     maxSelection,
@@ -214,7 +215,7 @@ function rankPrePlayRevealCandidates(
   candidateIds: string[],
 ): string[] {
   const selectedSources =
-    card.prePlayRevealSelection?.apCostModifiers
+    resolveCardDefinition(card).prePlayRevealSelection?.apCostModifiers
       ?.flatMap((modifier) => modifier.count.sources)
       .filter(isSelectedPrePlayCardsCountSource) ?? [];
 
@@ -261,6 +262,6 @@ export function getValidPrePlayRevealTargets(
   action: EffectAction,
 ): string[] {
   const targets = getValidTargetsForAction(G, action, playerId, card.gameCardId);
-  if (!card.prePlayRevealSelection?.excludeSource) return targets;
+  if (!resolveCardDefinition(card).prePlayRevealSelection?.excludeSource) return targets;
   return targets.filter((targetId) => targetId !== card.gameCardId);
 }

@@ -1,3 +1,4 @@
+import { optionalCardDefinition, resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import { resolveLineMovementBatch } from '../movement/lineMovementBatch';
 import { beginMainForAction, isOpeningMainWindow } from './mainEntry';
 import { canUseMovementWindow, setTurnPhase } from '../turnPhase';
@@ -92,7 +93,7 @@ export const moves = {
 
     if (
       sourceZone === 'hand' &&
-      card.type !== 'event' &&
+      resolveCardDefinition(card).type !== 'event' &&
       fieldLineNeedsDisplacement(G, field, line, playerId, cardId, 'play')
     ) {
       return openDeferredHandPlayOverflow(G, cardId, playerId, line);
@@ -349,7 +350,7 @@ export function getStepSwapPartners(
   const field = getPlayerField(G, playerId);
   const source = field.frontLine.find((card) => card.gameCardId === cardId);
   if (
-    source?.type !== 'character' ||
+    optionalCardDefinition(source)?.type !== 'character' ||
     !fieldLineNeedsDisplacement(G, field, 'energyLine', playerId, cardId, 'movement') ||
     !canMoveCardBetweenLines(G, playerId, cardId, 'energyLine')
   ) {
@@ -357,7 +358,7 @@ export function getStepSwapPartners(
   }
   return field.energyLine.filter(
     (partner) =>
-      partner.type === 'character' &&
+      resolveCardDefinition(partner).type === 'character' &&
       checkMoveBetweenLines(G, partner, playerId, 'frontLine') &&
       field.frontLine.length <=
         getFrontLineLimitAfterPlacement(G, playerId, partner.gameCardId, cardId),
@@ -514,12 +515,12 @@ export function canStartNormalPlay(
   line: 'energyLine' | 'frontLine',
   sourceZone: 'hand' | 'removal',
 ): boolean {
-  if (card.type !== 'event' || (!card.prePlayRevealSelection && !card.prePlayTargetSelection)) {
+  if (resolveCardDefinition(card).type !== 'event' || (!resolveCardDefinition(card).prePlayRevealSelection && !resolveCardDefinition(card).prePlayTargetSelection)) {
     return validatePlay(G, field, card, playerId, line, sourceZone);
   }
 
   if (!validatePrePlayEventBasePlay(G, field, card, playerId, line, sourceZone)) return false;
-  if (card.prePlayRevealSelection) {
+  if (resolveCardDefinition(card).prePlayRevealSelection) {
     const action = buildPrePlayRevealAction(card);
     const validTargets = getValidPrePlayRevealTargets(G, card, playerId, action);
     return canAffordPrePlayRevealEvent(G, field, card, playerId, validTargets, sourceZone);
@@ -537,13 +538,13 @@ function startPrePlayEventIfNeeded(
   line: 'energyLine' | 'frontLine',
   sourceZone: 'hand' | 'removal',
 ): ResolutionResult | typeof INVALID_MOVE | undefined {
-  if (card.type !== 'event') return undefined;
+  if (resolveCardDefinition(card).type !== 'event') return undefined;
 
-  if (card.prePlayRevealSelection) {
+  if (resolveCardDefinition(card).prePlayRevealSelection) {
     return startPrePlayRevealSelection(G, field, card, playerId, line, sourceZone);
   }
 
-  if (!card.prePlayTargetSelection) return undefined;
+  if (!resolveCardDefinition(card).prePlayTargetSelection) return undefined;
 
   return startPrePlayTargetSelection(G, field, card, playerId, line, sourceZone);
 }
@@ -665,14 +666,14 @@ function canPlayToFrontLine(
   card: CardInstance,
   _playerId: string,
 ): boolean {
-  if (card.type === 'site') {
+  if (resolveCardDefinition(card).type === 'site') {
     return false;
   }
   return !(
-    card.type === 'character' &&
+    resolveCardDefinition(card).type === 'character' &&
     !isCardAbilitiesSuppressed(card, G) &&
     !isCardBaseSuppressed(card, G) &&
-    card.canMoveToFrontLine === false
+    resolveCardDefinition(card).canMoveToFrontLine === false
   );
 }
 
@@ -736,7 +737,7 @@ function resolvePlayStateRestriction(
   line: 'energyLine' | 'frontLine',
   sourceZone: 'hand' | 'removal',
 ): 'active' | 'resting' | undefined | ResolutionResult {
-  const matchingRestriction = card.playRestrictions?.find(
+  const matchingRestriction = resolveCardDefinition(card).playRestrictions?.find(
     (r) =>
       r.playState &&
       (r.zone === 'any' || r.zone === line) &&
@@ -788,7 +789,7 @@ function handlePostPlayCleanup(
 ) {
   if (!pendingInteractive && line === 'frontLine') {
     const playedCard = field.frontLine.find((c) => c.gameCardId === cardId);
-    if (playedCard && playedCard.type === 'event') {
+    if (playedCard && resolveCardDefinition(playedCard).type === 'event') {
       moveCardWithType(G, cardId, 'sidelined', cardId);
     }
   }

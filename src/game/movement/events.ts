@@ -1,3 +1,4 @@
+import { optionalCardDefinition, resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import type { MovedToZoneEvent } from '../../types/gameEvent/movedToZone';
 import type { SidelinedEvent } from '../../types/gameEvent/sidelined';
 import type { GameState } from '../../types/gameState/state';
@@ -18,10 +19,10 @@ export function snapshotCardIdentity(
 ): NonNullable<SidelinedEvent['cardSnapshot']> {
   return {
     cardNumber: card.cardNumber,
-    name: card.name,
+    name: resolveCardDefinition(card).name,
     effectiveName: getEffectiveCardName(G, card, ownerId),
-    aliases: card.aliases ? [...card.aliases] : undefined,
-    type: card.type,
+    aliases: resolveCardDefinition(card).aliases?.slice(),
+    type: resolveCardDefinition(card).type,
   };
 }
 
@@ -54,7 +55,7 @@ export function recordMovedToZoneEvent(
   currentRequiredEnergyBeforeMove?: number,
   hosts?: Pick<MovedToZoneEvent, 'fromHost' | 'toHost'>,
 ) {
-  const cardType = findCardById(G, cardId)?.type;
+  const cardType = optionalCardDefinition(findCardById(G, cardId))?.type;
   const event: MovedToZoneEvent = {
     type: 'movedToZone',
     cardId,

@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameEvent, GameState } from '@core-types';
 import { appendPlayedCard } from '../../../mutators/playedCardHistory';
 import { resolveTurnPhase } from '../../../../turnPhase';
@@ -19,7 +20,7 @@ export function recordRaidPlay(
     cardId: card.gameCardId,
     playerId,
     zone,
-    cardType: card.type,
+    cardType: resolveCardDefinition(card).type,
     isRaid: true,
     handUse,
     originalSourceZone,
@@ -29,11 +30,11 @@ export function recordRaidPlay(
     ...(provenance && { provenance }),
     cardSnapshot: {
       cardNumber: card.cardNumber,
-      name: card.name,
+      name: resolveCardDefinition(card).name,
       effectiveName: getEffectiveCardName(G, card, playerId),
-      aliases: card.aliases,
-      type: card.type,
-      affinities: card.affinities,
+      aliases: resolveCardDefinition(card).aliases,
+      type: resolveCardDefinition(card).type,
+      affinities: resolveCardDefinition(card).affinities,
     },
   });
 }

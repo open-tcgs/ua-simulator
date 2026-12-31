@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { LifeDamageTakenEvent } from '../../../types/gameEvent/lifeDamageTaken';
 import type { GameState } from '../../../types/gameState/state';
 import { getAttacker } from './getAttacker';
@@ -10,7 +11,7 @@ export function getFieldCharacterDamageDealer(
 ): LifeDamageTakenEvent['dealer'] {
   const field = getPlayerField(G, playerId);
   const isDealer = (card: (typeof field.frontLine)[number]) =>
-    card?.gameCardId === cardId && card.type === 'character';
+    card?.gameCardId === cardId && resolveCardDefinition(card).type === 'character';
   if (field.frontLine.some(isDealer) || field.energyLine.some(isDealer)) {
     return { cardId, playerId };
   }

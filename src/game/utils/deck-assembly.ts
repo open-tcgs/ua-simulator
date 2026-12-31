@@ -1,4 +1,5 @@
-import type { CardInstance } from '../../types/card/publicTypes';
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
+import type { CardInstance, Card } from '../../types/card/publicTypes';
 import type { ApCard } from '../../types/card/apCard';
 import { nanoid } from 'nanoid';
 import { isActionPointCard, isApCardNumber } from './card-utils';
@@ -133,7 +134,7 @@ function getOrThrowCard(
   return card;
 }
 
-function createMissingCard(cardNo: string): CardInstance {
+function createMissingCard(cardNo: string): Card {
   return {
     gameCardId: nanoid(),
     cardNumber: cardNo,
@@ -161,14 +162,14 @@ function createApCard(cardNo: string, card?: CardInstance): ApCard {
   if (card) {
     return {
       type: 'AP',
-      name: card.name,
+      name: resolveCardDefinition(card).name,
       rarity: 'AP',
-      effect: card.description || 'Action Point',
+      effect: resolveCardDefinition(card).description || 'Action Point',
       isAvailable: false,
       isUsed: false,
-      imageSrc: card.imageSrc,
+      imageSrc: resolveCardDefinition(card).imageSrc,
       cardNumber: cardNo,
-      series: card.series,
+      series: resolveCardDefinition(card).series,
     };
   }
   return {

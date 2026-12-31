@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from './selectors/cardDefinitionResolver';
 import type { Ctx, Plugin } from 'boardgame.io';
 import { current, isDraft, produce } from 'immer';
 import type { GameState } from '../types/gameState/state';
@@ -58,7 +59,7 @@ function isFlatRaidCandidate(G: GameState, playerId: string, cardId: string) {
   const card =
     field.hand.find((item) => item.gameCardId === cardId) ??
     field.removal.find((item) => item.gameCardId === cardId);
-  return card?.type === 'character' && isPrintedRaidCard(card);
+  return card != null && resolveCardDefinition(card).type === 'character' && isPrintedRaidCard(resolveCardDefinition(card));
 }
 
 function hiddenZonesUnchanged(before: GameState, after: GameState, offer: FlatRaidUndoOffer) {

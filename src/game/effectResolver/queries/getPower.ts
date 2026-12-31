@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, GameState } from '@core-types';
 import { logger } from '@engine/utils';
 import { findCardContainer, type FindCardContainerResults } from './findCardContainer';
@@ -39,7 +40,7 @@ export function getPowerBreakdown(
   turnPlayerId?: string,
 ) {
   const breakdown: PowerBreakdown = {
-    printed: card.power,
+    printed: resolveCardDefinition(card).power,
     resolved: 0,
     selfAura: 0,
     fieldAura: 0,
@@ -56,7 +57,7 @@ function evaluatePower(
   breakdown?: PowerBreakdown,
 ): number {
   const resolved = resolvedBpDelta(G, card);
-  const basePower = (card.power ?? 0) + resolved;
+  const basePower = (resolveCardDefinition(card).power ?? 0) + resolved;
   if (breakdown) breakdown.resolved = resolved;
 
   if (!G) {
@@ -110,7 +111,7 @@ function evaluateFieldPower(
 
 function logSuppression(card: CardInstance, power: number, G?: GameState) {
   if (isCardAbilitiesSuppressed(card, G)) {
-    logger.debug(`[BP] ${card.name} (${card.gameCardId}): Abilities suppressed. BP=${power}`);
+    logger.debug(`[BP] ${resolveCardDefinition(card).name} (${card.gameCardId}): Abilities suppressed. BP=${power}`);
   }
 }
 
@@ -136,7 +137,7 @@ function isEffectiveFieldZone(G: GameState, container: FindCardContainerResults)
 function logPowerAudit(card: CardInstance, base: number, bonus: number, final: number) {
   if (bonus !== 0 || getTemporaryBp(card) > 0) {
     logger.debug(
-      `[BP] ${card.name} (${card.gameCardId}): ${base} (base+temp) + ${bonus} (passives) = ${final}`,
+      `[BP] ${resolveCardDefinition(card).name} (${card.gameCardId}): ${base} (base+temp) + ${bonus} (passives) = ${final}`,
     );
   }
 }

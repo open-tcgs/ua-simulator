@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../src/game/selectors/cardDefinitionResolver';
 import { MAX_MOVE_BYTES } from './contracts';
 import * as decisions from '../decisions/getDecision';
 import { vi, afterEach, describe, expect, it } from 'vitest';
@@ -84,7 +85,7 @@ describe('ScenarioManager', () => {
     });
     const first = initialState.playerField.hand[0];
     const second = initialState.playerTwoField.hand[0];
-    expect(second.name).toBe(first.name);
+    expect(resolveCardDefinition(second).name).toBe(resolveCardDefinition(first).name);
     expect(second.gameCardId).not.toBe(first.gameCardId);
   });
 

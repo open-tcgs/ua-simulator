@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameState } from '@core-types';
 import { isCardAbilitiesSuppressed, isCardBaseSuppressed } from '../../selectors/cardRuntime';
 import { conditionsMet } from './conditions';
@@ -33,8 +34,8 @@ export function canEnterFieldZone(
 ): boolean {
   if (!isFieldLineZone(destinationZone)) return true;
   if (isSuppressedOnOwnerField(G, card, ownerId)) return true;
-  if (card.prohibitedFieldEntryZones?.includes(destinationZone)) return false;
-  const restrictions = card.playRestrictions?.filter(
+  if (resolveCardDefinition(card).prohibitedFieldEntryZones?.includes(destinationZone)) return false;
+  const restrictions = resolveCardDefinition(card).playRestrictions?.filter(
     (rule) =>
       rule.appliesToEffectMovement && (rule.zone === destinationZone || rule.zone === 'any'),
   );

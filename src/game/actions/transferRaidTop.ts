@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import { appendPlayedCard } from '../effectResolver/mutators/playedCardHistory';
 import type { CardInstance, GameState, ZoneChangeCause } from '@core-types';
 import type { TransferRaidTopAction } from '../../types/actions/transferRaidTop';
@@ -117,7 +118,7 @@ function recordTransferHistory(
     cardId: sourceCardId,
     playerId,
     zone: 'frontLine',
-    cardType: completed.type,
+    cardType: resolveCardDefinition(completed).type,
     isRaid: true,
     apCostPaid: 0,
     phase,
@@ -125,11 +126,11 @@ function recordTransferHistory(
     provenance: zoneChangeCause,
     cardSnapshot: {
       cardNumber: completed.cardNumber,
-      name: completed.name,
+      name: resolveCardDefinition(completed).name,
       effectiveName: getEffectiveCardName(G, completed, playerId),
-      aliases: completed.aliases,
-      type: completed.type,
-      affinities: completed.affinities,
+      aliases: resolveCardDefinition(completed).aliases,
+      type: resolveCardDefinition(completed).type,
+      affinities: resolveCardDefinition(completed).affinities,
     },
   });
 }

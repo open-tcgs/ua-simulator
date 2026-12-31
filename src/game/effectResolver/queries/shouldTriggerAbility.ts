@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, CardAbility, GameState } from '@core-types';
 import { TriggerContext } from '../types';
 import { logger } from '@engine/utils';
@@ -18,26 +19,26 @@ export function shouldTriggerAbility(
 ): boolean {
   if (isAbilitySuppressed(card, ability, G, suppressionBasis)) {
     logger.debug(
-      `[TRIGGER] ${card.name} ability ${ability.id} suppressed (suppressed=${isCardAbilitiesSuppressed(card, G)}, passive=${!!ability.passive})`,
+      `[TRIGGER] ${resolveCardDefinition(card).name} ability ${ability.id} suppressed (suppressed=${isCardAbilitiesSuppressed(card, G)}, passive=${!!ability.passive})`,
     );
     return false;
   }
   if (ability.passive) return false;
   if (!matchesSourceCardLock(card, context)) {
     logger.debug(
-      `[TRIGGER] ${card.name} ability ${ability.id} skipped - sourceCardId lock mismatch`,
+      `[TRIGGER] ${resolveCardDefinition(card).name} ability ${ability.id} skipped - sourceCardId lock mismatch`,
     );
     return false;
   }
   if (!matchesTriggeringCardCondition(card, ability, context)) {
     logger.debug(
-      `[TRIGGER] ${card.name} ability ${ability.id} skipped - triggering card condition mismatch (source=${getGameCardId(card)}, triggering=${context.triggeringCardId})`,
+      `[TRIGGER] ${resolveCardDefinition(card).name} ability ${ability.id} skipped - triggering card condition mismatch (source=${getGameCardId(card)}, triggering=${context.triggeringCardId})`,
     );
     return false;
   }
   if (!matchesSidelinedOrigin(ability, context)) {
     logger.debug(
-      `[TRIGGER] ${card.name} ability ${ability.id} skipped - onSidelined does not allow previous zone ${context.previousZone}`,
+      `[TRIGGER] ${resolveCardDefinition(card).name} ability ${ability.id} skipped - onSidelined does not allow previous zone ${context.previousZone}`,
     );
     return false;
   }

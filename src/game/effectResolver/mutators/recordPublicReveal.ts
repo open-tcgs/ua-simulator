@@ -1,4 +1,4 @@
-import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
+import { resolveCardDefinition,  getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
 import { AbilityTiming, CardInstanceId, GameState } from '@core-types';
 import type { CardInstance } from '../../../types/card';
 import type { RevealCardSnapshot, RevealEvent } from '../../../types/gameEvent/reveal';
@@ -33,18 +33,18 @@ function createRevealCardSnapshot(
 ): RevealCardSnapshot {
   return {
     cardNumber: card.cardNumber,
-    name: card.name,
+    name: resolveCardDefinition(card).name,
     effectiveName: getEffectiveCardName(G, card, playerId),
-    baseBp: card.power ?? undefined,
-    effectiveBp: typeof card.power === 'number' ? getPower(card, G, playerId) : undefined,
-    baseRequiredEnergy: card.requiredEnergy,
+    baseBp: resolveCardDefinition(card).power ?? undefined,
+    effectiveBp: typeof resolveCardDefinition(card).power === 'number' ? getPower(card, G, playerId) : undefined,
+    baseRequiredEnergy: resolveCardDefinition(card).requiredEnergy,
     effectiveRequiredEnergy: getEffectiveRequiredEnergy(G, card, playerId),
-    apCost: card.apCost,
-    type: card.type,
-    color: card.color,
-    intrinsicColorIdentity: card.intrinsicColorIdentity,
-    affinities: card.affinities,
-    ...getPrintedRaidSnapshot(card),
+    apCost: resolveCardDefinition(card).apCost,
+    type: resolveCardDefinition(card).type,
+    color: resolveCardDefinition(card).color,
+    intrinsicColorIdentity: resolveCardDefinition(card).intrinsicColorIdentity,
+    affinities: resolveCardDefinition(card).affinities,
+    ...getPrintedRaidSnapshot(resolveCardDefinition(card)),
   };
 }
 
@@ -56,7 +56,7 @@ function buildDeckWindowMetadata(
   return {
     lookId: deckWindow.lookId,
     ...(deckWindow.randomChooserId ? { randomChooserId: deckWindow.randomChooserId } : {}),
-    card: { cardNumber: card.cardNumber, name: card.name, imageSrc: card.imageSrc },
+    card: { cardNumber: card.cardNumber, name: resolveCardDefinition(card).name, imageSrc: resolveCardDefinition(card).imageSrc },
   };
 }
 

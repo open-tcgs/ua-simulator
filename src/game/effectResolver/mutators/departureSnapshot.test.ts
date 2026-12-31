@@ -1,3 +1,6 @@
+import { createNativeInstance } from '../../../types/card/nativeInstance';
+import { withCardDefinitions } from '../../selectors/cardDefinitionResolver';
+import { copyBaseAbilitiesHandler } from '../../actions/copyBaseAbilities';
 import { describe, expect, it } from 'vitest';
 import { produce } from 'immer';
 import { createTestAbility, createTestCard, createTestGameState } from '../../test/factories';
@@ -19,6 +22,55 @@ function departingTop() {
 }
 
 describe('committed movement departure provenance', () => {
+  it('resolves a detached native base from the captured stack after serialization', () => {
+    const G = createTestGameState();
+    const printedTop = { ...departingTop(), cardNumber: 'TOP' };
+    const printedBase = createTestCard({
+      cardNumber: 'BASE',
+      abilities: [
+        createTestAbility({
+          id: 'play',
+          timing: 'onPlayed',
+          actions: [{ type: 'draw', count: 2 }],
+        }),
+      ],
+    });
+    const top = createNativeInstance(printedTop, 'departed-top');
+    top.cardsUnder = [createNativeInstance(printedBase, 'direct-base')];
+    G.playerField.frontLine = [top];
+    const lookup = (key: string) =>
+      key === 'TOP' ? printedTop : key === 'BASE' ? printedBase : undefined;
+    withCardDefinitions(lookup, () => moveCard(G, top.gameCardId, 'sidelined'));
+    const restored: typeof G = JSON.parse(JSON.stringify(G));
+    const context = restored.pendingAbilities[0]?.context;
+    const previous = context?.triggeringCardPreviousState;
+    expect(previous?.raidBaseCardId).toBe('direct-base');
+    expect(previous).not.toHaveProperty('raidBaseAbilities');
+    expect(previous?.cardsUnder?.[0]).not.toHaveProperty('abilities');
+    const count = withCardDefinitions(lookup, () =>
+      copyBaseAbilitiesHandler(
+        restored,
+        {
+          type: 'copyBaseAbilities',
+          target: 'self',
+          source: 'triggeringRaidBase',
+          activation: 'chooseOne',
+          abilityTimings: ['onPlayed'],
+        },
+        top.gameCardId,
+        '0',
+        0,
+        { sourceTiming: 'onSidelined', triggerContext: context },
+      ),
+    );
+    expect(count).toBe(1);
+    expect(
+      restored.pendingAbilities.some(({ ability }) =>
+        ability.choices?.some((choice) => choice.id === 'play-direct-base'),
+      ),
+    ).toBe(true);
+  });
+
   it('captures the exact direct base independently of public layers and private attachments', () => {
     const G = createTestGameState();
     const ability = createTestAbility({

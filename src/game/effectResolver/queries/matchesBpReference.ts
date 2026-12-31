@@ -1,3 +1,5 @@
+import { printedSnapshotFields } from '../../../types/card/legacyCompatibility';
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, CardRestrictions, GameState } from '@core-types';
 import type { SavedBpReference } from '../../../types/gameState/resolution/bpReference';
 import { matchesRestrictions } from './matchesRestrictions';
@@ -24,9 +26,12 @@ export function matchesBpReference(
   delete ordinary.zones;
   delete ordinary.targetField;
   delete ordinary.anyOf;
+  const definition = resolveCardDefinition(card);
   const snapshot = {
+    ...printedSnapshotFields(definition),
     ...card,
-    type: reference.effectiveType ?? card.type,
+    cardsUnder: card.cardsUnder,
+    type: reference.effectiveType ?? definition.type,
     power: reference.resolvedBp,
     tempBP: 0,
   };

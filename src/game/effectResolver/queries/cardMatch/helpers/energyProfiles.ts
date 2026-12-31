@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { getGameCardId } from '../../../../selectors/cardRuntime';
 import { findCardContainer } from '../../findCardContainer';
@@ -29,13 +30,13 @@ export function getActiveRequiredEnergyProfiles(
       ? effectiveEnergy
       : G && playerId
         ? getEffectiveRequiredEnergy(G, card, playerId)
-        : card.requiredEnergy;
+        : resolveCardDefinition(card).requiredEnergy;
   const profiles: RequiredEnergyProfile[] = getEffectiveCardColors(card).map((color) => ({
     requiredEnergy: printedRequiredEnergy,
     color,
   }));
 
-  for (const alternate of card.alternateRequiredEnergy ?? []) {
+  for (const alternate of resolveCardDefinition(card).alternateRequiredEnergy ?? []) {
     if (
       alternate.zones === 'all' ||
       (alternate.zones.includes('deck') && G && isCardInDeckRequirementZone(G, card))

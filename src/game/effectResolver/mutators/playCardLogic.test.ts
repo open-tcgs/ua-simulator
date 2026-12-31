@@ -1,3 +1,6 @@
+import { embeddedTestCard } from '../../test/factories';
+import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
+import { optionalCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestAbility, createTestCard, createTestGameState } from '../../test/factories';
 import { playCardLogic } from './playCardLogic';
@@ -44,7 +47,7 @@ function expectRevealedPlayOutcome(
     vi.mocked(triggerAbilities).mock.calls.filter(([, timing]) => timing === 'onPlayed'),
   ).toHaveLength(Number(success));
   if (success) {
-    const destination = card.type === 'event' ? G.playerField.sidelined : G.playerField.frontLine;
+    const destination = embeddedTestCard(card).type === 'event' ? G.playerField.sidelined : G.playerField.frontLine;
     expect(destination).toContainEqual(owners[0]);
     expect(plays[0]).toMatchObject({
       cardId: card.gameCardId,
@@ -506,7 +509,7 @@ describe('playCardLogic', () => {
       }),
     );
     const delayedEffect = G.fieldEffects.find((effect) => effect.type === 'delayedAbility');
-    expect(delayedEffect?.sourceCard.abilities.map((ability) => ability.id)).toEqual([
+    expect(getPrintedAbilities(delayedEffect?.sourceCard).map((ability) => ability.id)).toEqual([
       delayedAbility.id,
     ]);
   });
@@ -712,7 +715,7 @@ describe('playCardLogic', () => {
       }),
     );
     expect(
-      G.playerField.frontLine.find((card) => card.gameCardId === target.gameCardId)?.type,
+      optionalCardDefinition(G.playerField.frontLine.find((card) => card.gameCardId === target.gameCardId))?.type,
     ).toBe('character');
 
     G.playerField.frontLine = G.playerField.frontLine.filter(

@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/builders';
 import { describe, it, expect } from 'vitest';
 import { GameTestDriver, createTestCard } from '../test';
 import { CardAbilitySchema } from '../../types/actions/schemas';
@@ -74,7 +75,7 @@ function board(options: Setup = {}) {
     top,
     applyRaid(createTestCard({ gameCardId: 'step' }), createTestCard({ gameCardId: 'base' })),
   );
-  d.addCard(plain ? top : stack, { id: 'top', zone: 'frontLine', player });
+  d.addCard(plain ? top : embeddedTestCard(stack), { id: 'top', zone: 'frontLine', player });
   d.addCard(createTestCard({ name: 'Jo', affinities }), {
     id: 'other',
     zone: 'energyLine',

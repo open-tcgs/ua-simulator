@@ -1,3 +1,4 @@
+import { createTestCard, embeddedTestCard } from '../test/factories';
 import { describe, it, expect } from 'vitest';
 import { sharedMoves } from './sharedMoves';
 import { createTestGameState, createTestCtx, createTestEvents } from '../test/factories';
@@ -51,7 +52,7 @@ describe('forceEndTurn Move', () => {
   it('should open a mandatory hand-limit resolution if hand size > 8', () => {
     const { gameState, ctx, events } = setupTest();
     gameState.playerField.hand = Array.from({ length: 9 }, (_, index) => ({
-      ...gameState.playerField.deck[0],
+      ...embeddedTestCard(gameState.playerField.deck[0]),
       gameCardId: `hand-${index}`,
     }));
 
@@ -71,8 +72,8 @@ describe('forceEndTurn Move', () => {
     const { gameState, ctx, events } = setupTest();
     // Add a card that has an onTurnEnd ability
     gameState.playerField.frontLine = [
-      {
-        ...gameState.playerField.deck[0],
+      createTestCard({
+        ...embeddedTestCard(gameState.playerField.deck[0]),
         abilities: [
           {
             id: 'test-ability',
@@ -81,7 +82,7 @@ describe('forceEndTurn Move', () => {
             actions: [{ type: 'draw', count: 1 }],
           },
         ],
-      },
+      }),
     ];
 
     sharedMoves.forceEndTurn({ G: gameState, ctx, events }, '0');
@@ -95,7 +96,7 @@ describe('forceEndTurn Move', () => {
 
   it('releases a target-owned rest lock only when that target owner ends their attack phase', () => {
     const { gameState, ctx, events } = setupTest();
-    const removedSource = { ...gameState.playerField.deck[0], gameCardId: 'fixtureFQ-removed' };
+    const removedSource = { ...embeddedTestCard(gameState.playerField.deck[0]), gameCardId: 'fixtureFQ-removed' };
     const lockedTarget = {
       ...gameState.playerTwoField.deck[0],
       gameCardId: 'opponent-energy-lock',
@@ -133,8 +134,8 @@ describe('forceEndTurn Move', () => {
 
     // Add a card with an OPTIONAL onTurnEnd ability (to force a pause in resolveAbilities)
     gameState.playerField.frontLine = [
-      {
-        ...gameState.playerField.deck[0],
+      createTestCard({
+        ...embeddedTestCard(gameState.playerField.deck[0]),
         abilities: [
           {
             id: 'optional-end',
@@ -143,7 +144,7 @@ describe('forceEndTurn Move', () => {
             actions: [{ type: 'draw', targetPlayer: 'self', count: 1 }],
           },
         ],
-      },
+      }),
     ];
 
     // 1. Trigger the ability

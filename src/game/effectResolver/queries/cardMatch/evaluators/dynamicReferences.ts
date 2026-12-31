@@ -1,3 +1,4 @@
+import { getCardProperty, resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { findCardById } from '../../findCardById';
 import { anyRequiredEnergyProfileMatches, hasEffectiveEnergyRestriction } from '../helpers/energyProfiles';
@@ -33,11 +34,11 @@ export function checkEffectiveRequiredEnergy(
   if (!hasEffectiveEnergyRestriction(r)) return true;
 
   const { G, playerId, sourceCardId } = context;
-  if (card.alternateRequiredEnergy?.some((profile) => profile.zones === 'all')) {
+  if (resolveCardDefinition(card).alternateRequiredEnergy?.some((profile) => profile.zones === 'all')) {
     return matchesEffectiveProfile(card, r, G, playerId, sourceCardId);
   }
   const energy =
-    G && playerId ? getEffectiveRequiredEnergy(G, card, playerId) : card.requiredEnergy;
+    G && playerId ? getEffectiveRequiredEnergy(G, card, playerId) : resolveCardDefinition(card).requiredEnergy;
   const max = getEffectiveRequiredEnergyMax(r, G, playerId, sourceCardId);
 
   if (r.effectiveRequiredEnergyMin !== undefined && energy < r.effectiveRequiredEnergyMin) {
@@ -105,8 +106,8 @@ export function checkSavedScalarRequiredEnergy(
     return false;
   }
 
-  if (card.requiredEnergy !== scalar) {
-    logMatchFail(card, `matchesSavedScalarRequiredEnergy (${card.requiredEnergy} !== ${scalar})`);
+  if (resolveCardDefinition(card).requiredEnergy !== scalar) {
+    logMatchFail(card, `matchesSavedScalarRequiredEnergy (${resolveCardDefinition(card).requiredEnergy} !== ${scalar})`);
     return false;
   }
 
@@ -217,14 +218,14 @@ export function chosenCardPropertyMatches(
   if (property === 'name') {
     const cardName = context.G
       ? getEffectiveCardName(context.G, card, context.cardOwnerId)
-      : card.name;
+      : resolveCardDefinition(card).name;
     const referenceName = context.G
       ? getEffectiveCardName(context.G, referenceCard)
-      : referenceCard.name;
+      : resolveCardDefinition(referenceCard).name;
     return cardName === referenceName;
   }
   if (property === 'requiredEnergy') {
-    return card.requiredEnergy === referenceCard.requiredEnergy;
+    return resolveCardDefinition(card).requiredEnergy === resolveCardDefinition(referenceCard).requiredEnergy;
   }
   if (property === 'cardNumber') {
     return (
@@ -267,8 +268,8 @@ export function getComparableAttributeValue(
   card: CardInstance,
   attribute: NonNullable<CardRestrictions['matchesLastMovedCardAnyOf']>[number],
 ): number | undefined {
-  if (attribute === 'requiredEnergy') return card.requiredEnergy;
-  return card.power ?? undefined;
+  if (attribute === 'requiredEnergy') return resolveCardDefinition(card).requiredEnergy;
+  return resolveCardDefinition(card).power ?? undefined;
 }
 
 export function checkUniquePropertyRestrictions(
@@ -278,12 +279,12 @@ export function checkUniquePropertyRestrictions(
   chosenTargets?: string[],
 ): boolean {
   if (r.uniqueProperty && G && chosenTargets) {
-    const prop = r.uniqueProperty as keyof CardInstance;
+    const prop = r.uniqueProperty;
     const chosenCards = chosenTargets
       .map((id) => findCardById(G, id))
       .filter(Boolean) as CardInstance[];
-    const propValue = card[prop];
-    if (chosenCards.some((c) => c[prop] === propValue)) return false;
+    const propValue = getCardProperty(card, prop);
+    if (chosenCards.some((c) => getCardProperty(c, prop) === propValue)) return false;
   }
   return true;
 }

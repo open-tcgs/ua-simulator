@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import { AbilityTiming, CardAbility, CardInstance, GameState } from '@core-types';
 import { getPlayerField, getValidTargetsForAction, hasRaidTargets } from '../../queries';
 import { isRaidPrerequisitesMet } from '../../queries/checkRaidPrerequisites';
@@ -112,8 +113,8 @@ function hasTriggerRaidTargetReplacement(
   return [...field.frontLine, ...field.energyLine].some(
     (targetCard) =>
       !targetCard.isRaided &&
-      (targetCard.raidTargets?.length ?? 0) === 0 &&
-      (targetCard.raidTargetRestrictions?.length ?? 0) === 0 &&
+      (resolveCardDefinition(targetCard).raidTargets?.length ?? 0) === 0 &&
+      (resolveCardDefinition(targetCard).raidTargetRestrictions?.length ?? 0) === 0 &&
       hasGrantedRaidTargetAbility(targetCard, raidCard, { G, playerId, timing: 'onTrigger' }),
   );
 }

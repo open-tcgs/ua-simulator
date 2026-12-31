@@ -1,3 +1,4 @@
+import { optionalCardDefinition } from './selectors/cardDefinitionResolver';
 import { describe, expect, it } from 'vitest';
 import { createGame, redactPrivateDeckWindowState } from './createGame';
 import { redactOrderedDecks } from './privateLookView';
@@ -348,7 +349,7 @@ describe('private deck windows', () => {
       );
       G.playerTwoField.deck = cards;
 
-      const assertProtected = (order: typeof cards) => {
+      const assertProtected = (order: typeof G.playerTwoField.deck) => {
         expectOpponentDeckProtected(
           G,
           order.map((card) => card.gameCardId),
@@ -391,7 +392,7 @@ describe('private deck windows', () => {
       for (const viewer of ['0', null]) {
         const view = project(G, viewer);
         expect(view.playerTwoField.hand).toHaveLength(hand.length);
-        expect(view.playerTwoField.hand.at(-1)?.name).toBe('Face-down card');
+        expect(optionalCardDefinition(view.playerTwoField.hand.at(-1))?.name).toBe('Face-down card');
         expect(JSON.stringify(view)).not.toContain('private-top');
       }
     }

@@ -1,3 +1,4 @@
+import { optionalCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardAbility, EffectAction } from '../../../types/actions/publicTypes';
 import type { GameState } from '../../../types/gameState/state';
 import type { ZoneChangeCause } from '../../../types/primitives/zoneChangeCause';
@@ -67,8 +68,8 @@ function matchesSpecificCause(
   sourceCard: CardInstance | null | undefined,
 ): boolean {
   if (expected === 'opponentEffect' || expected === 'opponentAbility') return true;
-  if (expected === 'opponentCharacter') return sourceCard?.type === 'character';
-  if (expected === 'opponentEvent') return sourceCard?.type === 'event';
+  if (expected === 'opponentCharacter') return optionalCardDefinition(sourceCard)?.type === 'character';
+  if (expected === 'opponentEvent') return optionalCardDefinition(sourceCard)?.type === 'event';
   return false;
 }
 

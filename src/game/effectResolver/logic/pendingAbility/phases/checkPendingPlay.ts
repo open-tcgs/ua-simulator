@@ -1,3 +1,4 @@
+import { optionalCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { GameState } from '@core-types';
 import { ResolutionResult } from '../../../types';
 import {
@@ -28,7 +29,7 @@ function getPendingEventCardId(G: GameState): string | undefined {
   const cardId = G.pendingPlayCard?.cardId;
   if (!cardId) return undefined;
   const pendingCard = findCardById(G, cardId);
-  return pendingCard?.type === 'event' ? cardId : undefined;
+  return optionalCardDefinition(pendingCard)?.type === 'event' ? cardId : undefined;
 }
 
 function resolvePendingEventSourceZone(G: GameState, cardId: string): string {

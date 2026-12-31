@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import { cardStorage } from './cardStorage';
 import type { Field } from '../../types/gameState/field';
 import type { GameState } from '../../types/gameState/state';
@@ -38,7 +39,7 @@ export function handLimitSourceId(playerId: string): string {
 export function discardHandToLimit(field: Field, maxHandSize: number): void {
   while (field.hand.length > maxHandSize) {
     const discarded = cardStorage.remove(field.hand, -1)[0]!;
-    cardStorage.insert(field[discarded.limitOverflowDestination ?? 'removal'], [
+    cardStorage.insert(field[resolveCardDefinition(discarded).limitOverflowDestination ?? 'removal'], [
       setCardVisibilityPublic(discarded),
     ]);
   }

@@ -1,3 +1,4 @@
+import { getPrintedAbilities, resolveCardDefinition } from '../../src/game/selectors/cardDefinitionResolver';
 import { canStartNormalPlay } from '../../src/game/moves/main';
 import { getNormalPlayOrigin } from '../../src/game/effectResolver/queries/normalPlayOrigin';
 import { isPrivateHandPick } from '../../src/game/privateHandView';
@@ -6,7 +7,7 @@ import { getAllAbilities } from '../../src/game/selectors/cardRuntime';
 import type { Ctx } from 'boardgame.io';
 import type {
   ActiveResolution,
-  Card,
+  CardInstance as Card,
   CardsUnder,
   CombatResolutionPhase,
   Field,
@@ -142,7 +143,7 @@ function summarizeUnderCards(
     return {
       gameCardId: card.gameCardId,
       cardNumber: card.cardNumber,
-      name: card.name,
+      name: resolveCardDefinition(card).name,
       visibility: card.visibility ?? 'public',
       cardsUnder,
     };
@@ -155,16 +156,16 @@ function summarizeCard(
   ownerId: ScenarioPlayerId,
   viewer: ScenarioViewer,
 ): CardSummary {
-  const bp = card.type === 'character' ? getPower(card, G, ownerId) : (card.power ?? null);
+  const bp = resolveCardDefinition(card).type === 'character' ? getPower(card, G, ownerId) : (resolveCardDefinition(card).power ?? null);
   return {
     gameCardId: card.gameCardId,
     cardNumber: card.cardNumber,
-    name: card.name,
-    type: card.type,
-    color: card.color,
+    name: resolveCardDefinition(card).name,
+    type: resolveCardDefinition(card).type,
+    color: resolveCardDefinition(card).color,
     bp,
-    requiredEnergy: card.requiredEnergy ?? 0,
-    apCost: card.apCost ?? 0,
+    requiredEnergy: resolveCardDefinition(card).requiredEnergy ?? 0,
+    apCost: resolveCardDefinition(card).apCost ?? 0,
     restForDuration: card.restForDuration ?? 0,
     isRaided: Boolean(card.isRaided),
     visibility: card.visibility ?? 'public',
@@ -238,7 +239,7 @@ function isEligibleAttacker(
   playerId: string,
   zone: 'frontLine' | 'energyLine',
 ): boolean {
-  if (card.type !== 'character' || !isLegalAttacker(G, card, playerId)) return false;
+  if (resolveCardDefinition(card).type !== 'character' || !isLegalAttacker(G, card, playerId)) return false;
   if (zone === 'energyLine' && !hasGrantedKeyword(card, 'attackFromEnergyLine', G, playerId))
     return false;
   return !hasTemporaryCannotAttackEffect(G, card, playerId);
@@ -266,7 +267,7 @@ function listLegalAttackers(G: GameState, playerId: string) {
 }
 
 function findValidRaidBases(G: GameState, field: Field, playerId: string, card: Card): string[] {
-  if (!card.keywords?.raid) return [];
+  if (!resolveCardDefinition(card).keywords?.raid) return [];
   return hasRaidTargets(field, card, { G, playerId })
     .filter((base) => {
       const targetZone = field.frontLine.includes(base) ? 'frontLine' : 'energyLine';
@@ -364,7 +365,7 @@ function listLegalEndOfCombatAbilities(G: GameState, ctx: Ctx, playerId: string)
   const field = getPlayerField(G, playerId);
   const out: Array<{ cardId: string; abilityId: string }> = [];
   for (const card of [...field.frontLine, ...field.energyLine]) {
-    for (const ability of card.abilities ?? []) {
+    for (const ability of getPrintedAbilities(card)) {
       if (canActivateEndOfCombatAbility(G, ctx, card.gameCardId, playerId, ability.id)) {
         out.push({ cardId: card.gameCardId, abilityId: ability.id });
       }
@@ -594,9 +595,9 @@ function mapDeckWindowMeta(
     cards: deckWindow.cards.map((c) => ({
       gameCardId: c.gameCardId,
       cardNumber: c.cardNumber,
-      name: c.name,
-      type: c.type,
-      power: c.power ?? null,
+      name: resolveCardDefinition(c).name,
+      type: resolveCardDefinition(c).type,
+      power: resolveCardDefinition(c).power ?? null,
     })),
     remainingCardIds: deckWindow.remainingCardIds,
     selectedCardIds: deckWindow.selectedCardIds,

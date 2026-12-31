@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardCondition, CardInstance, GameState } from '@core-types';
 import { matchesAffinity, matchesName } from '@engine/utils';
 import { compare } from '../compare';
@@ -42,14 +43,14 @@ export function matchesCardExistsCondition(
 ): boolean {
   if (
     condition.targetCardName &&
-    !matchesName(card, condition.targetCardName, {
+    !matchesName(resolveCardDefinition(card), condition.targetCardName, {
       effectiveName: getEffectiveCardName(context.G, card, context.playerId),
     })
   ) {
     return false;
   }
 
-  if (condition.targetAffinity && !matchesAffinity(card.affinities, condition.targetAffinity)) {
+  if (condition.targetAffinity && !matchesAffinity(resolveCardDefinition(card).affinities, condition.targetAffinity)) {
     return false;
   }
 
@@ -99,13 +100,13 @@ function getComparablePropertyValue(
 ): number {
   switch (condition.checkProperty) {
     case 'requiredEnergy':
-      return card.requiredEnergy ?? 0;
+      return resolveCardDefinition(card).requiredEnergy ?? 0;
     case 'effectiveRequiredEnergy':
       return getEffectiveRequiredEnergy(context.G, card, context.playerId);
     case 'power':
     case undefined:
-      return card.power ?? 0;
+      return resolveCardDefinition(card).power ?? 0;
     default:
-      return card.power ?? 0;
+      return resolveCardDefinition(card).power ?? 0;
   }
 }

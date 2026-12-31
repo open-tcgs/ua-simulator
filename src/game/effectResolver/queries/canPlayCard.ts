@@ -1,4 +1,4 @@
-import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
+import { resolveCardDefinition,  getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, Field, GameState } from '@core-types';
 import { logger } from '@engine/utils';
 import { getEffectivePlayCost, type PlayCostResult } from './getEffectivePlayCost';
@@ -48,12 +48,12 @@ function validatePlayResources(
 
   if (!apCostMet) {
     logger.debug(
-      `[REJECT] ${card.name} (${card.gameCardId}): Insufficient AP (Cost: ${apCost}, Available: ${field.apAvailable})`,
+      `[REJECT] ${resolveCardDefinition(card).name} (${card.gameCardId}): Insufficient AP (Cost: ${apCost}, Available: ${field.apAvailable})`,
     );
   }
   if (!energyCostMet) {
     logger.debug(
-      `[REJECT] ${card.name} (${card.gameCardId}): Insufficient matching energy (Player: ${playerId}, Required: ${energyCost} ${card.color})`,
+      `[REJECT] ${resolveCardDefinition(card).name} (${card.gameCardId}): Insufficient matching energy (Player: ${playerId}, Required: ${energyCost} ${resolveCardDefinition(card).color})`,
     );
   }
   return apCostMet && energyCostMet;
@@ -83,7 +83,7 @@ function isHandPlayPrevented(
       (effect) =>
         effect.type === 'playRestriction' &&
         effect.playerId === playerId &&
-        (!effect.cardType || effect.cardType === card.type),
+        (!effect.cardType || effect.cardType === resolveCardDefinition(card).type),
     )
   );
 }
@@ -94,7 +94,7 @@ function isNamedEventUsePrevented(
   playerId: string,
   sourceZone?: string,
 ): boolean {
-  if ((sourceZone !== 'hand' && sourceZone !== 'removal') || card.type !== 'event') {
+  if ((sourceZone !== 'hand' && sourceZone !== 'removal') || resolveCardDefinition(card).type !== 'event') {
     return false;
   }
 
@@ -112,7 +112,7 @@ function canAffordEventUseCosts(
   playerId: string,
   sourceZone?: string,
 ): boolean {
-  if ((sourceZone !== 'hand' && sourceZone !== 'removal') || card.type !== 'event') return true;
+  if ((sourceZone !== 'hand' && sourceZone !== 'removal') || resolveCardDefinition(card).type !== 'event') return true;
 
   return getPrintedAbilities(card)
     .filter((ability) => ability.timing === 'onPlayed' && ability.cost?.restTarget)
@@ -127,7 +127,7 @@ function hasRequiredEventTargets(
   ignoreAp: boolean,
   sourceZone: string | undefined,
 ): boolean {
-  if (card.type !== 'event') return true;
+  if (resolveCardDefinition(card).type !== 'event') return true;
   const context = {
     playerId,
     turnPlayerId: G.activeResolution?.turnPlayerId ?? playerId,
@@ -158,19 +158,19 @@ function isPlayPermittedByPreconditions(
   sourceZone?: string,
 ): boolean {
   if (isHandPlayPrevented(G, card, playerId, sourceZone)) {
-    logger.debug(`[REJECT] ${card.name} (${card.gameCardId}): Hand plays are prevented this turn`);
+    logger.debug(`[REJECT] ${resolveCardDefinition(card).name} (${card.gameCardId}): Hand plays are prevented this turn`);
     return false;
   }
 
   if (isNamedEventUsePrevented(G, card, playerId, sourceZone)) {
     logger.debug(
-      `[REJECT] ${card.name} (${card.gameCardId}): Named event use already consumed this turn`,
+      `[REJECT] ${resolveCardDefinition(card).name} (${card.gameCardId}): Named event use already consumed this turn`,
     );
     return false;
   }
 
   if (!canAffordEventUseCosts(G, card, playerId, sourceZone)) {
-    logger.debug(`[REJECT] ${card.name} (${card.gameCardId}): Event use cost is not affordable`);
+    logger.debug(`[REJECT] ${resolveCardDefinition(card).name} (${card.gameCardId}): Event use cost is not affordable`);
     return false;
   }
 
@@ -183,13 +183,13 @@ function checkRaidPrerequisites(
   playerId: string,
   overrides?: CostOverrides,
 ): boolean {
-  if (!overrides?.playAsRaid || !card.keywords?.raid?.raidPrerequisites?.length) {
+  if (!overrides?.playAsRaid || !resolveCardDefinition(card).keywords?.raid?.raidPrerequisites?.length) {
     return true;
   }
 
   const prereqsMet = isRaidPrerequisitesMet(G, card, playerId);
   if (!prereqsMet) {
-    logger.debug(`[REJECT] ${card.name} (${card.gameCardId}): Raid prerequisites not met`);
+    logger.debug(`[REJECT] ${resolveCardDefinition(card).name} (${card.gameCardId}): Raid prerequisites not met`);
   }
   return prereqsMet;
 }
@@ -269,7 +269,7 @@ export const canPlayCard = (
 
   const restrictionsMet = checkPlayRestrictions(G, card, playerId, 'any', overrides);
   if (!restrictionsMet) {
-    logger.debug(`[REJECT] ${card.name} (${card.gameCardId}): Play restrictions not met`);
+    logger.debug(`[REJECT] ${resolveCardDefinition(card).name} (${card.gameCardId}): Play restrictions not met`);
     return false;
   }
 

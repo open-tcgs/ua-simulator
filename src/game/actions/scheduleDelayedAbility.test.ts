@@ -1,3 +1,4 @@
+import { getPrintedAbilities } from '../selectors/cardDefinitionResolver';
 import { describe, expect, it } from 'vitest';
 import { createTestCard, createTestGameState } from '../test/factories';
 import { executeActions } from '../effectResolver/execute';
@@ -60,7 +61,7 @@ describe('scheduleDelayedAbility', () => {
     expect(
       collectTriggerCandidates(G, 'onTurnStart', { playerId: '1' })
         .filter((candidate) => candidate.delayedAbilityEffect)
-        .map((candidate) => candidate.card.abilities.map((ability) => ability.id)),
+        .map((candidate) => getPrintedAbilities(candidate.card).map((ability) => ability.id)),
     ).toEqual([['scheduled-sideline-and-move']]);
     triggerAbilities(G, 'onTurnStart', { playerId: '1' });
     expect(G.fieldEffects.filter((effect) => effect.type === 'delayedAbility')).toHaveLength(0);

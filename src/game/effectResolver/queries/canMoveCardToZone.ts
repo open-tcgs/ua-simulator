@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameState, ZoneChangeCause } from '@core-types';
 import { canEnterFieldZone } from './canEnterFieldZone';
 import { isImmobileLineMovement } from './isImmobileLineMovement';
@@ -12,7 +13,7 @@ export function canMoveCardToZone(
   cause?: ZoneChangeCause,
 ): boolean {
   return (
-    !(card.type === 'site' && destination === 'frontLine') &&
+    !(resolveCardDefinition(card).type === 'site' && destination === 'frontLine') &&
     canEnterFieldZone(G, card, source.playerId, destination) &&
     !isImmobileLineMovement(G, card, destination, cause) &&
     (!cause || !isMovementRestricted(G, card, source.playerId, destination, cause, source.zone))

@@ -1,6 +1,8 @@
+import type { CardDefinition } from '../../types/card/publicTypes';
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import { hasEffectiveKeyword } from '../effectResolver/queries/cardKeywords';
 import type { AbilityTiming } from '../../types/abilities/timing';
-import type { Card } from '../../types/card/publicTypes';
+import type { CardInstance as Card } from '../../types/card/publicTypes';
 import type { GameState } from '../../types/gameState/state';
 import type {
   CardAbility,
@@ -20,11 +22,17 @@ import {
 import type { RevealCardSnapshot } from '../../types/gameEvent/reveal';
 
 type RaidSourceLike = Pick<
-  Card,
+  CardDefinition,
   'raidTargets' | 'steppedRaidTargets' | 'raidTargetRestrictions' | 'keywords'
 > & {
   name?: string;
 };
+
+type RaidSource = RaidSourceLike | Card;
+
+function printedSource(source: RaidSource): RaidSourceLike {
+  return 'gameCardId' in source ? resolveCardDefinition(source) : source;
+}
 
 type RaidNameContext = {
   G?: GameState;
@@ -88,7 +96,7 @@ export function getPrintedRaidSnapshot(
  * @returns true if the card matches any of the raid targets
  */
 export function isRaidTargetMatch(
-  raidSource: RaidSourceLike | undefined,
+  raidSource: RaidSource | undefined,
   targetCard: Card,
   context?: RaidNameContext,
 ): boolean {
@@ -97,17 +105,18 @@ export function isRaidTargetMatch(
 }
 
 function matchesEligibleRaidTarget(
-  raidSource: RaidSourceLike,
+  raidSource: RaidSource,
   targetCard: Card,
   context?: RaidNameContext,
 ) {
-  const printed = getPrintedRaidKeyword(raidSource);
-  const stepped = raidSource.steppedRaidTargets ?? printed?.steppedRaidTargets ?? [];
+  const definition = printedSource(raidSource);
+  const printed = getPrintedRaidKeyword(definition);
+  const stepped = definition.steppedRaidTargets ?? printed?.steppedRaidTargets ?? [];
   if (targetCard.isRaided) {
     return matchesSteppedTarget(targetCard, stepped, printed, context);
   }
   if (printed?.onlySteppedRaid) return false;
-  if (!stepped.length && !hasOrdinaryRaidTargets(raidSource)) return false;
+  if (!stepped.length && !hasOrdinaryRaidTargets(definition)) return false;
   return matchesUnraidedTarget(raidSource, targetCard, context);
 }
 
@@ -139,14 +148,13 @@ function matchesRaidTargets(card: Card, targets: readonly string[], context?: Ra
   return targets.some(
     (target) =>
       matchesRaidCriteria(card, target) ||
-      matchesName(card, target, { effectiveName: context?.effectiveName?.(card) }),
+      matchesName(resolveCardDefinition(card), target, { effectiveName: context?.effectiveName?.(card) }),
   );
 }
 
-function matchesUnraidedTarget(source: RaidSourceLike, card: Card, context?: RaidNameContext) {
-  const targets = source.raidTargets ?? [];
-  const restrictions = source.raidTargetRestrictions ?? [];
-  if (hasOrdinaryRaidTargets(card)) return false;
+function matchesUnraidedTarget(source: RaidSource, card: Card, context?: RaidNameContext) {
+  const { raidTargets: targets = [], raidTargetRestrictions: restrictions = [] } = printedSource(source);
+  if (hasOrdinaryRaidTargets(resolveCardDefinition(card))) return false;
   if (matchesGrantedRaidPermission(card, source, context)) return true;
   return (
     matchesRaidTargets(card, targets, context) ||
@@ -156,7 +164,7 @@ function matchesUnraidedTarget(source: RaidSourceLike, card: Card, context?: Rai
 
 export function hasGrantedRaidTargetAbility(
   targetCard: Card,
-  raidSource?: RaidSourceLike,
+  raidSource?: RaidSource,
   context?: RaidNameContext,
 ): boolean {
   if (hasEffectiveKeyword(targetCard, 'cantBeRaided', context?.G)) return false;
@@ -165,7 +173,7 @@ export function hasGrantedRaidTargetAbility(
 
 function matchesGrantedRaidPermission(
   targetCard: Card,
-  raidSource?: RaidSourceLike,
+  raidSource?: RaidSource,
   context?: RaidNameContext,
 ): boolean {
   return getAllAbilities(targetCard, context?.G).some(
@@ -204,7 +212,7 @@ function raidReplacements(action: EffectAction): ReplacementEffectAction[] {
 
 function matchesRaidGrant(
   action: ReplacementEffectAction,
-  source?: RaidSourceLike,
+  source?: RaidSource,
   context?: RaidNameContext,
 ): boolean {
   const timing = action.activationMatcher?.timing;
@@ -213,9 +221,13 @@ function matchesRaidGrant(
   return matchesRaidSource(action, source, context);
 }
 
+function raidSourceName(source: RaidSource, context?: RaidNameContext) {
+  return 'gameCardId' in source ? context?.effectiveName?.(source) : source.name;
+}
+
 function matchesRaidSource(
   action: ReplacementEffectAction,
-  source?: RaidSourceLike,
+  source?: RaidSource,
   context?: RaidNameContext,
 ): boolean {
   const restrictions = action.restrictions;
@@ -223,12 +235,12 @@ function matchesRaidSource(
   if (
     restrictions.name &&
     (!source ||
-      !matchesName(source as Card, restrictions.name, {
-        effectiveName: context?.effectiveName?.(source as Card),
+      !matchesName(printedSource(source) as CardDefinition, restrictions.name, {
+        effectiveName: raidSourceName(source, context),
       }))
   )
     return false;
-  if (restrictions.hasRaid && (!source || !isPrintedRaidCard(source))) return false;
+  if (restrictions.hasRaid && (!source || !isPrintedRaidCard(printedSource(source)))) return false;
   return true;
 }
 
@@ -241,10 +253,10 @@ function matchesRaidCriteria(targetCard: Card, target: string): boolean {
 
   const [, color, requiredEnergyMax] = match;
   return (
-    targetCard.type === 'character' &&
-    targetCard.color === color &&
-    typeof targetCard.requiredEnergy === 'number' &&
-    targetCard.requiredEnergy <= Number(requiredEnergyMax)
+    resolveCardDefinition(targetCard).type === 'character' &&
+    resolveCardDefinition(targetCard).color === color &&
+    typeof resolveCardDefinition(targetCard).requiredEnergy === 'number' &&
+    resolveCardDefinition(targetCard).requiredEnergy <= Number(requiredEnergyMax)
   );
 }
 
@@ -258,8 +270,8 @@ function matchesRaidTargetRestriction(
       matchesRaidTargetRestriction(targetCard, entry, context),
     );
   }
-  if (restriction.type && targetCard.type !== restriction.type) return false;
-  if (restriction.color && !restriction.color.includes(targetCard.color)) return false;
+  if (restriction.type && resolveCardDefinition(targetCard).type !== restriction.type) return false;
+  if (restriction.color && !restriction.color.includes(resolveCardDefinition(targetCard).color)) return false;
   if (!matchesRestrictedName(targetCard, restriction, context)) return false;
   if (!matchesRestrictedAffinity(targetCard, restriction)) return false;
   if (!matchesRestrictedEnergy(targetCard, restriction)) return false;
@@ -284,14 +296,14 @@ function matchesRestrictedName(
 ): boolean {
   if (
     restriction.name &&
-    !matchesName(targetCard, restriction.name, {
+    !matchesName(resolveCardDefinition(targetCard), restriction.name, {
       effectiveName: context?.effectiveName?.(targetCard),
     })
   )
     return false;
   if (
     restriction.excludeName &&
-    matchesName(targetCard, restriction.excludeName, {
+    matchesName(resolveCardDefinition(targetCard), restriction.excludeName, {
       effectiveName: context?.effectiveName?.(targetCard),
     })
   )
@@ -300,12 +312,12 @@ function matchesRestrictedName(
 }
 
 function matchesRestrictedAffinity(targetCard: Card, restriction: CardRestrictions): boolean {
-  if (restriction.affinity && !matchesAffinity(targetCard.affinities, restriction.affinity))
+  if (restriction.affinity && !matchesAffinity(resolveCardDefinition(targetCard).affinities, restriction.affinity))
     return false;
-  if (restriction.notAffinity && matchesAffinity(targetCard.affinities, restriction.notAffinity))
+  if (restriction.notAffinity && matchesAffinity(resolveCardDefinition(targetCard).affinities, restriction.notAffinity))
     return false;
   if (restriction.hasAnyAffinity !== undefined) {
-    const affinities = targetCard.affinities?.trim();
+    const affinities = resolveCardDefinition(targetCard).affinities?.trim();
     const hasAffinity = !!affinities && affinities.length > 0 && affinities !== '-';
     if (restriction.hasAnyAffinity !== hasAffinity) return false;
   }
@@ -313,18 +325,18 @@ function matchesRestrictedAffinity(targetCard: Card, restriction: CardRestrictio
 }
 
 function matchesRestrictedEnergy(targetCard: Card, restriction: CardRestrictions): boolean {
-  if (restriction.energyMin !== undefined && targetCard.requiredEnergy < restriction.energyMin)
+  if (restriction.energyMin !== undefined && resolveCardDefinition(targetCard).requiredEnergy < restriction.energyMin)
     return false;
-  if (restriction.energyMax !== undefined && targetCard.requiredEnergy > restriction.energyMax)
+  if (restriction.energyMax !== undefined && resolveCardDefinition(targetCard).requiredEnergy > restriction.energyMax)
     return false;
   if (
     restriction.effectiveRequiredEnergyMin !== undefined &&
-    targetCard.requiredEnergy < restriction.effectiveRequiredEnergyMin
+    resolveCardDefinition(targetCard).requiredEnergy < restriction.effectiveRequiredEnergyMin
   )
     return false;
   if (
     restriction.effectiveRequiredEnergyMax !== undefined &&
-    targetCard.requiredEnergy > restriction.effectiveRequiredEnergyMax
+    resolveCardDefinition(targetCard).requiredEnergy > restriction.effectiveRequiredEnergyMax
   )
     return false;
   return true;

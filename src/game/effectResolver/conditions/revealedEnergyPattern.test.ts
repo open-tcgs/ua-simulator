@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../../test/factories';
 import { it, describe, expect } from 'vitest';
 import { createTestCard, createTestGameState } from '../../test/factories';
 import { lookAtTopDeckHandler } from '../../actions/lookAtTopDeck';
@@ -53,7 +54,7 @@ describe('revealedEnergyPattern', () => {
     const G = open([1, 3, 2]);
     const window = G.activeResolution!.deckWindows!.shown;
     const before = [...window.exposedCardIds];
-    window.cards[0].requiredEnergy = 9;
+    embeddedTestCard(window.cards[0]).requiredEnergy = 9;
     expect(matches(G, condition, 'source', '0')).toBe(true);
     expect(window.cards.map((c) => c.gameCardId)).toEqual(before);
     G.turnHistory.events = G.turnHistory.events.filter(

@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { withScopedPlayedTypes } from './withScopedPlayedTypes';
 import { getVirtualZoneCountBonus } from './virtualZoneCountBonus';
 import { CardInstance, GameState, DynamicCount, Field } from '@core-types';
@@ -175,7 +176,7 @@ function resolveHighestFieldBp(
         checkCardMatch(card, config.restrictions!, { G, playerId, sourceCardId }),
       )
     : allFieldCards;
-  return Math.max(0, ...eligibleCards.map((c) => c.power || 0));
+  return Math.max(0, ...eligibleCards.map((c) => resolveCardDefinition(c).power || 0));
 }
 
 function getCountedAttachments(
@@ -261,7 +262,7 @@ function getDistinctValue(
   card: CardInstance,
   attribute: ZoneAggregateAttribute,
 ): string | number | null {
-  const value = card[attribute];
+  const value = resolveCardDefinition(card)[attribute];
   if (value === undefined) return null;
   return value;
 }
@@ -390,7 +391,7 @@ function resolveSavedResultPrintedStat(
   if (ids.length !== 1) return 0;
   const card = findCardById(G, ids[0]);
   const field = config.stat === 'basePower' ? 'power' : config.stat;
-  return card?.[field] ?? 0;
+  return (card ? resolveCardDefinition(card) : undefined)?.[field] ?? 0;
 }
 
 function resolveSavedResultKeywordValue(
