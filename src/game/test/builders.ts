@@ -76,6 +76,16 @@ export function createTestApCard(overrides?: Partial<ApCard>): ApCard {
   };
 }
 
+/** Tests that mutate printed data must use an explicitly embedded fixture. */
+export function embeddedTestCard(card: import('../../types/card/publicTypes').CardInstance): Card {
+  if (!isEmbeddedFixture(card)) throw new Error('Expected a fixture with printed fields');
+  return card;
+}
+
+function isEmbeddedFixture(card: import('../../types/card/publicTypes').CardInstance): card is Card {
+  return 'name' in card && 'abilities' in card && 'keywords' in card;
+}
+
 export function createTestCard(overrides?: Partial<Card>): Card {
   const gameCardId = overrides?.gameCardId || nanoid();
   return {

@@ -84,7 +84,8 @@ describe('Raid-base immunity', () => {
     const top = createTestCard({ raidTargets: ['Base'], steppedRaidTargets: ['Base'] });
     expect(isRaidTargetMatch(top, base)).toBe(false);
     expect(isRaidTargetMatch(top, { ...base, isRaided: true })).toBe(false);
-    expect(hasGrantedRaidTargetAbility({ ...base, keywords: {} }, top)).toBe(true);
+    const withoutKeywords = { ...base, keywords: {} };
+    expect(hasGrantedRaidTargetAbility(withoutKeywords, top)).toBe(true);
     expect(hasGrantedRaidTargetAbility(base, top)).toBe(false);
   });
   it('rejects a forged hand Raid without spending AP and still accepts another base', async () => {

@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { EffectAction, GameState } from '@core-types';
 import { findCardById } from './findCardById';
 import { getSelectedHandToSidelineProfile } from './handToSidelineEnergy';
@@ -29,6 +30,6 @@ function getSelectedRequiredEnergy(
 ): number {
   return (
     getSelectedHandToSidelineProfile(G, card.gameCardId, playerId)?.requiredEnergy ??
-    card.requiredEnergy
+    resolveCardDefinition(card).requiredEnergy
   );
 }

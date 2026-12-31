@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameState } from '@core-types';
 import { getRuleCardNames } from '../../utils/card-utils';
 import { getPower } from './getPower';
@@ -85,7 +86,8 @@ function getComparableCardNames(
 ): readonly string[] {
   const replacementName = getActiveCardNameReplacement(G, card, playerId);
   if (replacementName !== undefined) return [replacementName];
-  return [...new Set([...getRuleCardNames(card), ...(card.aliases ?? [])])];
+  const definition = resolveCardDefinition(card);
+  return [...new Set([...getRuleCardNames(definition), ...(definition.aliases ?? [])])];
 }
 
 function cardsShareName(

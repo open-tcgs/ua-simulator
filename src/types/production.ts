@@ -1,3 +1,4 @@
+export { createNativeInstance } from './card/nativeInstance';
 export { CardSchema, AnyCardSchema } from './card/schemas';
 export {
   CardDefinitionSchema,
@@ -7,3 +8,4 @@ export {
 export { getAbilityInstanceId } from './card/abilityIdentity';
 export { ApCardSchema } from './card/apCard';
 export { CardAbilitySchema } from './actions/schemas';
+export { extractLegacyInstance, projectLegacyCard } from './card/legacyCompatibility';

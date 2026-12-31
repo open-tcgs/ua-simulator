@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { settleTargetedLifeTriggerActivation } from './triggerAbility/lifeTriggerActivationHistory';
 import { GameState } from '@core-types';
 import type { PlayCardAction } from '../../../types/actions/playCard';
@@ -321,7 +322,7 @@ function passesLinePlacement(
   pendingPlayCard: GameState['pendingPlayCard'] | undefined,
 ): boolean {
   if (raidOnly) return true;
-  if (card.type === 'site' && placement === 'frontLine') return false;
+  if (resolveCardDefinition(card).type === 'site' && placement === 'frontLine') return false;
   if (pendingPlayCard?.emptySlotsOnly && !playAsRaid) return true;
   if (!canEnterFieldZone(G, card, playerId, placement)) return false;
   return checkPlayRestrictions(G, card, playerId, placement, {

@@ -1,3 +1,4 @@
+import { findPreviousRaidBase } from '../selectors/cardRuntime';
 import { getPrintedAbilities } from '../selectors/cardDefinitionResolver';
 import {
   AbilityTiming,
@@ -81,10 +82,13 @@ function getTriggeringRaidBaseAbilities(
   const previous = ctx?.triggerContext?.triggeringCardPreviousState;
   const trigger = ctx?.triggerContext;
   if (!isCanonicalDepartedRaidContext(trigger, previous, sourceCardId)) return undefined;
-  if (!previous?.raidBaseCardId || !previous.raidBaseAbilities?.length) return undefined;
+  if (!previous?.raidBaseCardId) return undefined;
+  const captured = findPreviousRaidBase(previous.cardsUnder ?? [], previous.raidBaseCardId);
+  const abilities = previous.raidBaseAbilities ?? getPrintedAbilities(captured);
+  if (!abilities.length) return undefined;
   return {
     baseCardId: previous.raidBaseCardId,
-    abilities: previous.raidBaseAbilities.map((ability) => ({
+    abilities: abilities.map((ability) => ({
       ...ability,
       actions: ability.actions.map((action) => ({ ...action })),
     })),
@@ -121,7 +125,7 @@ function hasDepartedFieldPath(trigger: NonNullable<ResolverContext['triggerConte
 function hasCapturedRaidBase(
   previous: NonNullable<ResolverContext['triggerContext']>['triggeringCardPreviousState'],
 ): boolean {
-  return !!previous?.isRaided && !!previous.raidBaseCardId && !!previous.raidBaseAbilities?.length;
+  return !!previous?.isRaided && !!previous.raidBaseCardId;
 }
 
 function buildDepartedBaseChoiceAbility(

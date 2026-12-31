@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameState, PlayedCardEvent } from '@core-types';
 import { getEffectiveCardName } from '../queries/getEffectiveCardName';
 import { getEffectiveRequiredEnergy } from '../queries/getEffectiveRequiredEnergy';
@@ -43,11 +44,11 @@ export function captureHandUse(
   mode: 'play' | 'raid' | 'effect',
   raidBaseCardId?: string,
 ): HandUse {
-  if (sourceZone !== 'hand' || (mode === 'effect' && card.type !== 'event')) return false;
+  if (sourceZone !== 'hand' || (mode === 'effect' && resolveCardDefinition(card).type !== 'event')) return false;
   const name = getEffectiveCardName(G, card, playerId);
   return {
     name,
-    aliases: card.aliases?.filter((alias) => name === card.name || alias !== card.name),
+    aliases: resolveCardDefinition(card).aliases?.filter((alias) => name === resolveCardDefinition(card).name || alias !== resolveCardDefinition(card).name),
     requiredEnergy: getEffectiveRequiredEnergy(
       G,
       card,

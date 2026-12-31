@@ -1,6 +1,6 @@
-import { Card, CardsUnder } from '@core-types';
+import { CardInstance, CardsUnder } from '@core-types';
 
-export function getDisplayableCardsUnder(card?: Card | null): CardsUnder[] {
+export function getDisplayableCardsUnder(card?: CardInstance | null): CardsUnder[] {
   if (!card?.cardsUnder?.length) {
     return [];
   }

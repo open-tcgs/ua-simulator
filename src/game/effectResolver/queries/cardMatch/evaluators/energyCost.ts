@@ -1,3 +1,4 @@
+import { resolveCardDefinition, getStoredEnergyGeneration } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { matchesBaseRequiredEnergyBounds } from '@engine/utils';
 import { evaluateCardPassives } from '../../evaluatePassiveEffects';
@@ -53,9 +54,9 @@ export function checkBaseRequiredEnergyRestrictions(
   card: CardInstance,
   r: CardRestrictions,
 ): boolean {
-  if (matchesBaseRequiredEnergyBounds(card.requiredEnergy, r)) return true;
+  if (matchesBaseRequiredEnergyBounds(resolveCardDefinition(card).requiredEnergy, r)) return true;
 
-  logMatchFail(card, `printed required energy ${card.requiredEnergy} outside specified bounds`);
+  logMatchFail(card, `printed required energy ${resolveCardDefinition(card).requiredEnergy} outside specified bounds`);
   return false;
 }
 
@@ -102,7 +103,7 @@ export function checkEnergyRestrictions(
       ? effectiveEnergy
       : G && playerId
         ? getEffectiveRequiredEnergy(G, card, playerId)
-        : card.requiredEnergy;
+        : resolveCardDefinition(card).requiredEnergy;
   return logEnergyRestrictionMismatch(card, r, energy);
 }
 
@@ -146,7 +147,7 @@ export function checkApRestrictions(
 }
 
 function matchesDeckApCost(card: CardInstance, r: CardRestrictions, G?: GameState): boolean {
-  const alternate = card.alternateDeckApCost;
+  const alternate = resolveCardDefinition(card).alternateDeckApCost;
   if (!G || alternate === undefined) return false;
   return (
     (r.apMin === undefined || alternate >= r.apMin) &&
@@ -157,10 +158,10 @@ function matchesDeckApCost(card: CardInstance, r: CardRestrictions, G?: GameStat
 
 function getApForRestriction(card: CardInstance, context: CardMatchContext): number {
   const { G, actionType } = context;
-  if (actionType !== 'playCard' || !G) return card.apCost;
+  if (actionType !== 'playCard' || !G) return resolveCardDefinition(card).apCost;
   const controllerId =
     context.cardOwnerId ?? findCardContainer(G, card.gameCardId)?.playerId ?? context.playerId;
-  if (!controllerId) return card.apCost;
+  if (!controllerId) return resolveCardDefinition(card).apCost;
 
   // Effect plays compare the card's current AP, including its own passive reduction.
   const { playCostReduction } = evaluateCardPassives(
@@ -170,7 +171,7 @@ function getApForRestriction(card: CardInstance, context: CardMatchContext): num
     getTurnPlayerId(G, context) ?? G.turnPlayerId,
     ['reducePlayCost'],
   );
-  return Math.max(0, card.apCost - playCostReduction.ap);
+  return Math.max(0, resolveCardDefinition(card).apCost - playCostReduction.ap);
 }
 
 export function checkEnergyGenerationRestrictions(
@@ -180,7 +181,7 @@ export function checkEnergyGenerationRestrictions(
 ): boolean {
   if (
     r.baseEnergyGenerationMax !== undefined &&
-    card.energyGeneration > r.baseEnergyGenerationMax
+    resolveCardDefinition(card).energyGeneration > r.baseEnergyGenerationMax
   ) {
     logMatchFail(card, 'baseEnergyGenerationMax');
     return false;
@@ -200,7 +201,7 @@ export function checkEnergyGenerationRestrictions(
       }
       return total;
     }, 0) ?? 0;
-  const generation = (card.energyGeneration ?? 0) + permanent;
+  const generation = getStoredEnergyGeneration(card) + permanent;
   if (generation > r.energyGenerationMax) {
     logMatchFail(card, `energyGenerationMax (${generation} > ${r.energyGenerationMax})`);
     return false;
@@ -212,7 +213,7 @@ function checkEffectiveGenerationMax(card: CardInstance, max?: number, G?: GameS
   if (max === undefined) return true;
   const owner = G && findCardContainer(G, card.gameCardId)?.playerId;
   const generation =
-    G && owner ? getEffectiveEnergyGeneration(G, card, owner) : (card.energyGeneration ?? 0);
+    G && owner ? getEffectiveEnergyGeneration(G, card, owner) : getStoredEnergyGeneration(card);
   if (generation <= max) return true;
   logMatchFail(card, `effectiveEnergyGenerationMax (${generation} > ${max})`);
   return false;

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { isAbilitySuppressed } from './isAbilitySuppressed';
-import { CharacterCard } from '@core-types';
+import { Card } from '@core-types';
 
 describe('isAbilitySuppressed', () => {
-  const mockCard = (overrides: Partial<CharacterCard> = {}): CharacterCard =>
+  const mockCard = (overrides: Partial<Card> = {}): Card =>
     ({
       gameCardId: 'test-card',
       name: 'Test Card',
@@ -26,7 +26,7 @@ describe('isAbilitySuppressed', () => {
       isRaided: false,
       raidTargets: [],
       ...overrides,
-    }) as CharacterCard;
+    }) as Card;
 
   it('returns false if no suppression is active', () => {
     const card = mockCard();

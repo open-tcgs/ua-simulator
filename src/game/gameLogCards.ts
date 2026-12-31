@@ -1,10 +1,11 @@
+import { resolveCardDefinition } from './selectors/cardDefinitionResolver';
 import type { CardInstance } from '../types/card/publicTypes';
 import type { CardLabelSnapshot } from '../types/gameEvent/cardLabelSnapshot';
 import type { GameEvent } from '../types/gameEvent/schema';
 import type { GameState } from '../types/gameState/state';
 
 export function captureCardLabel(card: CardInstance): CardLabelSnapshot {
-  return { name: card.name, baseRequiredEnergy: card.requiredEnergy };
+  return { name: resolveCardDefinition(card).name, baseRequiredEnergy: resolveCardDefinition(card).requiredEnergy };
 }
 
 export function redactPrivateDrawLabels(G: GameState, viewerId: string | null): GameState {

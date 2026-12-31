@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import { CardInstance, CombatState, FieldZone, GameState } from '@core-types';
 import { getPower } from '../../queries';
 import { isResting } from '../../../selectors/cardRuntime';
@@ -27,7 +28,7 @@ export function hasRequiredAttacker(G: GameState, playerId: string, requireAll =
     ...field.frontLine.map(toAttackerCandidate('frontLine')),
     ...field.energyLine.map(toAttackerCandidate('energyLine')),
   ].some(({ card, zone }) => {
-    if (!card || card.type !== 'character') return false;
+    if (!card || resolveCardDefinition(card).type !== 'character') return false;
     if (!requireAll && !hasMustAttackIfAble(card, G)) return false;
     if (zone === 'energyLine' && !hasGrantedKeyword(card, 'attackFromEnergyLine', G, playerId))
       return false;

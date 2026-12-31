@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { GameState } from '@core-types';
 import { fieldEffectSources } from './liveEffectProviders';
 
@@ -8,7 +9,7 @@ export function getPlayerMaxHandSize(G: GameState, playerId: string): number {
   for (const zone of ['frontLine', 'energyLine'] as const) {
     for (const card of fieldEffectSources(G, playerId, [zone])) {
       // Rule modifiers are printed card properties and are independent of ability suppression.
-      const modifier = card.ruleModifiers?.maxHandSize;
+      const modifier = resolveCardDefinition(card).ruleModifiers?.maxHandSize;
       if (modifier?.activeZones.includes(zone)) limit = Math.max(limit, modifier.value);
     }
   }

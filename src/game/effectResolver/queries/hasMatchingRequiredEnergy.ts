@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, Field, GameState } from '@core-types';
 import { calculateAvailableEnergy } from '../mutators/updateEnergyAvailable';
 import { getEffectiveCardColors } from './getEffectiveCardColors';
@@ -11,15 +12,15 @@ export function hasMatchingRequiredEnergy(
 ): boolean {
   if (requiredEnergy <= 0) return true;
   if (
-    card.allowMixedEnergyFromHand &&
+    resolveCardDefinition(card).allowMixedEnergyFromHand &&
     field.hand.some((handCard) => handCard.gameCardId === card.gameCardId)
   ) {
     return calculateAvailableEnergy(G, field, playerId) >= requiredEnergy;
   }
   const colors =
-    card.intrinsicColorIdentity?.requiredEnergyColors === 'all'
+    resolveCardDefinition(card).intrinsicColorIdentity?.requiredEnergyColors === 'all'
       ? getEffectiveCardColors(card)
-      : [card.color];
+      : [resolveCardDefinition(card).color];
   return colors.some(
     (color) => calculateAvailableEnergy(G, field, playerId, color) >= requiredEnergy,
   );

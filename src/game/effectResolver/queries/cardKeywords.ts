@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, GameState, Keyword } from '@core-types';
 import {
   getKeywordValue,
@@ -107,7 +108,7 @@ export function getEffectiveDamageKeywordValue(
   // Older card data can encode printed Damage (X) in the base damage field.
   const printed = isCardBaseSuppressed(card, G)
     ? 0
-    : (card.keywords?.damageX?.value ?? card.damage ?? 1);
+    : (resolveCardDefinition(card).keywords?.damageX?.value ?? resolveCardDefinition(card).damage ?? 1);
   const temporary = getStoredKeywordEntry(card, 'damageX', G)?.value ?? printed;
   const live = G ? getLivePassiveKeywordValue(card, 'damageX', G, turnPlayerId) : 0;
   return removeActiveKeywordValue(card, 'damageX', Math.max(temporary, live), G, turnPlayerId);
@@ -302,7 +303,7 @@ function preferGrantedKeywordValue(
   if (live > 0) return Math.max(live, stored?.grantedValue ?? stored?.value ?? 0);
   if (stored) return stored.value;
   if (isCardBaseSuppressed(card, G)) return undefined;
-  return card.keywords?.[keyword]?.value;
+  return resolveCardDefinition(card).keywords?.[keyword]?.value;
 }
 
 export function getAttackKeywordRules(card: CardInstance, G: GameState, turnPlayerId?: string) {

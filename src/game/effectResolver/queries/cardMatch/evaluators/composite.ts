@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { getGameCardId } from '../../../../selectors/cardRuntime';
 import { findCardById } from '../../findCardById';
@@ -48,7 +49,7 @@ export function checkSourceType(
 ): boolean {
   if (r.sourceType && G && sourceCardId) {
     const sourceCard = findCardById(G, sourceCardId);
-    if (sourceCard && sourceCard.type !== r.sourceType) {
+    if (sourceCard && resolveCardDefinition(sourceCard).type !== r.sourceType) {
       return false;
     }
   }

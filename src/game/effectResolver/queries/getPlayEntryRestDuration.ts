@@ -2,6 +2,7 @@ import type { CardInstance, GameState } from '@core-types';
 import { matchesAffinity } from '@engine/utils';
 import type { PendingPlayCard } from '../../../types/gameState/resolution/pendingPlayCard';
 import { isCardAbilitiesSuppressed, isCardBaseSuppressed } from '../../selectors/cardRuntime';
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { conditionsMet } from './conditions';
 import { getPlayStateOverride } from './matchesPlayCostReduction';
 
@@ -67,7 +68,7 @@ function resolveCardPlayStateOverride(
   if (!card || isCardAbilitiesSuppressed(card, G) || isCardBaseSuppressed(card, G))
     return undefined;
 
-  return card.playRestrictions?.find(
+  return resolveCardDefinition(card).playRestrictions?.find(
     (restriction) =>
       restriction.playState &&
       !restriction.cost &&
@@ -84,6 +85,6 @@ export function matchesPlayEntryGrant(
   return (
     effect.type === 'playEntryState' &&
     effect.playerId === playerId &&
-    matchesAffinity(card.affinities, effect.affinity)
+    matchesAffinity(resolveCardDefinition(card).affinities, effect.affinity)
   );
 }

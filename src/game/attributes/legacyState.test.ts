@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/builders';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '../../types/gameState/state';
 import { GameTestDriver } from '../test';
@@ -38,7 +39,7 @@ describe('legacy serialized attributes', () => {
     const saved = savedState();
     const [producer] = saved.playerField.energyLine;
     // Legacy permanent effects wrote directly to this field without recording the origin.
-    producer.energyGeneration = 3;
+    embeddedTestCard(producer).energyGeneration = 3;
     producer.tempEnergyGeneration = 1;
     saved.fieldEffects.push({
       type: 'modifyEnergyGeneration',

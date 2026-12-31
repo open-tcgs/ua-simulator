@@ -1,4 +1,4 @@
-import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
+import { resolveCardDefinition,  getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
 import { applyPlayEntryState } from './applyPlayEntryState';
 import { appendPlayedCard, captureHandUse, type HandUse } from './playedCardHistory';
 import { resolveTurnPhase } from '../../turnPhase';
@@ -67,7 +67,7 @@ export function playCardLogic(
   if (!card || (targetZone && !canEnterFieldZone(G, card, playerId, targetZone))) return false;
   const playedAsTypes = getPlayedAsTypes(G, card, playerId);
   const recordedOptions = resolveRecordedPlayOptions(G, card, playerId, source.zone, options);
-  if (card.type === 'event') {
+  if (resolveCardDefinition(card).type === 'event') {
     return playEventCard(G, playerId, cardId, playedAsTypes, recordedOptions);
   }
   if (!targetZone) return false;
@@ -201,7 +201,7 @@ function recordPlayedEvent(
   const resolvedApCostPaid =
     apCostPaid ??
     (G.pendingPlayCard?.cardId === cardId ? G.pendingPlayCard.apCostPaid : undefined) ??
-    (playMode === 'effect' ? 0 : (card.apCost ?? 1));
+    (playMode === 'effect' ? 0 : (resolveCardDefinition(card).apCost ?? 1));
 
   const resolvedProvenance = resolvePlayedEventProvenance(
     cardId,
@@ -216,7 +216,7 @@ function recordPlayedEvent(
     cardId,
     playerId,
     zone,
-    cardType: card.type,
+    cardType: resolveCardDefinition(card).type,
     originalSourceZone: originalSourceZone ?? getOriginalSourceZone(G, cardId, sourceZone),
     phase: resolveTurnPhase(G),
     ...(playedAsTypes && { playedAsTypes }),
@@ -225,11 +225,11 @@ function recordPlayedEvent(
     ...(resolvedProvenance && { provenance: resolvedProvenance }),
     cardSnapshot: {
       cardNumber: card.cardNumber,
-      name: card.name,
+      name: resolveCardDefinition(card).name,
       effectiveName: getEffectiveCardName(G, card, playerId),
-      aliases: card.aliases,
-      type: card.type,
-      affinities: card.affinities,
+      aliases: resolveCardDefinition(card).aliases,
+      type: resolveCardDefinition(card).type,
+      affinities: resolveCardDefinition(card).affinities,
     },
   });
 }
@@ -286,7 +286,7 @@ function registerDelayedEventAbilities(
       ability,
       sourceCard: {
         ...projectResolvedCardSuppression(G, sourceCard, null),
-        abilities: [ability],
+        ...('abilities' in sourceCard && { abilities: [ability] }),
         tempAbilities: [],
       },
       sourceCardId: sourceCard.gameCardId,

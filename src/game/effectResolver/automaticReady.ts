@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import type { CardInstance, FieldEffect, GameState } from '@core-types';
 import { isCardAbilitiesSuppressed, isCardBaseSuppressed } from '../selectors/cardRuntime';
 import { hasConditionalReadyRestriction } from './queries/hasConditionalReadyRestriction';
@@ -30,7 +31,7 @@ function hasIntrinsicReadyRestriction(
   actorId?: string,
 ): boolean {
   return (
-    !!card.intrinsicReadyRestriction?.onlyByControllerAbility &&
+    !!resolveCardDefinition(card).intrinsicReadyRestriction?.onlyByControllerAbility &&
     (actorId === undefined || ownerId !== actorId) &&
     !isIntrinsicReadySuppressed(G, card, ownerId)
   );
@@ -257,7 +258,7 @@ export function shouldConsumeAutomaticReadyStep(
   if (canAutomaticallyReadyCard(G, card, ownerId, phase)) return true;
   if (hasConditionalReadyRestriction(G, card, ownerId)) return false;
   if (
-    card.intrinsicReadyRestriction?.onlyByControllerAbility &&
+    resolveCardDefinition(card).intrinsicReadyRestriction?.onlyByControllerAbility &&
     !isIntrinsicReadySuppressed(G, card, ownerId)
   ) {
     // Intrinsic cards never reach active through maintenance; the numeric

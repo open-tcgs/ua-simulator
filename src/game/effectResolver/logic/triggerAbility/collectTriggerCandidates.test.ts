@@ -1,3 +1,6 @@
+import { getPrintedAbilities } from '../../../selectors/cardDefinitionResolver';
+import { embeddedTestCard } from '../../../test/factories';
+import { resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import { describe, it, expect } from 'vitest';
 import { produce } from 'immer';
 import { createTestGameState, createTestCard, createTestField } from '../../../test/factories';
@@ -164,7 +167,7 @@ describe('collectTriggerCandidates', () => {
     expect(candidates).toHaveLength(1);
     expect(candidates[0].pId).toBe('0');
     expect(candidates[0].card.gameCardId).toBe('delayed-event');
-    expect(candidates[0].card.abilities.map((ability) => ability.id)).toEqual(['delayed-draw']);
+    expect(getPrintedAbilities(candidates[0].card).map((ability) => ability.id)).toEqual(['delayed-draw']);
   });
 
   it('collects a hand card that declares triggerZones for the timing', () => {
@@ -289,10 +292,10 @@ describe('collectTriggerCandidates', () => {
       });
       const candidates = collectTriggerCandidates(draft, 'onAttackEnd', { playerId: '0' });
       expect(candidates).toHaveLength(1);
-      candidates[0].card.name = 'mutated-through-live-candidate';
+      embeddedTestCard(candidates[0].card).name = 'mutated-through-live-candidate';
     });
 
-    expect(next.playerField.hand[0].name).toBe('mutated-through-live-candidate');
+    expect(resolveCardDefinition(next.playerField.hand[0]).name).toBe('mutated-through-live-candidate');
   });
 
   it('caches frozen permanent trigger metadata while keeping temporary abilities live', () => {

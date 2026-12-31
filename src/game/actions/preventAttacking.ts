@@ -1,3 +1,4 @@
+import { optionalCardDefinition } from '../selectors/cardDefinitionResolver';
 import { GameState, PreventAttackingAction } from '@core-types';
 import { getTargetOwnerCombatRestrictions } from './targetOwnerCombatRestriction';
 import { findCardById } from '../effectResolver/queries/findCardById';
@@ -27,7 +28,7 @@ export const preventAttackingHandler = (
     action.duration === 'untilEndOfTargetOwnersNextAttackPhase'
       ? getTargetOwnerCombatRestrictions(G, targetCardIds)
       : [{ targetCardIds }];
-  const sourceAffinities = findCardById(G, sourceCardId)?.affinities;
+  const sourceAffinities = optionalCardDefinition(findCardById(G, sourceCardId))?.affinities;
   for (const target of targets)
     G.fieldEffects.push({
       type: 'attackingRestriction',

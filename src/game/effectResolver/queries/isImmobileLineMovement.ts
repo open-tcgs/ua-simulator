@@ -1,3 +1,5 @@
+import type { CardDefinition } from '../../../types/card/publicTypes';
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { ActionZones, CardInstance, GameState, ZoneChangeCause } from '@core-types';
 import { isCardAbilitiesSuppressed, isCardBaseSuppressed } from '../../selectors/cardRuntime';
 import { findCardContainer } from './findCardContainer';
@@ -32,7 +34,7 @@ function resolveLineDestination(
 }
 
 function matchesAbilitySource(
-  restriction: NonNullable<CardInstance['intrinsicMovementRestriction']>,
+  restriction: NonNullable<CardDefinition['intrinsicMovementRestriction']>,
   cardId: string,
   cause: ZoneChangeCause,
 ): boolean {
@@ -47,7 +49,7 @@ function isIntrinsicMovementBlocked(
   cause: ZoneChangeCause | undefined,
   controllerId: string | undefined,
 ): boolean {
-  const restriction = card.intrinsicMovementRestriction;
+  const restriction = resolveCardDefinition(card).intrinsicMovementRestriction;
   if (!restriction) return false;
   if (restriction.destinationZone && restriction.destinationZone !== destination) return false;
   const permitted =

@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardCondition, GameState, CardInstance, FieldZone, CardRestrictions } from '@core-types';
 import { ConditionHandler } from './types';
 import type { TriggerContext } from '../types';
@@ -67,7 +68,7 @@ function findLastMovedCard(G: GameState, lastMovedCardId: string): CardInstance 
 }
 
 function matchesBaseRequiredEnergy(card: CardInstance, minimum?: number): boolean {
-  return minimum === undefined || card.requiredEnergy >= minimum;
+  return minimum === undefined || resolveCardDefinition(card).requiredEnergy >= minimum;
 }
 
 function matchesLastMovedCardPrerequisites(
@@ -129,7 +130,7 @@ export const lastMovedCardMatchHandler: ConditionHandler = (
     raidAdmission: (context as RaidAwareContext | undefined)?.raidAdmission,
     effectiveEnergy,
   });
-  logger.debug(`[lastMovedCardMatch] Result for card ${card.name} (${lastMovedCardId}): ${result}`);
+  logger.debug(`[lastMovedCardMatch] Result for card ${resolveCardDefinition(card).name} (${lastMovedCardId}): ${result}`);
 
   return result;
 };

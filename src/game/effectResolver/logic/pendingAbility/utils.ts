@@ -1,3 +1,4 @@
+import { optionalCardDefinition, resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import { GameState } from '@core-types';
 import { ResolutionResult } from '../../types';
 import { getPlayerField, findCardContainer } from '../../queries';
@@ -17,7 +18,7 @@ export function cleanupComplete(G: GameState, playerId: string): ResolutionResul
   players.forEach((pid) => {
     const field = getPlayerField(G, pid);
     [...field.frontLine, ...field.energyLine].forEach((c) => {
-      if (c?.type === 'event') {
+      if (optionalCardDefinition(c)?.type === 'event') {
         transferAfterResolution(G, { cardId: c.gameCardId, destinationZone: 'sidelined' });
       }
     });
@@ -65,6 +66,6 @@ function hasExplicitEventDestination(
 ): boolean {
   if (pending.ability.timing !== 'onPlayed' || source.zone === 'resolution') return false;
   return source.container.some(
-    (card) => card.gameCardId === pending.sourceCardId && card.type === 'event',
+    (card) => card.gameCardId === pending.sourceCardId && resolveCardDefinition(card).type === 'event',
   );
 }

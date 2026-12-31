@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/factories';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mainStage } from './main';
 import { GameState, Ctx, Events } from '../../types';
@@ -63,7 +64,7 @@ describe('Immediate Attack from Main Stage', () => {
   it('should initialize snipe attack correctly from main stage', () => {
     const attacker = G.playerField.frontLine[0];
     attacker.restForDuration = 0;
-    attacker.keywords.snipe = { name: 'snipe', value: 1 };
+    embeddedTestCard(attacker).keywords.snipe = { name: 'snipe', value: 1 };
 
     if (mainStage.moves?.snipeAttack) {
       const snipeMove = mainStage.moves.snipeAttack as (

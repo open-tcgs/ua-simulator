@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameState } from '@core-types';
 import { getAllAbilities } from '../../selectors/cardRuntime';
 import { findCardContainer } from './findCardContainer';
@@ -20,8 +21,8 @@ export function getEffectiveCardName(
 ): string {
   const cardId = card.gameCardId;
   const active = resolvingNames.get(G);
-  if (resolvingCardIds.has(cardId) || active?.has(cardId)) return card.name;
-  return resolveActiveReplacementName(G, card, playerId) ?? card.name;
+  if (resolvingCardIds.has(cardId) || active?.has(cardId)) return resolveCardDefinition(card).name;
+  return resolveActiveReplacementName(G, card, playerId) ?? resolveCardDefinition(card).name;
 }
 
 /**

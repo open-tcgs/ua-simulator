@@ -1,4 +1,4 @@
-import { getPrintedAbilities } from './selectors/cardDefinitionResolver';
+import { resolveCardDefinition } from './selectors/cardDefinitionResolver';
 import type { GameState } from '../types/gameState/state';
 import type { Field } from '../types/gameState/field';
 import type { CardInstance } from './atoms/runtimeCard';
@@ -7,7 +7,7 @@ import { hiddenCardBack } from './privateLookView';
 function canReserve(card: CardInstance): boolean {
   return (
     !!card.cardsUnder?.some(canReserve) ||
-    getPrintedAbilities(card).some(
+    !!resolveCardDefinition(card).abilities?.some(
       (ability) =>
         'actions' in ability && ability.actions?.some((a) => a.type === 'reveal' && a.keepHidden),
     )

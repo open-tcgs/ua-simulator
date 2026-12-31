@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import { CardInstance, GameState } from '@core-types';
 import { getPower, getEffectiveRequiredEnergy } from '../effectResolver/queries';
 import { getEffectiveCardName } from '../effectResolver/queries/getEffectiveCardName';
@@ -16,17 +17,17 @@ export function recordUnderCardReveal(
   for (const card of cards) {
     const cardSnapshot: RevealCardSnapshot = {
       cardNumber: card.cardNumber,
-      name: card.name,
+      name: resolveCardDefinition(card).name,
       effectiveName: getEffectiveCardName(G, card, playerId),
-      baseBp: card.power ?? undefined,
-      effectiveBp: typeof card.power === 'number' ? getPower(card, G, playerId) : undefined,
-      baseRequiredEnergy: card.requiredEnergy,
+      baseBp: resolveCardDefinition(card).power ?? undefined,
+      effectiveBp: typeof resolveCardDefinition(card).power === 'number' ? getPower(card, G, playerId) : undefined,
+      baseRequiredEnergy: resolveCardDefinition(card).requiredEnergy,
       effectiveRequiredEnergy: getEffectiveRequiredEnergy(G, card, playerId),
-      apCost: card.apCost,
-      type: card.type,
-      color: card.color,
-      affinities: card.affinities,
-      ...getPrintedRaidSnapshot(card),
+      apCost: resolveCardDefinition(card).apCost,
+      type: resolveCardDefinition(card).type,
+      color: resolveCardDefinition(card).color,
+      affinities: resolveCardDefinition(card).affinities,
+      ...getPrintedRaidSnapshot(resolveCardDefinition(card)),
     };
     G.turnHistory.events.push({
       type: 'reveal',

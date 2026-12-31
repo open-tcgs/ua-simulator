@@ -1,3 +1,4 @@
+import { resolveCardDefinition, getStoredEnergyGeneration } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, GameState } from '@core-types';
 import type { CardColor } from '../../../types/card/properties';
 import { findCardContainer } from './findCardContainer';
@@ -23,7 +24,7 @@ export const getEffectiveEnergyGeneration = (
     },
     () => {
       const bonus = options?.fieldEnergyBonus ?? getLiveFieldEnergyBonus(G, card, playerId);
-      if (options?.color && options.color !== card.color) return bonus;
+      if (options?.color && options.color !== resolveCardDefinition(card).color) return bonus;
       return evaluateGeneration(G, card, playerId, turnPlayerId) + bonus;
     },
   );
@@ -52,7 +53,7 @@ function evaluateGeneration(
   );
 
   // A legacy permanent gain may already be part of the stored value.
-  return combineAttribute('energyGeneration', card.energyGeneration + permanent, [
+  return combineAttribute('energyGeneration', getStoredEnergyGeneration(card) + permanent, [
     (card.tempEnergyGeneration ?? 0) + turn,
     passives.energyGeneration,
     field,

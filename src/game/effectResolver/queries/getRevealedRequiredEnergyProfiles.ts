@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameState } from '@core-types';
 import type { RequiredEnergyProfile } from '../../../types/card/requiredEnergyProfile';
 import { getPassiveAbilities } from './evaluatePassiveEffects';
@@ -15,7 +16,7 @@ export function getRevealedRequiredEnergyProfiles(
   sourcePlayerId: string,
 ): RequiredEnergyProfile[] {
   const profiles: RequiredEnergyProfile[] = [
-    { requiredEnergy: card.requiredEnergy, color: card.color },
+    { requiredEnergy: resolveCardDefinition(card).requiredEnergy, color: resolveCardDefinition(card).color },
   ];
   if (sourceZone !== 'hand' || ownerId !== sourcePlayerId) return profiles;
   // Reveal extraction temporarily removes the card. Evaluate passive conditions

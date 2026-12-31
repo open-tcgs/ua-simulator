@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/builders';
 import { describe, expect, it } from 'vitest';
 import { createTestCard, createTestField, createTestGameState } from '../test/factories';
 import { GameTestDriver } from '../test/gameTestDriver';
@@ -292,7 +293,7 @@ describe('reveal', () => {
   it('does not reveal a confirmed card after its host stops matching', () => {
     const G = setupState();
     const host = G.playerField.frontLine[1]!;
-    host.name = 'Unrelated Site';
+    embeddedTestCard(host).name = 'Unrelated Site';
 
     expect(
       revealHandler(G, { ...action, chosenTargets: ['under-rakuzaichi'] }, 'kyora', '0', 0),

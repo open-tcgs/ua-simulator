@@ -45,14 +45,16 @@ function isSuppressedOnTriggerAbility(
 export function filterSuppressedLifeDamageTriggers(
   G: GameState,
   revealedCard: CardInstance,
-): CardInstance {
+): CardInstance & { abilities: readonly CardAbility[] } {
   const suppressedTriggerTypes = getSuppressedTriggerTypesOnDamage(G);
   const grants = getGrantedAbilities(revealedCard, G);
   if (
     suppressedTriggerTypes.size === 0 &&
     grants.length === (revealedCard.tempAbilities?.length ?? 0)
   )
-    return revealedCard;
+    return 'abilities' in revealedCard && Array.isArray(revealedCard.abilities)
+      ? { ...revealedCard, abilities: revealedCard.abilities }
+      : { ...revealedCard, abilities: getPrintedAbilities(revealedCard) };
 
   return {
     ...revealedCard,

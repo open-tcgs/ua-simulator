@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../../test/factories';
 import { describe, expect, it } from 'vitest';
 import { createTestApCard, createTestCard, createTestGameState } from '../../test/factories';
 import { getEffectivePlayCost } from './getEffectivePlayCost';
@@ -250,7 +251,7 @@ describe('selected Raid base energy', () => {
     other.abilities = base.abilities;
     expect(getEffectivePlayCost(G, titan, '0', 'hand', 'raid', base.gameCardId).energyCost).toBe(7);
     G.playerField.energyAvailable = 5;
-    G.playerField.energyLine[0].energyGeneration = 2;
+    embeddedTestCard(G.playerField.energyLine[0]).energyGeneration = 2;
     expect(canPlayCard(G, G.playerField, titan, '0', { playAsRaid: true })).toBe(false);
   });
 

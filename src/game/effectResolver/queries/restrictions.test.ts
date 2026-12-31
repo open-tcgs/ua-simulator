@@ -36,7 +36,7 @@ describe('Restriction Queries', () => {
   });
 
   it('matchesRestrictions should filter by color', () => {
-    const card = { gameCardId: 'c1', color: 'purple' } as Card;
+    const card = createTestCard({ gameCardId: 'c1', color: 'purple' });
     expect(matchesRestrictions(card, { color: ['purple'] })).toBe(true);
     expect(matchesRestrictions(card, { color: ['blue'] })).toBe(false);
   });

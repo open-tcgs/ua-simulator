@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import {
   AbilityTiming,
   CardAbility,
@@ -40,7 +41,7 @@ function cardHasTriggerZoneForTiming(
   timing: AbilityTiming,
   zone: FieldZone,
 ): boolean {
-  const permanentAbilities = readOwn<CardAbility[]>(card, 'abilities');
+  const permanentAbilities = readOwn<CardAbility[]>(resolveCardDefinition(card), 'abilities');
   const cachedPermanent = hasCachedPermanentTrigger(permanentAbilities, timing, zone);
   if (cachedPermanent !== undefined) {
     if (cachedPermanent) return true;

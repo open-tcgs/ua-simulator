@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { getRuleCardNames, matchesName } from '@engine/utils';
 import { getGameCardId } from '../../../../selectors/cardRuntime';
@@ -84,10 +85,10 @@ export function checkNotNamedOnField(
   const field = getPlayerField(context.G, context.playerId);
   const matchesFieldName = [...field.frontLine, ...field.energyLine].some((fieldCard) => {
     const effectiveName = getEffectiveCardName(context.G!, fieldCard, context.playerId);
-    const names = fieldCard.treatedAsNames
-      ? [...getRuleCardNames(fieldCard, effectiveName)]
-      : [effectiveName, ...(fieldCard.aliases ?? [])];
-    return matchesName(card, names, {
+    const names = resolveCardDefinition(fieldCard).treatedAsNames
+      ? [...getRuleCardNames(resolveCardDefinition(fieldCard), effectiveName)]
+      : [effectiveName, ...(resolveCardDefinition(fieldCard).aliases ?? [])];
+    return matchesName(resolveCardDefinition(card), names, {
       effectiveName: getEffectiveCardName(context.G!, card, context.cardOwnerId),
     });
   });

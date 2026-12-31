@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { GameState, MoveToZoneAction, SwitchStateAction } from '@core-types';
 import { findCardContainer } from './findCardContainer';
 import { findCardById } from './findCardById';
@@ -56,7 +57,7 @@ function getEligibleSelectionStat(
   if (!card || !container || !validTargets.includes(id)) return undefined;
   if (action.type === 'switchState' && !canRestSelection(G, action, card, playerId))
     return undefined;
-  return stat === 'currentBp' ? getPower(card, G, container.playerId) : card.requiredEnergy;
+  return stat === 'currentBp' ? getPower(card, G, container.playerId) : resolveCardDefinition(card).requiredEnergy;
 }
 
 function canRestSelection(

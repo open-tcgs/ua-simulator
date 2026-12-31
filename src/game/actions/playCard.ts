@@ -1,3 +1,4 @@
+import { optionalCardDefinition, resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import { CardInstance, GameState, PlayCardAction, ZoneChangeCause } from '@core-types';
 import { playCardLogic } from '../effectResolver/mutators/playCardLogic';
 import {
@@ -58,7 +59,7 @@ function resolveImmediatePlayDestination(
     }
     return { line: destinationZone, cleanupZone: destinationZoneAfterPlay };
   }
-  if (card.type === 'event') return { cleanupZone: destinationZoneAfterPlay ?? destinationZone };
+  if (resolveCardDefinition(card).type === 'event') return { cleanupZone: destinationZoneAfterPlay ?? destinationZone };
 }
 
 function getPendingPlayAuthoredFields(
@@ -224,9 +225,9 @@ function getOnPlayedBatch(
     !isRaid &&
     !action.raid &&
     action.entryMode !== 'playOrRaid' &&
-    card.type !== 'event' &&
+    resolveCardDefinition(card).type !== 'event' &&
     remainingCardIds.length > 0 &&
-    remainingCardIds.every((id) => findCardById(G, id)?.type !== 'event');
+    remainingCardIds.every((id) => optionalCardDefinition(findCardById(G, id))?.type !== 'event');
   // Empty-slot groups use the batch marker to stage placements even when When Played is suppressed.
   return isUnitBatch && (action.emptySlotsOnly || action.triggerOnPlayed !== false)
     ? { onPlayedBatch: [] }
@@ -364,7 +365,7 @@ function queueSpecialPlayableCard({
   zoneChangeCause,
 }: PlayableCardQueueContext): boolean {
   const isRaid = shouldQueueRaidPlay(G, card, targetPlayerId, action);
-  const isUnitPlayBatch = !action.raid && card.type !== 'event' && remainingCardIds.length > 0;
+  const isUnitPlayBatch = !action.raid && resolveCardDefinition(card).type !== 'event' && remainingCardIds.length > 0;
   const autoPlacement =
     action.target === 'opponentDecision' || isUnitPlayBatch
       ? getFieldLineDestination(action)
@@ -465,8 +466,8 @@ function canExecuteSelectedPlay(
   sourceCardId: string,
 ): boolean {
   if (!canUseEffectRaid(G, card, action, playerId, sourceCardId)) return false;
-  if (action.playStateByLine && card.type === 'event') return false;
-  if (card.type !== 'event' || cardInfo.zone !== 'hand') return true;
+  if (action.playStateByLine && resolveCardDefinition(card).type === 'event') return false;
+  if (resolveCardDefinition(card).type !== 'event' || cardInfo.zone !== 'hand') return true;
   const field = getPlayerField(G, cardInfo.playerId);
   return canUseEventFromHandByEffect(
     G,
