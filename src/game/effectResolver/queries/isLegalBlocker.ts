@@ -32,7 +32,7 @@ export function isLegalBlocker(
     hasCannotBlockEffect(G, card, playerId, combatState) ||
     isBlockedByAttackerRestrictions(G, card, combatState.attackerId, rules.attacker) ||
     isBlockedByBp(bp, rules.bpLessEqual, rules.bpGreaterEqual) ||
-    isBlockedByRequiredEnergy(card, rules.energyGreaterEqual)
+    isBlockedByRequiredEnergy(G, card, playerId, rules.energyGreaterEqual)
   );
 }
 
@@ -132,12 +132,15 @@ function isFirstAttackByPlayer(G: GameState, playerId: string): boolean {
   return getPlayerAttackCount(G.turnHistory, playerId) === 1;
 }
 
-function isBlockedByRequiredEnergy(card: CardInstance, energyGreaterEqual?: number): boolean {
-  // Blocking compares printed values plus all-location alternatives. Deck
-  // identities and discounts for playing the card are inactive on the field.
+function isBlockedByRequiredEnergy(
+  G: GameState,
+  card: CardInstance,
+  playerId: string,
+  energyGreaterEqual?: number,
+): boolean {
   return (
     energyGreaterEqual !== undefined &&
-    getActiveRequiredEnergyProfiles(card).some(
+    getActiveRequiredEnergyProfiles(card, G, playerId).some(
       (profile) => profile.requiredEnergy >= energyGreaterEqual,
     )
   );

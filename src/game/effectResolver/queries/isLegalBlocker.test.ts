@@ -1,5 +1,6 @@
 import { Card, CombatState } from '@core-types';
 import { describe, it, expect } from 'vitest';
+import { matchesRestrictions } from './matchesRestrictions';
 import { isLegalBlocker } from './isLegalBlocker';
 import { createTestCard, createTestGameState } from '../../test/factories';
 
@@ -341,6 +342,54 @@ describe('isLegalBlocker', () => {
     expect(isLegalBlocker(G, mockCard(3000), '0', combatState)).toBe(true); // Between 2000 and 5000
     expect(isLegalBlocker(G, mockCard(5000), '0', combatState)).toBe(false); // >= 5000
     expect(isLegalBlocker(G, mockCard(6000), '0', combatState)).toBe(false); // >= 5000
+  });
+
+  it('uses the blocker controller’s field aura for opposing targets and block limits', () => {
+    const state = createTestGameState();
+    const blocker = createTestCard({ gameCardId: 'blocker', name: 'Guard', requiredEnergy: 4 });
+    const aura = createTestCard({
+      gameCardId: 'provider',
+      abilities: [
+        {
+          id: 'discount',
+          timing: 'continuous',
+          actions: [
+            {
+              type: 'reduceRequiredEnergy',
+              target: 'all',
+              amount: 1,
+              restrictions: { name: 'Guard' },
+            },
+            {
+              type: 'reduceRequiredEnergy',
+              target: 'all',
+              amount: 1,
+              appliesTo: ['play'],
+              restrictions: { name: 'Guard' },
+            },
+          ],
+        },
+      ],
+    });
+    const combat: CombatState = {
+      attackerIndex: 0,
+      blockerIndex: null,
+      targetedLife: [],
+      lifeToTarget: 1,
+      targetedPlayer: '1',
+      cantBeBlockedEnergyGreaterEqual: 4,
+      attackerId: null,
+      snipeTargetIndex: null,
+    };
+    state.playerTwoField.frontLine = [blocker, aura];
+    const matches = () =>
+      matchesRestrictions(blocker, { energyMin: 3, energyMax: 3 }, { G: state, playerId: '0' });
+    expect(matches()).toBe(true);
+    expect(isLegalBlocker(state, blocker, '1', combat)).toBe(true);
+    state.playerTwoField.frontLine = [blocker];
+    state.playerField.frontLine = [aura];
+    expect(matches()).toBe(false);
+    expect(isLegalBlocker(state, blocker, '1', combat)).toBe(false);
   });
 
   it('should return false if required energy is greater than or equal to cantBeBlockedEnergyGreaterEqual', () => {
