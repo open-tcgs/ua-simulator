@@ -56,26 +56,75 @@ function capacityActions(mode: (typeof capacityModes)[number]): EffectAction[] {
 describe('empty-slot staging review regressions', () => {
   const single = { ...group, restrictions: { minSelection: 1, maxSelection: 1 } };
 
-  it.each([
-    {
-      label: 'trigger-suppressed group',
-      actions: [{ ...group, triggerOnPlayed: false }],
-      grouped: true,
-    },
-    { label: 'two separate single-card actions', actions: [single, single], grouped: false },
-  ])('commits the first entrant immediately for $label', async ({ actions, grouped }) => {
-    const driver = setup(actions);
+  it('stages a group with When Played suppressed until the final line choice', async () => {
+    const driver = setup([{ ...group, triggerOnPlayed: false }]);
+    driver.addCard(
+      createTestCard({
+        abilities: [
+          { id: 'draw-on-play', timing: 'onPlayed', actions: [{ type: 'draw', count: 1 }] },
+        ],
+      }),
+      { id: 'first', zone: 'hand' },
+    );
+    driver.addCard(createTestCard(), { id: 'second', zone: 'hand' });
+    driver.addCard(createTestCard(), { id: 'draw-marker', zone: 'deck' });
+    await driver.activateMainAbility('source', 'play-entrants');
+    await driver.pickTargets(['first', 'second']);
+    await driver.pickPlacement('energyLine');
+
+    expect(driver.isInZone('first', 'hand', '0')).toBe(true);
+    expect(driver.isInZone('second', 'hand', '0')).toBe(true);
+    expect(driver.G.turnHistory.events.filter((event) => event.type === 'playedCard')).toEqual([]);
+
+    await driver.pickPlacement('frontLine');
+    expect(driver.isInZone('first', 'energyLine', '0')).toBe(true);
+    expect(driver.isInZone('second', 'frontLine', '0')).toBe(true);
+    expect(driver.isInZone('draw-marker', 'deck', '0')).toBe(true);
+  });
+
+  it('commits separate single-card actions as each line is chosen', async () => {
+    const driver = setup([single, single]);
     driver.addCard(createTestCard(), { id: 'first', zone: 'hand' });
     driver.addCard(createTestCard(), { id: 'second', zone: 'hand' });
     await driver.activateMainAbility('source', 'play-entrants');
-    await driver.pickTargets(grouped ? ['first', 'second'] : ['first']);
+    await driver.pickTargets(['first']);
     await driver.pickPlacement('energyLine');
 
     expect(driver.isInZone('first', 'energyLine', '0')).toBe(true);
     expect(driver.isInZone('second', 'hand', '0')).toBe(true);
-    if (!grouped) await driver.pickTargets(['second']);
+    await driver.pickTargets(['second']);
     await driver.pickPlacement('frontLine');
     expect(driver.isInZone('second', 'frontLine', '0')).toBe(true);
+  });
+
+  it('enforces printed line restrictions for a single entrant through direct placement', async () => {
+    const driver = setup([single]);
+    driver.addCard(
+      createTestCard({
+        playRestrictions: [
+          {
+            zone: 'frontLine',
+            conditions: [
+              {
+                type: 'cardExists',
+                targetField: 'self',
+                restrictions: { name: 'Required Ally' },
+              },
+            ],
+          },
+        ],
+      }),
+      { id: 'first', zone: 'hand' },
+    );
+    await driver.activateMainAbility('source', 'play-entrants');
+    await driver.pickTargets(['first']);
+
+    expect(driver.G.pendingPlayCard?.validDestinations).toEqual(['energyLine']);
+    await expect(driver.selectAndPlayCard('first', 'frontLine')).rejects.toThrow();
+    expect(driver.isInZone('first', 'hand', '0')).toBe(true);
+    expect(driver.G.turnHistory.events.filter((event) => event.type === 'playedCard')).toEqual([]);
+    await driver.selectAndPlayCard('first', 'energyLine');
+    expect(driver.isInZone('first', 'energyLine', '0')).toBe(true);
   });
 
   it.each(['placement', 'direct'] as const)(

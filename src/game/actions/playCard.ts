@@ -227,7 +227,10 @@ function getOnPlayedBatch(
     card.type !== 'event' &&
     remainingCardIds.length > 0 &&
     remainingCardIds.every((id) => findCardById(G, id)?.type !== 'event');
-  return isUnitBatch && action.triggerOnPlayed !== false ? { onPlayedBatch: [] } : {};
+  // Empty-slot groups use the batch marker to stage placements even when When Played is suppressed.
+  return isUnitBatch && (action.emptySlotsOnly || action.triggerOnPlayed !== false)
+    ? { onPlayedBatch: [] }
+    : {};
 }
 
 function queuePendingPlay(
