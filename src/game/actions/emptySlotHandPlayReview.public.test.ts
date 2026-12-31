@@ -127,6 +127,74 @@ describe('empty-slot staging review regressions', () => {
     expect(driver.isInZone('first', 'energyLine', '0')).toBe(true);
   });
 
+  it('uses earlier staged plays when checking history-dependent line capacity', async () => {
+    const three = { ...group, restrictions: { minSelection: 3, maxSelection: 3 } };
+    const driver = setup([three]);
+    driver.addCard(
+      createTestCard({
+        abilities: [
+          {
+            id: 'limit-after-play',
+            timing: 'continuous',
+            actions: [
+              {
+                type: 'modifyFrontLineLimit',
+                amount: -1,
+                conditions: [{ type: 'historyCheck', value: 'playedThisTurn', count: 1 }],
+              },
+            ],
+          },
+        ],
+      }),
+      { id: 'limit', zone: 'frontLine' },
+    );
+    driver.addCard(createTestCard(), { id: 'occupant', zone: 'frontLine' });
+    for (const id of ['first', 'second', 'third']) {
+      driver.addCard(createTestCard(), { id, zone: 'hand' });
+    }
+
+    await driver.activateMainAbility('source', 'play-entrants');
+    await driver.pickTargets(['first', 'second', 'third']);
+    await driver.pickPlacement('energyLine');
+
+    expect(driver.G.pendingPlayCard?.validDestinations).toEqual(['energyLine']);
+    await expect(driver.selectAndPlayCard('second', 'frontLine')).rejects.toThrow();
+    expect(driver.G.turnHistory.events.filter((event) => event.type === 'playedCard')).toEqual([]);
+    await driver.pickPlacement('energyLine');
+    await driver.pickPlacement('energyLine');
+    expect(['first', 'second', 'third'].every((id) => driver.isInZone(id, 'energyLine', '0'))).toBe(
+      true,
+    );
+  });
+
+  it('does not offer an occupied line for an entrant from under a card', async () => {
+    const driver = new GameTestDriver();
+    driver.setLife('0', 2).setLife('1', 2);
+    driver.addCard(
+      createTestCard({
+        cardsUnder: [createTestCard({ gameCardId: 'under-entrant' })],
+        abilities: [
+          {
+            id: 'play-under',
+            timing: 'activateMain',
+            actions: [{ ...single, zones: ['under'] }],
+          },
+        ],
+      }),
+      { id: 'source', zone: 'frontLine' },
+    );
+    for (const id of ['occupant-1', 'occupant-2', 'occupant-3']) {
+      driver.addCard(createTestCard(), { id, zone: 'frontLine' });
+    }
+
+    await driver.activateMainAbility('source', 'play-under');
+    await driver.pickTargets(['under-entrant']);
+    expect(driver.G.pendingPlayCard?.validDestinations).toEqual(['energyLine']);
+    await expect(driver.pickPlacement('frontLine')).rejects.toThrow();
+    await driver.pickPlacement('energyLine');
+    expect(driver.isInZone('under-entrant', 'energyLine', '0')).toBe(true);
+  });
+
   it.each(['placement', 'direct'] as const)(
     'allows %s when a reserved ally satisfies front-line admission',
     async (entry) => {

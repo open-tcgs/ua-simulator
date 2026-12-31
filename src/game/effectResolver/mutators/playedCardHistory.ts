@@ -1,4 +1,5 @@
 import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
+import { resolveTurnPhase } from '../../turnPhase';
 import type { CardInstance, GameState, PlayedCardEvent } from '@core-types';
 import { getEffectiveCardName } from '../queries/getEffectiveCardName';
 import { getEffectiveRequiredEnergy } from '../queries/getEffectiveRequiredEnergy';
@@ -44,11 +45,15 @@ export function captureHandUse(
   mode: 'play' | 'raid' | 'effect',
   raidBaseCardId?: string,
 ): HandUse {
-  if (sourceZone !== 'hand' || (mode === 'effect' && resolveCardDefinition(card).type !== 'event')) return false;
+  if (sourceZone !== 'hand' || (mode === 'effect' && resolveCardDefinition(card).type !== 'event'))
+    return false;
   const name = getEffectiveCardName(G, card, playerId);
   return {
     name,
-    aliases: resolveCardDefinition(card).aliases?.filter((alias) => name === resolveCardDefinition(card).name || alias !== resolveCardDefinition(card).name),
+    aliases: resolveCardDefinition(card).aliases?.filter(
+      (alias) =>
+        name === resolveCardDefinition(card).name || alias !== resolveCardDefinition(card).name,
+    ),
     requiredEnergy: getEffectiveRequiredEnergy(
       G,
       card,
@@ -57,6 +62,35 @@ export function captureHandUse(
       mode === 'raid' ? 'raid' : 'play',
       raidBaseCardId,
     ),
+  };
+}
+
+type OrdinaryPlayFacts = Omit<
+  PlayedCardEvent,
+  'type' | 'cardId' | 'cardType' | 'cardSnapshot' | 'phase' | 'isRaid' | 'handUse'
+> & { handUse: HandUse };
+
+export function createOrdinaryPlayedCardEvent(
+  G: GameState,
+  card: CardInstance,
+  facts: OrdinaryPlayFacts,
+): PlayedCardEvent & { handUse: HandUse } {
+  const definition = resolveCardDefinition(card);
+  return {
+    ...facts,
+    type: 'playedCard',
+    cardId: card.gameCardId,
+    cardType: definition.type,
+    phase: resolveTurnPhase(G),
+    isRaid: false,
+    cardSnapshot: {
+      cardNumber: card.cardNumber,
+      name: definition.name,
+      effectiveName: getEffectiveCardName(G, card, facts.playerId),
+      aliases: definition.aliases,
+      type: definition.type,
+      affinities: definition.affinities,
+    },
   };
 }
 

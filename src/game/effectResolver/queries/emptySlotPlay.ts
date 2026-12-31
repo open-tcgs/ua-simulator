@@ -3,14 +3,24 @@ import type { EffectAction } from '../../../types/actions/publicTypes';
 import type { PendingPlayCard } from '../../../types/gameState/resolution/pendingPlayCard';
 import type { GameState } from '../../../types/gameState/state';
 import { getEffectPlayValidDestinations } from './checkPlayRestrictions';
+import { createOrdinaryPlayedCardEvent } from '../mutators/playedCardHistory';
 import { findCardById } from './findCardById';
-import { getFrontLineLimit, projectFieldPlayEntry } from './getFrontLineLimit';
+import { findCardContainer } from './findCardContainer';
+import { getPlayedAsTypes } from './getPlayedAsTypes';
+import {
+  getFrontLineLimit,
+  projectFieldPlayEntry,
+  projectFieldPlayHistory,
+} from './getFrontLineLimit';
 import { getPlayerField } from './getPlayerField';
 import { getEffectiveActionValue } from './getEffectiveActionValue';
 import { getPlayEntryRestDuration, matchesPlayEntryGrant } from './getPlayEntryRestDuration';
 
 type FieldLine = 'frontLine' | 'energyLine';
-type EntryState = Pick<PendingPlayCard, 'resting' | 'playStateByLine'>;
+type EntryState = Pick<
+  PendingPlayCard,
+  'resting' | 'playStateByLine' | 'zoneChangeCause' | 'originalSourceZone'
+>;
 
 function projectEmptySlotPlay(
   G: GameState,
@@ -19,7 +29,8 @@ function projectEmptySlotPlay(
   line: FieldLine,
   entry: EntryState,
 ): GameState | undefined {
-  const rest = getPlayEntryRestDuration(G, card, playerId, line, 'hand', {
+  const sourceZone = findCardContainer(G, card.gameCardId)?.zone ?? 'hand';
+  const rest = getPlayEntryRestDuration(G, card, playerId, line, sourceZone, {
     restForDuration: entry.resting ? 1 : 0,
     playStateByLine: entry.playStateByLine,
     playMode: 'effect',
@@ -34,7 +45,36 @@ function projectEmptySlotPlay(
     grants.filter((effect) => effect.uses === 1),
   );
   const limit = line === 'frontLine' ? getFrontLineLimit(projected, playerId) : 4;
-  if (getPlayerField(projected, playerId)[line].length <= limit) return projected;
+  const cards = getPlayerField(projected, playerId)[line];
+  if (cards.length > limit) return undefined;
+  const entered = cards.find((candidate) => candidate.gameCardId === card.gameCardId);
+  if (!entered) return projected;
+  return projectOrdinaryPlayHistory(G, projected, card, entered, playerId, line, sourceZone, entry);
+}
+
+function projectOrdinaryPlayHistory(
+  G: GameState,
+  projected: GameState,
+  card: CardInstance,
+  entered: CardInstance,
+  playerId: string,
+  line: FieldLine,
+  sourceZone: string,
+  entry: EntryState,
+): GameState {
+  const playedAsTypes = getPlayedAsTypes(G, card, playerId);
+  return projectFieldPlayHistory(
+    projected,
+    createOrdinaryPlayedCardEvent(projected, entered, {
+      playerId,
+      zone: line,
+      originalSourceZone: entry.originalSourceZone ?? sourceZone,
+      handUse: false,
+      apCostPaid: 0,
+      ...(playedAsTypes && { playedAsTypes }),
+      ...(entry.zoneChangeCause && { provenance: entry.zoneChangeCause }),
+    }),
+  );
 }
 
 /** Each offered line leaves a legal placement for every remaining card in order. */

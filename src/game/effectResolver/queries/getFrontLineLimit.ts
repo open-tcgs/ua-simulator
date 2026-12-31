@@ -1,4 +1,5 @@
-import { CardInstance, GameState } from '@core-types';
+import { CardInstance, GameState, PlayedCardEvent } from '@core-types';
+import { findCardContainer } from './findCardContainer';
 import { getPlayerField } from './getPlayerField';
 import { conditionsMet } from './conditions';
 import { getEffectiveRestrictions } from './getEffectiveRestrictions';
@@ -124,17 +125,48 @@ export function projectFieldPlayEntry(
   restForDuration: number,
   usedGrants: GameState['fieldEffects'],
 ): GameState {
-  const projected = projectFieldCardPlacement(
-    G,
-    playerId,
-    cardId,
-    line,
-    undefined,
-    restForDuration,
-  );
+  const direct = projectFieldCardPlacement(G, playerId, cardId, line, undefined, restForDuration);
+  const projected =
+    direct === G ? projectUnderCardEntry(G, playerId, cardId, line, restForDuration) : direct;
   if (!usedGrants.length) return projected;
   return withPlacementOverrides(projected, {
     fieldEffects: G.fieldEffects.filter((effect) => !usedGrants.includes(effect)),
+  });
+}
+
+function projectUnderCardEntry(
+  G: GameState,
+  playerId: string,
+  cardId: string,
+  line: 'frontLine' | 'energyLine',
+  restForDuration: number,
+): GameState {
+  const location = findCardContainer(G, cardId);
+  if (location?.zone !== 'under' || location.playerId !== playerId || !location.parentCardId) {
+    return G;
+  }
+  const field = getPlayerField(G, playerId);
+  const parentZone = findSourceZone(field, location.parentCardId);
+  const card = location.container.find((entry) => entry.gameCardId === cardId);
+  if (!parentZone || !card) return G;
+
+  const parents = field[parentZone].map((parent) =>
+    parent.gameCardId === location.parentCardId
+      ? { ...parent, cardsUnder: location.container.filter((entry) => entry.gameCardId !== cardId) }
+      : parent,
+  );
+  const entrants = parentZone === line ? parents : field[line];
+  const projectedField = withPlacementOverrides(field, {
+    [parentZone]: parents,
+    [line]: [...entrants, { ...card, restForDuration }],
+  });
+  const fieldKey = playerId === G.playerId ? 'playerField' : 'playerTwoField';
+  return withPlacementOverrides(G, { [fieldKey]: projectedField });
+}
+
+export function projectFieldPlayHistory(G: GameState, event: PlayedCardEvent): GameState {
+  return withPlacementOverrides(G, {
+    turnHistory: { ...G.turnHistory, events: [...G.turnHistory.events, event] },
   });
 }
 

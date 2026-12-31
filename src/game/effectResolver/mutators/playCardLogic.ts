@@ -1,7 +1,12 @@
-import { resolveCardDefinition,  getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
+import { resolveCardDefinition, getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
 import { applyPlayEntryState } from './applyPlayEntryState';
-import { appendPlayedCard, captureHandUse, type HandUse } from './playedCardHistory';
 import { resolveTurnPhase } from '../../turnPhase';
+import {
+  appendPlayedCard,
+  captureHandUse,
+  createOrdinaryPlayedCardEvent,
+  type HandUse,
+} from './playedCardHistory';
 import type { AbilityTiming, CardType, GameState, ZoneChangeCause } from '@core-types';
 import type { CardInstance } from '../../atoms/runtimeCard';
 import type { PendingPlayCard } from '../../../types/gameState/resolution/pendingPlayCard';
@@ -19,7 +24,6 @@ import { syncPassiveStatModifierFieldEffects } from '../passiveFieldEffects';
 import { getPlayedAsTypes } from '../queries/getPlayedAsTypes';
 
 import { projectResolvedCardSuppression } from '../../attributes/projectLegacyResolvedAttributes';
-import { getEffectiveCardName } from '../queries/getEffectiveCardName';
 import {
   getPlayEntryRestDuration,
   matchesPlayEntryGrant,
@@ -210,28 +214,18 @@ function recordPlayedEvent(
     options.zoneChangeCause,
   );
 
-  return appendPlayedCard(G, {
-    type: 'playedCard',
-    handUse,
-    cardId,
-    playerId,
-    zone,
-    cardType: resolveCardDefinition(card).type,
-    originalSourceZone: originalSourceZone ?? getOriginalSourceZone(G, cardId, sourceZone),
-    phase: resolveTurnPhase(G),
-    ...(playedAsTypes && { playedAsTypes }),
-    isRaid: false,
-    apCostPaid: resolvedApCostPaid,
-    ...(resolvedProvenance && { provenance: resolvedProvenance }),
-    cardSnapshot: {
-      cardNumber: card.cardNumber,
-      name: resolveCardDefinition(card).name,
-      effectiveName: getEffectiveCardName(G, card, playerId),
-      aliases: resolveCardDefinition(card).aliases,
-      type: resolveCardDefinition(card).type,
-      affinities: resolveCardDefinition(card).affinities,
-    },
-  });
+  return appendPlayedCard(
+    G,
+    createOrdinaryPlayedCardEvent(G, card, {
+      handUse,
+      playerId,
+      zone,
+      originalSourceZone: originalSourceZone ?? getOriginalSourceZone(G, cardId, sourceZone),
+      ...(playedAsTypes && { playedAsTypes }),
+      apCostPaid: resolvedApCostPaid,
+      ...(resolvedProvenance && { provenance: resolvedProvenance }),
+    }),
+  );
 }
 
 function getOriginalSourceZone(G: GameState, cardId: string, fallback: string): string {
