@@ -1,8 +1,11 @@
 import { getCardProperty, resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { findCardById } from '../../findCardById';
-import { anyRequiredEnergyProfileMatches, hasEffectiveEnergyRestriction } from '../helpers/energyProfiles';
-import { getEffectiveRequiredEnergy } from '../../getEffectiveRequiredEnergy';
+import {
+  anyRequiredEnergyProfileMatches,
+  currentRequirement,
+  hasEffectiveEnergyRestriction,
+} from '../helpers/energyProfiles';
 import { resolveDynamicBp } from '../../resolveDynamicBp';
 import { resolveLastChosenTargetIds, sameTargets } from '../../resolveLastChosenTargetIds';
 import { logMatchFail } from '../matchLogger';
@@ -29,16 +32,15 @@ export function checkDynamicReferenceRestrictions(
 export function checkEffectiveRequiredEnergy(
   card: CardInstance,
   r: CardRestrictions,
-  context: { G?: GameState; playerId?: string; cardOwnerId?: string; sourceCardId?: string },
+  context: CardMatchContext,
 ): boolean {
   if (!hasEffectiveEnergyRestriction(r)) return true;
 
-  const { G, playerId, sourceCardId } = context;
+  const { G, playerId, sourceCardId, effectiveEnergy } = context;
   if (resolveCardDefinition(card).alternateRequiredEnergy?.some((profile) => profile.zones === 'all')) {
-    return matchesEffectiveProfile(card, r, G, playerId, sourceCardId);
+    return matchesEffectiveProfile(card, r, context);
   }
-  const energy =
-    G && playerId ? getEffectiveRequiredEnergy(G, card, playerId) : resolveCardDefinition(card).requiredEnergy;
+  const energy = currentRequirement(card, G, playerId, effectiveEnergy);
   const max = getEffectiveRequiredEnergyMax(r, G, playerId, sourceCardId);
 
   if (r.effectiveRequiredEnergyMin !== undefined && energy < r.effectiveRequiredEnergyMin) {
@@ -55,9 +57,7 @@ export function checkEffectiveRequiredEnergy(
 function matchesEffectiveProfile(
   card: CardInstance,
   r: CardRestrictions,
-  G?: GameState,
-  playerId?: string,
-  sourceCardId?: string,
+  { G, playerId, sourceCardId, effectiveEnergy }: CardMatchContext,
 ): boolean {
   const max = getEffectiveRequiredEnergyMax(r, G, playerId, sourceCardId);
   // A single profile must satisfy the normal and effective bounds together.
@@ -70,6 +70,7 @@ function matchesEffectiveProfile(
     },
     G,
     playerId,
+    effectiveEnergy,
   );
 }
 

@@ -7,7 +7,7 @@ import { getPlayerField } from '../queries/getPlayerField';
 import { getZoneCards } from '../queries/getZoneCards';
 import { matchesRestrictions } from '../queries/matchesRestrictions';
 import { matchesBpReference } from '../queries/matchesBpReference';
-import { getLastKnownFieldRequiredEnergy } from '../queries/getLastKnownFieldRequiredEnergy';
+import { getDepartedCardRequiredEnergy } from '../queries/getLastKnownFieldRequiredEnergy';
 import { logger } from '@engine/utils';
 
 const LAST_MOVED_MATCH_ZONES: FieldZone[] = [
@@ -141,7 +141,7 @@ function resolveLastMovedEffectiveEnergy(
 ): number | undefined {
   return (
     G.activeResolution?.lastMovedCardCurrentRequiredEnergy ??
-    getLastKnownFieldRequiredEnergy(G, lastMovedCardId)
+    getDepartedCardRequiredEnergy(G, lastMovedCardId)
   );
 }
 

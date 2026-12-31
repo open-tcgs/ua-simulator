@@ -19,20 +19,36 @@ export function hasEffectiveEnergyRestriction(r: CardRestrictions): boolean {
   );
 }
 
+// A restriction is evaluated by the effect's player, but the target's
+// controller supplies its energy modifiers. Detached previews use the caller.
+export function currentRequirement(
+  card: CardInstance,
+  G?: GameState,
+  playerId?: string,
+  effectiveEnergy?: number,
+): number {
+  if (effectiveEnergy !== undefined) return effectiveEnergy;
+  if (!G || !playerId) return resolveCardDefinition(card).requiredEnergy;
+  const container = findCardContainer(G, getGameCardId(card));
+  const onField = container?.zone === 'frontLine' || container?.zone === 'energyLine';
+  return getEffectiveRequiredEnergy(
+    G,
+    card,
+    container?.playerId ?? playerId,
+    undefined,
+    onField ? 'field' : 'play',
+  );
+}
+
 export function getActiveRequiredEnergyProfiles(
   card: CardInstance,
   G?: GameState,
   playerId?: string,
   effectiveEnergy?: number,
 ): RequiredEnergyProfile[] {
-  const printedRequiredEnergy =
-    effectiveEnergy !== undefined
-      ? effectiveEnergy
-      : G && playerId
-        ? getEffectiveRequiredEnergy(G, card, playerId)
-        : resolveCardDefinition(card).requiredEnergy;
+  const currentRequiredEnergy = currentRequirement(card, G, playerId, effectiveEnergy);
   const profiles: RequiredEnergyProfile[] = getEffectiveCardColors(card).map((color) => ({
-    requiredEnergy: printedRequiredEnergy,
+    requiredEnergy: currentRequiredEnergy,
     color,
   }));
 

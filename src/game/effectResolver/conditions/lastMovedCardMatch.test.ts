@@ -1,8 +1,54 @@
 import { describe, it, expect } from 'vitest';
 import { createTestGameState, createTestCard, createTestCardCondition } from '../../test/factories';
+import { executeMovement } from '../../movement/movement';
+import { resolveDynamicBp } from '../queries/resolveDynamicBp';
 import { lastMovedCardMatchHandler } from './lastMovedCardMatch';
 
 describe('lastMovedCardMatchHandler', () => {
+  it.each(['frontLine', 'energyLine'] as const)(
+    'uses live energy after returning to the %s without the previous aura',
+    (zone) => {
+      const G = createTestGameState({
+        activeResolution: { playerId: '0', phase: 'ITERATING_ACTIONS' },
+      });
+      const card = createTestCard({ gameCardId: 'guard', requiredEnergy: 4 });
+      const aura = createTestCard({
+        gameCardId: 'provider',
+        abilities: [
+          {
+            id: 'discount',
+            timing: 'continuous',
+            actions: [{ type: 'reduceRequiredEnergy', target: 'all', amount: 1 }],
+          },
+        ],
+      });
+      G.playerField.frontLine = [card, aura];
+      const matches = () =>
+        lastMovedCardMatchHandler(
+          G,
+          { type: 'lastMovedCardMatch', restrictions: { effectiveRequiredEnergyMax: 3 } },
+          'effect',
+          '0',
+        );
+      const bp = () =>
+        resolveDynamicBp(G, '0', {
+          source: 'lastMovedCard',
+          attribute: 'requiredEnergy',
+          multiplier: 1000,
+        });
+      const cause = { category: 'ability' as const, sourceCardId: 'effect' };
+      executeMovement(G, { cardId: 'guard', destination: { zone: 'hand' }, cause });
+      expect(matches()).toBe(true);
+      expect(bp()).toBe(3000);
+      executeMovement(G, { cardId: 'provider', destination: { zone: 'hand' }, cause });
+      executeMovement(G, { cardId: 'guard', destination: { zone }, cause });
+      expect(G.activeResolution?.lastMovedCardId).toBe('guard');
+      expect(G.activeResolution?.lastMovedCardCurrentRequiredEnergy).toBeUndefined();
+      expect.soft(matches()).toBe(false);
+      expect(bp()).toBe(4000);
+    },
+  );
+
   it('should find and match a card in G.resolution', () => {
     const targetCard = createTestCard({ gameCardId: 'target-id', type: 'event' });
     const G = createTestGameState({

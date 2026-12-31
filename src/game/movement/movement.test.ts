@@ -5,11 +5,48 @@ import {
   createTestField,
   createTestGameState,
 } from '../test/factories';
+import { matchesRestrictions } from '../effectResolver/queries/matchesRestrictions';
+import { getLastKnownFieldRequiredEnergy } from '../effectResolver/queries/getLastKnownFieldRequiredEnergy';
 import { executeAttachment, executeMovement, executeSwap, moveCard } from './movement';
 import { transferDeckDraw } from './piles';
 import { extractWindowCards, placeSelectedWindowCards } from './windows';
 
 describe('typed movement boundary', () => {
+  it('retains the field requirement when a play-discounted character returns to hand', () => {
+    const card = createTestCard({
+      gameCardId: 'leaving',
+      requiredEnergy: 4,
+      abilities: [
+        createTestAbility({
+          timing: 'continuous',
+          actions: [
+            {
+              type: 'reduceRequiredEnergy',
+              target: 'self',
+              amount: 1,
+              appliesTo: ['play'],
+            },
+          ],
+        }),
+      ],
+    });
+    const G = createTestGameState({
+      playerField: createTestField({ energyLine: [card] }),
+    });
+    const context = { G, playerId: '0' };
+    const bounds = { energyMin: 4, effectiveRequiredEnergyMin: 4 };
+    expect(matchesRestrictions(card, bounds, context)).toBe(true);
+    executeMovement(G, {
+      cardId: 'leaving',
+      destination: { zone: 'hand' },
+      cause: { category: 'ability', sourceCardId: 'effect' },
+    });
+    const effectiveEnergy = getLastKnownFieldRequiredEnergy(G, 'leaving');
+    expect(effectiveEnergy).toBe(4);
+    expect(matchesRestrictions(card, bounds, { ...context, effectiveEnergy })).toBe(true);
+    expect(matchesRestrictions(card, { effectiveRequiredEnergyMax: 3 }, context)).toBe(true);
+  });
+
   it('records prior field values and queues temporary departure abilities before cleanup', () => {
     const leaving = createTestCard({
       gameCardId: 'leaving',

@@ -1921,6 +1921,15 @@ There is no second target prompt and no fallback if the outcome is prevented.
 **`reduceRequiredEnergy`**
 
 - Purpose: Lower required energy for matching cards.
+- Target and blocker thresholds use the card controller's reductions, including
+  all-location auras. Ordinary and explicit effective-energy bounds use the
+  same field value as the `cardExists` property `effectiveRequiredEnergy`.
+  A movement's own recorded value takes precedence. Saved and last-moved
+  card checks can fall back to departure history only while the card is
+  outside both field lines. Returning to a line restores live energy checks.
+  Field values exclude reductions scoped by `appliesTo` or `raidBase`.
+  Dynamic limits use the effect player's perspective. Base required-energy
+  filters retain printed values.
 - Properties: `target?`, `amount`, `duration?`, `restrictions?`, `appliesTo?`, `raidBase?`, `raidBaseRestrictions?`.
 - For a resolved ability that discounts every matching card in your hand through the turn, use `target: "all"`, `duration: "turn"`, and `restrictions: { "targetField": "self", "zones": ["hand"], ... }`. The reduction follows the current contents of the hand, survives the source becoming a Raid base, and applies to each qualifying play until turn end.
 - For “when this card Raids onto a qualifying character,” author a passive

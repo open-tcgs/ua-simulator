@@ -90,39 +90,11 @@ export function checkEnergyRestrictions(
     return true;
   }
 
-  if (
-    getActiveRequiredEnergyProfiles(card, G, playerId, effectiveEnergy).some((profile) =>
-      profileMatchesEnergyRestrictions(profile, r),
-    )
-  ) {
-    return true;
-  }
+  const profiles = getActiveRequiredEnergyProfiles(card, G, playerId, effectiveEnergy);
+  if (profiles.some((profile) => profileMatchesEnergyRestrictions(profile, r))) return true;
 
-  const energy =
-    effectiveEnergy !== undefined
-      ? effectiveEnergy
-      : G && playerId
-        ? getEffectiveRequiredEnergy(G, card, playerId)
-        : resolveCardDefinition(card).requiredEnergy;
-  return logEnergyRestrictionMismatch(card, r, energy);
-}
-
-function logEnergyRestrictionMismatch(
-  card: CardInstance,
-  r: CardRestrictions,
-  energy: number,
-): boolean {
-  if (r.energyMax !== undefined && energy > r.energyMax) {
-    logMatchFail(card, `energyMax (${energy} > ${r.energyMax})`);
-    return false;
-  }
-
-  if (r.energyMin !== undefined && energy < r.energyMin) {
-    logMatchFail(card, `energyMin (${energy} < ${r.energyMin})`);
-    return false;
-  }
-
-  return true;
+  logMatchFail(card, 'required-energy profile mismatch');
+  return false;
 }
 
 export function checkApRestrictions(

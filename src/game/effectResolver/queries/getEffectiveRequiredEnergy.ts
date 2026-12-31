@@ -15,7 +15,7 @@ export const getEffectiveRequiredEnergy = (
   card: CardInstance,
   playerId: string,
   turnPlayerId?: string,
-  requiredEnergyScope: RequiredEnergyReductionScope = 'play',
+  requiredEnergyScope: RequiredEnergyReductionScope | 'field' = 'play',
   raidBaseCardId?: string,
 ): number => {
   const activeTurnPlayerId = turnPlayerId ?? getTurnPlayerId(G) ?? G.turnPlayerId;
@@ -43,7 +43,7 @@ function evaluateRequiredEnergy(
   card: CardInstance,
   playerId: string,
   activeTurnPlayerId: string | undefined,
-  requiredEnergyScope: RequiredEnergyReductionScope,
+  requiredEnergyScope: RequiredEnergyReductionScope | 'field',
   raidBaseCardId?: string,
 ): number {
   const raidBase =
@@ -57,8 +57,9 @@ function evaluateRequiredEnergy(
     activeTurnPlayerId,
     (action) =>
       action.type === 'reduceRequiredEnergy' &&
+      (requiredEnergyScope !== 'field' || (!action.appliesTo && !action.raidBase)) &&
       matchesChosenRaidBase(G, action, raidBase, playerId, card.gameCardId),
-    requiredEnergyScope,
+    requiredEnergyScope === 'field' ? 'play' : requiredEnergyScope,
   );
 
   const { energyReduction: crossCardReduction } = evaluateCrossCardEnergyReductions(

@@ -31,9 +31,10 @@ function isEnergyScopeEligible(
   action: ActionByType<'reduceRequiredEnergy'>,
   sourceCard: CardInstance,
   playerId: string,
-  requiredEnergyScope: RequiredEnergyReductionScope,
+  requiredEnergyScope: RequiredEnergyReductionScope | 'field',
   raidBaseCardId?: string,
 ): boolean {
+  if (requiredEnergyScope === 'field') return !action.appliesTo && !action.raidBase;
   if (action.appliesTo && !action.appliesTo.includes(requiredEnergyScope)) return false;
   if (
     action.raidBase === 'self' &&
@@ -65,7 +66,7 @@ export function evaluateCrossCardEnergyReductions(
   targetCard: CardInstance,
   playerId: string,
   turnPlayerId?: string,
-  requiredEnergyScope: RequiredEnergyReductionScope = 'play',
+  requiredEnergyScope: RequiredEnergyReductionScope | 'field' = 'play',
   raidBaseCardId?: string,
 ): { energyReduction: number } {
   let energyReduction = 0;
