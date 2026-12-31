@@ -244,7 +244,8 @@ function autoResolveCapturedRaid(G: GameState, playerId: string): ResolutionResu
 function skipBlockedEmptySlotPlay(G: GameState): void {
   const pending = G.pendingPlayCard;
   const destinations = getPendingEmptySlotPlayDestinations(G, pending);
-  if (pending && destinations?.length === 0) completePendingPlacement(G, pending, 'placed', 0);
+  if (!pending || destinations?.length !== 0) return;
+  completePendingPlacement(G, pending, pending.stagedHandPlays?.length ? 'aborted' : 'placed', 0);
 }
 
 function resolveAutomaticPendingPlay(G: GameState, playerId: string): ResolutionResult | void {

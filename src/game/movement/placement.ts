@@ -74,11 +74,15 @@ export function fieldLineNeedsDisplacement(
   playerId: string,
   cardId: string,
   operation: 'play' | 'movement',
+  entryRestForDuration?: number,
 ): boolean {
   const occupants = field[zone];
   const alreadyPresent =
     operation === 'movement' && occupants.some((card) => card?.gameCardId === cardId);
-  const limit = zone === 'frontLine' ? getFrontLineLimitAfterPlacement(G, playerId, cardId) : 4;
+  const limit =
+    zone === 'frontLine'
+      ? getFrontLineLimitAfterPlacement(G, playerId, cardId, undefined, entryRestForDuration)
+      : 4;
   return occupants.length - Number(alreadyPresent) >= limit;
 }
 

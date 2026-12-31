@@ -57,6 +57,8 @@ import {
   setPendingPlacementResult,
 } from '../pendingPlacement';
 
+import { placeStagedHandPlay } from '../stagedHandPlay';
+
 export function matchesPendingPlayDecision(
   G: GameState,
   expectedDecision: ResolutionDecisionToken | undefined,
@@ -246,6 +248,10 @@ export function resolveCardPlacement(
     return INVALID_MOVE;
   }
   const targetPlayerId = G.pendingPlayCard.playerId || playerId;
+  if (G.pendingPlayCard.emptySlotsOnly) {
+    return placeEmptySlotPlay(G, G.pendingPlayCard, targetPlayerId, placement);
+  }
+
   const field = getPlayerField(G, targetPlayerId);
   if (
     fieldLineNeedsDisplacement(
@@ -261,6 +267,15 @@ export function resolveCardPlacement(
   }
 
   return placePendingCard(G, G.pendingPlayCard, targetPlayerId, placement);
+}
+
+function placeEmptySlotPlay(
+  G: GameState,
+  pending: NonNullable<GameState['pendingPlayCard']>,
+  playerId: string,
+  line: 'frontLine' | 'energyLine',
+): ResolutionResult | typeof INVALID_MOVE {
+  return placeStagedHandPlay(G, pending, line) ?? placePendingCard(G, pending, playerId, line);
 }
 
 function placePendingCard(

@@ -1267,6 +1267,9 @@ In Union Arena, the difference between "up to N" and "Choose N" determines wheth
 - Properties: `target`, `minSelection?`, `maxSelection?`, `playState?`, `destinationZone?`, `destinationZoneAfterPlay?`, `restrictions?`, `zones?`, `raid?`, `paySelectedCardCost?`, `resultKey?`.
 - Use `zones` as the source location for new translations.
 - Set `emptySlotsOnly: true` on a selected ordinary field play that explicitly requires vacant slots. Each offered line must fit without replacement and leave room for the other selected cards.
+  For a freely placed, no-additional-cost group of non-Raid units from the hand, collect every line choice before the group enters. Collect its enabled When Played abilities against the full board.
+  Setting `triggerOnPlayed: false` suppresses When Played abilities and preserves simultaneous entry.
+  A group with `destinationZoneAfterPlay` uses sequential placement.
 - Set `playStateByLine: { frontLine: "resting", energyLine: "active" }` when a card enters in a different state depending on its placement line. The ordinary field play sets its entry state when the destination is committed, including after field replacement. Omitted lines use their ordinary state. Use this option independently of `playState`, `conditionalValue`, and Raid entry. Events are ineligible.
 - Use `target: "savedResult"` with `resultKey` only when an earlier action in the same resolution saved exact card ids, such as a `reveal` action.
 - Pair `target: "savedResult"` with `maxSelection` when the player should choose only some of the saved cards to play.

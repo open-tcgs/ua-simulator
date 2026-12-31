@@ -188,6 +188,7 @@ type MoveCardOptions = {
   privateGroupDestinationId?: string;
   replacementPayment?: boolean;
   originalPlayMode?: 'normal' | 'effect';
+  entryRestForDuration?: number;
   deferTriggers?: MovementLifecycleInput['deferTriggers'];
 };
 
@@ -320,7 +321,15 @@ function planOrdinaryPlacement(G: GameState, source: SourceContainer, input: Mov
   const targetField = getPlayerField(G, source.playerId);
   if (
     isFieldLineZone(zone) &&
-    fieldLineNeedsDisplacement(G, targetField, zone, source.playerId, cardId, 'movement')
+    fieldLineNeedsDisplacement(
+      G,
+      targetField,
+      zone,
+      source.playerId,
+      cardId,
+      'movement',
+      input.options?.entryRestForDuration,
+    )
   ) {
     return { kind: 'overflow' as const, zone, cause };
   }
@@ -1166,12 +1175,20 @@ function moveUnitIntoPlay(
   G: GameState,
   field: Field,
   sourceZone: string,
-  { cardId, playerId, destination, playMode, cause }: PlayPlacementRequest,
+  { cardId, playerId, destination, playMode, cause, entryRestForDuration }: PlayPlacementRequest,
 ): MovementResult | undefined {
   if (
     cause ||
     PLAY_SOURCES_WITH_MOVEMENT_EVENTS.has(sourceZone) ||
-    fieldLineNeedsDisplacement(G, field, destination, playerId, cardId, 'play')
+    fieldLineNeedsDisplacement(
+      G,
+      field,
+      destination,
+      playerId,
+      cardId,
+      'play',
+      entryRestForDuration,
+    )
   ) {
     return executeMovementInput(G, {
       cardId,
@@ -1179,7 +1196,7 @@ function moveUnitIntoPlay(
       sourceCardId: cause?.sourceCardId,
       cause,
       faceUpTopCard: false,
-      options: { originalPlayMode: playMode },
+      options: { originalPlayMode: playMode, entryRestForDuration },
     });
   }
 
