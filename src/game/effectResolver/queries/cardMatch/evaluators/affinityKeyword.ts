@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { hasAffinityOtherThan, matchesAffinity } from '@engine/utils';
 import { getEffectiveMergedKeywordValue, hasEffectiveKeyword } from '../../cardKeywords';
@@ -36,15 +37,15 @@ export function checkKeywordRestrictions(
 }
 
 export function checkAffinityRestrictions(card: CardInstance, r: CardRestrictions): boolean {
-  if (r.affinity && !matchesAffinity(card.affinities, r.affinity)) {
-    logMatchFail(card, `affinity mismatch (${card.affinities} !== ${r.affinity})`);
+  if (r.affinity && !matchesAffinity(resolveCardDefinition(card).affinities, r.affinity)) {
+    logMatchFail(card, `affinity mismatch (${resolveCardDefinition(card).affinities} !== ${r.affinity})`);
     return false;
   }
-  if (r.notAffinity && matchesAffinity(card.affinities, r.notAffinity)) {
-    logMatchFail(card, `notAffinity (${card.affinities} includes ${r.notAffinity})`);
+  if (r.notAffinity && matchesAffinity(resolveCardDefinition(card).affinities, r.notAffinity)) {
+    logMatchFail(card, `notAffinity (${resolveCardDefinition(card).affinities} includes ${r.notAffinity})`);
     return false;
   }
-  if (r.affinityOtherThan && !hasAffinityOtherThan(card.affinities, r.affinityOtherThan)) {
+  if (r.affinityOtherThan && !hasAffinityOtherThan(resolveCardDefinition(card).affinities, r.affinityOtherThan)) {
     logMatchFail(card, `no affinity outside (${r.affinityOtherThan})`);
     return false;
   }
@@ -53,7 +54,7 @@ export function checkAffinityRestrictions(card: CardInstance, r: CardRestriction
 
 function matchesAffinityPresence(card: CardInstance, expected: boolean | undefined): boolean {
   if (expected === undefined) return true;
-  const affinities = card.affinities?.trim();
+  const affinities = resolveCardDefinition(card).affinities?.trim();
   const hasAffinity = !!affinities && affinities !== '-';
   if (expected === hasAffinity) return true;
   logMatchFail(card, `hasAnyAffinity (expected ${expected}, got ${hasAffinity})`);

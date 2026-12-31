@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../../test/factories';
 import { Card, CombatState, GameState } from '@core-types';
 import { describe, it, expect } from 'vitest';
 import { canSkipBlock, getRequiredBlockerIdsForCurrentAttack } from './canSkipBlock';
@@ -112,7 +113,7 @@ describe('canSkipBlock', () => {
   it('allows Skip after forceBlock is lost despite the declaration snapshot', () => {
     const G = createMockState(true, [createTestCard({ restForDuration: 0 })]);
     expect(canSkipBlock(G, '1')).toBe(false);
-    delete G.playerField.frontLine[0]!.keywords.forceBlock;
+    delete embeddedTestCard(G.playerField.frontLine[0]!).keywords.forceBlock;
     expect(canSkipBlock(G, '1')).toBe(true);
   });
 

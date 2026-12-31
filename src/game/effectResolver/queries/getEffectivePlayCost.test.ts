@@ -46,7 +46,7 @@ describe('getEffectivePlayCost query', () => {
     ];
     expect(getEffectivePlayCost(G, red, '0', 'hand').apCost).toBe(0);
     expect(getPlayStateOverride(G, red, '0', 'hand')).toBe('active');
-    expect(getPlayStateOverride(G, { ...red, color: 'red' }, '0', 'hand')).toBeUndefined();
+    expect(getPlayStateOverride(G, createTestCard({ ...red, color: 'red' }), '0', 'hand')).toBeUndefined();
   });
 
   it('requires paired source and next-play zones to agree for every play path', () => {

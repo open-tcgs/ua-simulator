@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, CombatState, GameState } from '@core-types';
 import { getActiveRequiredEnergyProfiles } from './cardMatch/helpers/energyProfiles';
 import { getPower } from './getPower';
@@ -156,7 +157,7 @@ function isBlockedByAttackerRestrictions(
       sourceCardId,
       skipProtectionCheck: true,
     });
-  if (attacker.combatRestrictions?.some((restriction) => excludesBlocker(restriction))) return true;
+  if (resolveCardDefinition(attacker).combatRestrictions?.some((restriction) => excludesBlocker(restriction))) return true;
   for (const ability of liveEffectAbilities(
     G,
     attacker,

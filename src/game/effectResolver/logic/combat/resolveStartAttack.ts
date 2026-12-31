@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import { CardInstance, GameState } from '@core-types';
 // eslint-disable-next-line no-restricted-imports -- Import the owning Zod type without re-exporting it.
 import type { FieldLineZone } from '../../../../types/primitives/concepts';
@@ -64,10 +65,10 @@ function recordAttackDeclaration(
     attackerZone,
     cardSnapshot: {
       cardNumber: attacker.cardNumber,
-      name: attacker.name,
+      name: resolveCardDefinition(attacker).name,
       effectiveName: getEffectiveCardName(G, attacker, playerId),
-      aliases: attacker.aliases,
-      type: attacker.type,
+      aliases: resolveCardDefinition(attacker).aliases,
+      type: resolveCardDefinition(attacker).type,
     },
   });
 }

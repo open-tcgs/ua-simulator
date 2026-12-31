@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, CardRestrictions } from '@core-types';
 import { logger } from '@engine/utils';
 import { CardMatchContext } from './cardMatch/types';
@@ -49,7 +50,7 @@ function checkTargetingProtection(
         context.operationContext,
       )
     ) {
-      logger.debug(`[RESTRICTION] ${card.name} (${card.gameCardId}): Fail - targetingProtection`);
+      logger.debug(`[RESTRICTION] ${resolveCardDefinition(card).name} (${card.gameCardId}): Fail - targetingProtection`);
       return false;
     }
   }

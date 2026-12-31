@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/builders';
 import { describe, expect, it } from 'vitest';
 import { createTestCard, GameTestDriver } from '../test';
 import { CardAbilitySchema } from '../../types/actions/schemas';
@@ -55,7 +56,7 @@ function setup(move = false, replacement = false) {
   const card = (gameCardId: string) => createTestCard({ gameCardId, name });
   const stack = applyRaid(card('top'), applyRaid(card('step'), card('base')));
   if (replacement)
-    stack.abilities = [
+    embeddedTestCard(stack).abilities = [
       CardAbilitySchema.parse({
         id: 'replace',
         timing: 'continuous',
@@ -63,8 +64,11 @@ function setup(move = false, replacement = false) {
         departureReplacement: { destinationZone: 'removal', optional: true },
       }),
     ];
-  d.addCard(stack, { id: 'top', zone: 'frontLine' });
-  d.addCard(applyRaid(card('other'), card('wrong')), { id: 'other', zone: 'energyLine' });
+  d.addCard(embeddedTestCard(stack), { id: 'top', zone: 'frontLine' });
+  d.addCard(embeddedTestCard(applyRaid(card('other'), card('wrong'))), {
+    id: 'other',
+    zone: 'energyLine',
+  });
   d.addCard(card('copy'), { id: 'copy', zone: 'sidelined' });
   d.addCard(card('plain'), { id: 'plain', zone: 'energyLine' });
   return d;

@@ -1,3 +1,4 @@
+import { optionalCardDefinition } from '../selectors/cardDefinitionResolver';
 import type { GameState } from '../../types/gameState/state';
 import { Client } from 'boardgame.io/client';
 import { Local } from 'boardgame.io/multiplayer';
@@ -80,7 +81,7 @@ describe('registry-backed card moves', () => {
         });
         cardStorage.replaceZone(parent, 'cardsUnder', []);
         expect(cardAccess.getLocation(draft, 'child')?.zone).toBe('resolution');
-        expect(cardAccess.getCard(draft, 'child')?.name).toBe('Resolution copy');
+        expect(optionalCardDefinition(cardAccess.getCard(draft, 'child'))?.name).toBe('Resolution copy');
       });
     });
   });

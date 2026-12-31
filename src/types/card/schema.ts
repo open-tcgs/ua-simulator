@@ -272,13 +272,17 @@ export function createCardSchemas<
     .strict()
     .superRefine(validateNameReplacementCount) as z.ZodType<CardDefinition>;
 
-  // Preserve the hydrated wire shape, with instance-only fields required as
-  // they are today and existing optional recursive attachments.
-  const BaseCardInstanceSchema = BaseCardDefinitionSchema.extend(runtime);
-  type CardInstance = RecursiveCardNode<z.infer<typeof BaseCardInstanceSchema>>;
-  const CardInstanceSchema: z.ZodType<CardInstance> = BaseCardInstanceSchema.extend({
+  type CardInstance = RecursiveCardNode<z.infer<typeof CardInstanceRuntimeFieldsSchema>>;
+  const CardInstanceSchema: z.ZodType<CardInstance> = CardInstanceRuntimeFieldsSchema.extend({
     cardsUnder: z.lazy(() => CardInstanceSchema.array()).optional(),
   }).strict() as z.ZodType<CardInstance>;
+
+  // Compatibility for full instances produced before native storage.
+  const LegacyFields = BaseCardDefinitionSchema.extend(runtime);
+  type LegacyCard = RecursiveCardNode<z.infer<typeof LegacyFields>>;
+  const LegacyCardInstanceSchema: z.ZodType<LegacyCard> = LegacyFields.extend({
+    cardsUnder: z.lazy(() => LegacyCardInstanceSchema.array()).optional(),
+  }).strict() as z.ZodType<LegacyCard>;
 
   const baseDefinition = BaseCardDefinitionSchema.superRefine(validateNameReplacementCount);
   return {
@@ -291,5 +295,6 @@ export function createCardSchemas<
     CardInstantiationFieldsSchema,
     CardInstantiationInputSchema,
     CardInstanceSchema,
+    LegacyCardInstanceSchema,
   };
 }

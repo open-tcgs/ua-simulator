@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/factories';
 import { describe, expect, it } from 'vitest';
 import { CardRestrictions, EffectAction, GameState } from '@core-types';
 import { createTestCard, createTestField, createTestGameState } from '../test/factories';
@@ -39,7 +40,7 @@ function addBpRangeModifiers(G: GameState, amounts: number[]) {
 function addBpRangeAura(G: GameState, amount = 1000) {
   const source = G.playerField.frontLine[0];
   if (!source) throw new Error('missing aura source');
-  source.abilities = [
+  embeddedTestCard(source).abilities = [
     {
       id: 'aura',
       timing: 'continuous',
@@ -175,7 +176,7 @@ describe('bpRangeModifier field effects', () => {
     addBpRangeAura(G);
     const opponentSource = G.playerTwoField.frontLine[0];
     if (!opponentSource) throw new Error('missing opponent source');
-    opponentSource.abilities = [
+    embeddedTestCard(opponentSource).abilities = [
       {
         id: 'opponent-aura',
         timing: 'continuous',
@@ -204,7 +205,7 @@ describe('bpRangeModifier field effects', () => {
     const G = createBpRangeState();
     const source = G.playerField.frontLine[0];
     if (!source) throw new Error('missing aura source');
-    source.abilities = [
+    embeddedTestCard(source).abilities = [
       {
         id: 'raid-aura',
         timing: 'continuous',
@@ -252,7 +253,7 @@ describe('bpRangeModifier field effects', () => {
     const G = createBpRangeState();
     const source = G.playerField.frontLine[0];
     if (!source) throw new Error('missing aura source');
-    source.abilities = [
+    embeddedTestCard(source).abilities = [
       {
         id: 'scoped-aura',
         timing: 'continuous',
@@ -313,7 +314,7 @@ describe('bpRangeModifier field effects', () => {
       const G = createBpRangeState();
       const source = G.playerField.frontLine[0];
       if (!source) throw new Error('missing aura source');
-      source.abilities = [
+      embeddedTestCard(source).abilities = [
         {
           id: 'ability-scoped-aura',
           timing: 'continuous',

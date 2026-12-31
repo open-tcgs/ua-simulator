@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../../selectors/cardDefinitionResolver';
 import {
   AbilityTiming,
   CardAbility,
@@ -161,7 +162,7 @@ function recordRevealIfRequired(
   pId: string,
   timing: AbilityTiming,
 ): void {
-  if (timing === 'onTrigger' || (card.type === 'event' && timing === 'onPlayed')) {
+  if (timing === 'onTrigger' || (resolveCardDefinition(card).type === 'event' && timing === 'onPlayed')) {
     recordPublicReveal(
       G,
       card.gameCardId,
@@ -475,7 +476,7 @@ function getQueuedDefaultDestination(
   if (timing === 'onTrigger') {
     return context.destinationZone || getDefaultDestination(timing, actions);
   }
-  if (timing === 'onPlayed' && card.type === 'event') {
+  if (timing === 'onPlayed' && resolveCardDefinition(card).type === 'event') {
     return context.destinationZone || 'sidelined';
   }
   return undefined;
@@ -486,7 +487,7 @@ function getQueuedDefaultDestinationCause(
   card: CardInstance,
   context: TriggerContext,
 ) {
-  if (timing === 'onPlayed' && card.type === 'event') {
+  if (timing === 'onPlayed' && resolveCardDefinition(card).type === 'event') {
     return context.zoneChangeCause;
   }
   return undefined;

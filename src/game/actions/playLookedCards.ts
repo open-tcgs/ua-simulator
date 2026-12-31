@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import { cardStorage } from '../movement/cardStorage';
 import {
   ActiveResolution,
@@ -90,7 +91,7 @@ function prepareLookedCard(
     !action.holdForDisposition &&
     !isRaid &&
     playPlacement &&
-    selectedCard.type !== 'event' &&
+    resolveCardDefinition(selectedCard).type !== 'event' &&
     !getEffectPlayValidDestinations(G, selectedCard, deckOwnerId, false, playPlacement).length
   ) {
     return INVALID_MOVE;

@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/factories';
 import { describe, expect, it } from 'vitest';
 import type { TriggerAbilityAction } from '../../types/actions/triggerAbility';
 import {
@@ -115,7 +116,7 @@ describe('triggerAbility', () => {
         checkProperty: 'triggeringCardPreviousState',
       } as const;
       const donor = G.playerField.energyLine[0]!;
-      donor.abilities = [
+      embeddedTestCard(donor).abilities = [
         createTestAbility({ id: 'historical', timing: 'onAttack', conditions: [historicalRaid] }),
       ];
       triggerAbilityHandler(G, borrowedAction, 'borrower', '0', 0, {
@@ -145,7 +146,7 @@ describe('triggerAbility', () => {
       const G = setup();
       const donor = G.playerField.energyLine[0]!;
       donor.isRaided = raided;
-      donor.abilities = [
+      embeddedTestCard(donor).abilities = [
         createTestAbility({
           id: 'raid-activation',
           timing: 'onPlayed',
@@ -314,7 +315,7 @@ describe('triggering a returned card’s When Sidelined ability', () => {
 
   it('deduplicates the returned card’s abilities by their scoped trigger key', () => {
     const G = returnCard(true);
-    G.playerField.hand[0].abilities = ['first', 'second'].map((id) =>
+    embeddedTestCard(G.playerField.hand[0]).abilities = ['first', 'second'].map((id) =>
       createTestAbility({
         id,
         timing: 'onSidelined',

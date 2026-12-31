@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameState } from '@core-types';
 import { matchesAffinity } from '@engine/utils';
 
@@ -9,7 +10,7 @@ export function applyPlayEntryState(G: GameState, card: CardInstance, playerId: 
     if (
       effect.type !== 'playEntryState' ||
       effect.playerId !== playerId ||
-      !matchesAffinity(card.affinities, effect.affinity)
+      !matchesAffinity(resolveCardDefinition(card).affinities, effect.affinity)
     )
       continue;
     card.restForDuration = 0;

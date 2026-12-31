@@ -1,3 +1,4 @@
+import { getCardProperty, resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, GameState } from '@core-types';
 import { collectDistinctAffinities, getRuleCardNames } from '@engine/utils/cards';
 import { collectPrintedTriggerTypes } from '../queries/collectPrintedTriggerTypes';
@@ -55,7 +56,7 @@ function getMatchingFields(
 
 function getDistinctCount(G: GameState, matches: CardInstance[], condition: CardExistsCondition) {
   if (condition.distinctBy?.property === 'effectiveName') {
-    const names = matches.flatMap((card) => getRuleCardNames(card, getEffectiveCardName(G, card)));
+    const names = matches.flatMap((card) => getRuleCardNames(resolveCardDefinition(card), getEffectiveCardName(G, card)));
     return new Set(names).size;
   }
   if (condition.distinctBy?.property === 'triggerType') {
@@ -63,7 +64,7 @@ function getDistinctCount(G: GameState, matches: CardInstance[], condition: Card
   }
   if (condition.distinctBy?.property === 'affinities') {
     return collectDistinctAffinities(
-      matches.map((card) => card.affinities),
+      matches.map((card) => resolveCardDefinition(card).affinities),
       condition.distinctBy.tokenContains,
     ).length;
   }
@@ -71,7 +72,7 @@ function getDistinctCount(G: GameState, matches: CardInstance[], condition: Card
   const property = condition.restrictions?.uniqueProperty;
   if (!property) return undefined;
 
-  return new Set(matches.map((card) => JSON.stringify(card[property as keyof CardInstance]))).size;
+  return new Set(matches.map((card) => JSON.stringify(getCardProperty(card, property)))).size;
 }
 
 function filterCandidateSourceIdentity(

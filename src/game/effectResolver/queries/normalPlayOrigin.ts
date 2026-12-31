@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, GameState } from '@core-types';
 import { getPlayerField } from './getPlayerField';
 import { matchesRestrictions } from './matchesRestrictions';
@@ -55,6 +56,6 @@ function hasRemovalPlayPermission(G: GameState, playerId: string, card: CardInst
 }
 
 function hasPrintedRaid(card: CardInstance): boolean {
-  if (card.keywords?.raid) return true;
-  return (card.raidTargets?.length ?? 0) > 0 || (card.raidTargetRestrictions?.length ?? 0) > 0;
+  if (resolveCardDefinition(card).keywords?.raid) return true;
+  return (resolveCardDefinition(card).raidTargets?.length ?? 0) > 0 || (resolveCardDefinition(card).raidTargetRestrictions?.length ?? 0) > 0;
 }

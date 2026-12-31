@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/factories';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mainStage } from './main';
 import { GameState, Events } from '@core-types';
@@ -64,7 +65,7 @@ describe('mainStage Moves (Unit Tests)', () => {
     it('should NOT allow playing a site card to the front line', () => {
       const card = G.playerField.hand[0];
       // transform into site card
-      card.type = 'site';
+      embeddedTestCard(card).type = 'site';
       const cardId = card.gameCardId;
 
       const result = (mainStage.moves?.playToFrontLine as TestMoveFn)(
@@ -110,7 +111,7 @@ describe('mainStage Moves (Unit Tests)', () => {
     it('should move a card from front to energy line if it has step keyword', () => {
       const card = G.playerField.hand[0];
       // Add step keyword
-      card.keywords.step = { name: 'step', value: 1 };
+      embeddedTestCard(card).keywords.step = { name: 'step', value: 1 };
       G.playerField.frontLine.push(card);
       G.playerField.hand.splice(0, 1);
 
@@ -173,7 +174,7 @@ describe('mainStage Moves (Unit Tests)', () => {
     it('should NOT move a card from front to energy line if it does NOT have step keyword', () => {
       const card = G.playerField.hand[0];
       // Ensure no step keyword
-      card.keywords.step = undefined;
+      embeddedTestCard(card).keywords.step = undefined;
       G.playerField.frontLine.push(card);
       G.playerField.hand.splice(0, 1);
 

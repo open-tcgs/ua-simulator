@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import {
   Card,
   CardAbility,
@@ -24,6 +25,7 @@ import {
 } from '../effectResolver/mutators/updateEnergyAvailable';
 import {
   createTestCard,
+  embeddedTestCard,
   createTestCombatState,
   createTestCtx,
   createTestGameState,
@@ -339,7 +341,10 @@ export class GameTestDriver {
         }),
       );
     }
-    field.energyAvailable = field.energyLine.reduce((sum, c) => sum + (c.energyGeneration || 0), 0);
+    field.energyAvailable = field.energyLine.reduce(
+      (sum, c) => sum + (resolveCardDefinition(c).energyGeneration || 0),
+      0,
+    );
     this.markSeedDirty();
     return this;
   }
@@ -421,7 +426,8 @@ export class GameTestDriver {
   }
 
   findCard(cardId: string): Card | null {
-    return engineQuery.findCardById(this.G, cardId) ?? this.findDeckCard(cardId)?.card ?? null;
+    const card = engineQuery.findCardById(this.G, cardId) ?? this.findDeckCard(cardId)?.card;
+    return card ? embeddedTestCard(card) : null;
   }
 
   private findDeckCard(cardId: string) {

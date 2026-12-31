@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../test/factories';
 import { moveCard } from '../movement/movement';
 import { handleIteratingActions } from '../effectResolver/logic/pendingAbility/phases/iterateActions';
 import { handleAbilityActivation } from '../effectResolver/logic/triggerAbility/handleAbilityActivation';
@@ -33,7 +34,7 @@ it('saves the BP only for cards actually switched from active to resting', () =>
   };
   const cap = () => resolveDynamicBp(G, '0', { source: 'savedResultBpSum', resultKey: 'rested' });
   expect(switchStateHandler(G, action, 'source', '0', 0)).toBe(1);
-  G.playerField.frontLine[0].power = 5000;
+  embeddedTestCard(G.playerField.frontLine[0]).power = 5000;
   expect(cap()).toBe(3000);
   expect(switchStateHandler(G, action, 'source', '0', 0)).toBe(0);
   expect(cap()).toBe(0);

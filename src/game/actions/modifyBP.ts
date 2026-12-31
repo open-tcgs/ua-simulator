@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import { offerBpReplacement } from '../movement/replacements';
 import { GameState, ModifyBPAction, PendingMoveReplacement } from '@core-types';
 import { recordResolvedBp } from '../attributes/recordResolvedBp';
@@ -98,8 +99,8 @@ function applyBPChange(
   });
 
   return {
-    increasedEvent: buildBPIncreasedEvent(G, targetId, card.type, amount),
-    decreasedEvent: buildBPDecreasedEvent(G, targetId, card.type, amount),
+    increasedEvent: buildBPIncreasedEvent(G, targetId, resolveCardDefinition(card).type, amount),
+    decreasedEvent: buildBPDecreasedEvent(G, targetId, resolveCardDefinition(card).type, amount),
   };
 }
 

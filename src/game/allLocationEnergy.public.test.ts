@@ -51,7 +51,8 @@ describe('all-location required energy', () => {
     const card = alias();
     expect(checkCardMatch(card, { energyMin: 5 })).toBe(true);
     const G = createTestGameState();
-    G.playerField.frontLine = [{ ...card, requiredEnergy: 3 }];
+    const played = { ...card, requiredEnergy: 3 };
+    G.playerField.frontLine = [played];
     G.playerField.energyLine = [];
     const matches = (value: number) =>
       aggregateCountHandler(

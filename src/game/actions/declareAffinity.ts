@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
 import type { GameState } from '../../types/gameState/state';
 import type { DeclareAffinityAction } from '../../types/actions/declareAffinity';
 import type { ResolutionResult } from '../effectResolver/types';
@@ -15,7 +16,7 @@ export function declareAffinityHandler(
 
   const field = getPlayerField(G, playerId);
   const affinities = collectDistinctAffinities(
-    [...field.frontLine, ...field.energyLine].map((card) => card.affinities),
+    [...field.frontLine, ...field.energyLine].map((card) => resolveCardDefinition(card).affinities),
     action.tokenContains,
   );
   if (affinities.length === 0) return 0;

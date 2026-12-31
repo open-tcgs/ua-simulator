@@ -1,3 +1,9 @@
+import { createNativeInstance } from '../../types/card/nativeInstance';
+import { projectLegacyCard } from '../../types/card/legacyCompatibility';
+import { withCardDefinitions } from '../selectors/cardDefinitionResolver';
+import { projectResolvedCardAttributes } from './projectLegacyResolvedAttributes';
+import { resolveCardDefinition } from '../selectors/cardDefinitionResolver';
+import { embeddedTestCard } from '../test/factories';
 import { expect, it } from 'vitest';
 import type { GameState } from '../../types/gameState/state';
 import type { ResolvedCardAttribute } from '../../types/gameState/fieldEffects/resolvedCardAttribute';
@@ -74,8 +80,8 @@ it.each([0, 500, 1000])(
       { amount: 500, duration: 'untilStartOfNextTurn' },
       { amount: 2000, duration: 'untilStartOfNextTurn', sourcePlayerId: '0' },
     ]);
-    expect(card.energyGeneration).toBe(3);
-    expect(legacyCard.energyGeneration).toBe(5);
+    expect(resolveCardDefinition(card).energyGeneration).toBe(3);
+    expect(resolveCardDefinition(legacyCard).energyGeneration).toBe(5);
     expect(getEffectiveEnergyGeneration(candidate, card, '0')).toBe(11);
     expect(getEffectiveEnergyGeneration(projected, legacyCard, '0')).toBe(11);
     expect(matchesRestrictions(card, { energyGenerationMax: 4 }, { G: candidate })).toBe(false);
@@ -143,7 +149,7 @@ it.each([0, 500])(
   (legacyBp) => {
     const candidate = savedGame(legacyBp);
     const [card] = candidate.playerField.energyLine;
-    card.requiredEnergy = 3;
+    embeddedTestCard(card).requiredEnergy = 3;
     candidate.fieldEffects.push(
       {
         type: 'modifyRequiredEnergy',
@@ -194,4 +200,78 @@ it('keeps loaded snapshot protection selectors on the same stored BP basis', () 
   const rules = getActiveProtectionRulesForTarget(legacy, legacy.playerField.energyLine[0]);
   expect(rules).toHaveLength(1);
   expect(getActiveProtectionRulesForTarget(candidate, card)).toEqual(rules);
+});
+
+it('uses permanent generation for matching in native and legacy views', () => {
+  const G = savedGame(0);
+  const definition = embeddedTestCard(G.playerField.energyLine[0]);
+  definition.tempEnergyGeneration = 0;
+  const card = createNativeInstance(definition, 'producer');
+  G.playerField.energyLine = [card];
+  G.fieldEffects = [
+    { ...source, attribute: 'energyGeneration', amount: 2, duration: 'permanent' },
+    {
+      type: 'modifyEnergyGeneration',
+      value: 2,
+      targetRestrictions: { energyGenerationMax: 4 },
+      sourceCardId: 'legacy-source',
+      playerId: '0',
+      duration: 'turn',
+    },
+  ];
+  withCardDefinitions(
+    () => definition,
+    () => {
+      const local = projectResolvedCardAttributes(G, card);
+      expect(matchesRestrictions(local, { energyGenerationMax: 4 })).toBe(false);
+      expect(getEffectiveEnergyGeneration(G, card, '0')).toBe(5);
+      const view: GameState = JSON.parse(JSON.stringify(projectLegacyResolvedAttributes(G)));
+      const [visible] = view.playerField.energyLine;
+      expect(getEffectiveEnergyGeneration(view, visible, '0')).toBe(5);
+      expect(
+        projectLegacyCard(
+          visible,
+          () => definition,
+          () => undefined,
+        ).energyGeneration,
+      ).toBe(5);
+      expect(definition.energyGeneration).toBe(3);
+      expect(card).not.toHaveProperty('energyGeneration');
+    },
+  );
+});
+
+it('matches the saved type and BP even when the revealed card is an event', () => {
+  const definition = createTestCard({ gameCardId: 'reveal', type: 'event', power: 0 });
+  const G = createTestGameState();
+  const reference = {
+    cardId: 'reveal',
+    ownerId: '0',
+    originalZone: 'hand',
+    effectiveType: 'character' as const,
+    unmodifiedBp: 4000,
+    resolvedBp: 4000,
+    decidedModifierIds: [],
+    complete: true,
+  };
+  withCardDefinitions(
+    () => definition,
+    () => {
+      for (const card of [definition, createNativeInstance(definition, 'reveal')]) {
+        expect(
+          matchesBpReference(
+            G,
+            card,
+            reference,
+            { type: 'character', bpMin: 4000 },
+            '0',
+            'source',
+          ),
+        ).toBe(true);
+        expect(matchesBpReference(G, card, reference, { type: 'event' }, '0', 'source')).toBe(
+          false,
+        );
+      }
+    },
+  );
 });

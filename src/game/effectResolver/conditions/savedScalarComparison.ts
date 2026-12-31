@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { GameState, CardCondition } from '@core-types';
 import { findCardById } from '../queries/findCardById';
 import { compare } from '../compare';
@@ -18,7 +19,7 @@ export const savedScalarComparisonHandler: ConditionHandler<SavedScalarCompariso
   if (lastMovedCard) {
     const profileMatch = matchRevealedProfile(G, condition, lastMovedCard.gameCardId, scalar);
     if (profileMatch !== undefined) return profileMatch;
-    return compare(lastMovedCard.requiredEnergy, condition.operator, scalar);
+    return compare(resolveCardDefinition(lastMovedCard).requiredEnergy, condition.operator, scalar);
   }
 
   const reference = G.activeResolution?.lastRevealedCardReference;

@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { GameState } from '../../../types/gameState/state';
 import { canEnterFieldZone } from './canEnterFieldZone';
 import { findCardById } from './findCardById';
@@ -10,7 +11,7 @@ export function isPendingPlayPlacementRequired(G: GameState, playerId: string): 
   const card = findCardById(G, pending.cardId);
   // A stale pending-play record cannot be advanced by a mechanical tick.
   if (!card) return true;
-  if (card.type === 'event') return false;
+  if (resolveCardDefinition(card).type === 'event') return false;
 
   if (pending.targetZone) return G.stage === 'pickFieldReplacement';
   if (pending.isRaid) return G.stage === 'pickRaidTarget';

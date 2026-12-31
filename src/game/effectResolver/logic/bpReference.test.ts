@@ -1,6 +1,7 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { SavedBpReference } from '../../../types/gameState/resolution/bpReference';
 import { describe, expect, it } from 'vitest';
-import type { CardInstance, EffectAction } from '@core-types';
+import type { Card, CardInstance, EffectAction } from '@core-types';
 import { createTestCard, createTestField, createTestGameState } from '../../test/factories';
 import { resolveDynamicBp } from '../queries/resolveDynamicBp';
 import { prepareBpReference, resolveBpReferenceDecision } from './bpReference';
@@ -34,7 +35,7 @@ function modifierCard(
   gameCardId: string,
   abilityId: string,
   modifier: { amount: number; optional?: boolean },
-  conditions?: CardInstance['abilities'][number]['conditions'],
+  conditions?: Card['abilities'][number]['conditions'],
 ) {
   return createTestCard({
     gameCardId,
@@ -56,7 +57,7 @@ function modifierCard(
 function stateWith(
   sources: CardInstance[],
   savedReference: SavedBpReference = reference(),
-  cardOverrides: Partial<CardInstance> = {},
+  cardOverrides: Partial<Card> = {},
 ) {
   const card = createTestCard({
     gameCardId: savedReference.cardId,
@@ -104,7 +105,7 @@ describe('bp reference resolution', () => {
     });
     expect(active.pendingBpReferenceDecision).toBeUndefined();
     expect(active.resolutionDecision?.revision).toBe(2);
-    expect(G.playerField.hand[0]!.power).toBe(3000);
+    expect(resolveCardDefinition(G.playerField.hand[0]!).power).toBe(3000);
   });
 
   it('keeps the unadjusted threshold when the optional modifier is declined', () => {

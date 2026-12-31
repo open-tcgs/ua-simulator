@@ -1,3 +1,4 @@
+import { optionalCardDefinition } from '../selectors/cardDefinitionResolver';
 import { hasRequiredSelectionStatSum } from '../effectResolver/queries/hasRequiredSelectionStatSum';
 import { GameState, SwitchStateAction, ApCard } from '@core-types';
 import {
@@ -135,7 +136,7 @@ function recordRestedEnergySum(
 
   const energySum = targetIds.reduce((sum, id) => {
     const card = findCardById(G, id);
-    return sum + (card?.requiredEnergy ?? 0);
+    return sum + (optionalCardDefinition(card)?.requiredEnergy ?? 0);
   }, 0);
 
   ctx.triggerContext.accumulatedValues = {

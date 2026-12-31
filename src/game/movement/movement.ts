@@ -1,4 +1,6 @@
-import { getPrintedAbilities } from '../selectors/cardDefinitionResolver';
+import type { CardDefinition } from '../../types/card/publicTypes';
+import { findPreviousRaidBase } from '../selectors/cardRuntime';
+import { resolveCardDefinition, getPrintedAbilities } from '../selectors/cardDefinitionResolver';
 import { cardStorage } from './cardStorage';
 import { setTurnPhase } from '../turnPhase';
 import { getFrontLineLimitForProjectedLines } from '../effectResolver/queries/getFrontLineLimit';
@@ -196,15 +198,6 @@ function snapshotCardsUnder(cardsUnder: CardsUnder[]): CardsUnder[] {
   }));
 }
 
-function findPreviousRaidBase(cards: CardsUnder[], baseId: string): CardsUnder | undefined {
-  for (const card of cards) {
-    if (card.gameCardId === baseId) return card;
-    const nested = findPreviousRaidBase(card.cardsUnder ?? [], baseId);
-    if (nested) return nested;
-  }
-  return undefined;
-}
-
 function collectPrivateUnderCardIds(cards: CardsUnder[]): string[] {
   return cards.flatMap((card) => {
     const ownIds =
@@ -224,11 +217,11 @@ function captureMovementPreviousState(card: CardInstance): MovementPreviousState
     ...(raidBase?.gameCardId
       ? {
           raidBaseCardId: raidBase.gameCardId,
-          // Card abilities are validated JSON definitions. Serialize the snapshot
-          // because Boardgame.io movement runs inside an Immer proxy draft.
-          raidBaseAbilities: JSON.parse(
-            JSON.stringify(getPrintedAbilities(raidBase)),
-          ) as CardAbility[],
+          // A native base already carries its exact definition key in cardsUnder.
+          // Legacy matches can have inline overrides on the Immer draft.
+          ...('abilities' in raidBase && {
+            raidBaseAbilities: JSON.parse(JSON.stringify(getPrintedAbilities(raidBase))) as CardAbility[],
+          }),
         }
       : {}),
     privateUnderCardIds: [...new Set(collectPrivateUnderCardIds(cardsUnder))],
@@ -303,10 +296,11 @@ function planOrdinaryPlacement(G: GameState, source: SourceContainer, input: Mov
   );
   const card = source.container.find((candidate) => candidate?.gameCardId === cardId);
   if (!card) return { kind: 'missingCard' as const };
-  if (card.limitOverflowDestination && isHandLimitRemoval(G, source, input)) {
+  const limitDestination = resolveCardDefinition(card).limitOverflowDestination;
+  if (limitDestination && isHandLimitRemoval(G, source, input)) {
     return {
       kind: 'ready' as const,
-      zone: card.limitOverflowDestination,
+      zone: limitDestination,
       cause: { category: 'rule' as const, sourceCardId },
       targetField: getPlayerField(G, source.playerId),
       isAttacker,
@@ -1282,7 +1276,7 @@ function resolveOtherLineDestination(finalToZone: string, sourceZone: string): s
 }
 
 function movementReplacementRuleMatches(
-  rule: NonNullable<CardInstance['movementReplacementRules']>[number],
+  rule: NonNullable<CardDefinition['movementReplacementRules']>[number],
   sourceZone: string,
   toZone: string,
 ): boolean {
@@ -1383,7 +1377,7 @@ function matchingSelfMovementRule(
   toZone: string,
   cause?: ZoneChangeCause,
 ) {
-  return card.movementReplacementRules?.find(
+  return resolveCardDefinition(card).movementReplacementRules?.find(
     (rule) =>
       movementReplacementRuleMatches(rule, sourceZone, toZone) &&
       !isMovementReplacementExcluded(rule, sourceZone, cause),
@@ -1391,7 +1385,7 @@ function matchingSelfMovementRule(
 }
 
 function isMovementReplacementExcluded(
-  rule: NonNullable<CardInstance['movementReplacementRules']>[number],
+  rule: NonNullable<CardDefinition['movementReplacementRules']>[number],
   sourceZone: string,
   cause?: ZoneChangeCause,
 ): boolean {
@@ -1413,7 +1407,7 @@ function resolveMovementPlayMode(cause?: ZoneChangeCause): 'normal' | 'effect' |
 function zoneChangeCauseMatches(
   cause: ZoneChangeCause | undefined,
   match: NonNullable<
-    NonNullable<CardInstance['movementReplacementRules']>[number]['exclude']
+    NonNullable<CardDefinition['movementReplacementRules']>[number]['exclude']
   >[number]['cause'],
 ): boolean {
   if (!cause || !match) return false;
@@ -1702,9 +1696,10 @@ export function displaceFieldCard(
   if (index === -1) return undefined;
   const card = container[index];
   updateCombatStateForFieldReplacement(G, playerId, zone, index, card);
+  const overflow = resolveCardDefinition(card).limitOverflowDestination;
   if (
     !acceptedRemoval &&
-    card.limitOverflowDestination &&
+    overflow &&
     !isCardAbilitiesSuppressed(card, G) &&
     !isCardBaseSuppressed(card, G)
   ) {
@@ -1712,7 +1707,7 @@ export function displaceFieldCard(
       G,
       { playerId, zone, container },
       cardId,
-      card.limitOverflowDestination,
+      overflow,
       field,
       undefined,
       undefined,
@@ -1722,7 +1717,7 @@ export function displaceFieldCard(
       false,
       false,
     );
-    return card.limitOverflowDestination;
+    return overflow;
   }
   const formerHost = getMovingFieldHost(G, { playerId, zone, container }, cardId);
   if (acceptedRemoval) {

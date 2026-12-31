@@ -1,3 +1,5 @@
+import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
+import { embeddedTestCard } from '../../test/factories';
 import { describe, expect, it } from 'vitest';
 import type { CardCondition } from '@core-types';
 import type { AbilityCost } from '../../../types/abilities/cost/schema';
@@ -69,7 +71,7 @@ function scenario() {
 
 function prepareChoice(G: ReturnType<typeof scenario>, count = 1, dynamic = false) {
   const ward = G.playerTwoField.frontLine[0]!;
-  ward.abilities = [
+  embeddedTestCard(ward).abilities = [
     {
       id: 'protect',
       timing: 'continuous',
@@ -83,11 +85,11 @@ function prepareChoice(G: ReturnType<typeof scenario>, count = 1, dynamic = fals
       ],
     },
   ];
-  ward.power = 4000;
+  embeddedTestCard(ward).power = 4000;
   if (count === 2)
     G.playerTwoField.frontLine.push(
       createTestCard({
-        ...ward,
+        ...embeddedTestCard(ward),
         gameCardId: 'second-ward',
       }),
     );
@@ -128,7 +130,7 @@ function activeAura(
   condition: CardCondition = { type: 'restCheck', operator: '==', value: 0 },
 ) {
   const source = G.playerField.frontLine[0]!;
-  source.abilities = [
+  embeddedTestCard(source).abilities = [
     {
       id: 'active-aura',
       timing: 'continuous',
@@ -177,7 +179,7 @@ function historyScenario(kind: 'discard' | 'AP', count: number) {
           operator: '==',
           count,
         };
-  activeAura(G, 500, condition).power = 2500;
+  embeddedTestCard(activeAura(G, 500, condition)).power = 2500;
   const cost: AbilityCost = kind === 'discard' ? { placeFromHandToSideline: true } : { ap: 1 };
   G.activeResolution!.unpaidTaxes = [{ cardId: 'first', tax: { cost } }, restTax('ward')];
   G.activeResolution!.targets = kind === 'discard' ? ['hand'] : [];
@@ -250,7 +252,7 @@ describe('resting a character as a targeting tax', () => {
   it('revalidates direct rest protection before payment and preserves the other option', () => {
     const G = scenario();
     G.activeResolution!.targets = ['source'];
-    G.playerField.frontLine[0]!.abilities = [
+    embeddedTestCard(G.playerField.frontLine[0]!).abilities = [
       {
         id: 'protected',
         timing: 'continuous',
@@ -315,10 +317,10 @@ describe('resting a character as a targeting tax', () => {
     const G = scenario();
     G.playerField.frontLine = G.playerField.frontLine.slice(0, 2);
     const source = activeAura(G, 500);
-    source.power = 2000;
+    embeddedTestCard(source).power = 2000;
     const small = G.playerField.frontLine[1]!;
-    small.power = 2000;
-    small.abilities = structuredClone(source.abilities);
+    embeddedTestCard(small).power = 2000;
+    embeddedTestCard(small).abilities = structuredClone([...getPrintedAbilities(source)]);
     syncPassiveStatModifierFieldEffects(G, small, '0');
     prepareChoice(G, 2);
     expect(getPower(small, G, '0', '0')).toBe(3000);
@@ -352,7 +354,7 @@ describe('resting a character as a targeting tax', () => {
     const G = scenario();
     G.playerField.frontLine = G.playerField.frontLine.slice(0, 2);
     const source = activeAura(G, 500, { type: 'historyCheck', value: 'restedThisTurn' });
-    source.power = 2500;
+    embeddedTestCard(source).power = 2500;
     G.activeResolution!.unpaidTaxes = [restTax('first', 2000), restTax('second')];
     const before = structuredClone(G);
     expect(getPendingTaxChoices(G, '0', 'source')).toEqual(['source']);
@@ -368,7 +370,7 @@ describe('resting a character as a targeting tax', () => {
     const G = scenario();
     G.playerField.frontLine = G.playerField.frontLine.slice(0, 1);
     const source = activeAura(G, 500, { type: 'handCount', operator: '>=', value: 1 });
-    source.power = 2500;
+    embeddedTestCard(source).power = 2500;
     const taxes = [
       { cardId: 'discard', tax: { cost: { placeFromHandToSideline: true } } },
       restTax('ward'),
@@ -425,7 +427,7 @@ describe('resting a character as a targeting tax', () => {
       type: 'cardExists',
       restrictions: { zones: ['hand'], name: 'Support' },
     });
-    source.power = 2500;
+    embeddedTestCard(source).power = 2500;
     G.playerField.hand.push(
       createTestCard({ gameCardId: 'keep', name: 'Support' }),
       createTestCard({ gameCardId: 'other', name: 'Other' }),

@@ -1,3 +1,4 @@
+import { embeddedTestCard } from '../../../../test/factories';
 import { CardAbility, ChooseLookedCardsDestinationAction, PendingAbility } from '@core-types';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { handleIteratingActions } from './iterateActions';
@@ -527,7 +528,7 @@ describe('handleIteratingActions', () => {
     };
     const pending = G.pendingAbilities[0];
     vi.mocked(queries.matchesRestrictions).mockImplementation(
-      (card, restrictions) => card.type === restrictions?.type,
+      (card, restrictions) => embeddedTestCard(card).type === restrictions?.type,
     );
 
     const result = handleIteratingActions(G, pending, '0', 0);

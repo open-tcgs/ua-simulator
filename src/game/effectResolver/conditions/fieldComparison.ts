@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { getPlayerField } from '../queries/getPlayerField';
 import { getOpponentField } from '../queries/getOpponentField';
 import { ConditionBranch, ConditionHandler } from './types';
@@ -19,7 +20,7 @@ export const fieldComparisonHandler: ConditionHandler<ConditionBranch<'fieldComp
     if (condition.value !== 'frontLine') return false;
     const matching = (side: Field) =>
       side.frontLine.filter(
-        (card) => card.type === filter.type && isResting(card) === filter.isResting,
+        (card) => resolveCardDefinition(card).type === filter.type && isResting(card) === filter.isResting,
       ).length;
     return compare(matching(field), condition.operator, matching(opponentField));
   }

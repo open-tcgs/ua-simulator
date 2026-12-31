@@ -1,3 +1,5 @@
+import type { CardDefinition } from '../../../types/card/publicTypes';
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { CardInstance, GameState } from '@core-types';
 import { logger } from '@engine/utils';
 import { conditionsMet } from './conditions';
@@ -7,7 +9,7 @@ import { isAbilitySuppressed } from './isAbilitySuppressed';
 import { matchesRestrictions } from './matchesRestrictions';
 import { isCardAbilitiesSuppressed, isCardBaseSuppressed } from '../../selectors/cardRuntime';
 
-type PlayRestriction = NonNullable<CardInstance['playRestrictions']>[number];
+type PlayRestriction = NonNullable<CardDefinition['playRestrictions']>[number];
 
 function appliesToTargetZone(
   restrictionZone: 'frontLine' | 'energyLine' | 'any',
@@ -49,7 +51,7 @@ function restrictionFails(
 ): string | null {
   if (isCardAbilitiesSuppressed(card, G) || isCardBaseSuppressed(card, G)) return null;
 
-  const failedRestriction = (card.playRestrictions ?? []).find(
+  const failedRestriction = (resolveCardDefinition(card).playRestrictions ?? []).find(
     (restriction) =>
       shouldCheckRestriction(
         restriction,
@@ -71,13 +73,13 @@ export function checkPlayRestrictions(
   options?: { playAsRaid?: boolean; playMode?: 'normal' | 'effect'; forMovement?: boolean },
 ): boolean {
   if (!options?.forMovement && !checkFieldPlayRestrictions(G, card, playerId)) {
-    logger.debug(`[REJECT] ${card.name}: Field-owned play restriction failed`);
+    logger.debug(`[REJECT] ${resolveCardDefinition(card).name}: Field-owned play restriction failed`);
     return false;
   }
   const conditionType = restrictionFails(G, card, playerId, targetZone, options);
   if (conditionType) {
     logger.debug(
-      `[REJECT] ${card.name}: Restriction failed (${conditionType} in zone ${targetZone})`,
+      `[REJECT] ${resolveCardDefinition(card).name}: Restriction failed (${conditionType} in zone ${targetZone})`,
     );
     return false;
   }
@@ -93,12 +95,12 @@ export function getEffectPlayValidDestinations(
   isRaid: boolean,
   autoPlacement?: 'frontLine' | 'energyLine',
 ): Array<'frontLine' | 'energyLine'> {
-  if (isRaid || card.type === 'event') return [];
+  if (isRaid || resolveCardDefinition(card).type === 'event') return [];
 
   const candidates = autoPlacement ? [autoPlacement] : (['frontLine', 'energyLine'] as const);
   return candidates.filter(
     (destination) =>
-      !(card.type === 'site' && destination === 'frontLine') &&
+      !(resolveCardDefinition(card).type === 'site' && destination === 'frontLine') &&
       checkPlayRestrictions(G, card, playerId, destination, { playMode: 'effect' }) &&
       canEnterFieldZone(G, card, playerId, destination),
   );
@@ -106,12 +108,12 @@ export function getEffectPlayValidDestinations(
 
 /** Checks printed front-line admission for movement, without requiring a manual move. */
 export function canMoveToFrontLine(G: GameState, card: CardInstance, playerId: string): boolean {
-  if (card.type === 'site') return false;
+  if (resolveCardDefinition(card).type === 'site') return false;
   if (
-    card.type === 'character' &&
+    resolveCardDefinition(card).type === 'character' &&
     !isCardAbilitiesSuppressed(card, G) &&
     !isCardBaseSuppressed(card, G) &&
-    card.canMoveToFrontLine === false
+    resolveCardDefinition(card).canMoveToFrontLine === false
   ) {
     return false;
   }
@@ -130,7 +132,7 @@ export function checkFieldPlayRestrictions(
     (source) =>
       !isCardBaseSuppressed(source, G) &&
       !isAbilitySuppressed(source, 'continuous', G, 'card') &&
-      (source.fieldPlayRestrictions ?? []).some((restriction) =>
+      (resolveCardDefinition(source).fieldPlayRestrictions ?? []).some((restriction) =>
         matchesRestrictions(card, restriction, {
           G,
           playerId,

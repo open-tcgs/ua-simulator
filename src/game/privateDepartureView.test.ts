@@ -1,3 +1,4 @@
+import { embeddedTestCard } from './test/builders';
 import { describe, expect, it } from 'vitest';
 import {
   createTestAbility,
@@ -49,7 +50,7 @@ function scenario() {
   G.playerField.sidelined = [
     createTestCard({
       gameCardId: 'departed-host',
-      cardsUnder: structuredClone(context.triggeringCardPreviousState!.cardsUnder),
+      cardsUnder: structuredClone(context.triggeringCardPreviousState!.cardsUnder)?.map(embeddedTestCard),
     }),
   ];
   const queued = {

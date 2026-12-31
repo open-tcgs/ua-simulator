@@ -1,11 +1,12 @@
+import type { CardDefinition } from '../../../types/card/publicTypes';
 import type { CardInstance, CardRestrictions, GameEvent, GameState } from '@core-types';
 import { checkCardMatch } from './checkCardMatch';
 import { hasEffectiveCardType } from './effectiveCardType';
 
 function collectRestrictionTypes(
   restrictions: CardRestrictions,
-  out = new Set<CardInstance['type']>(),
-): Set<CardInstance['type']> {
+  out = new Set<CardDefinition['type']>(),
+): Set<CardDefinition['type']> {
   if (restrictions.type) out.add(restrictions.type);
   for (const branch of restrictions.anyOf ?? []) {
     collectRestrictionTypes(branch, out);
@@ -17,11 +18,11 @@ export function withScopedPlayedTypes(
   G: GameState,
   event: Extract<GameEvent, { type: 'playedCard' }>,
   playedCard: CardInstance | null | undefined,
-  baseTypes: CardInstance['type'][],
+  baseTypes: CardDefinition['type'][],
   restrictions: CardRestrictions,
   sourceCardId: string | undefined,
   playerId: string,
-): CardInstance['type'][] {
+): CardDefinition['type'][] {
   if (!playedCard || !sourceCardId) return baseTypes;
   const types = [...baseTypes];
   for (const requiredType of collectRestrictionTypes(restrictions)) {

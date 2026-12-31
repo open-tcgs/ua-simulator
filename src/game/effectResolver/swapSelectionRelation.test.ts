@@ -1,5 +1,8 @@
+import { createNativeInstance } from '../../types/card/nativeInstance';
+import { withCardDefinitions } from '../selectors/cardDefinitionResolver';
+import { matchesSelectionRelation } from './queries/selectionRelation';
 import { describe, it, expect, vi } from 'vitest';
-import { Card, Stage, getActiveResolutionDecisionToken } from '@core-types';
+import { Card, type CardInstance, Stage, getActiveResolutionDecisionToken } from '@core-types';
 import { INVALID_MOVE } from 'boardgame.io/core';
 import {
   createTestCard,
@@ -108,7 +111,7 @@ function setup(board: Board, options: { optional?: boolean; withRelation?: boole
   });
 }
 
-const ids = (cards: Card[]) => cards.map((card) => card.gameCardId);
+const ids = (cards: CardInstance[]) => cards.map((card) => card.gameCardId);
 const token = (G: G) => getActiveResolutionDecisionToken(G.activeResolution, G.stage ?? '');
 const pick = (G: G, id: string) => orchestration.pickAbilityTarget(G, id, token(G));
 const skip = (G: G) => orchestration.skipAbility(G, '0', token(G));
@@ -467,4 +470,22 @@ describe('swap with same-name selectionRelation (resolution-time condition)', ()
     expect(ids(G.playerField.frontLine)).toEqual(['a']);
     expect(ids(G.playerField.energyLine)).toEqual(['b']);
   });
+});
+
+it('compares registered rule names on native copies without matching unrelated printings', () => {
+  const G = createTestGameState();
+  const prints = [
+    createTestCard({ cardNumber: 'TEST-001', name: 'A', treatedAsNames: ['Shared'] }),
+    createTestCard({ cardNumber: 'TEST-002', name: 'Shared' }),
+    createTestCard({ cardNumber: 'TEST-003', name: 'Other' }),
+  ];
+  G.playerField.frontLine = prints.map((card) => createNativeInstance(card, card.cardNumber));
+  withCardDefinitions(
+    (key) => prints.find((card) => card.cardNumber === key),
+    () => {
+      const rule = { type: 'sharedAttribute', attribute: 'name' } as const;
+      expect(matchesSelectionRelation(G, rule, ['TEST-001', 'TEST-002'])).toBe(true);
+      expect(matchesSelectionRelation(G, rule, ['TEST-001', 'TEST-003'])).toBe(false);
+    },
+  );
 });

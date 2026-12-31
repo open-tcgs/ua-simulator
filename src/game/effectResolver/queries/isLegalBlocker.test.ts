@@ -168,7 +168,7 @@ describe('isLegalBlocker', () => {
       duration: 'turn',
     };
     expect(isLegalBlocker(state, blocker, '1', combat)).toBe(true);
-    expect(isLegalBlocker(state, { ...blocker, power: 5000 }, '1', combat)).toBe(false);
+    expect(isLegalBlocker(state, createTestCard({ ...blocker, power: 5000 }), '1', combat)).toBe(false);
   });
 
   it('allows a scoped target after that target controller opponent first attack', () => {

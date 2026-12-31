@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { GameState } from '@core-types';
 import { findCardContainer } from './findCardContainer';
 import { findCardById } from './findCardById';
@@ -10,7 +11,7 @@ export function getPositiveFieldCardIds(G: GameState, turnPlayerId?: string): st
   ] as const;
   return fields.flatMap(([owner, field]) =>
     [...field.frontLine, ...field.energyLine]
-      .filter((card) => card?.type === 'character' && getPower(card, G, owner, turnPlayerId) > 0)
+      .filter((card) => card != null && resolveCardDefinition(card).type === 'character' && getPower(card, G, owner, turnPlayerId) > 0)
       .map((card) => card.gameCardId),
   );
 }
@@ -23,5 +24,5 @@ export function isZeroBpFieldCharacter(
   const location = findCardContainer(G, cardId);
   if (location?.zone !== 'frontLine' && location?.zone !== 'energyLine') return false;
   const card = findCardById(G, cardId);
-  return card?.type === 'character' && getPower(card, G, location.playerId, turnPlayerId) <= 0;
+  return card != null && resolveCardDefinition(card).type === 'character' && getPower(card, G, location.playerId, turnPlayerId) <= 0;
 }

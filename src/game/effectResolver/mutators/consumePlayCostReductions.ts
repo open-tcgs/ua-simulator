@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { GameState, PlayCostReductionScope } from '@core-types';
 import type { PlayCostQuote } from '../queries/getEffectivePlayCost';
 import type { CardInstance } from '../../atoms/runtimeCard';
@@ -45,7 +46,7 @@ export const consumePlayCostReductions = (
   const effects = getMatchingPlayCostReductions(G, card, playerId, sourceZone, scope);
   consumeQuotedPlayCostReductions(G, {
     cardId: card.gameCardId,
-    printedRequiredEnergy: card.requiredEnergy,
+    printedRequiredEnergy: resolveCardDefinition(card).requiredEnergy,
     // Only a post-play lookup can pick up a new discount created by this play.
     effects: effects.filter(
       (effect) => effect.sourceCardId !== card.gameCardId || isPairedActiveReduction(effect),

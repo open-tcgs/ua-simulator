@@ -4,7 +4,7 @@ import { endStage } from './end';
 import { pickChoiceMoves, pickTargetMoves } from './ability';
 import { createTestGameState } from '../test/factories';
 import { createTestCtx, createTestEvents, TestMoveFn } from '../test/factories';
-import { createTestCard } from '../test/factories';
+import { createTestCard, embeddedTestCard } from '../test/factories';
 import { getActiveResolutionDecisionToken } from '@core-types';
 
 describe('End Stage Logic', () => {
@@ -236,12 +236,12 @@ describe('End Stage Logic', () => {
       if (!move) throw new Error('endTurn move not active');
 
       gameState.playerField.hand = Array.from({ length: 9 }, (_, index) => ({
-        ...gameState.playerField.deck[0],
+        ...embeddedTestCard(gameState.playerField.deck[0]),
         gameCardId: `hand-${index}`,
       }));
       gameState.playerField.frontLine = [
         {
-          ...gameState.playerField.deck[0],
+          ...embeddedTestCard(gameState.playerField.deck[0]),
           gameCardId: 'maintenance-card',
           restForDuration: 2,
         },
@@ -312,8 +312,8 @@ describe('End Stage Logic', () => {
       if (!move) throw new Error('endTurn move not active');
 
       // Setup a card with an interactive onTurnEnd ability
-      const card: (typeof gameState.playerField.deck)[number] = {
-        ...gameState.playerField.deck[0],
+      const card: (typeof gameState.playerField.deck)[number] = createTestCard({
+        ...embeddedTestCard(gameState.playerField.deck[0]),
         gameCardId: 'test-card',
         abilities: [
           {
@@ -322,7 +322,7 @@ describe('End Stage Logic', () => {
             actions: [{ type: 'sideline', target: 'choice' }],
           },
         ],
-      };
+      });
       gameState.playerField.frontLine = [card];
 
       (move as TestMoveFn)({ G: gameState, ctx, events }, '0');

@@ -36,6 +36,8 @@ export function createCardRuntimeSchemas<
         }),
       )
       .optional(),
+    // Player views collapse permanent modifiers without disclosing their sources.
+    projectedPermanentEnergy: z.number().optional(),
     tempEnergyGeneration: z.number().optional(),
     tempAbilities: z.array(CardAbilitySchema).optional(),
     suppressionEffects: z.array(AbilitySuppressionEffectSchema).optional(),

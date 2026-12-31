@@ -745,7 +745,7 @@ export async function createIntegrationMatch(
     getStoreState: access.getStoreState,
     getState: access.getState,
     getCtx: access.getCtx,
-    getDeck: (playerId: PlayerId) =>
+    getDeck: (playerId: PlayerId): Field['deck'] =>
       structuredClone(
         getFieldForPlayer(getLocalMatchState(clients['0'], matchID).G, playerId).deck,
       ),

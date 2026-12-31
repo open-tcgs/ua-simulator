@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { GameState } from '@core-types';
 import { logger } from '@engine/utils';
 import { getPlayerField } from './getPlayerField';
@@ -288,7 +289,7 @@ function filterProtectedTargets(
       operationContext,
     );
     if (protected_) {
-      logger.debug(`[TARGETS] Filtering out protected target ${card.name} (${id})`);
+      logger.debug(`[TARGETS] Filtering out protected target ${resolveCardDefinition(card).name} (${id})`);
     }
     return !protected_;
   });

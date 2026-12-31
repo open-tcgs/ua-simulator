@@ -1,3 +1,4 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { EffectAction, GameState, ZoneChangeCause } from '@core-types';
 import type { PendingAbility } from '../../../types/gameState/resolution/pendingAbility';
 import { canEnterFieldZone } from './canEnterFieldZone';
@@ -65,7 +66,7 @@ function canSwapCardTo(
 }
 
 function canSwapIntoFrontLine(G: GameState, { card, playerId }: SwapPosition): boolean {
-  const restriction = card.type === 'character' ? card.intrinsicMovementRestriction : undefined;
+  const restriction = resolveCardDefinition(card).type === 'character' ? resolveCardDefinition(card).intrinsicMovementRestriction : undefined;
   if (restriction && restriction.destinationZone !== 'energyLine') {
     // Intrinsic movement exceptions are enforced by the cause-aware movement check.
     return checkPlayRestrictions(G, card, playerId, 'frontLine', { forMovement: true });

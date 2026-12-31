@@ -1,3 +1,4 @@
+import { optionalCardDefinition } from '../../selectors/cardDefinitionResolver';
 import {
   AggregateCardRestrictions,
   AggregateCountSource,
@@ -155,7 +156,7 @@ function fieldRequiredEnergy(G: GameState, playerId: string): number {
   const field = getPlayerField(G, playerId);
   let sum = 0;
   for (const card of [...field.frontLine, ...field.energyLine]) {
-    if (card?.type !== 'character') continue;
+    if (optionalCardDefinition(card)?.type !== 'character') continue;
     // Profiles describe one character, even when it has several colors or energy identities.
     const profiles = getActiveRequiredEnergyProfiles(card, G, playerId);
     sum += Math.max(0, ...profiles.map((profile) => profile.requiredEnergy));

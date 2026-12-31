@@ -1,8 +1,8 @@
 import type { GameState } from '../types/gameState/state';
-import type { CardInstance } from './atoms/runtimeCard';
+import type { Card as HiddenCard } from '../types/card/publicTypes';
 import { clearPrivateWindowHandEntry } from './movement/cardStorage';
 
-export function hiddenCardBack(index: number, zone?: string): CardInstance {
+export function hiddenCardBack(index: number, zone?: string): HiddenCard {
   return {
     gameCardId: 'hidden-' + (zone ? zone + '-' : '') + index,
     visibility: 'hidden',

@@ -1,3 +1,5 @@
+import type { CardDefinition } from '../../../types/card/publicTypes';
+import { optionalCardDefinition, resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { TargetingProtectionFieldEffect } from '../../../types/gameState/fieldEffects/targetingProtection';
 import {
   AbilityTiming,
@@ -288,7 +290,7 @@ function evaluateRulesList(
 }
 
 function getAbilityRules(
-  ability: NonNullable<CardInstance['abilities']>[number],
+  ability: NonNullable<CardDefinition['abilities']>[number],
 ): ProtectionRule[] {
   return ability.protection || [];
 }
@@ -352,7 +354,7 @@ function evaluateOwnAbilities(
 
 function evaluatePassiveAbilityActions(
   context: PassiveProtectionContext,
-  ability: NonNullable<CardInstance['abilities']>[number],
+  ability: NonNullable<CardDefinition['abilities']>[number],
 ): ProtectionRule[] {
   return (ability.actions ?? []).flatMap((action) =>
     action.type === 'grantTargetingProtection'
@@ -506,7 +508,7 @@ function evaluatePassiveProtectionSource(context: PassiveProtectionContext): Pro
 
 function passiveAbilityCanApplyProtection(
   context: PassiveProtectionContext,
-  ability: NonNullable<CardInstance['abilities']>[number],
+  ability: NonNullable<CardDefinition['abilities']>[number],
 ): boolean {
   return (ability.actions || []).some((action) => {
     if (action.type !== 'grantTargetingProtection') return false;
@@ -727,7 +729,7 @@ function checkProtectedBy(G: GameState, rule: ProtectionRule): boolean {
     ...p2Field.frontLine,
     ...p2Field.energyLine,
   ];
-  return field.some((c) => c?.name === rule.protectedBy);
+  return field.some((c) => optionalCardDefinition(c)?.name === rule.protectedBy);
 }
 
 function checkRuleConditions(
@@ -880,8 +882,8 @@ function checkSourceMatchesTypeOrTrigger(
   sources: ProtectionSource[],
 ): boolean {
   const matchesType =
-    (sources.includes('character') && source.type === 'character') ||
-    (sources.includes('event') && source.type === 'event');
+    (sources.includes('character') && resolveCardDefinition(source).type === 'character') ||
+    (sources.includes('event') && resolveCardDefinition(source).type === 'event');
 
   const matchesTrigger = sources.includes('trigger') && timing === 'onTrigger';
   if (matchesTrigger && !checkTriggerTypeMatch(G, rule)) {
