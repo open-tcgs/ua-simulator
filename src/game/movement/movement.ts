@@ -344,7 +344,7 @@ function getCardPreMoveMetrics(
 ): { currentBpBeforeMove: number; currentRequiredEnergyBeforeMove: number } {
   return {
     currentBpBeforeMove: getPower(card, G, playerId, turnPlayerId),
-    currentRequiredEnergyBeforeMove: getEffectiveRequiredEnergy(G, card, playerId, turnPlayerId),
+    currentRequiredEnergyBeforeMove: getEffectiveRequiredEnergy(G, card, playerId, turnPlayerId, 'field'),
   };
 }
 

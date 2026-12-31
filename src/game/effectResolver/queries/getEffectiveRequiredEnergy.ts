@@ -57,7 +57,7 @@ function evaluateRequiredEnergy(
     activeTurnPlayerId,
     (action) =>
       action.type === 'reduceRequiredEnergy' &&
-      (requiredEnergyScope !== 'field' || !action.appliesTo) &&
+      (requiredEnergyScope !== 'field' || (!action.appliesTo && !action.raidBase)) &&
       matchesChosenRaidBase(G, action, raidBase, playerId, card.gameCardId),
     requiredEnergyScope === 'field' ? 'play' : requiredEnergyScope,
   );

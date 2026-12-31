@@ -385,10 +385,59 @@ describe('isLegalBlocker', () => {
     const matches = () =>
       matchesRestrictions(blocker, { energyMin: 3, energyMax: 3 }, { G: state, playerId: '0' });
     expect(matches()).toBe(true);
+    const opponent = { G: state, playerId: '0' };
+    expect(matchesRestrictions(blocker, { effectiveRequiredEnergyMax: 3 }, opponent)).toBe(true);
+    expect(
+      matchesRestrictions(blocker, { energyMax: 3, effectiveRequiredEnergyMin: 4 }, opponent),
+    ).toBe(false);
+    expect(
+      matchesRestrictions(blocker, { effectiveRequiredEnergyMin: 3 }, { G: state, playerId: '1' }),
+    ).toBe(true);
+    expect(
+      matchesRestrictions(
+        blocker,
+        {
+          effectiveRequiredEnergyMaxDynamic: {
+            source: 'fieldCount',
+            baseValue: 2,
+            perCount: 1,
+            restrictions: { targetField: 'self', zones: ['frontLine'] },
+          },
+        },
+        opponent,
+      ),
+    ).toBe(false);
     expect(isLegalBlocker(state, blocker, '1', combat)).toBe(true);
     state.playerTwoField.frontLine = [blocker];
     state.playerField.frontLine = [aura];
     expect(matches()).toBe(false);
+    expect(isLegalBlocker(state, blocker, '1', combat)).toBe(false);
+  });
+
+  it('ignores a targetless Raid-base discount when checking the blocker', () => {
+    const state = createTestGameState();
+    const blocker = createTestCard({
+      gameCardId: 'base',
+      requiredEnergy: 4,
+      abilities: [
+        {
+          id: 'raid-discount',
+          timing: 'continuous',
+          actions: [{ type: 'reduceRequiredEnergy', amount: 1, raidBase: 'self' }],
+        },
+      ],
+    });
+    state.playerTwoField.frontLine = [blocker];
+    const combat: CombatState = {
+      attackerIndex: 0,
+      blockerIndex: null,
+      targetedLife: [],
+      lifeToTarget: 1,
+      targetedPlayer: '1',
+      cantBeBlockedEnergyGreaterEqual: 4,
+      attackerId: null,
+      snipeTargetIndex: null,
+    };
     expect(isLegalBlocker(state, blocker, '1', combat)).toBe(false);
   });
 
