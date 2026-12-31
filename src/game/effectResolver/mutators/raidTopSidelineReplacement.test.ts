@@ -349,7 +349,7 @@ describe('raidTopSidelineInstead', () => {
 
     const restedOverActive = createReplacementState();
     restedOverActive.directBase.restForDuration = 0;
-    restedOverActive.raidTop.restForDuration = 1;
+    restedOverActive.raidTop.restForDuration = 2;
 
     moveCard(
       restedOverActive.G,

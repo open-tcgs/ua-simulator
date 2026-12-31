@@ -2168,6 +2168,9 @@ Preserve the Raid gate on printed clauses after a Raid icon.
 **`deRaid`**
 
 - Purpose: Remove the top raid card and restore the base card.
+- When a Raid top leaves and its base stays on the field, the base keeps the
+  active or resting state. A skip of the next ready applied to the former top,
+  such as a yellow Color Trigger, does not carry over to the base.
 - Properties: `target`, `destinationZone?`, `restrictions?`, `moveLocation?`, `detachBase?`, `visibility?`, `saveResultAs?`.
 - A `moveToZone` choice from `under` with `detachBase: true` only offers direct Raid bases of eligible hosts. Both movement forms support `saveResultAs` for the detached card.
 - For an optional hand pitch followed by mandatory detachment, use `cost: { placeFromHandToSideline: true }` and a first `moveToZone` choice with `sourceZone: "under"`, `detachBase: true`, and `minSelection: 1`. The hand cost is offered only when a valid base exists. Paying commits the required base choice.
@@ -3199,6 +3202,14 @@ that total with `operator` and `value`.
   "fields": ["self", "opponent"]
 }
 ```
+
+When one ability cost places multiple cards from hand into the sideline, the
+engine places the full payment before checking movement-trigger conditions.
+Each card keeps its own movement event, with a common movement batch ID.
+A hand-count condition observes the remaining hand after the full payment,
+independent of the order in which the player selected the cards. Temporary
+effects expire as each card moves. A moved card's own triggered abilities can
+still use the abilities it had just before cleanup.
 
 ### `cardExists` with `isSource`
 

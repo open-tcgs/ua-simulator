@@ -74,7 +74,7 @@ export function promoteDirectRaidBase(
   clearRaidTargetFieldEffects(G, base.gameCardId);
   clearCardUsedAbilities(G, base);
   cardStorage.replaceZone(base, 'cardsUnder', attachments.slice(1));
-  base.restForDuration = top.restForDuration ?? 0;
+  base.restForDuration = Math.min(top.restForDuration ?? 0, 1);
   base.visibility = 'public';
   cardStorage.replaceAt(source.container, topIndex, base);
   syncPassiveStatModifierFieldEffects(G, base, source.playerId);

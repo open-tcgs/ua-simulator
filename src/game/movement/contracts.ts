@@ -74,6 +74,7 @@ export type MovementLifecycleInput = Readonly<{
   sidelineEntryAbilityIds?: string[];
   placedInSideline?: boolean;
   orderWithUnderCardDeparture?: boolean;
+  deferTriggers?: (dispatch: () => void) => void;
 }>;
 
 export type MovementResult =

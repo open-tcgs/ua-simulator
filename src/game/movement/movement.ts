@@ -12,6 +12,7 @@ import type {
   BattleDefeatRequest,
   MovementRequest,
   MovementResult,
+  MovementLifecycleInput,
   MovementPreviousState,
   PlayPlacementRequest,
   PlayPlacementResult,
@@ -187,6 +188,7 @@ type MoveCardOptions = {
   privateGroupDestinationId?: string;
   replacementPayment?: boolean;
   originalPlayMode?: 'normal' | 'effect';
+  deferTriggers?: MovementLifecycleInput['deferTriggers'];
 };
 
 function snapshotCardsUnder(cardsUnder: CardsUnder[]): CardsUnder[] {
@@ -409,8 +411,7 @@ function extractAndCompleteCardMove(
     visibility,
     currentBpBeforeMove,
     currentRequiredEnergyBeforeMove,
-    privateGroupDestinationId: moveOptions?.privateGroupDestinationId,
-    removeRaidBaseId: moveOptions?.removeRaidBaseId,
+    ...moveOptions,
     formerUnderCardHost,
     sidelinedCardSnapshot,
     sidelineEntryAbilityIds,
@@ -991,6 +992,32 @@ export function executeRaidBaseDetachment(
     faceUpTopCard: false,
     visibility,
   });
+}
+
+/** A hand cost is one placement batch even though its movement records are per card. */
+export function moveCardsForHandCost(
+  G: GameState,
+  field: Field,
+  cardIds: readonly string[],
+  cause: ZoneChangeCause,
+): ResolutionResult | undefined {
+  const triggers: (() => void)[] = [];
+  try {
+    for (const cardId of cardIds) {
+      if (!field.hand.some((card) => card.gameCardId === cardId)) continue;
+      const result = executeMovementInput(G, {
+        cardId,
+        destinationZone: 'sidelined',
+        sourceCardId: cause.sourceCardId,
+        cause,
+        faceUpTopCard: false,
+        options: { deferTriggers: (trigger) => triggers.push(trigger) },
+      });
+      if (result.kind === 'pending') return result.resolution;
+    }
+  } finally {
+    for (const trigger of triggers) trigger();
+  }
 }
 
 /** Positional adapter for resolver callers that still consume only waits. */
@@ -1884,6 +1911,7 @@ type CardMoveCompletionOptions = {
   privateGroupDestinationId?: string;
   privateGroupChildren?: CardsUnder[];
   formerUnderCardHost?: FormerUnderCardHost;
+  deferTriggers?: MovementLifecycleInput['deferTriggers'];
 };
 
 function recordReturnedCardDeparture(

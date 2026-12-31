@@ -7,6 +7,7 @@ import { canPayFieldOperationCost } from '../queries/canPayFieldOperationCost';
 import { getReturnToHandCostTargets } from '../queries/returnToHandCost';
 import { resolveDynamicCount } from '../queries/resolveDynamicCount';
 import { moveCard } from './moveCard';
+import { moveCardsForHandCost } from '../../movement/movement';
 import { ResolutionResult } from '../types';
 import { nanoid } from 'nanoid';
 import { payAbilityAp } from './recordApPayment';
@@ -384,13 +385,12 @@ function executeHandPayment(
     origin === 'targetingTax'
       ? { category: 'cost', movementBatchId }
       : { category: 'cost', kind: 'paidCost', sourceCardId, movementBatchId };
-  for (const id of targetIds) {
-    if (!isHandPaymentTarget(field, id, sourceCardId)) continue;
-    const result = moveCard(G, id, 'sidelined', cause.sourceCardId, undefined, cause);
-    if (result && typeof result === 'object' && 'status' in result) {
-      return result;
-    }
-  }
+  return moveCardsForHandCost(
+    G,
+    field,
+    targetIds.filter((id) => id !== sourceCardId),
+    cause,
+  );
 }
 
 function getRequiredHandPaymentCount(
@@ -420,12 +420,6 @@ function getHandPaymentTargetIds(
     .filter((c: CardInstance) => c.gameCardId !== sourceCardId)
     .map((c) => c.gameCardId)
     .slice(0, requiredCount);
-}
-
-function isHandPaymentTarget(field: Field, cardId: string, sourceCardId: string): boolean {
-  return field.hand.some(
-    (c: CardInstance) => c.gameCardId === cardId && c.gameCardId !== sourceCardId,
-  );
 }
 
 function executeReturnToHandPayment(

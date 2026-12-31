@@ -620,7 +620,7 @@ describe('moveToZone from under a card', () => {
 
       expect(G.playerTwoField.frontLine[0]).toMatchObject({
         gameCardId: 'base',
-        restForDuration: 2,
+        restForDuration: 1,
         isRaided: true,
         raidedCard: 'nested',
         cardsUnder: [

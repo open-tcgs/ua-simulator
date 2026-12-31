@@ -2,7 +2,10 @@ import { cardStorage } from './cardStorage';
 import { getAllAbilities } from '../selectors/cardRuntime';
 import type { CardInstance, Field, GameState } from '@core-types';
 import { setCardVisibilityPublic } from '../visibility';
-import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
+import {
+  triggerAbilities,
+  type TriggerAbilityOptions,
+} from '../effectResolver/logic/triggerAbility/triggerAbilities';
 import { isAbilitySuppressed } from '../effectResolver/queries/isAbilitySuppressed';
 import type { TriggerContext } from '../effectResolver/types';
 import type { UnderCardMovement } from '../../types/gameEvent/underCardMovement';
@@ -22,6 +25,7 @@ export function triggerSidelineEntry(
   card: CardInstance,
   context: TriggerContext,
   abilityIds = getSidelineEntryAbilityIds(G, card),
+  options?: TriggerAbilityOptions,
 ): void {
   if (G.pendingGameEnd || context.previousZone === 'sidelined') return;
   for (const specificAbilityId of abilityIds) {
@@ -38,6 +42,7 @@ export function triggerSidelineEntry(
       undefined,
       [],
       true,
+      options,
     );
   }
 }
