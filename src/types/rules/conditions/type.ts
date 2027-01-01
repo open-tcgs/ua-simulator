@@ -34,6 +34,7 @@ export const ConditionTypeSchema = z.enum([
   'lastMovedCardMatch',
   'savedResultCardMatch',
   'savedResultCount',
+  'revealedEnergyComparison',
   'revealedEnergyPattern',
   'savedResultEnergySum',
   'savedResultZoneAggregateCount',

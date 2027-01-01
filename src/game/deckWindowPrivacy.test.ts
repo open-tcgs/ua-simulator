@@ -75,6 +75,31 @@ const ownLook: LookAtTopDeckAction = {
 };
 
 describe('private deck windows', () => {
+  it('does not grant an opponent a decision or a snapshot for a private look', () => {
+    const G = createTestGameState();
+    G.playerField.deck = [createTestCard({ gameCardId: 'secret', visibility: 'hidden' })];
+    lookAtTopDeckHandler(G, ownLook, 'source', '0');
+    const active = G.activeResolution!;
+    active.ability = createTestAbility({
+      actions: [
+        ownLook,
+        {
+          type: 'moveLookedCards',
+          lookId: 'own',
+          destination: 'bottom',
+          decisionOwner: 'opponentOfDeckOwner',
+          selectionMin: 1,
+          selectionMax: 1,
+        },
+      ],
+    });
+    active.actionIndex = 1;
+    expect(getDeckWindowDecisionOwnerId(G, '0')).toBe('0');
+    expect(active.deckWindows?.own.revealResult).toBeUndefined();
+    expect(project(G, '1').activeResolution?.deckWindows?.own).toBeUndefined();
+    expect(project(G, null).activeResolution?.deckWindows?.own).toBeUndefined();
+  });
+
   it('protects deck snapshots before and after a look printed only in an optional fallback', () => {
     const G = createTestGameState();
     G.playerField.frontLine = [

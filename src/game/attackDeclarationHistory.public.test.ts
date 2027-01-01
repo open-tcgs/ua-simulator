@@ -21,6 +21,40 @@ function makeAttackDriver(attackerName: string): GameTestDriver {
 }
 
 describe('attack declaration history through GameTestDriver', () => {
+  it.each([false, true])(
+    'excludes only the attacking source from its own continuous check (prior attack: %s)',
+    async (prior) => {
+      const d = makeAttackDriver('Twin');
+      d.addCard(
+        createTestCard({
+          name: 'Twin',
+          restForDuration: 0,
+          abilities: [
+            {
+              id: 'alone',
+              timing: 'continuous',
+              conditions: [
+                {
+                  type: 'historyCheck',
+                  value: 'attackedThisTurn',
+                  targetField: 'self',
+                  restrictions: { excludeSource: true },
+                  operator: '==',
+                  count: 0,
+                },
+              ],
+              actions: [{ type: 'gainKeyword', target: 'self', keyword: 'damageX', count: 2 }],
+            },
+          ],
+        }),
+        { id: 'source', zone: 'frontLine' },
+      );
+      if (prior) await d.resolveDirectAttack('attacker', 0);
+      await d.attack('source');
+      expect(d.G.combatState.lifeToTarget).toBe(prior ? 1 : 2);
+    },
+  );
+
   it('records a matching public attack with event-time identity', async () => {
     const driver = makeAttackDriver('Kamen Rider OOO Tajador');
 

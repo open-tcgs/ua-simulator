@@ -34,6 +34,8 @@ function isFixedRaidStackPlay(action: InteractiveAction): boolean {
 export function actionNeedsResolution(action: InteractiveAction): boolean {
   return (
     action.type === 'chooseScalar' ||
+    // Even automatic placement must retain named reveal results through the ability.
+    action.type === 'lookAtTopDeck' ||
     action.type === 'playCard' ||
     isInteractiveAction(action) ||
     (action.type === 'moveToZone' &&

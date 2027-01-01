@@ -1154,6 +1154,7 @@ export const attackedThisTurnHandler: ConditionHandler<ConditionBranch<'historyC
       if (!condition.restrictions) return true;
       if (!isAttackHistoryRestrictionSupported(condition.restrictions)) return false;
       const cardLike = {
+        gameCardId: event.attackerId,
         cardNumber: snapshot.cardNumber,
         name: snapshot.name,
         effectiveName: snapshot.effectiveName,
@@ -1164,11 +1165,19 @@ export const attackedThisTurnHandler: ConditionHandler<ConditionBranch<'historyC
         G,
         sourceCardId,
         playerId,
+        effectiveName: snapshot.effectiveName ?? snapshot.name,
         skipProtectionCheck: true,
+        skipEffectiveType: true,
       });
     },
   );
+  return matchesAttackCount(matchingEvents, condition);
+};
 
+function matchesAttackCount(
+  matchingEvents: Extract<GameEvent, { type: 'attackDeclared' }>[],
+  condition: ConditionBranch<'historyCheck'>,
+): boolean {
   const count =
     condition.restrictions?.uniqueProperty === 'name'
       ? new Set(
@@ -1181,12 +1190,12 @@ export const attackedThisTurnHandler: ConditionHandler<ConditionBranch<'historyC
     return compare(count, condition.operator || '>=', condition.count);
   }
   return count > 0;
-};
+}
 
 function isAttackHistoryRestrictionSupported(
   restrictions: NonNullable<ConditionBranch<'historyCheck'>['restrictions']>,
 ): boolean {
-  const supported = new Set(['name', 'type', 'anyOf', 'uniqueProperty']);
+  const supported = new Set(['name', 'type', 'anyOf', 'uniqueProperty', 'excludeSource']);
   return Object.keys(restrictions).every((key) => {
     if (!supported.has(key)) return false;
     if (key !== 'anyOf') return true;

@@ -45,7 +45,7 @@ export function extractWindowCards(
 
 export function stageWindowCardForPlay(G: GameState, request: WindowPlayStagingRequest): void {
   if (request.destination === 'resolution') {
-    cardStorage.insert(G.resolution, [request.card]);
+    cardStorage.insert(G.resolution, [setCardVisibilityPublic(request.card)]);
   } else {
     cardStorage.insert(getPlayerField(G, request.playerId).hand, [request.card]);
   }

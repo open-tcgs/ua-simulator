@@ -180,6 +180,7 @@ describe('playLookedCards action', () => {
   it('holds a selected card in resolution for a later play-or-hand disposition', () => {
     const lookedCard = createTestCard({
       gameCardId: 'held-looked-card',
+      visibility: 'hidden',
       type: 'event',
       requiredEnergy: 2,
     });
@@ -220,7 +221,9 @@ describe('playLookedCards action', () => {
     expect(G.playerField.hand.some((card) => card.gameCardId === lookedCard.gameCardId)).toBe(
       false,
     );
-    expect(G.resolution.map((card) => card.gameCardId)).toContain(lookedCard.gameCardId);
+    expect(G.resolution).toContainEqual(
+      expect.objectContaining({ gameCardId: lookedCard.gameCardId, visibility: 'public' }),
+    );
     expect(active.deckWindows?.['held-window'].heldCardId).toBe(lookedCard.gameCardId);
     expect(
       G.turnHistory.events.some(

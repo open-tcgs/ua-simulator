@@ -764,7 +764,7 @@ export const EXECUTION_PATTERNS: readonly ExecutionPattern[] = [
   {
     name: 'attackDeclarationLineHistory',
     description:
-      'Filter attackedThisTurn with from: frontLine or energyLine. The recorded line stays the same if the attacker moves or leaves the field. Legacy declarations without a line count only when from is omitted.',
+      'Filter attackedThisTurn with from: frontLine or energyLine. Use restrictions.excludeSource to omit declarations by the source instance. The recorded line stays the same if the attacker moves or leaves the field. Legacy declarations without a line count only when from is omitted.',
     trigger: 'committed attack declaration history',
     consumers: ['historyCheck'],
     example: {
@@ -1570,6 +1570,28 @@ export const EXECUTION_PATTERNS: readonly ExecutionPattern[] = [
     },
   },
   {
+    name: 'revealedEnergyComparison',
+    description:
+      'Compare the highest required energy of each top card at public reveal time across two different owners. Missing snapshots fail. For a declared number, use savedScalarComparison with lookId to match a profile even after later draws.',
+    trigger: 'compare the required energy of two revealed cards',
+    consumers: ['draw', 'modifyBP'],
+    example: {
+      actions: [
+        { type: 'lookAtTopDeck', lookId: 'mine', count: 1, visibility: 'reveal' },
+        { type: 'placeRemainingLookedCards', lookId: 'mine', destination: 'bottom' },
+        { type: 'lookAtTopDeck', lookId: 'theirs', deckOwner: 'opponent', count: 1, visibility: 'reveal' },
+        { type: 'placeRemainingLookedCards', lookId: 'theirs', destination: 'bottom' },
+        {
+          type: 'draw',
+          count: 1,
+          conditions: [
+            { type: 'revealedEnergyComparison', lookId: 'mine', otherLookId: 'theirs', operator: '>=' },
+          ],
+        },
+      ],
+    },
+  },
+  {
     name: 'revealedEnergyPattern',
     description:
       'Compare the full named public reveal at its exact count. Match any requested required-energy pattern. Consecutive values may appear in any order and cannot repeat.',
@@ -1611,7 +1633,7 @@ export const EXECUTION_PATTERNS: readonly ExecutionPattern[] = [
   {
     name: 'deckWindow',
     description:
-      'Use lookAtTopDeck, moveLookedCards/playLookedCards, and placeRemainingLookedCards for deck windows. sourceEdge: bottom opens from the bottom of a deck and preserves the same visibility and decision rules. The draw action also accepts sourceEdge; absent means top. deckOwner selects the source and destinations. viewer selects who sees a private look. Both default independently to self relative to the resolver. Only deck sources accept opponent for either field. For sequential private looks, finish the first window before opening a distinct one with deckOwner and viewer set to opponent. decisionOwner: deckOwner lets that player submit its deck-window decision. For a private opponent deck window, viewer: deckOwner assigns both viewing and decisions to its deck owner. Window moves into hand record the actual origin and resolving ability. Window removals record their original zone and ability cause, then queue removal triggers behind the resolving ability. Selected cards are publicly revealed by default; selectedVisibility: private keeps an opponent-viewed hand entry private until it becomes public or changes zones.',
+      'Use lookAtTopDeck, moveLookedCards/playLookedCards, and placeRemainingLookedCards for deck windows. sourceEdge: bottom opens from the bottom of a deck and preserves the same visibility and decision rules. The draw action also accepts sourceEdge; absent means top. deckOwner selects the source and destinations. viewer selects who sees a private look. Both default independently to self relative to the resolver. Only deck sources accept opponent for either field. For sequential private looks, finish the first window before opening a distinct one with deckOwner and viewer set to opponent. decisionOwner: deckOwner lets that player submit its deck-window decision. On public reveals, moveLookedCards accepts decisionOwner: opponentOfDeckOwner for the selection only. For a private opponent deck window, viewer: deckOwner assigns both viewing and decisions to its deck owner. Window moves into hand record the actual origin and resolving ability. Window removals record their original zone and ability cause, then queue removal triggers behind the resolving ability. Selected cards are publicly revealed by default; selectedVisibility: private keeps an opponent-viewed hand entry private until it becomes public or changes zones.',
     trigger: 'lookAtTopDeck',
     consumers: [
       'moveLookedCards',

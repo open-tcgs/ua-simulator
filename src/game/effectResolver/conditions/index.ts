@@ -29,6 +29,7 @@ import { bpMinHandler } from './bpMin';
 import { lastMovedCardMatchHandler } from './lastMovedCardMatch';
 import { savedResultCardMatchHandler } from './savedResultCardMatch';
 import { savedResultCountHandler } from './savedResultCount';
+import { revealedEnergyComparisonHandler } from './revealedEnergyComparison';
 import { revealedEnergyPatternHandler } from './revealedEnergyPattern';
 import { savedResultEnergySumHandler } from './savedResultEnergySum';
 import { savedResultZoneAggregateCountHandler } from './savedResultZoneAggregateCount';
@@ -151,6 +152,7 @@ export const CONDITION_REGISTRY = {
   lastMovedCardMatch: lastMovedCardMatchHandler,
   savedResultCardMatch: savedResultCardMatchHandler,
   savedResultCount: savedResultCountHandler,
+  revealedEnergyComparison: revealedEnergyComparisonHandler,
   revealedEnergyPattern: revealedEnergyPatternHandler,
   savedResultEnergySum: savedResultEnergySumHandler,
   savedResultZoneAggregateCount: savedResultZoneAggregateCountHandler,
