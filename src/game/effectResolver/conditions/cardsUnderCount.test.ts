@@ -61,6 +61,36 @@ describe('Condition: cardsUnderCount', () => {
     expect(cardsUnderCountHandler(G, condition, 'source', '0')).toBe(false);
   });
 
+
+  it.each(['private', 'hidden'] as const)(
+    'counts %s face-down attachments without counting the public Raid base',
+    (visibility) => {
+      const G = createTestGameState();
+      const base = createUnderCard('raid-base', 'public');
+      const faceDown = Array.from({ length: 4 }, (_, index) =>
+        createUnderCard('attachment-' + index, visibility),
+      );
+      const source = createTestCard({ gameCardId: 'source', cardsUnder: [base, ...faceDown] });
+      G.playerField.frontLine = [source];
+      const matches = (operator: '==' | '>=', value: number) =>
+        cardsUnderCountHandler(
+          G,
+          { type: 'cardsUnderCount', operator, value, restrictions: { visibility: 'private' } },
+          'source',
+          '0',
+        );
+
+      expect(matches('>=', 4)).toBe(true);
+      expect(matches('==', 0)).toBe(false);
+      source.cardsUnder = [base, ...faceDown.slice(0, 2)];
+      expect(matches('>=', 4)).toBe(false);
+      expect(matches('==', 2)).toBe(true);
+      expect(matches('==', 0)).toBe(false);
+      source.cardsUnder = [base];
+      expect(matches('==', 0)).toBe(true);
+    },
+  );
+
   it('applies visibility together with other card restrictions', () => {
     const G = createTestGameState();
     const source = createTestCard({
