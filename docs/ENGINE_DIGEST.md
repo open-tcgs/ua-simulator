@@ -31,6 +31,10 @@ Filter attachments on the count itself. With no selection bounds or other
 hand filters, the pending action requires the exact count or the entire
 hand if shorter. Explicit optional selection bounds retain their usual meaning.
 
+For `cardsUnderCount`, a face-down visibility filter counts both private
+attachments and their hidden player-view placeholders. Other restrictions
+still use the card data available in the current state.
+
 ## Rest-only protection and field-operation payments
 
 A protection rule may qualify exact `actions: ["switchState"]` block enforcement
