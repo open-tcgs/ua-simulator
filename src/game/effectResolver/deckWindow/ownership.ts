@@ -41,12 +41,19 @@ export function getDeckWindowDecisionOwnerId(
   const action = getCurrentAction(active);
   const lookId = getCurrentDeckWindowId(active);
   const deckWindow = lookId ? active?.deckWindows?.[lookId] : undefined;
-  if (deckWindow?.privateViewerId) return deckWindow.privateViewerId;
-  if (!deckWindow || !isDeckOwnerDecision(action)) {
-    return resolverPlayerId;
-  }
+  if (!deckWindow) return resolverPlayerId;
+  if (deckWindow.privateViewerId) return deckWindow.privateViewerId;
+  const owner = getDeckWindowOwnerId(deckWindow, resolverPlayerId);
+  if (opponentSelects(deckWindow, action)) return resolveDeckWindowOwnerId(G, owner, 'opponent');
+  return isDeckOwnerDecision(action) ? owner : resolverPlayerId;
+}
 
-  return getDeckWindowOwnerId(deckWindow, resolverPlayerId);
+function opponentSelects(window: DeckWindowState, action?: EffectAction): boolean {
+  return (
+    window.visibility === 'reveal' &&
+    action?.type === 'moveLookedCards' &&
+    action.decisionOwner === 'opponentOfDeckOwner'
+  );
 }
 
 /** A prompt can refer to an earlier window after another look has opened. */

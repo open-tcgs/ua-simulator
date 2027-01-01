@@ -50,6 +50,7 @@ const ATTACK_HISTORY_ALLOWED_RESTRICTION_KEYS = new Set([
   'type',
   'anyOf',
   'uniqueProperty',
+  'excludeSource',
 ]);
 
 function attackHistoryRestrictionsAreSupported(value: unknown): boolean {
@@ -369,7 +370,7 @@ export const HistoryCheckConditionSchema = shapedObject({
       code: z.ZodIssueCode.custom,
       path: ['restrictions'],
       message:
-        'attackedThisTurn supports only name, type, anyOf, and uniqueProperty:name restrictions',
+        'attackedThisTurn supports only name, type, excludeSource, anyOf, and uniqueProperty:name restrictions',
     });
   }
 });

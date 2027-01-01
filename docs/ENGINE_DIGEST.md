@@ -188,7 +188,9 @@ extra authored conditions to simulate this timing.
   or leaves the field. Use `targetField: "self"`, `operator: "=="`, and `count: 0`
   for "none of your characters has attacked from that line this turn." Older
   records without a line count only when the line filter is omitted. Restrictions
-  can match declaration-time identity fields.
+  can match declaration-time identity fields. Set `restrictions.excludeSource`
+  to true for "another character". This omits every declaration by this
+  instance, including the current attack. Other copies still count.
 - `switchState.saveRestedAs` saves only active characters actually switched to
   resting and their current BP. Use the key with `savedResultCount` and
   `dynamicBpMax` with source `savedResultBpSum`. A prevented rest saves nothing.
@@ -2573,6 +2575,13 @@ A traitless card does not match. For a field with no outside affinity, use a
 
 **`moveLookedCards`**
 
+For a public reveal, `decisionOwner: "opponentOfDeckOwner"` lets the other
+player select cards without transferring ownership or changing the resolver.
+To bottom one of three and take the rest, set both selection bounds to one,
+use destination `bottom`, then `placeRemainingLookedCards` to `hand` with
+`orderMode: "keep"`. Private looks retain their original decision owner.
+
+
 - Purpose: Move selected looked cards to one destination.
 - Properties: `lookId`, `destination`, `selectionMin`, `selectionMax`, `restrictions?`, `selectionSlots?`, `selectionStatSumMax?`, `orderMode?`, `selectedVisibility?`, `decisionOwner?`.
 - Use `selectionSlots: [restrictionsA, restrictionsB]` with selection `0..2`
@@ -3284,6 +3293,16 @@ The same filter can narrow `savedResultCount` or test for any matching entry
 with `savedResultCardMatch`. Only plays committed during this ability execution
 contribute entries.
 
+### `revealedEnergyComparison`
+
+Open distinct public `lookAtTopDeck` windows for the resolver and opponent.
+The condition `{ "type": "revealedEnergyComparison", "lookId": "mine", "otherLookId": "theirs", "operator": ">=" }`
+compares the first revealed card in each window. Each side uses its highest
+eligible required energy, including deck-only alternatives. A tie satisfies
+`>=` and fails `<`. The snapshots persist through bottom placement and draws
+within this resolution. Missing results, private looks and same-owner pairs
+fail the comparison.
+
 ### `revealedEnergyPattern`
 
 Use `{ "type": "revealedEnergyPattern", "lookId": "shown", "count": 3, "patterns": ["allEqual", "consecutive"] }` on a public reveal. The condition checks the exact number of revealed cards using their required energy at reveal time. Any listed pattern can match. Consecutive numbers may appear in any order, with no repeats or gaps. Private looks, short reveals and missing snapshots fail the check.
@@ -3319,7 +3338,13 @@ entire legal deck), and an empty hand still proceeds to AP restoration (Q2266).
 
 Compares a number saved by `chooseScalar` against the last moved/revealed card.
 Currently this is intended for required-energy comparisons after reveal/add
-flows.
+flows. Set `lookId` on each dependent action to compare against a specific
+public reveal even after drawing other cards. A missing named snapshot fails.
+Equality accepts any required energy profile eligible at reveal time, while
+inequality requires none to match. Ordered comparisons on a named window
+use the highest value. Without a name, `useLookedCardsResult` with
+`source: "topRevealedCard"` restores the reveal profiles for the last moved
+card comparison.
 
 - `resultKey`: key saved by a prior `chooseScalar`.
 - `operator`: standard comparison operator.

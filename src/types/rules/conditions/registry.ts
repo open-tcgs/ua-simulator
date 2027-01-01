@@ -39,6 +39,7 @@ import { LastMovedCardMatchConditionSchema } from './history/lastMovedCardMatch'
 import { LineMovementEventConditionSchema } from './history/lineMovementEvent';
 import { SavedResultCardMatchConditionSchema } from './history/savedResultCardMatch';
 import { SavedResultCountConditionSchema } from './history/savedResultCount';
+import { RevealedEnergyComparisonConditionSchema } from './history/revealedEnergyComparison';
 import { RevealedEnergyPatternConditionSchema } from './history/revealedEnergyPattern';
 import { SavedResultEnergySumConditionSchema } from './history/savedResultEnergySum';
 import { SavedResultZoneAggregateCountConditionSchema } from './history/savedResultZoneAggregateCount';
@@ -82,6 +83,7 @@ export const NonRecursiveCardConditionSchemaOptions = [
   LineMovementEventConditionSchema,
   SavedResultCardMatchConditionSchema,
   SavedResultCountConditionSchema,
+  RevealedEnergyComparisonConditionSchema,
   RevealedEnergyPatternConditionSchema,
   SavedResultEnergySumConditionSchema,
   SavedResultZoneAggregateCountConditionSchema,
@@ -133,6 +135,7 @@ export const CardConditionSchemaByType = {
   lastMovedCardMatch: LastMovedCardMatchConditionSchema,
   savedResultCardMatch: SavedResultCardMatchConditionSchema,
   savedResultCount: SavedResultCountConditionSchema,
+  revealedEnergyComparison: RevealedEnergyComparisonConditionSchema,
   revealedEnergyPattern: RevealedEnergyPatternConditionSchema,
   savedResultEnergySum: SavedResultEnergySumConditionSchema,
   savedResultZoneAggregateCount: SavedResultZoneAggregateCountConditionSchema,
@@ -175,6 +178,7 @@ const HISTORY_CONDITION_TYPES = [
   'lineMovementEvent',
   'savedResultCardMatch',
   'savedResultCount',
+  'revealedEnergyComparison',
   'revealedEnergyPattern',
   'savedResultEnergySum',
   'savedResultZoneAggregateCount',

@@ -135,7 +135,7 @@ describe('CardCondition family schemas', () => {
         from: 'energyLine',
         count: 1,
         operator: '>=',
-        restrictions: { anyOf: [{ name: 'SampleDR' }, { type: 'character', uniqueProperty: 'name' }] },
+        restrictions: { excludeSource: true, anyOf: [{ name: 'SampleDR' }, { type: 'character', uniqueProperty: 'name' }] },
       }).success,
     ).toBe(true);
     expect(
@@ -255,6 +255,12 @@ describe('CardCondition family schemas', () => {
         operator: '>=',
         value: 2,
         restrictions: { type: 'character' },
+      },
+      revealedEnergyComparison: {
+        type: 'revealedEnergyComparison',
+        lookId: 'mine',
+        otherLookId: 'theirs',
+        operator: '>=',
       },
       revealedEnergyPattern: {
         type: 'revealedEnergyPattern',

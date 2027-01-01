@@ -1,4 +1,5 @@
 import z from 'zod';
+import type { RevealedCardReference } from '../gameEvent/reveal';
 import { DeckEdgeSchema, type DeckEdge } from '../primitives/deckEdge';
 import { createSelectionStatSumMaxSchema } from '../rules/restrictions/selectionStatSumMax';
 import type { CardInstanceId, CardInstanceList } from '../card';
@@ -173,7 +174,7 @@ const MoveLookedCardsActionSchema = z
     // default. This opt-out is reserved for printed effects that explicitly
     // keep the selected card private.
     selectedVisibility: z.enum(['public', 'private']).optional(),
-    decisionOwner: DeckWindowDecisionOwnerSchema.optional(),
+    decisionOwner: DeckWindowDecisionOwnerSchema.or(z.literal('opponentOfDeckOwner')).optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -316,6 +317,7 @@ export interface DeckWindowOrderedBucketResult {
 export interface DeckWindowRevealResult {
   cardIds: CardInstanceId[];
   topCardId?: CardInstanceId;
+  topCardReference?: RevealedCardReference;
   /** Matches this window to the public reveal events already recorded in turn history. */
   historyBatchId?: number;
 }

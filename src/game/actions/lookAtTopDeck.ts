@@ -1,3 +1,4 @@
+import { getRevealedRequiredEnergyProfiles } from '../effectResolver/queries/getRevealedRequiredEnergyProfiles';
 import { cardStorage } from '../movement/cardStorage';
 import {
   ActiveResolution,
@@ -62,6 +63,7 @@ export const lookAtTopDeckHandler = (
     G,
     action,
     exposedCardIds,
+    playerId,
     deckOwnerId,
     sourceCardId,
     sourceZone,
@@ -111,6 +113,7 @@ function recordLookedCardsReveal(
   G: GameState,
   action: LookAtTopDeckAction,
   cardIds: string[],
+  resolver: string,
   deckOwnerId: string,
   sourceCardId: string,
   sourceZone: 'deck' | 'life',
@@ -119,6 +122,9 @@ function recordLookedCardsReveal(
 ): void {
   const reveal = G.activeResolution?.deckWindows?.[action.lookId]?.revealResult;
   if (!reveal) return;
+  const top = cards[0];
+  if (!top) return;
+  const profiles = getRevealedRequiredEnergyProfiles(G, top, sourceZone, deckOwnerId, resolver);
   reveal.historyBatchId = recordPublicRevealBatch(G, cardIds, deckOwnerId, {
     sourceCardId,
     reason: 'revealEffect',
@@ -127,6 +133,16 @@ function recordLookedCardsReveal(
     turnPlayerId: context?.triggerContext?.turnPlayerId,
     resolverContext: context,
   });
+  if (reveal.historyBatchId !== undefined) {
+    reveal.topCardReference = {
+      cardId: top.gameCardId,
+      batchId: reveal.historyBatchId,
+      ownerId: deckOwnerId,
+      sourceZone,
+      sourcePlayerId: resolver,
+      requiredEnergyProfiles: profiles,
+    };
+  }
 }
 
 function getOrCreateActiveResolution(
