@@ -1166,6 +1166,7 @@ export const attackedThisTurnHandler: ConditionHandler<ConditionBranch<'historyC
         sourceCardId,
         playerId,
         skipProtectionCheck: true,
+        skipEffectiveType: true,
       });
     },
   );

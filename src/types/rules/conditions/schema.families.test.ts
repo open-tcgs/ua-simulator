@@ -4,6 +4,16 @@ import { ConditionTypeSchema } from './type';
 import { CardConditionSchema } from './index';
 
 describe('CardCondition family schemas', () => {
+  it('preserves exact deck window keys when comparing reveals', () => {
+    const condition = {
+      type: 'revealedEnergyComparison',
+      lookId: ' mine ',
+      otherLookId: ' theirs ',
+      operator: '>=',
+    };
+    expect(CardConditionSchema.parse(condition)).toEqual(condition);
+  });
+
   it('accepts only a positive threshold for own Character damage to the opponent', () => {
     const condition = {
       type: 'historyCheck',

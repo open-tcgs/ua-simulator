@@ -132,6 +132,8 @@ describe('public deck reveals', () => {
       },
       { type: 'useLookedCardsResult', lookId: 'mine', source: 'topRevealedCard' },
       { type: 'draw', count: 2, conditions: [match] },
+      { ...reveal, lookId: 'later', deckOwner: 'opponent' },
+      { ...bottom, lookId: 'later' },
       {
         type: 'moveToZone',
         target: 'choice',
@@ -141,6 +143,7 @@ describe('public deck reveals', () => {
       },
     ]);
     for (const id of ['filler', 'second', 'first']) seed(d, id);
+    seed(d, 'different', 3, '1');
     seed(d, 'queen', 4, '0', 8);
     await d.playCard('source', 'frontLine');
     await d.submitScalarChoice(value);

@@ -3338,7 +3338,7 @@ entire legal deck), and an empty hand still proceeds to AP restoration (Q2266).
 
 Compares a number saved by `chooseScalar` against the last moved/revealed card.
 Currently this is intended for required-energy comparisons after reveal/add
-flows. Set `lookId` on each dependent action to compare against a specific
+flows. Set `lookId` on each dependent condition to compare against a specific
 public reveal even after drawing other cards. A missing named snapshot fails.
 Equality accepts any required energy profile eligible at reveal time, while
 inequality requires none to match. Ordered comparisons on a named window
