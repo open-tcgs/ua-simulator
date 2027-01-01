@@ -1165,6 +1165,7 @@ export const attackedThisTurnHandler: ConditionHandler<ConditionBranch<'historyC
         G,
         sourceCardId,
         playerId,
+        effectiveName: snapshot.effectiveName ?? snapshot.name,
         skipProtectionCheck: true,
         skipEffectiveType: true,
       });
