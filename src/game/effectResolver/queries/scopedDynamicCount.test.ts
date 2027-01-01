@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DynamicCount } from '@core-types';
+import { hiddenCardBack } from '../../privateLookView';
 import { createTestCard, createTestField, createTestGameState } from '../../test/factories';
 import { resolveDynamicCount } from './resolveDynamicCount';
 
@@ -86,4 +87,34 @@ describe('ability-scoped dynamic counts', () => {
     expect(values('Terrible Tornado')).toEqual([1, 4000, 1]);
     expect(values('Other')).toEqual([0, 0, 0]);
   });
+
+  it.each(['hidden', 'private'] as const)(
+    'counts face-down attachment backs with a %s visibility restriction',
+    (visibility) => {
+      const host = createTestCard({
+        gameCardId: 'host',
+        cardsUnder: [
+          createTestCard({ gameCardId: 'base', visibility: 'public', name: 'Base' }),
+          createTestCard({ gameCardId: 'tucked', visibility: 'private', name: 'Tucked' }),
+          hiddenCardBack(0, 'host-under'),
+        ],
+      });
+      const G = createTestGameState({ playerField: createTestField({ frontLine: [host] }) });
+      const count: DynamicCount = {
+        ...scale,
+        source: 'cardsUnderCount',
+        restrictions: { visibility },
+      };
+
+      expect(resolveDynamicCount(G, '0', count, host.gameCardId)).toBe(2);
+      expect(
+        resolveDynamicCount(
+          G,
+          '0',
+          { ...count, restrictions: { visibility, name: 'Tucked' } },
+          host.gameCardId,
+        ),
+      ).toBe(1);
+    },
+  );
 });

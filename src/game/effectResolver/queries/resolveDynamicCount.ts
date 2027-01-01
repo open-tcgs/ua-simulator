@@ -9,7 +9,7 @@ import { findCardById } from './findCardById';
 import { getOpponentField } from './getOpponentField';
 import { getZoneCards } from './getZoneCards';
 import { compare } from '../compare';
-import { normalizeUnderCardRestrictions } from './underCardVisibility';
+import { underCardVisibilityMatches } from './underCardVisibility';
 import { getSavedActionResult } from '../../actions/saveActionResult';
 import { resolveSelectedCardAggregateCount } from './resolveSelectedCardAggregateCount';
 import { getCountContribution } from './countContribution';
@@ -200,15 +200,18 @@ function resolveCardsUnderCount(
 ): number {
   const resolvedSourceCardId = sourceCardId ?? G.activeResolution?.sourceCardId;
   const cardsUnder = getCountedAttachments(G, resolvedSourceCardId, config.checkProperty);
-  return config.restrictions
-    ? cardsUnder.filter((card) =>
-        checkCardMatch(card, normalizeUnderCardRestrictions(config.restrictions!), {
-          G,
-          playerId,
-          sourceCardId: resolvedSourceCardId,
-        }),
-      ).length
-    : cardsUnder.length;
+  if (!config.restrictions) return cardsUnder.length;
+
+  const { visibility, ...restrictions } = config.restrictions;
+  return cardsUnder.filter(
+    (card) =>
+      underCardVisibilityMatches(card, visibility) &&
+      checkCardMatch(card, restrictions, {
+        G,
+        playerId,
+        sourceCardId: resolvedSourceCardId,
+      }),
+  ).length;
 }
 
 function resolveFieldDynamicCount(field: Field, source: string): number | undefined {
