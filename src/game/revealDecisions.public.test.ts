@@ -210,3 +210,86 @@ describe('public deck reveals', () => {
     expect(d.stage).toBe('main');
   });
 });
+
+const atLeast = {
+  type: 'revealedEnergyComparison',
+  lookId: 'mine',
+  otherLookId: 'theirs',
+  operator: '>=',
+};
+
+function compareDraw(draw: object, otherAlt?: number) {
+  const d = setup([
+    reveal,
+    bottom,
+    { ...reveal, lookId: 'theirs', deckOwner: 'opponent' },
+    { ...bottom, lookId: 'theirs' },
+    { type: 'draw', count: 1, ...draw },
+  ]);
+  seed(d, 'second');
+  seed(d, 'first');
+  seed(d, 'own-top', 1, '0', 5);
+  seed(d, 'other-top', 4, '1', otherAlt);
+  return d;
+}
+
+describe('public reveal comparison decisions', () => {
+  it.each([1, 5])('uses the owner’s choice of %i for a conditional draw count', async (value) => {
+    const d = compareDraw({ conditionalCount: [{ count: 2, conditions: [atLeast] }] });
+    await d.playCard('source', 'frontLine');
+    expect(d.stage).toBe('chooseScalar');
+    await d.submitScalarChoice(value, '0');
+    expect(d.field('0').hand).toHaveLength(value === 5 ? 2 : 1);
+    expect(d.stage).toBe('main');
+  });
+
+  it('skips an irrelevant choice when a later count override already wins', async () => {
+    const d = compareDraw({
+      conditionalCount: [
+        { count: 1, conditions: [atLeast] },
+        { count: 2, conditions: [{ type: 'handCount', operator: '>=', value: 0 }] },
+      ],
+    });
+    await d.playCard('source', 'frontLine');
+    expect(d.stage).toBe('main');
+    expect(d.field('0').hand).toHaveLength(2);
+  });
+
+  it('asks for the first reveal before the second with reversed operands', async () => {
+    const d = compareDraw(
+      { conditions: [{ ...atLeast, lookId: 'theirs', otherLookId: 'mine', operator: '<=' }] },
+      8,
+    );
+    await d.playCard('source', 'frontLine');
+    expect(d.G.activeResolution?.scalarChoice?.options).toEqual([1, 5]);
+    await d.submitScalarChoice(5, '0');
+    expect(d.G.activeResolution?.scalarChoice?.options).toEqual([4, 8]);
+    await d.submitScalarChoice(4, '1');
+    expect(d.field('0').hand).toHaveLength(1);
+    expect(d.stage).toBe('main');
+  });
+
+  it.each([0, 1])(
+    'only prompts when nested anyOf needs the comparison (minimum hand %i)',
+    async (value) => {
+      const d = compareDraw({
+        conditions: [
+          {
+            type: 'anyOf',
+            conditions: [
+              { type: 'anyOf', conditions: [atLeast] },
+              { type: 'handCount', operator: '>=', value },
+            ],
+          },
+        ],
+      });
+      await d.playCard('source', 'frontLine');
+      if (value === 1) {
+        expect(d.stage).toBe('chooseScalar');
+        await d.submitScalarChoice(5, '0');
+      }
+      expect(d.stage).toBe('main');
+      expect(d.field('0').hand).toHaveLength(1);
+    },
+  );
+});

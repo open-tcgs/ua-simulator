@@ -3307,7 +3307,9 @@ Open distinct public `lookAtTopDeck` windows for the resolver and opponent.
 The condition `{ "type": "revealedEnergyComparison", "lookId": "mine", "otherLookId": "theirs", "operator": ">=" }`
 compares the first revealed card in each window. When a card has distinct required
 energy values, its owner chooses one via `chooseScalar` before the action resolves.
-The first window is handled first. Each choice persists on that public reveal
+Prompt in public reveal order even when the operands are reversed. Action
+conditions and conditional counts can request choices, including inside
+`anyOf` when no other branch passes. Each choice persists on that public reveal
 for subsequent branches. Single values need no input. A tie satisfies
 `>=` and fails `<`. The snapshots persist through bottom placement and draws
 within this resolution. Missing results, private looks and same-owner pairs

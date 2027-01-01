@@ -19,7 +19,7 @@ import { executeActions } from '../../../execute';
 import { prepareTargetEffect } from '../../../queries/conditionalTargetEffect';
 import { compare } from '../../../compare';
 import { isInteractiveAction } from '../../interactiveActions';
-import { prepareEnergyComparison } from '../../../conditions/revealedEnergyComparison';
+import { prepareConditionReferences, prepareCountReferences } from './conditionReferences';
 import { reviseResolutionDecision } from '../../resolutionDecision';
 import { resolveDestinationTargetId } from '../../../queries/resolveDestinationTargetId';
 import { keepsInitialSelectionPrompt } from '../../../queries/targetSelectionMinimum';
@@ -30,7 +30,7 @@ import {
 import { hasActionField } from '../../../queries/actionLike';
 import { getDeckWindowDecisionOwnerId, getDeckWindowOwnerId } from '../../../deckWindow/ownership';
 import { getMoveLookedCardsCandidateIds } from '../../../deckWindow/moveLookedCardsCandidates';
-import { prepareBpReference, prepareBpReferenceConditions } from '../../bpReference';
+import { prepareBpReference } from '../../bpReference';
 import { handleCheckPendingPlay } from './checkPendingPlay';
 import { isLifeRaidAbility } from '../../abilityMoves/raid/raidDecision';
 import { getLegalRaidTargetIds } from '../../abilityMoves/raid/orchestrateRaidTarget';
@@ -578,36 +578,6 @@ function shouldTreatAsInteractive(
   );
 }
 
-function prepareConditionReferences(
-  G: GameState,
-  action: EffectAction,
-  pending: PendingAbility,
-  playerId: string,
-): ResolutionResult | undefined {
-  const ordinaryConditions = action.conditions?.filter(
-    (condition) =>
-      condition.type !== 'revealedEnergyComparison' &&
-      ((condition.type !== 'bpMin' && condition.type !== 'lastMovedCardMatch') ||
-        !condition.savedBpReferenceKey),
-  );
-  if (
-    !conditionsMet(
-      G,
-      { conditions: ordinaryConditions },
-      pending.sourceCardId,
-      playerId,
-      pending.context,
-    )
-  )
-    return;
-  for (const condition of action.conditions ?? []) {
-    if (condition.type !== 'revealedEnergyComparison') continue;
-    const decision = prepareEnergyComparison(G, condition);
-    if (decision) return decision;
-  }
-  return prepareBpReferenceConditions(G, action, playerId);
-}
-
 function executeIterationAction(
   G: GameState,
   action: EffectAction,
@@ -615,6 +585,10 @@ function executeIterationAction(
   playerId: string,
   runningCount: number,
 ): ResolutionResult | number {
+  const referenceDecision =
+    prepareCountReferences(G, action, pending.sourceCardId, playerId) ??
+    prepareBpReference(G, action, playerId);
+  if (referenceDecision) return referenceDecision;
   if (shouldTreatAsInteractive(G, action, pending, playerId)) {
     return processInteractiveAction(G, action, pending, playerId, runningCount) ?? 0;
   }
@@ -661,8 +635,6 @@ function runActionIteration(
       continue;
     }
 
-    const referenceDecision = prepareBpReference(G, action, activePlayerId);
-    if (referenceDecision) return referenceDecision;
     const result = executeIterationAction(G, action, pending, activePlayerId, runningCount);
     if (typeof result === 'object') return result;
     runningCount = result;

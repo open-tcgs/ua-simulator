@@ -23,19 +23,26 @@ function comparisonCards(G: GameState, condition: Comparison) {
     return {
       lookId,
       ownerId: card.ownerId,
+      batchId: card.batchId,
       options,
       value: options.length === 1 ? options[0] : selected,
     };
   });
 }
 
+// Order only the prompts by public reveal chronology. Keep operands in printed order.
+export function pendingEnergyChoice(G: GameState, condition: Comparison) {
+  return comparisonCards(G, condition)
+    ?.filter((card) => card.value === undefined)
+    .sort((a, b) => a.batchId - b.batchId)[0];
+}
+
 export function prepareEnergyComparison(
   G: GameState,
-  condition: Comparison,
+  next: NonNullable<ReturnType<typeof pendingEnergyChoice>>,
 ): ResolutionResult | undefined {
   const active = G.activeResolution;
-  const next = comparisonCards(G, condition)?.find((card) => card.value === undefined);
-  if (!active || !next) return;
+  if (!active) return;
   const { lookId, ownerId, options } = next;
   active.scalarChoice = {
     resultKey: 'requiredEnergy',

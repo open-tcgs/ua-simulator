@@ -4,7 +4,10 @@ import { createTestCard, createTestField, createTestGameState } from '../../../.
 import { handleIteratingActions } from './iterateActions';
 
 describe('conditional BP reference preflight', () => {
-  it('does not offer an optional reference modifier when an ordinary condition fails', () => {
+  it.each([
+    { type: 'handCount', operator: '>=', value: 2 },
+    { type: 'revealedEnergyComparison', lookId: 'mine', otherLookId: 'theirs', operator: '>' },
+  ] as const)('does not offer a BP modifier after $type fails', (guard) => {
     const source = createTestCard({ gameCardId: 'source' });
     const modifier = createTestCard({
       gameCardId: 'modifier',
@@ -28,10 +31,7 @@ describe('conditional BP reference preflight', () => {
         {
           type: 'draw',
           count: 1,
-          conditions: [
-            { type: 'handCount', operator: '>=', value: 2 },
-            { type: 'bpMin', value: 4000, savedBpReferenceKey: 'hand' },
-          ],
+          conditions: [guard, { type: 'bpMin', value: 4000, savedBpReferenceKey: 'hand' }],
         },
       ],
     };
@@ -48,6 +48,7 @@ describe('conditional BP reference preflight', () => {
         sourceCardId: source.gameCardId,
         actionIndex: 0,
         ability,
+        deckWindows: { mine: publicWindow('mine', '0', 1), theirs: publicWindow('theirs', '1', 4) },
         savedBpReferences: {
           hand: {
             cardId: 'hand-card',
@@ -69,3 +70,28 @@ describe('conditional BP reference preflight', () => {
     expect(reference.resolvedBp).toBe(3000);
   });
 });
+
+function publicWindow(lookId: string, ownerId: string, requiredEnergy: number) {
+  return {
+    lookId,
+    visibility: 'reveal' as const,
+    sourceZone: 'deck' as const,
+    cards: [],
+    exposedCardIds: [],
+    selectedCards: [],
+    selectedCardIds: [],
+    selectedCount: 0,
+    remainingCardIds: [],
+    orderedBucketResults: [],
+    revealResult: {
+      cardIds: [lookId],
+      topCardReference: {
+        cardId: lookId,
+        ownerId,
+        batchId: Number(ownerId) + 1,
+        sourceZone: 'deck',
+        requiredEnergyProfiles: [{ color: 'yellow' as const, requiredEnergy }],
+      },
+    },
+  };
+}
