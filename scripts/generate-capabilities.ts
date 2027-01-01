@@ -1572,7 +1572,7 @@ export const EXECUTION_PATTERNS: readonly ExecutionPattern[] = [
   {
     name: 'revealedEnergyComparison',
     description:
-      'Compare the highest required energy of each top card at public reveal time across two different owners. Missing snapshots fail. For a declared number, use savedScalarComparison with lookId to match a profile even after later draws.',
+      'Compare two different owners’ publicly revealed top cards. Each owner chooses among distinct required energies once per reveal before the comparison. Missing snapshots fail. For a declared number, use savedScalarComparison with lookId to match a profile even after later draws.',
     trigger: 'compare the required energy of two revealed cards',
     consumers: ['draw', 'modifyBP'],
     example: {

@@ -87,6 +87,12 @@ function resolveDrawChoiceOwner(G: GameState, ctx: Ctx, stage: string): Decision
   );
 }
 
+export function scalarChoiceOwner(
+  active: NonNullable<GameState['activeResolution']>,
+): string | undefined {
+  return active.scalarChoice?.energyComparison?.ownerId ?? active.playerId;
+}
+
 function resolveActiveResolutionOwner(G: GameState, ctx: Ctx, stage: string): DecisionOwner {
   return resolvePromptOwner(ctx, stage, G.activeResolution?.playerId, getResolverOwnerId(G));
 }
@@ -129,7 +135,13 @@ const stageOwnerResolvers: Record<string, StageOwnerResolver> = {
   drawChoice: resolveDrawChoiceOwner,
   pickAbilityTarget: resolveActiveResolutionOwner,
   pickRaidTarget: resolveActiveResolutionOwner,
-  chooseScalar: resolveActiveResolutionOwner,
+  chooseScalar: (G, ctx, stage) =>
+    resolvePromptOwner(
+      ctx,
+      stage,
+      G.activeResolution && scalarChoiceOwner(G.activeResolution),
+      getResolverOwnerId(G),
+    ),
   pickApTarget: resolveActiveResolutionOwner,
   pickFieldReplacement: resolveFieldReplacementOwner,
   pickMoveReplacement: resolveActiveResolutionOwner,

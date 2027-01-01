@@ -19,6 +19,7 @@ import { executeActions } from '../../../execute';
 import { prepareTargetEffect } from '../../../queries/conditionalTargetEffect';
 import { compare } from '../../../compare';
 import { isInteractiveAction } from '../../interactiveActions';
+import { prepareEnergyComparison } from '../../../conditions/revealedEnergyComparison';
 import { reviseResolutionDecision } from '../../resolutionDecision';
 import { resolveDestinationTargetId } from '../../../queries/resolveDestinationTargetId';
 import { keepsInitialSelectionPrompt } from '../../../queries/targetSelectionMinimum';
@@ -585,8 +586,9 @@ function prepareConditionReferences(
 ): ResolutionResult | undefined {
   const ordinaryConditions = action.conditions?.filter(
     (condition) =>
-      (condition.type !== 'bpMin' && condition.type !== 'lastMovedCardMatch') ||
-      !condition.savedBpReferenceKey,
+      condition.type !== 'revealedEnergyComparison' &&
+      ((condition.type !== 'bpMin' && condition.type !== 'lastMovedCardMatch') ||
+        !condition.savedBpReferenceKey),
   );
   if (
     !conditionsMet(
@@ -598,6 +600,11 @@ function prepareConditionReferences(
     )
   )
     return;
+  for (const condition of action.conditions ?? []) {
+    if (condition.type !== 'revealedEnergyComparison') continue;
+    const decision = prepareEnergyComparison(G, condition);
+    if (decision) return decision;
+  }
   return prepareBpReferenceConditions(G, action, playerId);
 }
 

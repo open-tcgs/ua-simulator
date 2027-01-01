@@ -46,14 +46,18 @@ const bottom = {
 
 describe('public deck reveals', () => {
   it.each([
-    [4, 4, undefined, undefined, '0'],
-    [2, 3, undefined, undefined, '1'],
-    [1, 4, 5, undefined, '0'],
-    [4, 1, undefined, 5, '1'],
-    [1, 4, 5, 8, '1'],
+    [4, 4, undefined, undefined, '0', undefined, undefined],
+    [2, 3, undefined, undefined, '1', undefined, undefined],
+    [1, 4, 5, undefined, '0', 5, undefined],
+    [1, 4, 5, undefined, '1', 1, undefined],
+    [4, 1, undefined, 5, '1', undefined, 5],
+    [4, 1, undefined, 5, '0', undefined, 1],
+    [1, 4, 5, 8, '1', 5, 8],
+    [1, 4, 5, 8, '0', 5, 4],
+    [1, 4, 1, 4, '1', undefined, undefined],
   ] as const)(
     'compares %i against %i with alternatives %s and %s after both bottom placements',
-    async (own, other, alt, otherAlt, winner) => {
+    async (own, other, alt, otherAlt, winner, ownValue, otherValue) => {
       const comparison = {
         type: 'revealedEnergyComparison',
         lookId: 'mine',
@@ -77,6 +81,23 @@ describe('public deck reveals', () => {
       seed(d, 'other-draw', 0, '1');
       seed(d, 'other-top', other, '1', otherAlt);
       expect((await d.playCard('source', 'frontLine')).applied).toBe(true);
+      for (const [owner, value, options] of [
+        ['0', ownValue, [own, alt]],
+        ['1', otherValue, [other, otherAlt]],
+      ] as const) {
+        if (value === undefined) continue;
+        expect(d.stage).toBe('chooseScalar');
+        expect(d.G.activeResolution?.scalarChoice?.options).toEqual(options);
+        expect(d.field('0').hand).toHaveLength(0);
+        expect(d.field('1').hand).toHaveLength(0);
+        if (ownValue === 5 && otherValue === 4) {
+          await expect(d.submitScalarChoice(value, owner === '0' ? '1' : '0')).rejects.toThrow();
+          await expect(d.submitScalarChoice(3, owner)).rejects.toThrow();
+          expect(d.stage).toBe('chooseScalar');
+        }
+        await d.submitScalarChoice(value, owner);
+      }
+      expect(d.stage).toBe('main');
       expect(d.field('0').deck[0].gameCardId).toBe('own-top');
       expect(d.field('1').deck[0].gameCardId).toBe('other-top');
       expect(d.field('0').hand.map((c) => c.gameCardId)).toEqual(

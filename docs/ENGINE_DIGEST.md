@@ -3305,8 +3305,10 @@ contribute entries.
 
 Open distinct public `lookAtTopDeck` windows for the resolver and opponent.
 The condition `{ "type": "revealedEnergyComparison", "lookId": "mine", "otherLookId": "theirs", "operator": ">=" }`
-compares the first revealed card in each window. Each side uses its highest
-eligible required energy, including deck-only alternatives. A tie satisfies
+compares the first revealed card in each window. When a card has distinct required
+energy values, its owner chooses one via `chooseScalar` before the action resolves.
+The first window is handled first. Each choice persists on that public reveal
+for subsequent branches. Single values need no input. A tie satisfies
 `>=` and fails `<`. The snapshots persist through bottom placement and draws
 within this resolution. Missing results, private looks and same-owner pairs
 fail the comparison.

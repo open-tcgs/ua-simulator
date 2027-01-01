@@ -318,6 +318,8 @@ export interface DeckWindowRevealResult {
   cardIds: CardInstanceId[];
   topCardId?: CardInstanceId;
   topCardReference?: RevealedCardReference;
+  /** Owner's required energy for ordered comparisons within this reveal. */
+  comparisonEnergy?: number;
   /** Matches this window to the public reveal events already recorded in turn history. */
   historyBatchId?: number;
 }

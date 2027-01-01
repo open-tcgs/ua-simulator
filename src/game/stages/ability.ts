@@ -236,12 +236,9 @@ export const scalarChoiceMoves = {
     value: number,
     expectedDecision?: ResolutionDecisionToken,
   ) => {
-    const res = orchestration.submitScalarChoice(
-      G,
-      getResolverPlayerId(G, ctx),
-      value,
-      expectedDecision,
-    );
+    const playerId = getOwnedDecisionPlayerId(G, ctx, 'chooseScalar');
+    if (playerId === INVALID_MOVE) return INVALID_MOVE;
+    const res = orchestration.submitScalarChoice(G, playerId, value, expectedDecision);
     if (res === INVALID_MOVE) return INVALID_MOVE;
 
     if (res) handleResolutionResult({ G, events, ctx, flatRaidUndo, result: res });

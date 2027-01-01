@@ -1,5 +1,5 @@
 {
-  "digestSha256": "5331bd1ce30d45591cc045ff9fbd4286ec13979de559b193fab54895b55d903c",
+  "digestSha256": "adc5b6d01d585edf6d02645dd8c2a311b384ce656daff23039bc60118a7d0e05",
   "actionTypes": [
     {
       "type": "addBpReferenceModifier",
@@ -4358,7 +4358,7 @@
     },
     {
       "name": "revealedEnergyComparison",
-      "description": "Compare the highest required energy of each top card at public reveal time across two different owners. Missing snapshots fail. For a declared number, use savedScalarComparison with lookId to match a profile even after later draws.",
+      "description": "Compare two different owners’ publicly revealed top cards. Each owner chooses among distinct required energies once per reveal before the comparison. Missing snapshots fail. For a declared number, use savedScalarComparison with lookId to match a profile even after later draws.",
       "trigger": "compare the required energy of two revealed cards",
       "consumers": [
         "draw",
