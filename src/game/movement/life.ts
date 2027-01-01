@@ -5,6 +5,7 @@ import type { GameState } from '../../types/gameState/state';
 import type { LifeDamageTakenEvent } from '../../types/gameEvent/lifeDamageTaken';
 import { placeCardInSideline } from './sidelineEntry';
 import type { LifeDamageSelection } from './contracts';
+import { setCardVisibilityForZone, setCardVisibilityPublic } from '../visibility';
 
 export function selectLifeDamage(
   field: Field,
@@ -19,7 +20,7 @@ export function selectLifeDamage(
   };
 }
 
-/** Stage the entire damage batch in Life-pile order before the caller dispatches triggers. */
+/** Reveal the entire damage batch in Life-pile order before the caller dispatches triggers. */
 export function stageLifeDamage(
   G: GameState,
   field: Field,
@@ -32,12 +33,13 @@ export function stageLifeDamage(
     selection.kind === 'count'
       ? field.life.slice(0, selection.count).map((_, index) => index)
       : selection.indices;
-  const revealed = field.life.filter((_, index) => indices.includes(index));
+  const selected = field.life.filter((_, index) => indices.includes(index));
   cardStorage.replaceZone(
     field,
     'life',
     field.life.filter((_, index) => !indices.includes(index)),
   );
+  const revealed = selected.map(setCardVisibilityPublic);
   cardStorage.insert(G.resolution, revealed);
   if (revealed.length > 0) {
     G.turnHistory.events.push({
@@ -64,7 +66,7 @@ export function settleUnclaimedLifeCard(
     if (index !== -1) cardStorage.remove(G.resolution, index, 1);
   }
   if (destination === 'hand') {
-    cardStorage.insert(field.hand, [card]);
+    cardStorage.insert(field.hand, [setCardVisibilityForZone(card, 'hand')]);
     return;
   }
   placeCardInSideline(G, field, card, 'life');

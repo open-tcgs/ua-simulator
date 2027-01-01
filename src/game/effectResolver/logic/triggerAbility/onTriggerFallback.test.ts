@@ -28,18 +28,24 @@ describe('handleOnTriggerFallback', () => {
     expect(revealMutator.recordPublicReveal).not.toHaveBeenCalled();
   });
 
-  it('should move to hand if abilities include hand-bound actions', () => {
+  it('returns a revealed Life card to private visibility when it enters hand', () => {
     const G = createTestGameState();
-    const card = createTestCard({ gameCardId: 'c1' });
+    const card = createTestCard({ gameCardId: 'c1', visibility: 'public' });
     const field = createTestField({ hand: [] });
     const ability = createTestAbility({ actions: [{ type: 'playCard', target: 'self' }] });
+    G.resolution = [card];
 
-    vi.spyOn(queries, 'findCardContainer').mockReturnValue(null);
+    vi.spyOn(queries, 'findCardContainer').mockReturnValue({
+      container: G.resolution,
+      playerId: '0',
+      zone: 'resolution',
+    });
     vi.spyOn(queries, 'getPlayerField').mockReturnValue(field);
 
     handleOnTriggerFallback(G, card, '0', [ability]);
 
-    expect(field.hand).toContain(card);
+    expect(G.resolution).toHaveLength(0);
+    expect(field.hand).toMatchObject([{ gameCardId: 'c1', visibility: 'private' }]);
     expect(revealMutator.recordPublicReveal).toHaveBeenCalledWith(
       G,
       'c1',
