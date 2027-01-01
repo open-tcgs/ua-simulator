@@ -4,6 +4,42 @@ import { useLookedCardsResultHandler } from './useLookedCardsResult';
 import type { EffectAction } from '@core-types';
 
 describe('useLookedCardsResult action', () => {
+  it('clears stale energy when the restored window has no public top card', () => {
+    const G = createTestGameState({
+      activeResolution: {
+        lastRevealedCardReference: {
+          cardId: 'prior',
+          batchId: 1,
+          ownerId: '0',
+          sourceZone: 'deck',
+          requiredEnergyProfiles: [{ requiredEnergy: 8, color: 'yellow' }],
+        },
+        deckWindows: {
+          empty: {
+            lookId: 'empty',
+            visibility: 'reveal',
+            sourceZone: 'deck',
+            cards: [],
+            exposedCardIds: [],
+            selectedCards: [],
+            selectedCardIds: [],
+            selectedCount: 0,
+            remainingCardIds: [],
+            orderedBucketResults: [],
+          },
+        },
+      },
+    });
+    expect(
+      useLookedCardsResultHandler(G, {
+        type: 'useLookedCardsResult',
+        lookId: 'empty',
+        source: 'topRevealedCard',
+      }),
+    ).toBe(0);
+    expect(G.activeResolution?.lastRevealedCardReference).toBeUndefined();
+  });
+
   it('surfaces selectedCount for later executeIfCount logic', () => {
     const G = createTestGameState({
       activeResolution: {

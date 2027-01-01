@@ -5,8 +5,97 @@ import { historyCheckHandler } from './historyCheck';
 import type { ConditionBranch } from './types';
 import { createTestGameState } from '../../test/factories';
 import { AttackDeclaredEventSchema } from '../../../types/gameEvent/attackDeclared';
+import { matchesRestrictions } from '../queries/matchesRestrictions';
 
 describe('historyCheckHandler', () => {
+  it('ignores repeated attacks by the source but counts a departed copy with the same name', () => {
+    const G = createTestGameState();
+    const event = AttackDeclaredEventSchema.parse({
+      type: 'attackDeclared',
+      attackerId: 'source',
+      playerId: '0',
+      cardSnapshot: { cardNumber: 'TEST-1', name: 'Twin', type: 'character' },
+    });
+    const condition = {
+      type: 'historyCheck',
+      value: 'attackedThisTurn',
+      targetField: 'self',
+      restrictions: { excludeSource: true },
+      count: 0,
+      operator: '==',
+    } as const;
+    G.turnHistory.events.push(
+      event,
+      { ...event },
+      { ...event, attackerId: 'enemy', playerId: '1' },
+    );
+    expect(historyCheckHandler(G, condition, 'source', '0')).toBe(true);
+    G.turnHistory.events.push({ ...event, attackerId: 'departed' });
+    expect(historyCheckHandler(G, condition, 'source', '0')).toBe(false);
+    expect(
+      historyCheckHandler(
+        G,
+        {
+          ...condition,
+          count: 1,
+          restrictions: {
+            anyOf: [{ excludeSource: true, name: 'Twin' }],
+          },
+        },
+        'source',
+        '0',
+      ),
+    ).toBe(true);
+  });
+
+  it('matches the declared name and type after the attacker gains a type in hand', () => {
+    const G = createTestGameState();
+    const attacker = createTestCard({ gameCardId: 'attacker', name: 'Printed', type: 'character' });
+    G.playerField.hand = [attacker];
+    G.playerField.frontLine = [
+      createTestCard({
+        gameCardId: 'provider',
+        abilities: [
+          {
+            id: 'grant-event',
+            timing: 'continuous',
+            actions: [
+              {
+                type: 'addEffectiveType',
+                effectiveType: 'event',
+                restrictions: { type: 'character' },
+                targetZones: ['hand'],
+              },
+            ],
+          },
+        ],
+      }),
+    ];
+    G.turnHistory.events.push({
+      type: 'attackDeclared',
+      attackerId: attacker.gameCardId,
+      playerId: '0',
+      cardSnapshot: {
+        cardNumber: 'TEST-1',
+        name: 'Printed',
+        effectiveName: 'Declared',
+        type: 'character',
+      },
+    });
+    const condition = { type: 'historyCheck', value: 'attackedThisTurn' } as const;
+    const matches = (name: string, type: 'character' | 'event') =>
+      historyCheckHandler(
+        G,
+        { ...condition, restrictions: { name, type, excludeSource: true } },
+        'source',
+        '0',
+      );
+    expect(matchesRestrictions(attacker, { type: 'event' }, { G, playerId: '0' })).toBe(true);
+    expect(matches('Declared', 'character')).toBe(true);
+    expect(matches('Printed', 'character')).toBe(false);
+    expect(matches('Declared', 'event')).toBe(false);
+  });
+
   it('matches event-time attackers after departure and counts distinct names', () => {
     const G = createTestGameState();
     G.turnHistory.events.push({

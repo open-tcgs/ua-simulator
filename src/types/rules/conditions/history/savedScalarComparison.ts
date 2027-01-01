@@ -5,6 +5,7 @@ import { OperatorSchema } from '../shared';
 export const SavedScalarComparisonConditionSchema = shapedObject({
   type: z.literal('savedScalarComparison'),
   resultKey: z.string(),
+  lookId: z.string().min(1).optional(),
   operator: OperatorSchema,
   attribute: z.literal('requiredEnergy').optional(),
 });

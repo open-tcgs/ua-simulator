@@ -46,6 +46,9 @@ function getTopRevealedCardResult(G: GameState, action: UseLookedCardsResultActi
   }
 
   setLastMovedCard(G, deckWindow.revealResult?.topCardId);
+  if (G.activeResolution) {
+    G.activeResolution.lastRevealedCardReference = deckWindow.revealResult?.topCardReference;
+  }
   return deckWindow.revealResult?.topCardId ? 1 : 0;
 }
 

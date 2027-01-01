@@ -15,9 +15,7 @@ export function getRevealedRequiredEnergyProfiles(
   ownerId: string,
   sourcePlayerId: string,
 ): RequiredEnergyProfile[] {
-  const profiles: RequiredEnergyProfile[] = [
-    { requiredEnergy: resolveCardDefinition(card).requiredEnergy, color: resolveCardDefinition(card).color },
-  ];
+  const profiles = printedProfiles(card, sourceZone);
   if (sourceZone !== 'hand' || ownerId !== sourcePlayerId) return profiles;
   // Reveal extraction temporarily removes the card. Evaluate passive conditions
   // against a read-only view of its captured origin, before any response runs.
@@ -40,6 +38,17 @@ export function getRevealedRequiredEnergyProfiles(
       })
     ) {
       profiles.push(...ability.revealedRequiredEnergy.profiles);
+    }
+  }
+  return profiles;
+}
+
+function printedProfiles(card: CardInstance, sourceZone: string): RequiredEnergyProfile[] {
+  const { requiredEnergy, color, alternateRequiredEnergy } = resolveCardDefinition(card);
+  const profiles = [{ requiredEnergy, color }];
+  for (const profile of alternateRequiredEnergy ?? []) {
+    if (profile.zones === 'all' || (sourceZone === 'deck' && profile.zones.includes('deck'))) {
+      profiles.push({ requiredEnergy: profile.requiredEnergy, color: profile.color });
     }
   }
   return profiles;
