@@ -55,10 +55,13 @@ export function prepareConditionReferences(
   pending: PendingAbility,
   playerId: string,
 ): ResolutionResult | undefined {
+  // Only pending BP references can still change before the action runs.
+  const references = G.activeResolution?.savedBpReferences;
   const guards = action.conditions?.filter(
     (condition) =>
       (condition.type !== 'bpMin' && condition.type !== 'lastMovedCardMatch') ||
-      !condition.savedBpReferenceKey,
+      !condition.savedBpReferenceKey ||
+      references?.[condition.savedBpReferenceKey]?.complete !== false,
   );
   const result = evaluateGuards(G, guards, pending.sourceCardId, playerId, pending.context);
   if (result === false) return;

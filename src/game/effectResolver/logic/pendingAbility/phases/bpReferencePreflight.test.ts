@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CardAbility, PendingAbility } from '@core-types';
+import type { CardAbility, CardCondition, PendingAbility } from '@core-types';
 import { createTestCard, createTestField, createTestGameState } from '../../../../test/factories';
 import { handleIteratingActions } from './iterateActions';
 
@@ -8,60 +8,7 @@ describe('conditional BP reference preflight', () => {
     { type: 'handCount', operator: '>=', value: 2 },
     { type: 'revealedEnergyComparison', lookId: 'mine', otherLookId: 'theirs', operator: '>' },
   ] as const)('does not offer a BP modifier after $type fails', (guard) => {
-    const source = createTestCard({ gameCardId: 'source' });
-    const modifier = createTestCard({
-      gameCardId: 'modifier',
-      abilities: [
-        {
-          id: 'modifier-bp',
-          timing: 'continuous',
-          actions: [],
-          bpReferenceModifier: {
-            amount: 1000,
-            optional: true,
-            referenceRestrictions: { type: 'character', zones: ['hand'] },
-          },
-        },
-      ],
-    });
-    const ability: CardAbility = {
-      id: 'conditional-reference',
-      timing: 'activateMain',
-      actions: [
-        {
-          type: 'draw',
-          count: 1,
-          conditions: [guard, { type: 'bpMin', value: 4000, savedBpReferenceKey: 'hand' }],
-        },
-      ],
-    };
-    const pending: PendingAbility = { playerId: '0', sourceCardId: source.gameCardId, ability };
-    const G = createTestGameState({
-      playerField: createTestField({
-        frontLine: [source, modifier],
-        hand: [createTestCard({ gameCardId: 'hand-card', power: 3000 })],
-      }),
-      pendingAbilities: [pending],
-      activeResolution: {
-        phase: 'ITERATING_ACTIONS',
-        playerId: '0',
-        sourceCardId: source.gameCardId,
-        actionIndex: 0,
-        ability,
-        deckWindows: { mine: publicWindow('mine', '0', 1), theirs: publicWindow('theirs', '1', 4) },
-        savedBpReferences: {
-          hand: {
-            cardId: 'hand-card',
-            ownerId: '0',
-            originalZone: 'hand',
-            unmodifiedBp: 3000,
-            resolvedBp: 3000,
-            decidedModifierIds: [],
-            complete: false,
-          },
-        },
-      },
-    });
+    const { G, pending } = setup(guard, false, [1]);
     const reference = G.activeResolution!.savedBpReferences!.hand;
     expect(handleIteratingActions(G, pending, '0', 1)).toBeUndefined();
     expect(G.activeResolution).toBeUndefined();
@@ -69,9 +16,95 @@ describe('conditional BP reference preflight', () => {
     expect(reference.decidedModifierIds).toEqual([]);
     expect(reference.resolvedBp).toBe(3000);
   });
+
+  it.each([3000, 4000])(
+    'only asks for energy if the completed %i BP reference passes',
+    (resolvedBp) => {
+      const { G, pending } = setup(
+        { type: 'revealedEnergyComparison', lookId: 'mine', otherLookId: 'theirs', operator: '>' },
+        true,
+        [1, 5],
+      );
+      G.activeResolution!.savedBpReferences!.hand.resolvedBp = resolvedBp;
+      const result = handleIteratingActions(G, pending, '0', 1);
+      if (resolvedBp === 3000) {
+        expect(result).toBeUndefined();
+        expect(G.activeResolution).toBeUndefined();
+      } else {
+        expect(result).toMatchObject({
+          status: 'WAITING_FOR_INPUT',
+          stage: 'chooseScalar',
+          playerId: '0',
+        });
+        expect(G.activeResolution?.scalarChoice?.options).toEqual([1, 5]);
+      }
+      expect(G.playerField.hand).toHaveLength(1);
+    },
+  );
 });
 
-function publicWindow(lookId: string, ownerId: string, requiredEnergy: number) {
+function setup(guard: CardCondition, complete: boolean, energies: number[]) {
+  const source = createTestCard({ gameCardId: 'source' });
+  const modifier = createTestCard({
+    gameCardId: 'modifier',
+    abilities: [
+      {
+        id: 'modifier-bp',
+        timing: 'continuous',
+        actions: [],
+        bpReferenceModifier: {
+          amount: 1000,
+          optional: true,
+          referenceRestrictions: { type: 'character', zones: ['hand'] },
+        },
+      },
+    ],
+  });
+  const ability: CardAbility = {
+    id: 'conditional-reference',
+    timing: 'activateMain',
+    actions: [
+      {
+        type: 'draw',
+        count: 1,
+        conditions: [guard, { type: 'bpMin', value: 4000, savedBpReferenceKey: 'hand' }],
+      },
+    ],
+  };
+  const pending: PendingAbility = { playerId: '0', sourceCardId: source.gameCardId, ability };
+  const G = createTestGameState({
+    playerField: createTestField({
+      frontLine: [source, modifier],
+      hand: [createTestCard({ gameCardId: 'hand-card', power: 3000 })],
+    }),
+    pendingAbilities: [pending],
+    activeResolution: {
+      phase: 'ITERATING_ACTIONS',
+      playerId: '0',
+      sourceCardId: source.gameCardId,
+      actionIndex: 0,
+      ability,
+      deckWindows: {
+        mine: publicWindow('mine', '0', ...energies),
+        theirs: publicWindow('theirs', '1', 4),
+      },
+      savedBpReferences: {
+        hand: {
+          cardId: 'hand-card',
+          ownerId: '0',
+          originalZone: 'hand',
+          unmodifiedBp: 3000,
+          resolvedBp: 3000,
+          decidedModifierIds: [],
+          complete,
+        },
+      },
+    },
+  });
+  return { G, pending };
+}
+
+function publicWindow(lookId: string, ownerId: string, ...energies: number[]) {
   return {
     lookId,
     visibility: 'reveal' as const,
@@ -90,7 +123,10 @@ function publicWindow(lookId: string, ownerId: string, requiredEnergy: number) {
         ownerId,
         batchId: Number(ownerId) + 1,
         sourceZone: 'deck',
-        requiredEnergyProfiles: [{ color: 'yellow' as const, requiredEnergy }],
+        requiredEnergyProfiles: energies.map((requiredEnergy) => ({
+          color: 'yellow' as const,
+          requiredEnergy,
+        })),
       },
     },
   };
