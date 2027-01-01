@@ -2253,6 +2253,7 @@ damage and subsequent attacks still resolve.
 - Properties: `target?`, `count?`.
 - Omit `target` to damage the opponent. Use `target: "self"` only for self-damage. Use `count`; `amount` and `target: "opponent"` are not valid.
 - Opponent damage dealt by an ability opens a mandatory face-down Life selection for the ability's controller when more Life cards remain than the damage count. Resolve any damage replacement first, then select exactly the resulting damage count. If all remaining Life cards must be revealed, selection is automatic.
+- Life cards taken as damage become public as they enter Resolution. This applies to attack, Impact and ability damage, so players can see the faces while ordering or resolving their triggers. Life cards still in the pile keep their existing visibility.
 
 ```json
 { "type": "dealDamage", "count": 1 }
@@ -2508,6 +2509,9 @@ Use this family for new translations that inspect, reveal, choose, or place card
   `moveToZone` targeting `choice` from the opposing hand, with
   `restrictions.savedResultKey` bound to the reveal and bounds 0–1. Use
   `draw` with `targetPlayer:"opponent"` and `executeIfCount:{operator:">=",value:1}`.
+- A held selection or opponent random pick becomes public when staged in
+  resolution. Only the selected card changes visibility. The remaining cards
+  keep the window's visibility while the player orders them.
 - On a private look at your own deck, `chooser:"opponentRandom"` plus
   `saveResultAs` chooses exactly one card uniformly with the match RNG on
   behalf of the opponent. Only that card is revealed. Resolve it from

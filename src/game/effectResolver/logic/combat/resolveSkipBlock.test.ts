@@ -322,10 +322,11 @@ describe('resolveSkipBlock', () => {
     expect(result.abilitiesTriggered).toBe(false);
   });
 
-  it('should push revealed life cards to G.resolution during damage (visibility bug)', () => {
+  it('makes damaged Life cards public while their triggers wait in Resolution', () => {
     const attacker = createTestCard({ gameCardId: 'attacker' });
     const lifeCard = createTestCard({
       gameCardId: 'life1',
+      visibility: 'hidden',
       abilities: [
         {
           id: 'trigger-1',
@@ -337,7 +338,7 @@ describe('resolveSkipBlock', () => {
     });
     const G = createTestGameState();
     G.playerField.frontLine = [attacker];
-    G.playerTwoField.life = [lifeCard];
+    G.playerTwoField.life = [lifeCard, createTestCard({ visibility: 'hidden' })];
     G.combatState = {
       attackerIndex: 0,
       attackerId: '0',
@@ -351,9 +352,8 @@ describe('resolveSkipBlock', () => {
 
     resolveSkipBlock(G, '0', ['0', '1']);
 
-    // The card should be in the resolution zone
-    const inResolution = G.resolution.some((c) => c.gameCardId === 'life1');
-    expect(inResolution).toBe(true);
+    expect(G.resolution).toMatchObject([{ gameCardId: 'life1', visibility: 'public' }]);
+    expect(G.playerTwoField.life).toMatchObject([{ visibility: 'hidden' }]);
   });
 
   it('should set battleResult to notBlocked', () => {
