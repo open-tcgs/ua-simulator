@@ -10,6 +10,8 @@ export const FieldAggregateCountSourceSchema = z
     targetField: AggregateSourceTargetFieldSchema,
     zones: z.array(AggregateParentZoneSchema).min(1).optional(),
     restrictions: AggregateCardRestrictionsSchema.optional(),
+    /** Count distinct card names among the matching cards instead of cards. */
+    distinctNames: z.boolean().optional(),
   })
   .strict();
 

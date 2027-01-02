@@ -12,7 +12,7 @@ import { wasChosenByAbilityThisTurn } from '../../queries/abilityTargetChoiceHis
 import { compare } from '../../compare';
 // eslint-disable-next-line no-restricted-imports -- Import the owning Zod contract without duplicating or re-exporting it.
 import { sidelinedHistoryRestrictionsAreSupported } from '../../../../types/rules/conditions/history/historyCheck';
-import { getEffectiveCardName } from '../../queries/getEffectiveCardName';
+import { getActiveConditionalAliasNames, getEffectiveCardName } from '../../queries/getEffectiveCardName';
 import { getPlayedCardEvents, getRecordedPlay, isHandUse } from '../../mutators/playedCardHistory';
 
 export const sidelinedThisTurnHandler: ConditionHandler = (
@@ -193,6 +193,7 @@ export const sidelinedByCardNameHandler: ConditionHandler<ConditionBranch<'histo
     // The identity query owns strict zone/provenance inference. Do not pass
     // the condition actor as a fallback for revealed or transient cards.
     effectiveName: getEffectiveCardName(G, sourceCard),
+    additionalNames: getActiveConditionalAliasNames(G, sourceCard),
   });
   return condition.operator === '!=' ? !match : match;
 };
@@ -1168,6 +1169,7 @@ export const attackedThisTurnHandler: ConditionHandler<ConditionBranch<'historyC
         effectiveName: snapshot.effectiveName ?? snapshot.name,
         skipProtectionCheck: true,
         skipEffectiveType: true,
+        recordedNames: true,
       });
     },
   );

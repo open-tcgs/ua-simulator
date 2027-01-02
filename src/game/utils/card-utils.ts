@@ -20,7 +20,7 @@ export function getRuleCardNames(
 export function matchesName(
   card: CardDefinitionLike,
   pattern: NamePattern | NamePattern[],
-  options?: { effectiveName?: string },
+  options?: { effectiveName?: string; additionalNames?: readonly string[] },
 ): boolean {
   if (!pattern) return false;
 
@@ -30,10 +30,22 @@ export function matchesName(
 
   const effectiveName = options?.effectiveName ?? card.name;
   const primaryName = card.treatedAsNames ? undefined : effectiveName;
-  const otherNames = matchingAliases(card, effectiveName);
+  const otherNames = withAdditionalNames(matchingAliases(card, effectiveName), options?.additionalNames);
   if (typeof pattern === 'string') return exactName(card, primaryName, otherNames, pattern);
   if (pattern.type === 'exact') return exactName(card, primaryName, otherNames, pattern.value);
   return pattern.type === 'regex' && regexName(primaryName, otherNames, pattern.value);
+}
+
+/**
+ * Conditional aliases are extra names. Callers pass none while a live name
+ * replacement is active, because a replacement replaces every other name.
+ */
+function withAdditionalNames(
+  aliases: readonly string[] | undefined,
+  additionalNames: readonly string[] | undefined,
+) {
+  if (!additionalNames?.length) return aliases;
+  return [...(aliases ?? []), ...additionalNames];
 }
 
 function matchingAliases(card: CardDefinitionLike, effectiveName: string) {

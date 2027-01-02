@@ -7,6 +7,7 @@ import { CardLanguageSchema, IntrinsicColorIdentitySchema } from './properties';
 import { ZoneChangeCauseMatchSchema } from '../primitives';
 import type { RecursiveCardNode } from './types';
 import { validateNameReplacementCount } from './nameReplacement';
+import { validateRaidTargetPermissionRestrictions } from './raidTargetPermissionRestrictions';
 import { HandToSidelineRequiredEnergySchema } from './handToSidelineRequiredEnergy';
 import { createCardRuntimeSchemas } from './runtimeSchema';
 
@@ -270,7 +271,8 @@ export function createCardSchemas<
     cardsUnder: z.lazy(() => CardDefinitionSchema.array()).default([]),
   })
     .strict()
-    .superRefine(validateNameReplacementCount) as z.ZodType<CardDefinition>;
+    .superRefine(validateNameReplacementCount)
+    .superRefine(validateRaidTargetPermissionRestrictions) as z.ZodType<CardDefinition>;
 
   type CardInstance = RecursiveCardNode<z.infer<typeof CardInstanceRuntimeFieldsSchema>>;
   const CardInstanceSchema: z.ZodType<CardInstance> = CardInstanceRuntimeFieldsSchema.extend({
@@ -284,7 +286,9 @@ export function createCardSchemas<
     cardsUnder: z.lazy(() => LegacyCardInstanceSchema.array()).optional(),
   }).strict() as z.ZodType<LegacyCard>;
 
-  const baseDefinition = BaseCardDefinitionSchema.superRefine(validateNameReplacementCount);
+  const baseDefinition = BaseCardDefinitionSchema.superRefine(validateNameReplacementCount).superRefine(
+    validateRaidTargetPermissionRestrictions,
+  );
   return {
     BaseCardDefinitionSchema: baseDefinition,
     BaseCardSchema: baseDefinition,

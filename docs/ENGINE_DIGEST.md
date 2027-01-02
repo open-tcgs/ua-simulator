@@ -292,6 +292,24 @@ extra authored conditions to simulate this timing.
   do not create off-field identity; ordinary field replacement suppression and
   conditions remain unchanged. Unknown transient ownership fails closed to the
   printed name, and intrinsic evaluation never activates unrelated abilities.
+- A continuous `conditionalAlias: { name: "..." }` is a separate effect from
+  `nameReplacement`. While its live conditions hold, the card keeps its printed
+  name and is also treated as the alias name. The alias is evaluated live and is
+  visible to name filters (including `excludeName`), `cardExists` target names
+  and distinct effective-name counts, same-name `selectionRelation`, Raid name
+  matching, "has <X> under" checks, and recorded play/sideline/attack history
+  aliases. Like `nameReplacement`, it applies only while the card is on the
+  field unless `intrinsic: true`, which applies in every owned zone and must be
+  actionless. An active live `nameReplacement` wins: while a replacement is
+  active, only the replacement name counts and conditional aliases are ignored.
+  Use it for text like "this card is also treated as <Sadaharu>" that keeps the
+  original name; use `nameReplacement` when the text replaces the name.
+- `dynamicBpMax` `fieldCount` accepts opt-in `distinctNames: true` to count
+  distinct card names instead of cards. When `restrictions.name` lists literal
+  names, the count is how many of those listed names at least one matching card
+  has, so duplicate copies count once and a card with a conditional alias
+  contributes each listed name it has. Otherwise it counts distinct rule names.
+  Without `distinctNames`, `fieldCount` still counts cards.
 
 ## Optional paid responses: decide before payment (2026-10-23)
 
@@ -809,6 +827,21 @@ not already Raided.
   }
 }
 ```
+
+A `raidTarget` permission may carry `restrictions` that describe the Raid card
+(the source). `name` and `hasRaid: true` keep their existing behavior; every
+other supported field is checked against the Raid source with the normal card
+filters (`checkCardMatch`), for example
+`{ "affinity": "Yorozuya", "hasRaid": true }` or
+`{ "type": "character", "name": { "type": "regex", "value": "DEN-O" } }`.
+Supported fields are `name`, `excludeName`, `type`, `color`, `affinity`,
+`affinityOtherThan`, `notAffinity`, `hasAnyAffinity`, `hasRaid`, `excludeRaid`,
+`cardNumber`, `cardId`, `energyMin`, `energyMax`, `baseRequiredEnergyMin`,
+`baseRequiredEnergyMax`, `bpMin`, `bpMax`, `baseBpMin`, `baseBpMax`, `apMin`,
+`apMax`, `hasTriggerType`, `excludeTriggerTypes`, `hasAnyTrigger`, and `anyOf`
+of those. Any other restriction field, including selection fields such as
+`maxSelection`, fails card validation, including inside nested `anyOf` branches
+and permissions granted through `gainAbility`.
 
 ### Stepped Raid and Raid Prerequisites
 

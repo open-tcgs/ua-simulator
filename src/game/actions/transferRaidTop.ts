@@ -4,7 +4,10 @@ import type { CardInstance, GameState, ZoneChangeCause } from '@core-types';
 import type { TransferRaidTopAction } from '../../types/actions/transferRaidTop';
 import type { ResolverContext } from '../effectResolver/types';
 import { getValidRaidTopTransferTargets } from '../effectResolver/queries/raidTopTransfer';
-import { getEffectiveCardName } from '../effectResolver/queries/getEffectiveCardName';
+import {
+  getEffectiveCardName,
+  getRecordedCardAliases,
+} from '../effectResolver/queries/getEffectiveCardName';
 import { transferRaidTop } from '../movement/stacks';
 import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
 import { resolveTurnPhase } from '../turnPhase';
@@ -128,7 +131,7 @@ function recordTransferHistory(
       cardNumber: completed.cardNumber,
       name: resolveCardDefinition(completed).name,
       effectiveName: getEffectiveCardName(G, completed, playerId),
-      aliases: resolveCardDefinition(completed).aliases,
+      aliases: getRecordedCardAliases(G, completed, playerId)?.slice(),
       type: resolveCardDefinition(completed).type,
       affinities: resolveCardDefinition(completed).affinities,
     },

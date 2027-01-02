@@ -6,7 +6,10 @@ import type { TurnPhase } from '../../types/primitives/concepts';
 import type { ZoneChangeCause } from '../../types/primitives/zoneChangeCause';
 import type { CardInstance } from '../atoms/runtimeCard';
 import { findCardById } from '../effectResolver/queries/findCardById';
-import { getEffectiveCardName } from '../effectResolver/queries/getEffectiveCardName';
+import {
+  getEffectiveCardName,
+  getRecordedCardAliases,
+} from '../effectResolver/queries/getEffectiveCardName';
 import { releaseFrontLineReadyLinks } from '../effectResolver/automaticReady';
 import { trackMovementEvent } from '../effectResolver/mutators/trackMovementEvent';
 import { resolveTurnPhase } from '../turnPhase';
@@ -21,7 +24,7 @@ export function snapshotCardIdentity(
     cardNumber: card.cardNumber,
     name: resolveCardDefinition(card).name,
     effectiveName: getEffectiveCardName(G, card, ownerId),
-    aliases: resolveCardDefinition(card).aliases?.slice(),
+    aliases: getRecordedCardAliases(G, card, ownerId)?.slice(),
     type: resolveCardDefinition(card).type,
   };
 }
