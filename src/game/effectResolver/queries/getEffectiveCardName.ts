@@ -216,3 +216,86 @@ function resolveReplacementName(
   }
   return replacements.size === 1 ? [...replacements][0]! : undefined;
 }
+
+function hasConditionalAliasMetadata(G: GameState, card: CardInstance): boolean {
+  return getAllAbilities(card, G).some((ability) => ability.conditionalAlias !== undefined);
+}
+
+/**
+ * Live conditional aliases: additional card names a card is treated as while a
+ * continuous `conditionalAlias` ability is active. The printed name is kept.
+ *
+ * An active live name replacement wins: while one is active the replacement
+ * name is the card's only name and conditional aliases are ignored. Otherwise
+ * the result is empty when no conditional alias is active.
+ *
+ * Zone scope follows nameReplacement: a non-intrinsic alias applies only while
+ * the card is on the field (front line or energy line); `intrinsic: true`
+ * applies in every owned zone.
+ */
+export function getActiveConditionalAliasNames(
+  G: GameState,
+  card: CardInstance,
+  playerId?: string,
+): readonly string[] {
+  const cardId = card.gameCardId;
+  if (!cardId || !hasConditionalAliasMetadata(G, card)) return [];
+  const active = resolvingNames.get(G);
+  if (active?.has(cardId)) return [];
+  if (resolveActiveReplacementName(G, card, playerId) !== undefined) return [];
+
+  const ownerContext = resolveNameOwner(G, cardId, playerId);
+  if (!ownerContext) return [];
+
+  const guard = active ?? new Set<string>();
+  resolvingNames.set(G, guard);
+  guard.add(cardId);
+  try {
+    return resolveConditionalAliasNames(G, card, ownerContext.playerId, ownerContext.zone);
+  } finally {
+    cleanupNameGuard(G, active, guard, cardId);
+  }
+}
+
+function resolveConditionalAliasNames(
+  G: GameState,
+  card: CardInstance,
+  controller: string,
+  zone: string,
+): readonly string[] {
+  const onField = FIELD_ZONES.has(zone);
+  const names = new Set<string>();
+  const abilities = liveEffectAbilities(
+    G,
+    card,
+    { playerId: controller },
+    {
+      route: onField ? 'self' : 'intrinsic',
+      selectAbility: (ability) =>
+        ability.timing === 'continuous' &&
+        !!ability.conditionalAlias &&
+        (onField || ability.conditionalAlias.intrinsic === true),
+    },
+  );
+  for (const ability of abilities) {
+    const name = ability.conditionalAlias?.name.trim();
+    if (name) names.add(name);
+  }
+  return [...names];
+}
+
+/**
+ * Names recorded for history snapshots: printed/static aliases plus the
+ * conditional aliases active when the snapshot was taken. Returns the static
+ * aliases unchanged when no conditional alias is active.
+ */
+export function getRecordedCardAliases(
+  G: GameState,
+  card: CardInstance,
+  playerId?: string,
+): readonly string[] | undefined {
+  const aliases = resolveCardDefinition(card).aliases;
+  const additional = getActiveConditionalAliasNames(G, card, playerId);
+  if (!additional.length) return aliases;
+  return [...new Set([...(aliases ?? []), ...additional])];
+}

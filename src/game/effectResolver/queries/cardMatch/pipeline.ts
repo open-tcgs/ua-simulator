@@ -37,7 +37,7 @@ import {
 import { checkTriggerRestrictions } from './evaluators/triggerAbilities';
 import { CardMatchContext } from './types';
 import { isExcludedSavedResultCard } from '../../../actions/saveActionResult';
-import { getEffectiveCardName } from '../getEffectiveCardName';
+import { getActiveConditionalAliasNames, getEffectiveCardName } from '../getEffectiveCardName';
 
 export function checkCardMatch(
   card: CardInstance,
@@ -60,11 +60,23 @@ export function checkCardMatch(
           effectiveNameGuard: context.effectiveNameGuard,
         };
 
+  const namedContext =
+    resolvedContext.recordedNames || resolvedContext.additionalNames || !resolvedContext.G
+      ? resolvedContext
+      : {
+          ...resolvedContext,
+          additionalNames: getActiveConditionalAliasNames(
+            resolvedContext.G,
+            card,
+            resolvedContext.cardOwnerId,
+          ),
+        };
+
   if (isExcludedSavedResultCard(context.G, restrictions.excludeSavedResultKey, card.gameCardId)) {
     return false;
   }
 
-  return matchesAllCardRestrictions(card, restrictions, resolvedContext);
+  return matchesAllCardRestrictions(card, restrictions, namedContext);
 }
 
 function matchesAllCardRestrictions(

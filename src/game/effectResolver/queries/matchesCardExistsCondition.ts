@@ -6,7 +6,7 @@ import { matchesRestrictions } from './matchesRestrictions';
 
 import { currentRequirement } from './cardMatch/helpers/energyProfiles';
 import { getGameCardId } from '../../selectors/cardRuntime';
-import { getEffectiveCardName } from './getEffectiveCardName';
+import { getActiveConditionalAliasNames, getEffectiveCardName } from './getEffectiveCardName';
 
 type CardExistsCondition = Extract<CardCondition, { type: 'cardExists' }>;
 
@@ -45,6 +45,7 @@ export function matchesCardExistsCondition(
     condition.targetCardName &&
     !matchesName(resolveCardDefinition(card), condition.targetCardName, {
       effectiveName: getEffectiveCardName(context.G, card, context.playerId),
+      additionalNames: getActiveConditionalAliasNames(context.G, card, context.playerId),
     })
   ) {
     return false;

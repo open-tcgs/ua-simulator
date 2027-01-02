@@ -334,6 +334,18 @@ export function createActionAbilitySchemas<
         })
         .strict()
         .optional(),
+      /**
+       * Conditional additional card name. While the continuous ability is live the
+       * card keeps its printed name and is also treated as this name.
+       */
+      conditionalAlias: z
+        .object({
+          name: z.string().trim().min(1),
+          /** Applies from the card's printed base definition in every zone. */
+          intrinsic: z.boolean().optional(),
+        })
+        .strict()
+        .optional(),
       /** Allows a matching field effect to change how many options are selected. */
       allowChoiceSelectionOverride: z.boolean().optional(),
     })
@@ -426,6 +438,7 @@ export function createActionAbilitySchemas<
           ('combatRestrictions' in ability && !!ability.combatRestrictions) ||
           ('blockingRequirement' in ability && !!ability.blockingRequirement) ||
           ('nameReplacement' in ability && !!ability.nameReplacement) ||
+          ('conditionalAlias' in ability && !!ability.conditionalAlias) ||
           ('optionalReadyAtEndPhase' in ability && !!ability.optionalReadyAtEndPhase) ||
           ('damageReplacement' in ability && !!ability.damageReplacement);
         const continuous = 'timing' in ability && ability.timing === 'continuous';
@@ -455,6 +468,30 @@ export function createActionAbilitySchemas<
           ctx.issues.push({
             code: 'custom',
             message: 'Intrinsic nameReplacement abilities must not execute actions',
+            path: ['actions'],
+            input: ability,
+          });
+        }
+
+        const conditionalAlias =
+          'conditionalAlias' in ability &&
+          typeof ability.conditionalAlias === 'object' &&
+          ability.conditionalAlias !== null
+            ? ability.conditionalAlias
+            : undefined;
+        const intrinsicConditionalAlias =
+          conditionalAlias &&
+          'intrinsic' in conditionalAlias &&
+          conditionalAlias.intrinsic === true;
+        if (
+          intrinsicConditionalAlias &&
+          'actions' in ability &&
+          Array.isArray(ability.actions) &&
+          ability.actions.length > 0
+        ) {
+          ctx.issues.push({
+            code: 'custom',
+            message: 'Intrinsic conditionalAlias abilities must not execute actions',
             path: ['actions'],
             input: ability,
           });

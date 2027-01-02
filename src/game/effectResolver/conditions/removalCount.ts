@@ -3,7 +3,10 @@ import { getOpponentField } from '../queries/getOpponentField';
 import { matchesRestrictions } from '../queries/matchesRestrictions';
 import { compare } from '../compare';
 import { ConditionBranch, ConditionHandler } from './types';
-import { getEffectiveCardName } from '../queries/getEffectiveCardName';
+import {
+  getActiveConditionalAliasNames,
+  getEffectiveCardName,
+} from '../queries/getEffectiveCardName';
 
 export const removalCountHandler: ConditionHandler<ConditionBranch<'removalCount'>> = (
   G,
@@ -27,7 +30,12 @@ export const removalCountHandler: ConditionHandler<ConditionBranch<'removalCount
     : field.removal;
   const count =
     condition.distinctBy === 'name'
-      ? new Set(cards.map((card) => getEffectiveCardName(G, card, playerId))).size
+      ? new Set(
+          cards.flatMap((card) => [
+            getEffectiveCardName(G, card, playerId),
+            ...getActiveConditionalAliasNames(G, card, playerId),
+          ]),
+        ).size
       : cards.length;
   return compare(count, condition.operator, condition.value);
 };

@@ -9,7 +9,10 @@ import { matchesCardExistsCondition } from '../queries/matchesCardExistsConditio
 import { getTurnPlayerId } from '../queries/getTurnPlayerId';
 import { compare } from '../compare';
 import { getCountContribution } from '../queries/countContribution';
-import { getEffectiveCardName } from '../queries/getEffectiveCardName';
+import {
+  getActiveConditionalAliasNames,
+  getEffectiveCardName,
+} from '../queries/getEffectiveCardName';
 import { ConditionBranch, ConditionHandler } from './types';
 import type { TriggerContext } from '../types';
 
@@ -56,7 +59,10 @@ function getMatchingFields(
 
 function getDistinctCount(G: GameState, matches: CardInstance[], condition: CardExistsCondition) {
   if (condition.distinctBy?.property === 'effectiveName') {
-    const names = matches.flatMap((card) => getRuleCardNames(resolveCardDefinition(card), getEffectiveCardName(G, card)));
+    const names = matches.flatMap((card) => [
+      ...getRuleCardNames(resolveCardDefinition(card), getEffectiveCardName(G, card)),
+      ...getActiveConditionalAliasNames(G, card),
+    ]);
     return new Set(names).size;
   }
   if (condition.distinctBy?.property === 'triggerType') {

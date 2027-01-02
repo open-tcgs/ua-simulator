@@ -9,7 +9,11 @@ import {
 import { resolveDynamicBp } from '../../resolveDynamicBp';
 import { resolveLastChosenTargetIds, sameTargets } from '../../resolveLastChosenTargetIds';
 import { logMatchFail } from '../matchLogger';
-import { getEffectiveCardName } from '../../getEffectiveCardName';
+import {
+  getActiveConditionalAliasNames,
+  getEffectiveCardName,
+} from '../../getEffectiveCardName';
+import { getRuleCardNames } from '@engine/utils';
 import { extractCardSerialStem } from '@engine/utils';
 import type { CardMatchContext } from '../types';
 import { resolveComparableBp } from './power';
@@ -210,21 +214,42 @@ export function getLatestChosenReferenceCardId(G?: GameState): string | undefine
 
 export { sameTargets };
 
-export function chosenCardPropertyMatches(
+function chosenCardNameMatches(
   card: CardInstance,
   referenceCard: CardInstance,
-  property: NonNullable<CardRestrictions['matchesChosenCardProperties']>[number],
   context: { G?: GameState; cardOwnerId?: string },
 ): boolean {
-  if (property === 'name') {
     const cardName = context.G
       ? getEffectiveCardName(context.G, card, context.cardOwnerId)
       : resolveCardDefinition(card).name;
     const referenceName = context.G
       ? getEffectiveCardName(context.G, referenceCard)
       : resolveCardDefinition(referenceCard).name;
-    return cardName === referenceName;
+    if (!context.G) return cardName === referenceName;
+    const cardAliases = getActiveConditionalAliasNames(context.G, card, context.cardOwnerId);
+    const referenceAliases = getActiveConditionalAliasNames(context.G, referenceCard);
+    if (!cardAliases.length && !referenceAliases.length) return cardName === referenceName;
+    const referenceNames = new Set([
+      referenceName,
+      ...getRuleCardNames(resolveCardDefinition(referenceCard), referenceName),
+      ...(resolveCardDefinition(referenceCard).aliases ?? []),
+      ...referenceAliases,
+    ]);
+    return [
+      cardName,
+      ...getRuleCardNames(resolveCardDefinition(card), cardName),
+      ...(resolveCardDefinition(card).aliases ?? []),
+      ...cardAliases,
+    ].some((name) => referenceNames.has(name));
   }
+
+export function chosenCardPropertyMatches(
+  card: CardInstance,
+  referenceCard: CardInstance,
+  property: NonNullable<CardRestrictions['matchesChosenCardProperties']>[number],
+  context: { G?: GameState; cardOwnerId?: string },
+): boolean {
+  if (property === 'name') return chosenCardNameMatches(card, referenceCard, context);
   if (property === 'requiredEnergy') {
     return resolveCardDefinition(card).requiredEnergy === resolveCardDefinition(referenceCard).requiredEnergy;
   }

@@ -3,7 +3,10 @@ import type { CardInstance, GameState } from '@core-types';
 import { getRuleCardNames } from '../../utils/card-utils';
 import { getPower } from './getPower';
 import { findCardById } from './findCardById';
-import { getActiveCardNameReplacement } from './getEffectiveCardName';
+import {
+  getActiveCardNameReplacement,
+  getActiveConditionalAliasNames,
+} from './getEffectiveCardName';
 import type { ActionWithField } from './actionLike';
 
 type SelectionRelation = NonNullable<ActionWithField<'selectionRelation'>['selectionRelation']>;
@@ -87,7 +90,13 @@ function getComparableCardNames(
   const replacementName = getActiveCardNameReplacement(G, card, playerId);
   if (replacementName !== undefined) return [replacementName];
   const definition = resolveCardDefinition(card);
-  return [...new Set([...getRuleCardNames(definition), ...(definition.aliases ?? [])])];
+  return [
+    ...new Set([
+      ...getRuleCardNames(definition),
+      ...(definition.aliases ?? []),
+      ...getActiveConditionalAliasNames(G, card, playerId),
+    ]),
+  ];
 }
 
 function cardsShareName(

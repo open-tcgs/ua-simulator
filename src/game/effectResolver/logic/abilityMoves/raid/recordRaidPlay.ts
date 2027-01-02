@@ -2,7 +2,10 @@ import { resolveCardDefinition } from '../../../../selectors/cardDefinitionResol
 import type { CardInstance, GameEvent, GameState } from '@core-types';
 import { appendPlayedCard } from '../../../mutators/playedCardHistory';
 import { resolveTurnPhase } from '../../../../turnPhase';
-import { getEffectiveCardName } from '../../../queries/getEffectiveCardName';
+import {
+  getEffectiveCardName,
+  getRecordedCardAliases,
+} from '../../../queries/getEffectiveCardName';
 
 export function recordRaidPlay(
   G: GameState,
@@ -32,7 +35,7 @@ export function recordRaidPlay(
       cardNumber: card.cardNumber,
       name: resolveCardDefinition(card).name,
       effectiveName: getEffectiveCardName(G, card, playerId),
-      aliases: resolveCardDefinition(card).aliases,
+      aliases: getRecordedCardAliases(G, card, playerId)?.slice(),
       type: resolveCardDefinition(card).type,
       affinities: resolveCardDefinition(card).affinities,
     },

@@ -5,7 +5,10 @@ import type { FieldLineZone } from '../../../../types/primitives/concepts';
 import { getDamageValue, getOpponentField, getPlayerField } from '../../queries';
 import { getAttackKeywordRules, hasGrantedKeyword } from '../../queries/cardKeywords';
 import { hasTemporaryCannotAttackEffect, isLegalAttacker } from './queries';
-import { getEffectiveCardName } from '../../queries/getEffectiveCardName';
+import {
+  getEffectiveCardName,
+  getRecordedCardAliases,
+} from '../../queries/getEffectiveCardName';
 import { getPlayerAttackCount } from '../../queries/getPlayerAttackCount';
 
 export function getAttackerCard(
@@ -67,7 +70,7 @@ function recordAttackDeclaration(
       cardNumber: attacker.cardNumber,
       name: resolveCardDefinition(attacker).name,
       effectiveName: getEffectiveCardName(G, attacker, playerId),
-      aliases: resolveCardDefinition(attacker).aliases,
+      aliases: getRecordedCardAliases(G, attacker, playerId)?.slice(),
       type: resolveCardDefinition(attacker).type,
     },
   });

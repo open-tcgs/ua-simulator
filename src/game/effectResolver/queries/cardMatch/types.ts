@@ -26,6 +26,10 @@ export type CardMatchContext = {
   effectivePower?: number;
   effectiveName?: string;
   effectiveNameGuard?: ReadonlySet<string>;
+  /** Live conditional aliases (additional names). Empty while a name replacement is active. */
+  additionalNames?: readonly string[];
+  /** Set when matching a recorded history snapshot, so live aliases are not re-derived. */
+  recordedNames?: boolean;
   actionType?: string;
   isAreaEffect?: boolean;
   modifierAmount?: number;

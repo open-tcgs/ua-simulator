@@ -1,7 +1,10 @@
 import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import { resolveTurnPhase } from '../../turnPhase';
 import type { CardInstance, GameState, PlayedCardEvent } from '@core-types';
-import { getEffectiveCardName } from '../queries/getEffectiveCardName';
+import {
+  getEffectiveCardName,
+  getRecordedCardAliases,
+} from '../queries/getEffectiveCardName';
 import { getEffectiveRequiredEnergy } from '../queries/getEffectiveRequiredEnergy';
 
 export type HandUse = NonNullable<PlayedCardEvent['handUse']>;
@@ -50,7 +53,7 @@ export function captureHandUse(
   const name = getEffectiveCardName(G, card, playerId);
   return {
     name,
-    aliases: resolveCardDefinition(card).aliases?.filter(
+    aliases: getRecordedCardAliases(G, card, playerId)?.filter(
       (alias) =>
         name === resolveCardDefinition(card).name || alias !== resolveCardDefinition(card).name,
     ),
@@ -87,7 +90,7 @@ export function createOrdinaryPlayedCardEvent(
       cardNumber: card.cardNumber,
       name: definition.name,
       effectiveName: getEffectiveCardName(G, card, facts.playerId),
-      aliases: definition.aliases,
+      aliases: getRecordedCardAliases(G, card, facts.playerId)?.slice(),
       type: definition.type,
       affinities: definition.affinities,
     },

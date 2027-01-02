@@ -9,7 +9,10 @@ import { getCardZone } from '../../getCardZone';
 import { getPlayerField } from '../../getPlayerField';
 import { underCardVisibilityMatches } from '../../underCardVisibility';
 import { logMatchFail } from '../matchLogger';
-import { getEffectiveCardName } from '../../getEffectiveCardName';
+import {
+  getActiveConditionalAliasNames,
+  getEffectiveCardName,
+} from '../../getEffectiveCardName';
 
 export function checkFieldRestrictions(
   card: CardInstance,
@@ -87,9 +90,14 @@ export function checkNotNamedOnField(
     const effectiveName = getEffectiveCardName(context.G!, fieldCard, context.playerId);
     const names = resolveCardDefinition(fieldCard).treatedAsNames
       ? [...getRuleCardNames(resolveCardDefinition(fieldCard), effectiveName)]
-      : [effectiveName, ...(resolveCardDefinition(fieldCard).aliases ?? [])];
+      : [
+          effectiveName,
+          ...(resolveCardDefinition(fieldCard).aliases ?? []),
+          ...getActiveConditionalAliasNames(context.G!, fieldCard, context.playerId),
+        ];
     return matchesName(resolveCardDefinition(card), names, {
       effectiveName: getEffectiveCardName(context.G!, card, context.cardOwnerId),
+      additionalNames: getActiveConditionalAliasNames(context.G!, card, context.cardOwnerId),
     });
   });
   const matches = restrictions.notNamedOnField ? !matchesFieldName : matchesFieldName;

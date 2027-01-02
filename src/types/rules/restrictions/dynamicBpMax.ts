@@ -16,6 +16,8 @@ export function createDynamicThresholdSchema(object: ObjectBuilder = z.object) {
     perCount: z.number(),
     source: DynamicSharedCountSourceSchema,
     restrictions: z.lazy(() => CardRestrictionsSchema).optional(),
+    /** fieldCount only: count distinct card names among the matching cards instead of cards. */
+    distinctNames: z.boolean().optional(),
   });
   const DynamicBpZoneAggregateSourceSchema = object({
     perCount: z.number(),
@@ -51,6 +53,8 @@ export function createDynamicThresholdSchema(object: ObjectBuilder = z.object) {
     perCount: z.number(),
     source: DynamicSharedCountSourceSchema,
     restrictions: z.lazy(() => CardRestrictionsSchema).optional(),
+    /** fieldCount only: count distinct card names among the matching cards instead of cards. */
+    distinctNames: z.boolean().optional(),
   })
     .or(
       z.strictObject({

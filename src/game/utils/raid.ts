@@ -14,6 +14,8 @@ import { evaluateConditions } from '../effectResolver/conditions/evaluateConditi
 import { isAbilitySuppressed } from '../effectResolver/queries/isAbilitySuppressed';
 import { getAllAbilities } from '../selectors/cardRuntime';
 import { matchesAffinity, matchesName } from './card-utils';
+import { getActiveConditionalAliasNames } from '../effectResolver/queries/getEffectiveCardName';
+import { checkCardMatch } from '../effectResolver/queries/cardMatch/pipeline';
 import { RaidKeywordSchema } from '../../types/card/schema';
 import {
   CardRestrictionsSchema,
@@ -148,7 +150,10 @@ function matchesRaidTargets(card: Card, targets: readonly string[], context?: Ra
   return targets.some(
     (target) =>
       matchesRaidCriteria(card, target) ||
-      matchesName(resolveCardDefinition(card), target, { effectiveName: context?.effectiveName?.(card) }),
+      matchesName(resolveCardDefinition(card), target, {
+        effectiveName: context?.effectiveName?.(card),
+        additionalNames: liveAdditionalNames(card, context),
+      }),
   );
 }
 
@@ -221,6 +226,11 @@ function matchesRaidGrant(
   return matchesRaidSource(action, source, context);
 }
 
+function liveAdditionalNames(card: RaidSource, context?: RaidNameContext) {
+  if (!context?.G || !('gameCardId' in card) || !card.gameCardId) return undefined;
+  return getActiveConditionalAliasNames(context.G, card, context.playerId);
+}
+
 function raidSourceName(source: RaidSource, context?: RaidNameContext) {
   return 'gameCardId' in source ? context?.effectiveName?.(source) : source.name;
 }
@@ -237,11 +247,35 @@ function matchesRaidSource(
     (!source ||
       !matchesName(printedSource(source) as CardDefinition, restrictions.name, {
         effectiveName: raidSourceName(source, context),
+        additionalNames: liveAdditionalNames(source, context),
       }))
   )
     return false;
   if (restrictions.hasRaid && (!source || !isPrintedRaidCard(printedSource(source)))) return false;
-  return true;
+  return matchesRemainingRaidSourceRestrictions(restrictions, source, context);
+}
+
+/**
+ * Restriction fields other than `name` and `hasRaid` (which keep their
+ * existing Raid-permission behavior above) are checked against the Raid source
+ * with the normal card filter pipeline, without targeting protection.
+ */
+function matchesRemainingRaidSourceRestrictions(
+  restrictions: CardRestrictions,
+  source: RaidSource | undefined,
+  context?: RaidNameContext,
+): boolean {
+  const rest: Record<string, unknown> = { ...restrictions };
+  delete rest.name;
+  delete rest.hasRaid;
+  if (!Object.values(rest).some((value) => value !== undefined)) return true;
+  if (!source) return false;
+  const candidate = ('gameCardId' in source ? source : { ...source, gameCardId: '' }) as Card;
+  return checkCardMatch(candidate, rest as CardRestrictions, {
+    G: context?.G,
+    playerId: context?.playerId,
+    effectiveName: raidSourceName(source, context),
+  });
 }
 
 function matchesRaidCriteria(targetCard: Card, target: string): boolean {
@@ -298,6 +332,7 @@ function matchesRestrictedName(
     restriction.name &&
     !matchesName(resolveCardDefinition(targetCard), restriction.name, {
       effectiveName: context?.effectiveName?.(targetCard),
+      additionalNames: liveAdditionalNames(targetCard, context),
     })
   )
     return false;
@@ -305,6 +340,7 @@ function matchesRestrictedName(
     restriction.excludeName &&
     matchesName(resolveCardDefinition(targetCard), restriction.excludeName, {
       effectiveName: context?.effectiveName?.(targetCard),
+      additionalNames: liveAdditionalNames(targetCard, context),
     })
   )
     return false;

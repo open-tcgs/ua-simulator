@@ -6,7 +6,11 @@ import { checkCardMatch } from './checkCardMatch';
 import { findCardById } from './findCardById';
 import { getZoneCards } from './getZoneCards';
 import { getPower } from './getPower';
-import { resolveAggregateCountSource } from './resolveAggregateCountSources';
+import {
+  resolveAggregateCountSource,
+  resolveAggregateCountSourceCards,
+} from './resolveAggregateCountSources';
+import { countDistinctCardNames } from './countDistinctCardNames';
 import { getSavedActionResult } from '../../actions/saveActionResult';
 import { resolveSelectedCardAggregateCount } from './resolveSelectedCardAggregateCount';
 import { getDepartedCardRequiredEnergy } from './getLastKnownFieldRequiredEnergy';
@@ -170,6 +174,36 @@ function resolveLastMovedCardBp(
   return value * (config.multiplier ?? 1);
 }
 
+function isDistinctNameFieldCount(
+  config: AggregateDynamicBpSource,
+): config is Extract<AggregateCountDynamicBpSource, { source: 'fieldCount' }> {
+  return (
+    config.source === 'fieldCount' &&
+    'distinctNames' in config &&
+    config.distinctNames === true &&
+    isAggregateCountDynamicBpSource(config)
+  );
+}
+
+function resolveAggregateSourceCount(
+  G: GameState,
+  playerId: string,
+  config: AggregateDynamicBpSource,
+  sourceCardId?: string,
+): number | undefined {
+  if (!isAggregateCountDynamicBpSource(config)) return undefined;
+  if (isDistinctNameFieldCount(config)) {
+    const cards = resolveAggregateCountSourceCards(G, playerId, config, sourceCardId);
+    return countDistinctCardNames(
+      G,
+      cards,
+      config.restrictions as CardRestrictions | undefined,
+      playerId,
+    );
+  }
+  return resolveAggregateCountSource(G, playerId, config, sourceCardId);
+}
+
 function resolveSourceCount(
   G: GameState,
   field: Field,
@@ -177,9 +211,8 @@ function resolveSourceCount(
   config: AggregateDynamicBpSource,
   sourceCardId?: string,
 ): number {
-  if (isAggregateCountDynamicBpSource(config)) {
-    return resolveAggregateCountSource(G, playerId, config, sourceCardId);
-  }
+  const aggregateCount = resolveAggregateSourceCount(G, playerId, config, sourceCardId);
+  if (aggregateCount !== undefined) return aggregateCount;
 
   const staticSourceCount = resolveStaticSourceCount(field, config.source);
   if (staticSourceCount !== undefined) return staticSourceCount;
@@ -332,10 +365,13 @@ function resolveFieldCount(
 ): number {
   const allFieldCards = [...field.frontLine, ...field.energyLine].filter(Boolean) as CardInstance[];
   const restrictions = 'restrictions' in config ? config.restrictions : undefined;
-  if (restrictions) {
-    return allFieldCards.filter((card) =>
-      checkCardMatch(card, restrictions, { G, playerId, sourceCardId }),
-    ).length;
+  const matching = restrictions
+    ? allFieldCards.filter((card) =>
+        checkCardMatch(card, restrictions, { G, playerId, sourceCardId }),
+      )
+    : allFieldCards;
+  if ('distinctNames' in config && config.distinctNames) {
+    return countDistinctCardNames(G, matching, restrictions, playerId);
   }
-  return allFieldCards.length;
+  return matching.length;
 }
