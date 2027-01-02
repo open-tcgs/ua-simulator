@@ -15,8 +15,8 @@ export function getRaidTriggerBase(target?: CardInstance): CardInstance | undefi
 }
 
 /** Capture the original base's trigger state before Raid clears its received effects. */
-export function captureRaidTriggerState(G: GameState, target: CardInstance): RaidTriggerState {
-  const previousTarget = capturePreviousTarget(G, target);
+export function captureRaidDispatchState(G: GameState, target: CardInstance): RaidTriggerState {
+  const previousTarget = captureRaidTriggerState(G, target);
   const observerAbilityIds = target.isRaided ? [] : getEligibleObserverIds(G, target);
   return { previousTarget, observerAbilityIds };
 }
@@ -33,7 +33,7 @@ function getEligibleObserverIds(G: GameState, target: CardInstance): string[] {
     .map(({ id }) => id);
 }
 
-function capturePreviousTarget(G: GameState, target: CardInstance): CardInstance {
+export function captureRaidTriggerState(G: GameState, target: CardInstance): CardInstance {
   const base = getRaidTriggerBase(target) ?? target;
   const grants = getGrantedAbilities(base, G);
   const snapshot = projectResolvedCardSuppression(

@@ -14,7 +14,7 @@ import { executeRaid } from './executeRaid';
 import { recordRaidPlay } from './recordRaidPlay';
 import { findRaidTarget } from './findRaidTarget';
 import {
-  captureRaidTriggerState,
+  captureRaidDispatchState,
   getRaidTriggerBase,
   type RaidTriggerState,
 } from '../../../queries/getRaidTriggerBase';
@@ -461,7 +461,7 @@ export function orchestrateRaidTarget(
     return failQueuedRaid(G);
   }
 
-  const raidTriggers = captureRaidTriggerState(G, targetCard);
+  const raidTriggers = captureRaidDispatchState(G, targetCard);
 
   const playedAsTypes = getPlayedAsTypes(G, raidCard, playerId);
   const raidBasePower = executeRaid(

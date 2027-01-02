@@ -15,7 +15,7 @@ import { clearRaidTargetFieldEffects } from '../effectResolver/mutators/clearRai
 import { clearCardUsedAbilities } from '../effectResolver/mutators/markAbilityUsed';
 import { getPower } from '../effectResolver/queries/getPower';
 import {
-  captureRaidTriggerState,
+  captureRaidDispatchState,
   type RaidTriggerState,
   getRaidTriggerBase,
 } from '../effectResolver/queries/getRaidTriggerBase';
@@ -111,7 +111,7 @@ function getTransferState(
     ...sourceState,
     ...targetState,
     raidTriggers: JSON.parse(
-      JSON.stringify(captureRaidTriggerState(G, targetState.target)),
+      JSON.stringify(captureRaidDispatchState(G, targetState.target)),
     ) as RaidTriggerState,
     turnPlayerId: G.activeResolution?.turnPlayerId ?? G.combatState.attackerId ?? playerId,
   };

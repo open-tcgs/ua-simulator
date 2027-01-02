@@ -15,7 +15,7 @@ import { consumeQuotedPlayCostReductions } from '../effectResolver/mutators/cons
 import { quotePlayCost, type PlayCostQuote } from '../effectResolver/queries/getEffectivePlayCost';
 import { payPlayAp } from '../effectResolver/mutators/payPlayAp';
 import {
-  captureRaidTriggerState,
+  captureRaidDispatchState,
   type RaidTriggerState,
   getRaidTriggerBase,
 } from '../effectResolver/queries/getRaidTriggerBase';
@@ -355,7 +355,7 @@ function finishRaidCardPlay(
 ) {
   const { quote, handUse } = payment;
   const { raidCard, targetCard, targetCardIndex, targetZone, sourceZone } = context;
-  const raidTriggers = captureRaidTriggerState(G, targetCard);
+  const raidTriggers = captureRaidDispatchState(G, targetCard);
   const priorFrontLineLimit =
     targetZone === 'frontLine' ? getFrontLineLimit(G, playerId) : undefined;
 
