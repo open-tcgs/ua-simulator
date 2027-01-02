@@ -2,7 +2,7 @@ import { findCardById } from '../queries/findCardById';
 import { matchesRestrictions } from '../queries/matchesRestrictions';
 import { compare } from '../compare';
 import { ConditionBranch, ConditionHandler } from './types';
-import { normalizeUnderCardRestrictions } from '../queries/underCardVisibility';
+import { underCardVisibilityMatches } from '../queries/underCardVisibility';
 
 function getCardsUnderForCondition(
   G: Parameters<ConditionHandler<ConditionBranch<'cardsUnderCount'>>>[0],
@@ -28,15 +28,17 @@ export const cardsUnderCountHandler: ConditionHandler<ConditionBranch<'cardsUnde
   context,
 ) => {
   const cardsUnder = getCardsUnderForCondition(G, condition, sourceCardId, context);
-  const restrictions = normalizeUnderCardRestrictions(condition.restrictions);
+  const { visibility, ...restrictions } = condition.restrictions ?? {};
   const matchingCount = condition.restrictions
-    ? cardsUnder.filter((underCard) =>
-        matchesRestrictions(underCard, restrictions, {
-          G,
-          playerId,
-          sourceCardId,
-          skipProtectionCheck: true,
-        }),
+    ? cardsUnder.filter(
+        (underCard) =>
+          underCardVisibilityMatches(underCard, visibility) &&
+          matchesRestrictions(underCard, restrictions, {
+            G,
+            playerId,
+            sourceCardId,
+            skipProtectionCheck: true,
+          }),
       ).length
     : cardsUnder.length;
 

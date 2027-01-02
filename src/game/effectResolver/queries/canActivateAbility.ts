@@ -40,7 +40,7 @@ export function canActivateAbility(
   if (sourceCard && isAbilitySuppressed(sourceCard, ability, G)) {
     return false;
   }
-  if (!isCardInValidZoneForAbility(G, ability, sourceCardId)) {
+  if (!isCardInValidZoneForAbility(G, ability, sourceCardId, context)) {
     return false;
   }
   if (hasExhaustedActivationMenu(G, ability, sourceCardId, playerId)) {

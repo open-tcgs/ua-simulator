@@ -19,7 +19,7 @@ import { executeActions } from '../../../execute';
 import { prepareTargetEffect } from '../../../queries/conditionalTargetEffect';
 import { compare } from '../../../compare';
 import { isInteractiveAction } from '../../interactiveActions';
-import { prepareConditionReferences, prepareCountReferences } from './conditionReferences';
+import { prepareConditionReferences, prepareOverrideReferences } from './conditionReferences';
 import { reviseResolutionDecision } from '../../resolutionDecision';
 import { resolveDestinationTargetId } from '../../../queries/resolveDestinationTargetId';
 import { keepsInitialSelectionPrompt } from '../../../queries/targetSelectionMinimum';
@@ -586,7 +586,7 @@ function executeIterationAction(
   runningCount: number,
 ): ResolutionResult | number {
   const referenceDecision =
-    prepareCountReferences(G, action, pending.sourceCardId, playerId) ??
+    prepareOverrideReferences(G, action, pending, playerId) ??
     prepareBpReference(G, action, playerId);
   if (referenceDecision) return referenceDecision;
   if (shouldTreatAsInteractive(G, action, pending, playerId)) {

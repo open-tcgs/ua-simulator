@@ -13,9 +13,17 @@ import { isRaidPrerequisitesMet } from '../../../queries/checkRaidPrerequisites'
 import { executeRaid } from './executeRaid';
 import { recordRaidPlay } from './recordRaidPlay';
 import { findRaidTarget } from './findRaidTarget';
-import { captureRaidTriggerState, getRaidTriggerBase } from '../../../queries/getRaidTriggerBase';
+import {
+  captureRaidDispatchState,
+  getRaidTriggerBase,
+  type RaidTriggerState,
+} from '../../../queries/getRaidTriggerBase';
 import { validateRaidTarget } from './validateRaidTarget';
-import { finalizeRaidResolution, shouldBatchRaidTriggers } from './finalizeRaidResolution';
+import {
+  prepareRaidPlayedDispatch,
+  finalizeRaidResolution,
+  shouldBatchRaidTriggers,
+} from './finalizeRaidResolution';
 import { triggerAbilities } from '../../triggerAbility';
 import { finishCurrentAndTryNext } from '../../pendingAbility/utils';
 import { settlePendingPlayCardCost } from '../../settlePendingPlayCardCost';
@@ -150,18 +158,28 @@ function fireQueuedRaidTriggers(
   playerId: string,
   sourceCardId: string,
   onPlayedContext: TriggerContext,
-  targetCardPreviousState?: CardInstance,
+  raidTriggers?: RaidTriggerState,
 ) {
   const turnPlayerId = getQueuedRaidTurnPlayerId(G, onPlayedContext, playerId);
-  const base = getRaidTriggerBase(targetCardPreviousState);
+  const base = getRaidTriggerBase(raidTriggers?.previousTarget);
+  const observer = prepareRaidPlayedDispatch(G, onPlayedContext, raidTriggers);
   const shouldOrderTriggers = shouldBatchRaidTriggers(
     G,
-    onPlayedContext,
+    observer.context,
     hasWhenRaidedOnAbility(base),
+    observer.extraCards,
   );
-  const triggerResult = shouldOrderTriggers
-    ? triggerAbilities(G, 'onPlayed', onPlayedContext, undefined, [], true)
-    : triggerAbilities(G, 'onPlayed', onPlayedContext, undefined);
+  const triggerResult =
+    shouldOrderTriggers || observer.extraCards.length
+      ? triggerAbilities(
+          G,
+          'onPlayed',
+          observer.context,
+          undefined,
+          observer.extraCards,
+          shouldOrderTriggers,
+        )
+      : triggerAbilities(G, 'onPlayed', onPlayedContext, undefined);
   const raidedOnResult = fireQueuedWhenRaidedOnTrigger(
     G,
     playerId,
@@ -184,7 +202,7 @@ function finishQueuedRaid(
   pendingPlayCard: GameState['pendingPlayCard'],
   eventCountBefore: number,
   playedAsTypes: ReturnType<typeof getPlayedAsTypes>,
-  targetCardPreviousState?: CardInstance,
+  raidTriggers?: RaidTriggerState,
   raidBasePower?: number,
 ): ResolutionResult | 'NEEDS_REPLACEMENT' | typeof INVALID_MOVE {
   const details = { pendingPlayCard, playedAsTypes };
@@ -213,7 +231,7 @@ function finishQueuedRaid(
     playerId,
     sourceCardId,
     onPlayedContext,
-    targetCardPreviousState,
+    raidTriggers,
   );
   if (triggerResult) return triggerResult;
 
@@ -443,7 +461,7 @@ export function orchestrateRaidTarget(
     return failQueuedRaid(G);
   }
 
-  const targetCardPreviousState = captureRaidTriggerState(G, targetCard);
+  const raidTriggers = captureRaidDispatchState(G, targetCard);
 
   const playedAsTypes = getPlayedAsTypes(G, raidCard, playerId);
   const raidBasePower = executeRaid(
@@ -467,7 +485,7 @@ export function orchestrateRaidTarget(
     pendingPlayCard,
     eventCountBefore,
     playedAsTypes,
-    targetCardPreviousState,
+    raidTriggers,
     raidBasePower,
   );
 }

@@ -43,6 +43,7 @@ import { finishWinningBattle } from '../combat/resolveCombatResult';
 import { queueAbilityInstance } from '../../mutators/queueAbilityInstance';
 import { getPower } from '../../queries/getPower';
 import { commitInterruptedBpRangeUse } from '../../bpRangeModifiers';
+import { recordSuccessfulAttachmentMove } from '../pendingAbility/optionalRaidAttachmentUse';
 
 function getPendingReplacement(G: GameState): PendingMoveReplacement | undefined {
   return G.activeResolution?.pendingMoveReplacement;
@@ -153,7 +154,7 @@ function recordContinuationMoveResult(
   if (!continuation) return;
   const placeUnderAction = getPlaceUnderContinuationAction(continuation);
   if (placeUnderAction) {
-    recordSuccessfulSavedMove(G, placeUnderAction.saveResultAs, targetId, 'under', eventStart);
+    recordSuccessfulAttachmentMove(G, placeUnderAction, targetId, eventStart);
   }
 }
 
@@ -595,13 +596,7 @@ function replayOriginalMove(
     saveSidelineContinuationResult(G, pending.continuation, original.cardId, eventStart);
   }
   if (placeUnderAction) {
-    recordSuccessfulSavedMove(
-      G,
-      placeUnderAction.saveResultAs,
-      original.cardId,
-      'under',
-      eventStart,
-    );
+    recordSuccessfulAttachmentMove(G, placeUnderAction, original.cardId, eventStart);
   }
   if (pending.continuation?.actionType === 'moveToZone') {
     return recordReplayedZoneMove(G, pending, eventStart, sourceZone);

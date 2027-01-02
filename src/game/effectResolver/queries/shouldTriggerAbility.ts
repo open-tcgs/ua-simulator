@@ -23,7 +23,7 @@ export function shouldTriggerAbility(
     );
     return false;
   }
-  if (ability.passive) return false;
+  if (ability.passive || !isEligibleCapturedObserver(card, ability, context)) return false;
   if (!matchesSourceCardLock(card, context)) {
     logger.debug(
       `[TRIGGER] ${resolveCardDefinition(card).name} ability ${ability.id} skipped - sourceCardId lock mismatch`,
@@ -44,6 +44,19 @@ export function shouldTriggerAbility(
   }
 
   return true;
+}
+
+function isEligibleCapturedObserver(
+  card: CardInstance,
+  ability: CardAbility,
+  context: TriggerContext,
+): boolean {
+  const origin = context.raidObserverOrigin;
+  return (
+    ability.timing !== 'onPlayed' ||
+    origin?.cardId !== card.gameCardId ||
+    origin.abilityIds.includes(ability.id)
+  );
 }
 
 function matchesSourceCardLock(card: CardInstance, context: TriggerContext): boolean {

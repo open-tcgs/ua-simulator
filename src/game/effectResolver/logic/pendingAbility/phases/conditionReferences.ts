@@ -10,6 +10,11 @@ import { prepareBpReferenceConditions } from '../../bpReference';
 type Choice = NonNullable<ReturnType<typeof pendingEnergyChoice>>;
 type Guard = boolean | Choice;
 
+function earlierChoice(current: Choice | undefined, candidate: Guard): Choice | undefined {
+  if (typeof candidate === 'boolean') return current;
+  return !current || candidate.batchId < current.batchId ? candidate : current;
+}
+
 // A failed alternative may still need input. Don't open a prompt until we know
 // no sibling already satisfies the disjunction and no other guard blocks it.
 function evaluateGuard(
@@ -18,13 +23,13 @@ function evaluateGuard(
   test: (c: CardCondition) => boolean,
 ): Guard {
   if (condition.type === 'anyOf') {
-    let pending: Guard = false;
+    let pending: Choice | undefined;
     for (const branch of condition.conditions) {
       const result = evaluateGuard(G, branch, test);
       if (result === true) return true;
-      if (!pending) pending = result;
+      pending = earlierChoice(pending, result);
     }
-    return pending;
+    return pending ?? false;
   }
   if (condition.type === 'revealedEnergyComparison') {
     return pendingEnergyChoice(G, condition) ?? test(condition);
@@ -40,13 +45,13 @@ function evaluateGuards(
   context?: TriggerContext,
 ): Guard {
   const test = (c: CardCondition) => checkCondition(G, c, sourceCardId, playerId, context);
-  let pending: Guard = true;
+  let pending: Choice | undefined;
   for (const condition of conditions ?? []) {
     const result = evaluateGuard(G, condition, test);
     if (result === false) return false;
-    if (pending === true) pending = result;
+    pending = earlierChoice(pending, result);
   }
-  return pending;
+  return pending ?? true;
 }
 
 export function prepareConditionReferences(
@@ -69,19 +74,56 @@ export function prepareConditionReferences(
   return prepareBpReferenceConditions(G, action, playerId);
 }
 
-export function prepareCountReferences(
+type Override = { conditions?: readonly CardCondition[] };
+type TestGuards = (conditions: Override['conditions']) => Guard;
+
+function lastMatchChoice(entries: readonly Override[] | undefined, test: TestGuards) {
+  // Counts and values use the last matching override.
+  for (const entry of entries?.slice().reverse() ?? []) {
+    const result = test(entry.conditions);
+    if (result !== false) return earlierChoice(undefined, result);
+  }
+}
+
+function restrictionChoice(
+  entries: readonly (Override & { restrictions: object })[] | undefined,
+  test: TestGuards,
+) {
+  // Restrictions merge key by key. A later matching entry replaces only its own keys.
+  const covered = new Set<string>();
+  let pending: Choice | undefined;
+  for (const entry of entries?.slice().reverse() ?? []) {
+    if (!entry.conditions?.length) continue;
+    const keys = Object.keys(entry.restrictions);
+    if (keys.every((key) => covered.has(key))) continue;
+    const result = test(entry.conditions);
+    if (result === true) keys.forEach((key) => covered.add(key));
+    else pending = earlierChoice(pending, result);
+  }
+  return pending;
+}
+
+export function prepareOverrideReferences(
   G: GameState,
   action: EffectAction,
-  sourceCardId: string,
+  pending: PendingAbility,
   playerId: string,
 ): ResolutionResult | undefined {
-  if (!('conditionalCount' in action) || !action.conditionalCount) return;
-  // getEffectiveCount uses the last matching override. Earlier entries can't
-  // affect the result once a later match is known.
-  for (let i = action.conditionalCount.length - 1; i >= 0; i--) {
-    const entry = action.conditionalCount[i];
-    const result = evaluateGuards(G, entry.conditions, sourceCardId, playerId);
-    if (result === true) return;
-    if (result !== false) return prepareEnergyComparison(G, result);
-  }
+  const { sourceCardId, context } = pending;
+  const test: TestGuards = (conditions) =>
+    evaluateGuards(G, conditions, sourceCardId, playerId, context);
+  const count =
+    'conditionalCount' in action
+      ? lastMatchChoice(action.conditionalCount, (conditions) =>
+          evaluateGuards(G, conditions, sourceCardId, playerId),
+        )
+      : undefined;
+  const value =
+    'conditionalValue' in action ? lastMatchChoice(action.conditionalValue, test) : undefined;
+  const restrictions =
+    'conditionalRestrictions' in action
+      ? restrictionChoice(action.conditionalRestrictions, test)
+      : undefined;
+  const choice = earlierChoice(earlierChoice(count, value ?? false), restrictions ?? false);
+  if (choice) return prepareEnergyComparison(G, choice);
 }

@@ -31,7 +31,7 @@ Filter attachments on the count itself. With no selection bounds or other
 hand filters, the pending action requires the exact count or the entire
 hand if shorter. Explicit optional selection bounds retain their usual meaning.
 
-For `cardsUnderCount`, a face-down visibility filter counts both private
+For the `cardsUnderCount` condition and dynamic count, a face-down visibility filter counts both private
 attachments and their hidden player-view placeholders. Other restrictions
 still use the card data available in the current state.
 
@@ -1008,6 +1008,21 @@ the response. Ordinary `onSidelined` keeps its existing origin rules. EX11BT/ARK
 | `duringYourTurn` | **Self Card**   | Passive check active while it's the owner's turn.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `onResting`      | **Self Card**   | Triggers explicitly when this card transitions to resting.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `whenRaidedOn`   | **Both Fields** | Triggers when a character is raided onto. Injected candidate collection ensures the base character (now under the raid card) evaluates its abilities, with `triggeringCardPreviousState` preserving pre-raid state such as attached cards. For stepped Raid, the base is the original card identified by `raidedCard`, not the previous top tucked face-down. `causeCardId` identifies the new Raid character; use `causeRestriction` with a `cardsUnderCount` restriction to check its attachments. |
+
+When a Raid covers an unraided character that was on a field line, its
+`onPlayed` observer abilities can see the new Raid. Source-line checks use the
+covered character's line at placement, before the Raid top can move. The
+triggering card remains the new Raid top, and eligible observers order together
+with its printed [When Played] abilities. Cards already under a stepped Raid
+target are not field observers. The outgoing top is tucked face down before
+the new character Raids onto the original base (Bandai Q2393), so it also
+cannot observe that Raid. A current `raidBase` zone check still reads the
+completed stack. Capture suppression and per-card turn usage
+before placement so losing the field position or clearing the covered card's
+usage cannot make an ineligible observer trigger. A saved combined Raid ability
+uses its extracted [When Played] ability ID for observer capture, ordering, and
+once-per-turn eligibility. A Raid lifecycle reset clears both IDs for that card.
+Named turn limits remain in force. Bandai Q2260 (Viral, TTG-1-004) is an example.
 
 If a declared blocker leaves the Front Line before battle, the attack reaches
 `onAttackEnd` without Life damage or a battle result. Effects conditioned on
@@ -2340,6 +2355,11 @@ damage and subsequent attacks still resolve.
 { "type": "preventMovement", "target": "lastChosen", "duration": "untilStartOfNextTurn" }
 ```
 
+Card-targeted attack and block restrictions end for each chosen card when that
+card leaves the field. Moving between the two field lines keeps the
+restriction. A card that returns to the field starts a new field presence even
+when it keeps its game-card ID. Other chosen cards retain their restrictions.
+
 **`preventBlocking`**
 
 Use `attackerRestrictions` to check the current attacker when a recipient tries
@@ -3308,7 +3328,7 @@ The condition `{ "type": "revealedEnergyComparison", "lookId": "mine", "otherLoo
 compares the first revealed card in each window. When a card has distinct required
 energy values, its owner chooses one via `chooseScalar` before the action resolves.
 Prompt in public reveal order even when the operands are reversed. Action
-conditions and conditional counts can request choices, including inside
+conditions and conditional count, value, and restriction overrides can request choices, including inside
 `anyOf` when no other branch passes. Each choice persists on that public reveal
 for subsequent branches. Single values need no input. A tie satisfies
 `>=` and fails `<`. The snapshots persist through bottom placement and draws
@@ -4015,6 +4035,11 @@ A mandatory Activate Main menu becomes unavailable when every choice has reached
   either branch commits it. A separate entry starts fresh. Use
   `confirmOptionalBeforeActions: true` to offer confirmation before an
   interactive action on an optional on-play ability.
+- A cost-free optional named `onPlayed` observer of a completed Raid whose
+  first action uses `placeUnder` with `destinationTarget: "triggeringCard"`
+  commits its shared turn limit when an attachment action actually places a
+  card under the Raid. Skipping or making no attachment preserves the limit
+  for a later Raid. Triggers in the same window keep their chosen order.
 - To observe a Draw Trigger entering your sideline from Life, use `onSidelined`,
   `isNotSource`, `zoneCheck` with `checkProperty: "previousZone"` and
   `value: "life"`, and `triggeringCardMatch` with `targetField: "self"` and

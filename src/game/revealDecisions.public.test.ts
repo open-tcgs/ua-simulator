@@ -218,19 +218,23 @@ const atLeast = {
   operator: '>=',
 };
 
-function compareDraw(draw: object, otherAlt?: number) {
+function compareAction(action: object, otherAlt?: number) {
   const d = setup([
     reveal,
     bottom,
     { ...reveal, lookId: 'theirs', deckOwner: 'opponent' },
     { ...bottom, lookId: 'theirs' },
-    { type: 'draw', count: 1, ...draw },
+    action,
   ]);
   seed(d, 'second');
   seed(d, 'first');
   seed(d, 'own-top', 1, '0', 5);
   seed(d, 'other-top', 4, '1', otherAlt);
   return d;
+}
+
+function compareDraw(draw: object, otherAlt?: number) {
+  return compareAction({ type: 'draw', count: 1, ...draw }, otherAlt);
 }
 
 describe('public reveal comparison decisions', () => {
@@ -292,4 +296,77 @@ describe('public reveal comparison decisions', () => {
       expect(d.field('0').hand).toHaveLength(1);
     },
   );
+});
+
+it.each([1, 5])('uses the selected %i energy for conditional BP values', async (energy) => {
+  const d = compareAction({
+    type: 'modifyBP',
+    target: 'all',
+    duration: 'turn',
+    amount: -1000,
+    restrictions: { zones: ['frontLine'], targetField: 'self' },
+    conditionalValue: [{ conditions: [atLeast], value: 1000 }],
+  });
+  d.addCard(createTestCard({ power: 3000 }), { id: 'ally', zone: 'frontLine' });
+  await d.playCard('source', 'frontLine');
+  expect(d.stage).toBe('chooseScalar');
+  await d.submitScalarChoice(energy, '0');
+  expect(d.getPower('ally')).toBe(energy === 5 ? 4000 : 2000);
+});
+
+it('uses the chosen energy for a restriction alongside a later matching restriction', async () => {
+  const d = compareAction({
+    type: 'sideline',
+    target: 'choice',
+    count: 1,
+    restrictions: { zones: ['frontLine'], targetField: 'opponent', bpMax: 2000 },
+    conditionalRestrictions: [
+      { conditions: [atLeast], restrictions: { bpMax: 3000, targetField: 'self' } },
+      {
+        conditions: [{ type: 'handCount', operator: '>=', value: 0 }],
+        restrictions: { targetField: 'opponent' },
+      },
+    ],
+  });
+  d.addCard(createTestCard({ power: 3000 }), { id: 'target', player: '1', zone: 'frontLine' });
+  await d.playCard('source', 'frontLine');
+  expect(d.stage).toBe('chooseScalar');
+  await d.submitScalarChoice(5, '0');
+  expect(d.stage).toBe('pickAbilityTarget');
+  await d.pickTargets(['target']);
+  expect(d.isInZone('target', 'sidelined', '1')).toBe(true);
+});
+
+it('asks the earlier reveal owner first across guards in a count override', async () => {
+  const d = setup([
+    reveal,
+    bottom,
+    ...['theirs', 'later'].flatMap((lookId) => [
+      { ...reveal, lookId, deckOwner: 'opponent' },
+      { ...bottom, lookId },
+    ]),
+    { ...reveal, lookId: 'last' },
+    { ...bottom, lookId: 'last' },
+    {
+      type: 'draw',
+      count: 1,
+      conditionalCount: [
+        {
+          count: 2,
+          conditions: [{ ...atLeast, lookId: 'later', otherLookId: 'last' }, atLeast],
+        },
+      ],
+    },
+  ]);
+  seed(d, 'draw-second');
+  seed(d, 'draw-first');
+  seed(d, 'own-fixed', 3);
+  seed(d, 'own-choice', 1, '0', 5);
+  seed(d, 'their-choice', 1, '1', 5);
+  seed(d, 'their-fixed', 3, '1');
+  await d.playCard('source', 'frontLine');
+  expect(d.stage).toBe('chooseScalar');
+  await d.submitScalarChoice(1, '0');
+  expect(d.stage).toBe('main');
+  expect(d.field('0').hand.map((card) => card.gameCardId)).toEqual(['draw-first']);
 });
