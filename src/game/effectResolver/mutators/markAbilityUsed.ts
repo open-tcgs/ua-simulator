@@ -1,5 +1,6 @@
 import { getSelfAttackWinGrantInstanceId } from '../../../types/card/abilityIdentity';
 import { getPrintedAbilities } from '../../selectors/cardDefinitionResolver';
+import { getReplayableOnPlayed } from '../queries/replayableOnPlayed';
 import { CardAbility, CardInstance, GameState } from '@core-types';
 
 /**
@@ -21,14 +22,11 @@ export function markAbilityUsed(G: GameState, ability: CardAbility, playerId: st
  * under a Raid or promoted back onto the field via de-Raid). Does NOT clear
  * player-wide 'namedOPT' records in `usedNamedAbilities`.
  */
-export function clearCardUsedAbilities(
-  G: GameState,
-  card: CardInstance,
-): void {
+export function clearCardUsedAbilities(G: GameState, card: CardInstance): void {
   const used = G.turnHistory?.usedAbilities;
   if (!used?.length) return;
   const abilityIds = getPrintedUsageIds(card);
-  for (const ability of card.tempAbilities ?? []) abilityIds.add(ability.id);
+  for (const ability of card.tempAbilities ?? []) addUsageIds(abilityIds, ability);
   if (abilityIds.size === 0) return;
   G.turnHistory.usedAbilities = used.filter((id) => !abilityIds.has(id));
 }
@@ -36,7 +34,7 @@ export function clearCardUsedAbilities(
 function getPrintedUsageIds(card: CardInstance): Set<string> {
   const abilityIds = new Set<string>();
   for (const ability of getPrintedAbilities(card)) {
-    abilityIds.add(ability.id);
+    addUsageIds(abilityIds, ability);
     for (const action of ability.actions ?? []) {
       if (
         action.type === 'gainAbility' &&
@@ -49,4 +47,9 @@ function getPrintedUsageIds(card: CardInstance): Set<string> {
     }
   }
   return abilityIds;
+}
+
+function addUsageIds(abilityIds: Set<string>, ability: CardAbility): void {
+  abilityIds.add(ability.id);
+  for (const replayed of getReplayableOnPlayed(ability)) abilityIds.add(replayed.id);
 }

@@ -210,6 +210,60 @@ describe('eligibility of a Raid observer covered by placement', () => {
     expect(driver.resolution?.ability).toMatchObject({ id: 'observer-when-played', description });
   });
 
+  it.each([false, true])(
+    'resets a covered observer when de-Raid promotes it (legacy: %s)',
+    async (legacy) => {
+      const ability = legacy
+        ? CardAbilitySchema.parse({
+            ...observerAbility,
+            id: 'observer-raid-activation',
+            description: 'Raid: Switch to active. When Played: Draw a card.',
+            actions: [
+              { type: 'switchState', target: 'self', state: 'active' },
+              ...observerAbility.actions,
+            ],
+          })
+        : observerAbility;
+      const usageId = legacy ? 'observer-when-played' : observerAbility.id;
+      const { driver, observer, ordinary, raid } = setup(ability);
+      const source = driver.addCard(
+        createTestCard({
+          abilities: [
+            {
+              id: 'return-raid-top',
+              timing: 'activateMain',
+              actions: [
+                {
+                  type: 'deRaid',
+                  target: 'choice',
+                  destinationZone: 'hand',
+                  restrictions: { zones: ['frontLine'], targetField: 'self', isRaided: true },
+                },
+              ],
+            },
+          ],
+        }),
+        { zone: 'energyLine' },
+      );
+
+      expect((await driver.raidCard(raid, observer, 'frontLine')).applied).toBe(true);
+      expect(driver.field('0').deck).toHaveLength(1);
+      expect(driver.G.turnHistory.usedAbilities).toContain(usageId);
+
+      expect((await driver.activateMainAbility(source, 'return-raid-top')).applied).toBe(true);
+      expect((await driver.pickTargets([raid])).applied).toBe(true);
+      expect(driver.isInZone(observer, 'frontLine', '0')).toBe(true);
+      expect(driver.isInZone(raid, 'hand', '0')).toBe(true);
+      const usageAfterPromotion = [...driver.G.turnHistory.usedAbilities];
+
+      expect((await driver.playCard(ordinary, 'frontLine')).applied).toBe(true);
+      expect({ usageAfterPromotion, remainingDraws: driver.field('0').deck.length }).toEqual({
+        usageAfterPromotion: expect.not.arrayContaining([usageId]),
+        remainingDraws: 0,
+      });
+    },
+  );
+
   it('keeps a field-line-suppressed observer out of the Raid trigger group', async () => {
     const { driver, observer, raid } = setup();
     const suppressor = driver.addCard(createTestCard(), { zone: 'frontLine', player: '1' });

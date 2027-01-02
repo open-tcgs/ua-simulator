@@ -1021,8 +1021,8 @@ completed stack. Capture suppression and per-card turn usage
 before placement so losing the field position or clearing the covered card's
 usage cannot make an ineligible observer trigger. A saved combined Raid ability
 uses its extracted [When Played] ability ID for observer capture, ordering, and
-once-per-turn eligibility. Bandai Q2260 (Viral,
-TTG-1-004) is an example.
+once-per-turn eligibility. A Raid lifecycle reset clears both IDs for that card.
+Named turn limits remain in force. Bandai Q2260 (Viral, TTG-1-004) is an example.
 
 If a declared blocker leaves the Front Line before battle, the attack reaches
 `onAttackEnd` without Life damage or a battle result. Effects conditioned on
