@@ -1,3 +1,5 @@
+import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
+import { getRuleCardNames } from '../../utils/card-utils';
 import { getPlayerField } from '../queries/getPlayerField';
 import { getOpponentField } from '../queries/getOpponentField';
 import { matchesRestrictions } from '../queries/matchesRestrictions';
@@ -32,7 +34,10 @@ export const removalCountHandler: ConditionHandler<ConditionBranch<'removalCount
     condition.distinctBy === 'name'
       ? new Set(
           cards.flatMap((card) => [
-            getEffectiveCardName(G, card, playerId),
+            ...getRuleCardNames(
+              resolveCardDefinition(card),
+              getEffectiveCardName(G, card, playerId),
+            ),
             ...getActiveConditionalAliasNames(G, card, playerId),
           ]),
         ).size

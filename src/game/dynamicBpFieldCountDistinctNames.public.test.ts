@@ -92,10 +92,12 @@ describe('dynamicBpMax fieldCount distinct card names (GNT/1-086)', () => {
     expect(await canSideline({ ...aggregate, distinctNames: true }, ['Sakata Gintoki', 'Shimura Shinpachi', 'Sadaharu'], 3000)).toBe(true);
   });
 
-  it('records the current fieldCount behavior without distinctNames', async () => {
+  it('keeps counting cards, not distinct names, when distinctNames is omitted', async () => {
     const legacyDouble = await canSideline(legacy, ['Sakata Gintoki', 'Sakata Gintoki', 'Shimura Shinpachi'], 2500);
     const aggregateDouble = await canSideline(aggregate, ['Sakata Gintoki', 'Sakata Gintoki', 'Shimura Shinpachi'], 2500);
     console.log('BASELINE legacy double-counts:', legacyDouble, 'aggregate double-counts:', aggregateDouble);
-    expect(typeof legacyDouble).toBe('boolean');
+    // Without distinctNames, three matching cards count as three: the 2500 BP target stays legal.
+    expect(legacyDouble).toBe(true);
+    expect(aggregateDouble).toBe(true);
   });
 });

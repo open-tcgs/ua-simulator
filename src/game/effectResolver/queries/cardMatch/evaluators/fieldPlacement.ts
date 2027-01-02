@@ -88,12 +88,13 @@ export function checkNotNamedOnField(
   const field = getPlayerField(context.G, context.playerId);
   const matchesFieldName = [...field.frontLine, ...field.energyLine].some((fieldCard) => {
     const effectiveName = getEffectiveCardName(context.G!, fieldCard, context.playerId);
+    const fieldAliases = getActiveConditionalAliasNames(context.G!, fieldCard, context.playerId);
     const names = resolveCardDefinition(fieldCard).treatedAsNames
-      ? [...getRuleCardNames(resolveCardDefinition(fieldCard), effectiveName)]
+      ? [...getRuleCardNames(resolveCardDefinition(fieldCard), effectiveName), ...fieldAliases]
       : [
           effectiveName,
           ...(resolveCardDefinition(fieldCard).aliases ?? []),
-          ...getActiveConditionalAliasNames(context.G!, fieldCard, context.playerId),
+          ...fieldAliases,
         ];
     return matchesName(resolveCardDefinition(card), names, {
       effectiveName: getEffectiveCardName(context.G!, card, context.cardOwnerId),

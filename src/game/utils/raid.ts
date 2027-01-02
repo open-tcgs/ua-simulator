@@ -14,7 +14,10 @@ import { evaluateConditions } from '../effectResolver/conditions/evaluateConditi
 import { isAbilitySuppressed } from '../effectResolver/queries/isAbilitySuppressed';
 import { getAllAbilities } from '../selectors/cardRuntime';
 import { matchesAffinity, matchesName } from './card-utils';
-import { getActiveConditionalAliasNames } from '../effectResolver/queries/getEffectiveCardName';
+import {
+  getActiveConditionalAliasNames,
+  getEffectiveCardName,
+} from '../effectResolver/queries/getEffectiveCardName';
 import { checkCardMatch } from '../effectResolver/queries/cardMatch/pipeline';
 import { RaidKeywordSchema } from '../../types/card/schema';
 import {
@@ -232,7 +235,9 @@ function liveAdditionalNames(card: RaidSource, context?: RaidNameContext) {
 }
 
 function raidSourceName(source: RaidSource, context?: RaidNameContext) {
-  return 'gameCardId' in source ? context?.effectiveName?.(source) : source.name;
+  if (!('gameCardId' in source)) return source.name;
+  if (context?.effectiveName) return context.effectiveName(source);
+  return context?.G ? getEffectiveCardName(context.G, source, context.playerId) : undefined;
 }
 
 function matchesRaidSource(
@@ -270,7 +275,11 @@ function matchesRemainingRaidSourceRestrictions(
   delete rest.hasRaid;
   if (!Object.values(rest).some((value) => value !== undefined)) return true;
   if (!source) return false;
-  const candidate = ('gameCardId' in source ? source : { ...source, gameCardId: '' }) as Card;
+  // Descriptors may omit `name`; give them one so definition resolution treats
+  // them as printed data instead of looking up a registry definition.
+  const candidate = (
+    'gameCardId' in source ? source : { ...source, gameCardId: '', name: source.name ?? '' }
+  ) as Card;
   return checkCardMatch(candidate, rest as CardRestrictions, {
     G: context?.G,
     playerId: context?.playerId,

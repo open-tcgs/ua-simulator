@@ -1,13 +1,14 @@
 import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
 import type { CardInstance, CardRestrictions, GameState } from '@core-types';
 import { matchesName } from '@engine/utils';
+import { getActiveConditionalAliasNames, getEffectiveCardName } from './getEffectiveCardName';
 
 export function matchesRaidEventRestrictions(
   card: CardInstance,
   restrictions: CardRestrictions,
   G?: GameState,
 ): boolean {
-  if (!matchesBaseName(card, restrictions.raidBaseName)) return false;
+  if (!matchesBaseName(card, restrictions.raidBaseName, G)) return false;
   if (!restrictions.fromTriggeringDeparture) return true;
   return matchesDeparture(card, restrictions.fromTriggeringDeparture, G);
 }
@@ -35,11 +36,15 @@ function getFieldDepartureContext(G?: GameState) {
   return context?.triggeringCardId && isFieldDeparture(context.previousZone) ? context : undefined;
 }
 
-function matchesBaseName(card: CardInstance, name?: string): boolean {
+function matchesBaseName(card: CardInstance, name?: string, G?: GameState): boolean {
   if (!name) return true;
   if (!card.isRaided) return false;
   const base = card.cardsUnder?.find((under) => under.gameCardId === card.raidedCard);
-  return !!base && matchesName(resolveCardDefinition(base), name);
+  if (!base) return false;
+  return matchesName(resolveCardDefinition(base), name, {
+    effectiveName: G ? getEffectiveCardName(G, base) : undefined,
+    additionalNames: G ? getActiveConditionalAliasNames(G, base) : undefined,
+  });
 }
 
 function containsDepartedCard(cards: CardInstance[], cardId: string): boolean {

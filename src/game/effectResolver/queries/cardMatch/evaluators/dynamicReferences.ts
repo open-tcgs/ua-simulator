@@ -10,6 +10,7 @@ import { resolveDynamicBp } from '../../resolveDynamicBp';
 import { resolveLastChosenTargetIds, sameTargets } from '../../resolveLastChosenTargetIds';
 import { logMatchFail } from '../matchLogger';
 import {
+  getActiveCardNameReplacement,
   getActiveConditionalAliasNames,
   getEffectiveCardName,
 } from '../../getEffectiveCardName';
@@ -214,6 +215,29 @@ export function getLatestChosenReferenceCardId(G?: GameState): string | undefine
 
 export { sameTargets };
 
+/**
+ * Names a card counts as when a conditional alias is involved. An active live
+ * name replacement is the card's only name, even when it equals the printed
+ * name. Otherwise the names are the rule names plus static aliases and the
+ * active conditional aliases.
+ */
+function comparableNames(
+  G: GameState,
+  card: CardInstance,
+  effectiveName: string,
+  aliases: readonly string[],
+): string[] {
+  const replacement = getActiveCardNameReplacement(G, card);
+  if (replacement !== undefined) return [replacement];
+  const definition = resolveCardDefinition(card);
+  return [
+    effectiveName,
+    ...getRuleCardNames(definition, effectiveName),
+    ...(definition.aliases ?? []),
+    ...aliases,
+  ];
+}
+
 function chosenCardNameMatches(
   card: CardInstance,
   referenceCard: CardInstance,
@@ -229,18 +253,10 @@ function chosenCardNameMatches(
     const cardAliases = getActiveConditionalAliasNames(context.G, card, context.cardOwnerId);
     const referenceAliases = getActiveConditionalAliasNames(context.G, referenceCard);
     if (!cardAliases.length && !referenceAliases.length) return cardName === referenceName;
-    const referenceNames = new Set([
-      referenceName,
-      ...getRuleCardNames(resolveCardDefinition(referenceCard), referenceName),
-      ...(resolveCardDefinition(referenceCard).aliases ?? []),
-      ...referenceAliases,
-    ]);
-    return [
-      cardName,
-      ...getRuleCardNames(resolveCardDefinition(card), cardName),
-      ...(resolveCardDefinition(card).aliases ?? []),
-      ...cardAliases,
-    ].some((name) => referenceNames.has(name));
+    const referenceNames = new Set(comparableNames(context.G, referenceCard, referenceName, referenceAliases));
+    return comparableNames(context.G, card, cardName, cardAliases).some((name) =>
+      referenceNames.has(name),
+    );
   }
 
 export function chosenCardPropertyMatches(

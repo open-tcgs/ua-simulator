@@ -1,10 +1,10 @@
 import type { CardInstance, CardRestrictions, GameState } from '@core-types';
+import type { NamePattern as SharedNamePattern } from '../../../types/rules/restrictions/shared';
 import { resolveCardDefinition } from '../../selectors/cardDefinitionResolver';
-import { getRuleCardNames, matchesName } from '../../utils/card-utils';
+import { getRuleCardNames } from '../../utils/card-utils';
 import {
   getActiveCardNameReplacement,
   getActiveConditionalAliasNames,
-  getEffectiveCardName,
 } from './getEffectiveCardName';
 
 type NamePattern = NonNullable<CardRestrictions['name']>;
@@ -16,9 +16,16 @@ function patternsOf(name: CardRestrictions['name']): NamePattern[] {
 
 function literalNames(restrictions: CardRestrictions | undefined): string[] | undefined {
   if (!restrictions) return undefined;
-  const patterns = patternsOf(restrictions.name);
-  if (!patterns.length || patterns.some((pattern) => typeof pattern !== 'string')) return undefined;
-  return [...new Set(patterns as string[])];
+  const patterns = patternsOf(restrictions.name).flat();
+  const literals = patterns.map(literalValue);
+  if (!literals.length || literals.some((value) => value === undefined)) return undefined;
+  return [...new Set(literals as string[])];
+}
+
+/** A string and an exact-name object name the same literal; regex patterns are not literal. */
+function literalValue(pattern: SharedNamePattern): string | undefined {
+  if (typeof pattern === 'string') return pattern;
+  return pattern.type === 'exact' ? pattern.value : undefined;
 }
 
 function cardNames(G: GameState, card: CardInstance, playerId: string): string[] {
@@ -51,14 +58,8 @@ export function countDistinctCardNames(
 ): number {
   const listed = literalNames(restrictions);
   if (listed) {
-    return listed.filter((listedName) =>
-      cards.some((card) =>
-        matchesName(resolveCardDefinition(card), listedName, {
-          effectiveName: getEffectiveCardName(G, card, playerId),
-          additionalNames: getActiveConditionalAliasNames(G, card, playerId),
-        }),
-      ),
-    ).length;
+    const namesByCard = cards.map((card) => new Set(cardNames(G, card, playerId)));
+    return listed.filter((listedName) => namesByCard.some((names) => names.has(listedName))).length;
   }
   return new Set(cards.flatMap((card) => cardNames(G, card, playerId))).size;
 }

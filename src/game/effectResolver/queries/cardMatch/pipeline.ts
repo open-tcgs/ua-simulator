@@ -39,6 +39,21 @@ import { CardMatchContext } from './types';
 import { isExcludedSavedResultCard } from '../../../actions/saveActionResult';
 import { getActiveConditionalAliasNames, getEffectiveCardName } from '../getEffectiveCardName';
 
+/** Adds live conditional aliases unless the names come from a recorded snapshot. */
+function withConditionalAliasNames(
+  card: CardInstance,
+  context: CardMatchContext,
+): CardMatchContext {
+  if (context.recordedNames || context.additionalNames || !context.G) return context;
+  const guarded = !!card.gameCardId && !!context.effectiveNameGuard?.has(card.gameCardId);
+  return {
+    ...context,
+    additionalNames: guarded
+      ? []
+      : getActiveConditionalAliasNames(context.G, card, context.cardOwnerId),
+  };
+}
+
 export function checkCardMatch(
   card: CardInstance,
   restrictions: CardRestrictions | undefined,
@@ -60,17 +75,7 @@ export function checkCardMatch(
           effectiveNameGuard: context.effectiveNameGuard,
         };
 
-  const namedContext =
-    resolvedContext.recordedNames || resolvedContext.additionalNames || !resolvedContext.G
-      ? resolvedContext
-      : {
-          ...resolvedContext,
-          additionalNames: getActiveConditionalAliasNames(
-            resolvedContext.G,
-            card,
-            resolvedContext.cardOwnerId,
-          ),
-        };
+  const namedContext = withConditionalAliasNames(card, resolvedContext);
 
   if (isExcludedSavedResultCard(context.G, restrictions.excludeSavedResultKey, card.gameCardId)) {
     return false;
