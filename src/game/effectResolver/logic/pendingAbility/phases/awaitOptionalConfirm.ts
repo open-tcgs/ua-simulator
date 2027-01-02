@@ -16,6 +16,7 @@ import {
 import { conditionsMet } from '../../../queries/conditions';
 import { advanceOptionalFallback } from '../optionalFallback';
 import { defersExplicitTriggerUse } from '../explicitTriggerUse';
+import { optionalRaidAttachmentUse } from '../optionalRaidAttachmentUse';
 
 import { recordActivateMainHistoryIfRequired } from './checkPreamble';
 import { recordAcceptedTrigger } from '../../triggerAbility/lifeTriggerActivationHistory';
@@ -247,7 +248,7 @@ function validateAcceptedLifeRaid(
 
 function recordOptionalAcceptance(G: GameState, pending: PendingAbility, playerId: string): void {
   recordAcceptedTrigger(G, pending, playerId);
-  if (defersExplicitTriggerUse(pending)) {
+  if (defersExplicitTriggerUse(pending) || optionalRaidAttachmentUse(pending) === 'accept') {
     markAbilityUsed(G, pending.ability, playerId);
   }
 }

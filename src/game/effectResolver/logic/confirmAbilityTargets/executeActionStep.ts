@@ -33,6 +33,7 @@ import { recordActivateMainHistoryIfRequired } from '../pendingAbility/phases/ch
 import { areUnderMoveTargetsValid, isUnderMoveChoice } from '../../queries/resolveUnderMoveTargets';
 import { canConfirmSimultaneousLineMove } from '../../../movement/lineMovementBatch';
 import { isOptionalAttackTargetForLineMove } from '../../queries/optionalAttackTargetForLineMove';
+import { optionalRaidAttachmentUse } from '../pendingAbility/optionalRaidAttachmentUse';
 import { filterSavedLineMoveChoices } from '../../queries/lineMove';
 import { clearResolvedFieldEffects } from '../../resolvedFieldEffects';
 import { isDamageLifeSelectionValid } from '../../queries/damageLifeSelection';
@@ -196,6 +197,12 @@ function commitTargetedActivation(
   actionIndex: number,
   hasTargets: boolean,
 ): void {
+  if (optionalRaidAttachmentUse(pending) === 'target') {
+    if (hasTargets && canCommitRaidAttachment(G, pending, actionIndex)) {
+      markAbilityUsed(G, pending.ability, pending.playerId);
+    }
+    return;
+  }
   if (actionIndex !== 0 || (pending.ability.namedTurnLimit && !hasTargets)) return;
   if (isCancellableEnergySelection(pending)) {
     markAbilityUsed(G, pending.ability, pending.playerId);
@@ -205,6 +212,20 @@ function commitTargetedActivation(
   }
 }
 
+function canCommitRaidAttachment(
+  G: GameState,
+  pending: GameState['pendingAbilities'][number],
+  actionIndex: number,
+): boolean {
+  const action = pending.ability.actions[actionIndex];
+  const key = pending.ability.namedOPT;
+  return (
+    !!key &&
+    action.type === 'placeUnder' &&
+    action.destinationTarget === 'triggeringCard' &&
+    !G.turnHistory.usedNamedAbilities.includes(`${pending.playerId}:${key}`)
+  );
+}
 function commitsOnConfirmedTarget(
   pending: GameState['pendingAbilities'][number],
   hasTargets: boolean,

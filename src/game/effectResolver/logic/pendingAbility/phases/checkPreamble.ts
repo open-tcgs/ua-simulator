@@ -10,6 +10,7 @@ import { defersOptionalTargetLimit } from '../../../queries/optionalTargetLimit'
 import { isCancellableAttackSwap } from '../../../queries/swap';
 import { commitActivationWaiver } from '../../../queries/activationWaiver';
 import { defersExplicitTriggerUse } from '../explicitTriggerUse';
+import { optionalRaidAttachmentUse } from '../optionalRaidAttachmentUse';
 
 export function recordActivateMainHistoryIfRequired(
   G: GameState,
@@ -159,6 +160,7 @@ function resolveDeferredLifeTriggerPreValidation(
 function defersPreambleCommit(pending: PendingAbility): boolean {
   return (
     defersExplicitTriggerUse(pending) ||
+    optionalRaidAttachmentUse(pending) !== undefined ||
     isCancellableEnergySelection(pending) ||
     isCancellableAttackSwap(pending) ||
     defersOptionalTargetLimit(pending) ||

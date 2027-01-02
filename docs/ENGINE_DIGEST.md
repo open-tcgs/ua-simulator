@@ -4016,6 +4016,11 @@ A mandatory Activate Main menu becomes unavailable when every choice has reached
   either branch commits it. A separate entry starts fresh. Use
   `confirmOptionalBeforeActions: true` to offer confirmation before an
   interactive action on an optional on-play ability.
+- A cost-free optional named `onPlayed` observer of a completed Raid whose
+  first action uses `placeUnder` with `destinationTarget: "triggeringCard"`
+  commits its turn limit when the player accepts automatic self-placement or
+  confirms a card in an attachment branch. Skipping preserves the limit for a
+  later Raid. The other triggers in the same window keep their chosen order.
 - To observe a Draw Trigger entering your sideline from Life, use `onSidelined`,
   `isNotSource`, `zoneCheck` with `checkProperty: "previousZone"` and
   `value: "life"`, and `triggeringCardMatch` with `targetField: "self"` and
