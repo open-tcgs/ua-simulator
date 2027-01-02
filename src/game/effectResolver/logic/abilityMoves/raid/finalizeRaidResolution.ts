@@ -7,6 +7,7 @@ import { commitTriggers } from '../../commitTriggers';
 import { checkAbilityPreamble } from '../../checkAbilityPreamble';
 import { collectTriggerCandidates } from '../../triggerAbility/collectTriggerCandidates';
 import { shouldTriggerAbility } from '../../../queries/shouldTriggerAbility';
+import { getReplayableOnPlayed } from '../../../queries/replayableOnPlayed';
 import type { TriggerContext } from '../../../types';
 
 /** Preserve the field source hidden by placement for this on-play event only. */
@@ -44,9 +45,10 @@ export function shouldBatchRaidTriggers(
   if (hasRaidedOnAbility) return true;
   // Preserve the normal Raid sequence unless another card can observe the play.
   return collectTriggerCandidates(G, 'onPlayed', context, extraCards).some(
-    ({ card, pId, capturedRaidObserver }) =>
-      card.gameCardId !== context.completedRaidCardId &&
-      getAllAbilities(card, capturedRaidObserver ? undefined : G).some(
+    ({ card, pId, capturedRaidObserver }) => {
+      if (card.gameCardId === context.completedRaidCardId) return false;
+      const abilities = getAllAbilities(card, capturedRaidObserver ? undefined : G);
+      return (capturedRaidObserver ? abilities.flatMap(getReplayableOnPlayed) : abilities).some(
         (ability) =>
           ability.timing === 'onPlayed' &&
           shouldTriggerAbility(
@@ -59,7 +61,8 @@ export function shouldBatchRaidTriggers(
           checkAbilityPreamble(G, ability, card.gameCardId, pId, true, context, undefined, {
             isTriggerCollection: true,
           }) === true,
-      ),
+      );
+    },
   );
 }
 

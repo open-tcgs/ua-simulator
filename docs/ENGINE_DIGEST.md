@@ -1019,7 +1019,9 @@ the new character Raids onto the original base (Bandai Q2393), so it also
 cannot observe that Raid. A current `raidBase` zone check still reads the
 completed stack. Capture suppression and per-card turn usage
 before placement so losing the field position or clearing the covered card's
-usage cannot make an ineligible observer trigger. Bandai Q2260 (Viral,
+usage cannot make an ineligible observer trigger. A saved combined Raid ability
+uses its extracted [When Played] ability ID for observer capture, ordering, and
+once-per-turn eligibility. Bandai Q2260 (Viral,
 TTG-1-004) is an example.
 
 If a declared blocker leaves the Front Line before battle, the attack reaches

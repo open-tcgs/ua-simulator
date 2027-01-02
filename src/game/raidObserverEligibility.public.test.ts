@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { CardAbility } from '@core-types';
+import { CardAbilitySchema, type CardAbility } from '@core-types';
 import { createTestCard, GameTestDriver } from './test';
 import { canActivateAbility } from './effectResolver/queries/canActivateAbility';
+import { captureRaidDispatchState } from './effectResolver/queries/getRaidTriggerBase';
 
 const observerAbility: CardAbility = {
   id: 'covered-observer-draw',
@@ -160,6 +161,35 @@ describe('eligibility of a Raid observer covered by placement', () => {
       }),
     ).toBe(false);
   });
+
+  it.each([false, true])(
+    'preserves legacy combined observer eligibility when covered (used: %s)',
+    async (used) => {
+      const ability = CardAbilitySchema.parse({
+        ...observerAbility,
+        id: 'observer-raid-activation',
+        description: 'Raid: Switch to active. When Played: Draw a card.',
+        actions: [
+          { type: 'switchState', target: 'self', state: 'active' },
+          ...observerAbility.actions,
+        ],
+      });
+      const { driver, observer, ordinary, raid } = setup(ability);
+      if (used) {
+        await driver.playCard(ordinary, 'frontLine');
+        expect(driver.field('0').deck).toHaveLength(1);
+        expect(driver.G.turnHistory.usedAbilities).toContain('observer-when-played');
+      }
+      expect(
+        captureRaidDispatchState(driver.G, driver.findCard(observer)!).observerAbilityIds,
+      ).toEqual(used ? [] : ['observer-when-played']);
+
+      await driver.raidCard(raid, observer, 'frontLine');
+
+      expect(driver.findCard(raid)?.raidedCard).toBe(observer);
+      expect(driver.field('0').deck).toHaveLength(1);
+    },
+  );
 
   it('keeps a field-line-suppressed observer out of the Raid trigger group', async () => {
     const { driver, observer, raid } = setup();

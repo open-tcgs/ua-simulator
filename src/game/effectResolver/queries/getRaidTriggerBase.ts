@@ -2,6 +2,7 @@ import type { CardInstance, GameState } from '@core-types';
 import { projectResolvedCardSuppression } from '../../attributes/projectLegacyResolvedAttributes';
 import { getAllAbilities, getGrantedAbilities } from '../../selectors/cardRuntime';
 import { isAbilitySuppressed } from './isAbilitySuppressed';
+import { getReplayableOnPlayed } from './replayableOnPlayed';
 
 export interface RaidTriggerState {
   previousTarget: CardInstance;
@@ -23,13 +24,16 @@ export function captureRaidDispatchState(G: GameState, target: CardInstance): Ra
 
 function getEligibleObserverIds(G: GameState, target: CardInstance): string[] {
   // Raid placement clears per-card usage and moves the target outside line-based suppression.
+  const usedAbilities = G.turnHistory.usedAbilities;
   return getAllAbilities(target, G)
     .filter(
       (ability) =>
         ability.timing === 'onPlayed' &&
         !isAbilitySuppressed(target, ability, G) &&
-        !(ability.oncePerTurn && G.turnHistory.usedAbilities.includes(ability.id)),
+        !(ability.oncePerTurn && usedAbilities.includes(ability.id)),
     )
+    .flatMap(getReplayableOnPlayed)
+    .filter((ability) => !ability.oncePerTurn || !usedAbilities.includes(ability.id))
     .map(({ id }) => id);
 }
 
