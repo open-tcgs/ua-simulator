@@ -11,6 +11,7 @@ import { getFrontLineLimit } from '../queries/getFrontLineLimit';
 import { getRecordedPlay } from '../mutators/playedCardHistory';
 
 type ZoneCheckCondition = ConditionBranch<'zoneCheck'>;
+const FIELD_LINE_CHECKS = new Set(['field', 'frontLine', 'energyLine']);
 
 function getConditionFields(
   G: GameState,
@@ -137,6 +138,18 @@ function matchesPreviousZone(zone: string, players: string[], context?: TriggerC
   );
 }
 
+function checkRaidObserverLine(
+  zone: string,
+  sourceCardId: string,
+  players: string[],
+  context?: TriggerContext,
+): boolean | undefined {
+  if (!context || !FIELD_LINE_CHECKS.has(zone)) return undefined;
+  const origin = context.raidObserverOrigin;
+  if (origin?.cardId !== sourceCardId) return undefined;
+  return players.includes(context.playerId) && previousZoneMatches(zone, origin.zone);
+}
+
 function checkSourceZone(
   G: GameState,
   condition: ZoneCheckCondition,
@@ -159,14 +172,8 @@ function checkSourceZone(
   if (condition.checkProperty === 'previousZone') {
     return compareZoneMatch(matchesPrevious, condition.operator);
   }
-  const raidOrigin = context?.raidObserverOrigin;
-  if (context && raidOrigin?.cardId === sourceCardId) {
-    return compareZoneMatch(
-      expectedPrevPlayerIds.includes(context.playerId) &&
-        previousZoneMatches(zone, raidOrigin.zone),
-      condition.operator,
-    );
-  }
+  const raidLineMatch = checkRaidObserverLine(zone, sourceCardId, expectedPrevPlayerIds, context);
+  if (raidLineMatch !== undefined) return compareZoneMatch(raidLineMatch, condition.operator);
   const matchesCurrent = sourceMatchesCurrentZone(source, zone, targetFields, sourceCardId);
   return compareZoneMatch(matchesCurrent || matchesPrevious, condition.operator);
 }

@@ -1014,7 +1014,10 @@ When a Raid covers an unraided character that was on a field line, its
 covered character's line at placement, before the Raid top can move. The
 triggering card remains the new Raid top, and eligible observers order together
 with its printed [When Played] abilities. Cards already under a stepped Raid
-target are not field observers. Capture suppression and per-card turn usage
+target are not field observers. The outgoing top is tucked face down before
+the new character Raids onto the original base (Bandai Q2393), so it also
+cannot observe that Raid. A current `raidBase` zone check still reads the
+completed stack. Capture suppression and per-card turn usage
 before placement so losing the field position or clearing the covered card's
 usage cannot make an ineligible observer trigger. Bandai Q2260 (Viral,
 TTG-1-004) is an example.

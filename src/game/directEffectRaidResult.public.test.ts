@@ -78,6 +78,7 @@ describe('direct effect Raid results', () => {
 
     await driver.pickTargets([raid]);
     await driver.raidTarget(base);
+    expect(driver.isInZone('observer-draw', 'deck', '0')).toBe(true);
     await driver.pickTargets([decoy]);
     expect(driver.isInZone('observer-draw', 'hand', '0')).toBe(true);
     expect(driver.findCard(raid)?.raidedCard).toBe(base);

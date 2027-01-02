@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CardAbility } from '@core-types';
 import { createTestCard, GameTestDriver } from './test';
+import { canActivateAbility } from './effectResolver/queries/canActivateAbility';
 
 const observerAbility: CardAbility = {
   id: 'covered-observer-draw',
@@ -10,13 +11,13 @@ const observerAbility: CardAbility = {
   actions: [{ type: 'draw', count: 1 }],
 };
 
-function setup() {
+function setup(ability = observerAbility) {
   const driver = new GameTestDriver();
   driver.setTurn('0').setLife('0', 5).setLife('1', 5).updateAvailableAp('0', 3);
   driver.field('0').hand = [];
   driver.field('0').deck = [];
   const observer = driver.addCard(
-    createTestCard({ name: 'Observer', abilities: [structuredClone(observerAbility)] }),
+    createTestCard({ name: 'Observer', abilities: [structuredClone(ability)] }),
     { zone: 'frontLine', id: 'observer' },
   );
   const ordinary = driver.addCard(createTestCard(), { zone: 'hand', id: 'ordinary' });
@@ -30,6 +31,130 @@ function setup() {
 }
 
 describe('eligibility of a Raid observer covered by placement', () => {
+  it.each(['hand', 'queued'] as const)(
+    'tucks the outgoing top before the stepped Raid observes the field (%s)',
+    async (entry) => {
+      const driver = new GameTestDriver();
+      driver.setTurn('0').setLife('0', 5).setLife('1', 5).updateAvailableAp('0', 3);
+      driver.field('0').hand = [];
+      driver.field('0').deck = [];
+      const original = createTestCard({
+        gameCardId: 'original',
+        name: 'Original',
+        visibility: 'public',
+      });
+      const outgoing = driver.addCard(
+        createTestCard({
+          name: 'Outgoing Raid',
+          isRaided: true,
+          raidedCard: original.gameCardId,
+          cardsUnder: [original],
+          abilities: [
+            {
+              ...observerAbility,
+              conditions: [
+                ...observerAbility.conditions!,
+                {
+                  type: 'triggeringCardMatch',
+                  restrictions: { name: 'Incoming Raid', isRaided: true },
+                },
+              ],
+            },
+          ],
+        }),
+        { zone: 'frontLine', id: 'outgoing' },
+      );
+      const incoming = driver.addCard(
+        createTestCard({
+          name: 'Incoming Raid',
+          raidTargets: ['Original'],
+          steppedRaidTargets: ['Outgoing Raid'],
+          keywords: { raid: { name: 'raid', value: 1 } },
+        }),
+        { zone: entry === 'hand' ? 'hand' : 'sidelined', id: 'incoming' },
+      );
+      driver.addCard(createTestCard(), { zone: 'deck', id: 'observer-draw' });
+      if (entry === 'hand') {
+        await driver.raidCard(incoming, outgoing, 'frontLine');
+      } else {
+        const event = driver.addCard(
+          createTestCard({
+            type: 'event',
+            abilities: [
+              {
+                id: 'effect-stepped-raid',
+                timing: 'onPlayed',
+                actions: [
+                  {
+                    type: 'playCard',
+                    target: 'choice',
+                    zones: ['sidelined'],
+                    restrictions: { name: 'Incoming Raid' },
+                    minSelection: 1,
+                    maxSelection: 1,
+                    raid: true,
+                    raidOptions: { baseTarget: 'choice' },
+                  },
+                ],
+              },
+            ],
+          }),
+          { zone: 'hand' },
+        );
+        await driver.playCard(event, 'frontLine');
+        await driver.pickTargets([incoming]);
+        expect(driver.isInZone('observer-draw', 'deck', '0')).toBe(true);
+        await driver.raidTarget(outgoing);
+      }
+
+      const top = driver.findCard(incoming);
+      expect(top?.raidedCard).toBe(original.gameCardId);
+      expect(top?.cardsUnder).toContainEqual(
+        expect.objectContaining({
+          gameCardId: outgoing,
+          visibility: 'private',
+        }),
+      );
+      expect(driver.isInZone('observer-draw', 'deck', '0')).toBe(true);
+    },
+  );
+
+  it('uses the original trigger line and the current direct Raid base for different checks', async () => {
+    const ability: CardAbility = {
+      ...observerAbility,
+      triggerZones: ['frontLine'],
+      conditions: [{ type: 'isNotSource' }, { type: 'zoneCheck', value: 'raidBase' }],
+    };
+    const { driver, observer, raid } = setup(ability);
+    await driver.raidCard(raid, observer, 'frontLine');
+    expect(driver.findCard(raid)?.raidedCard).toBe(observer);
+    expect(driver.field('0').deck).toHaveLength(1);
+  });
+
+  it('uses the captured trigger line in the public activation query', async () => {
+    const ability: CardAbility = { ...observerAbility, triggerZones: ['frontLine'] };
+    const { driver, observer, raid } = setup({ ...ability, conditions: [{ type: 'isSource' }] });
+    await driver.raidCard(raid, observer, 'frontLine');
+
+    const context = {
+      playerId: '0',
+      triggeringCardId: raid,
+      completedRaidCardId: raid,
+      raidObserverOrigin: {
+        cardId: observer,
+        zone: 'frontLine' as const,
+        abilityIds: [ability.id],
+      },
+    };
+    expect(canActivateAbility(driver.G, ability, observer, '0', context)).toBe(true);
+    expect(
+      canActivateAbility(driver.G, ability, observer, '0', {
+        ...context,
+        raidObserverOrigin: { ...context.raidObserverOrigin, zone: 'energyLine' },
+      }),
+    ).toBe(false);
+  });
+
   it('keeps a field-line-suppressed observer out of the Raid trigger group', async () => {
     const { driver, observer, raid } = setup();
     const suppressor = driver.addCard(createTestCard(), { zone: 'frontLine', player: '1' });
