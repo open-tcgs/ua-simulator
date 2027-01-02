@@ -42,6 +42,28 @@ describe('conditional BP reference preflight', () => {
     },
   );
 
+  it.each([4000, 4001])(
+    'asks for energy only if the unfinished %i BP guard passes after preparation',
+    (minimumBp) => {
+      const { G, pending } = setup(
+        { type: 'revealedEnergyComparison', lookId: 'mine', otherLookId: 'theirs', operator: '>' },
+        false,
+        [1, 5],
+        false,
+        minimumBp,
+      );
+      const reference = G.activeResolution!.savedBpReferences!.hand;
+      const result = handleIteratingActions(G, pending, '0', 1);
+      expect(reference).toMatchObject({ resolvedBp: 4000, complete: true });
+      if (minimumBp === 4000) {
+        expect(result).toMatchObject({ status: 'WAITING_FOR_INPUT', stage: 'chooseScalar' });
+      } else {
+        expect(result).toBeUndefined();
+        expect(G.activeResolution).toBeUndefined();
+      }
+    },
+  );
+
   it('rechecks energy overrides after a mandatory BP modifier completes the reference', () => {
     const comparison = {
       type: 'revealedEnergyComparison',
@@ -75,9 +97,60 @@ describe('conditional BP reference preflight', () => {
     });
     expect(G.activeResolution?.scalarChoice?.options).toEqual([1, 5]);
   });
+
+  it.each([4000, 4001])(
+    'asks for energy only if the priority %i BP override fails after mandatory preparation',
+    (minimumBp) => {
+      const comparison = {
+        type: 'revealedEnergyComparison',
+        lookId: 'mine',
+        otherLookId: 'theirs',
+        operator: '>',
+      } as const;
+      const { G, pending } = setup(comparison, false, [1, 5], false);
+      const reference = G.activeResolution!.savedBpReferences!.hand;
+      pending.ability.actions = [
+        {
+          type: 'modifyBP',
+          target: 'self',
+          amount: -1000,
+          restrictions: { dynamicBpMax: { source: 'savedBpReference', resultKey: 'hand' } },
+          conditionalValue: [
+            { value: 1000, conditions: [comparison] },
+            {
+              value: 2000,
+              conditions: [{ type: 'bpMin', value: minimumBp, savedBpReferenceKey: 'hand' }],
+            },
+          ],
+        },
+      ];
+      const result = handleIteratingActions(G, pending, '0', 1);
+      expect(reference).toMatchObject({ resolvedBp: 4000, complete: true });
+      if (minimumBp === 4000) {
+        expect(result).toBeUndefined();
+        expect(G.activeResolution).toBeUndefined();
+        expect(G.fieldEffects).toContainEqual(
+          expect.objectContaining({ attribute: 'bp', targetCardId: 'source', amount: 2000 }),
+        );
+      } else {
+        expect(result).toMatchObject({
+          status: 'WAITING_FOR_INPUT',
+          stage: 'chooseScalar',
+          playerId: '0',
+        });
+        expect(G.activeResolution?.scalarChoice?.options).toEqual([1, 5]);
+      }
+    },
+  );
 });
 
-function setup(guard: CardCondition, complete: boolean, energies: number[], optional = true) {
+function setup(
+  guard: CardCondition,
+  complete: boolean,
+  energies: number[],
+  optional = true,
+  minimumBp = 4000,
+) {
   const source = createTestCard({ gameCardId: 'source' });
   const modifier = createTestCard({
     gameCardId: 'modifier',
@@ -101,7 +174,7 @@ function setup(guard: CardCondition, complete: boolean, energies: number[], opti
       {
         type: 'draw',
         count: 1,
-        conditions: [guard, { type: 'bpMin', value: 4000, savedBpReferenceKey: 'hand' }],
+        conditions: [guard, { type: 'bpMin', value: minimumBp, savedBpReferenceKey: 'hand' }],
       },
     ],
   };

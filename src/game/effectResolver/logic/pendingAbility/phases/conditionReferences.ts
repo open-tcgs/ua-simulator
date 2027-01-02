@@ -70,8 +70,18 @@ export function prepareConditionReferences(
   );
   const result = evaluateGuards(G, guards, pending.sourceCardId, playerId, pending.context);
   if (result === false) return;
-  if (result !== true) return prepareEnergyComparison(G, result);
-  return prepareBpReferenceConditions(G, action, playerId);
+  // Check known failures above before preparing BP. An unfinished BP guard
+  // can still rule out an otherwise pending energy comparison.
+  const bpDecision = prepareBpReferenceConditions(G, action, playerId);
+  if (bpDecision || result === true) return bpDecision;
+  const resolved = evaluateGuards(
+    G,
+    action.conditions,
+    pending.sourceCardId,
+    playerId,
+    pending.context,
+  );
+  if (typeof resolved !== 'boolean') return prepareEnergyComparison(G, resolved);
 }
 
 type Override = { conditions?: readonly CardCondition[] };

@@ -585,10 +585,9 @@ function executeIterationAction(
   playerId: string,
   runningCount: number,
 ): ResolutionResult | number {
+  // Finish the saved BP reference before deciding which overrides can apply.
   const referenceDecision =
-    prepareOverrideReferences(G, action, pending, playerId) ??
     prepareBpReference(G, action, playerId) ??
-    // A mandatory BP modifier can make an override eligible without opening a prompt.
     prepareOverrideReferences(G, action, pending, playerId);
   if (referenceDecision) return referenceDecision;
   if (shouldTreatAsInteractive(G, action, pending, playerId)) {
