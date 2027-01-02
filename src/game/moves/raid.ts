@@ -16,6 +16,7 @@ import { quotePlayCost, type PlayCostQuote } from '../effectResolver/queries/get
 import { payPlayAp } from '../effectResolver/mutators/payPlayAp';
 import {
   captureRaidTriggerState,
+  type RaidTriggerState,
   getRaidTriggerBase,
 } from '../effectResolver/queries/getRaidTriggerBase';
 import { getPlayerField } from '../effectResolver';
@@ -121,13 +122,13 @@ function fireRaidCompletedTriggers(
   G: GameState,
   playerId: string,
   handCardId: string,
-  targetCardPreviousState: CardInstance | undefined,
+  raidTriggers: RaidTriggerState,
   played: ReturnType<typeof completeRaidCardPlay>,
   deferResolution = false,
 ) {
   const turnPlayerId = G.activeResolution?.turnPlayerId ?? G.combatState?.attackerId ?? playerId;
   const phase = resolveTurnPhase(G);
-  const base = getRaidTriggerBase(targetCardPreviousState);
+  const base = getRaidTriggerBase(raidTriggers.previousTarget);
   const onPlayedContext = {
     playerId,
     turnPlayerId,
@@ -136,7 +137,7 @@ function fireRaidCompletedTriggers(
     completedRaidCardId: handCardId,
     ...played,
   };
-  const observer = prepareRaidPlayedDispatch(G, onPlayedContext, targetCardPreviousState);
+  const observer = prepareRaidPlayedDispatch(G, onPlayedContext, raidTriggers);
   const shouldOrderTriggers =
     deferResolution ||
     shouldBatchRaidTriggers(G, observer.context, hasWhenRaidedOnAbility(base), observer.extraCards);
@@ -165,16 +166,10 @@ function resolveCompletedRaid(
   G: GameState,
   playerId: string,
   handCardId: string,
-  targetCardPreviousState: CardInstance | undefined,
+  raidTriggers: RaidTriggerState,
   played: ReturnType<typeof completeRaidCardPlay>,
 ) {
-  const triggerResult = fireRaidCompletedTriggers(
-    G,
-    playerId,
-    handCardId,
-    targetCardPreviousState,
-    played,
-  );
+  const triggerResult = fireRaidCompletedTriggers(G, playerId, handCardId, raidTriggers, played);
   if (triggerResult) return triggerResult;
 
   return drainRaidResolution(G, playerId);
@@ -360,7 +355,7 @@ function finishRaidCardPlay(
 ) {
   const { quote, handUse } = payment;
   const { raidCard, targetCard, targetCardIndex, targetZone, sourceZone } = context;
-  const targetCardPreviousState = captureRaidTriggerState(G, targetCard);
+  const raidTriggers = captureRaidTriggerState(G, targetCard);
   const priorFrontLineLimit =
     targetZone === 'frontLine' ? getFrontLineLimit(G, playerId) : undefined;
 
@@ -390,7 +385,7 @@ function finishRaidCardPlay(
         G,
         playerId,
         raidCard.gameCardId,
-        targetCardPreviousState,
+        raidTriggers,
         played,
         true,
       );
@@ -401,5 +396,5 @@ function finishRaidCardPlay(
       );
     }
   }
-  return resolveCompletedRaid(G, playerId, raidCard.gameCardId, targetCardPreviousState, played);
+  return resolveCompletedRaid(G, playerId, raidCard.gameCardId, raidTriggers, played);
 }

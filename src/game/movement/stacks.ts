@@ -16,6 +16,7 @@ import { clearCardUsedAbilities } from '../effectResolver/mutators/markAbilityUs
 import { getPower } from '../effectResolver/queries/getPower';
 import {
   captureRaidTriggerState,
+  type RaidTriggerState,
   getRaidTriggerBase,
 } from '../effectResolver/queries/getRaidTriggerBase';
 import { getSidelineReplacementPaymentCard } from '../effectResolver/queries/sidelineReplacementPayment';
@@ -92,7 +93,7 @@ type TransferState = {
   targetIndex: number;
   base: CardInstance;
   originIndex: number;
-  previousTarget: CardInstance;
+  raidTriggers: RaidTriggerState;
   turnPlayerId: string;
 };
 
@@ -109,9 +110,9 @@ function getTransferState(
   return {
     ...sourceState,
     ...targetState,
-    previousTarget: JSON.parse(
+    raidTriggers: JSON.parse(
       JSON.stringify(captureRaidTriggerState(G, targetState.target)),
-    ) as CardInstance,
+    ) as RaidTriggerState,
     turnPlayerId: G.activeResolution?.turnPlayerId ?? G.combatState.attackerId ?? playerId,
   };
 }
@@ -153,7 +154,7 @@ export function transferRaidTop(
     completed,
     raidBasePower,
     target: state.target,
-    previousTarget: state.previousTarget,
+    raidTriggers: state.raidTriggers,
     originZone: state.origin.zone,
     turnPlayerId: state.turnPlayerId,
   };
