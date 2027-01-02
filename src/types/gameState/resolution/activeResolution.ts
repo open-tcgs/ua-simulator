@@ -111,6 +111,7 @@ export interface ActiveResolution {
     label?: string;
   };
   scalarChoice?: {
+    energyComparison?: { lookId: string; ownerId: string };
     resultKey: string;
     min?: number;
     max?: number;

@@ -7,6 +7,7 @@ import {
 } from '@core-types';
 import { logger } from '@engine/utils';
 import { INVALID_MOVE } from 'boardgame.io/core';
+import { scalarChoiceOwner } from '../decisionOwnership';
 import { executeAbilityDraw } from '../actions/draw';
 import { reviseResolutionDecision } from '../effectResolver/logic/resolutionDecision';
 import { resolveBpReferenceDecision } from '../effectResolver/logic/bpReference';
@@ -228,6 +229,22 @@ function isScalarChoiceValid(
   if (choice.min !== undefined && value < choice.min) return false;
   if (choice.max !== undefined && value > choice.max) return false;
   return Number.isFinite(value);
+}
+
+function resumeEnergyComparison(
+  G: GameState,
+  active: NonNullable<GameState['activeResolution']>,
+  lookId: string,
+  playerID: string,
+  value: number,
+) {
+  const result = active.deckWindows?.[lookId]?.revealResult;
+  if (!active.playerId || !result || result.topCardReference?.ownerId !== playerID)
+    return INVALID_MOVE;
+  result.comparisonEnergy = value;
+  active.scalarChoice = undefined;
+  // Retry the same conditional action, preserving the original resolver and count.
+  return resolvePendingAbilityQueue(G, active.playerId, active.lastActionResultCount);
 }
 
 function saveScalarChoice(
@@ -533,12 +550,15 @@ export const orchestration = {
       !active ||
       !matchesRequiredActiveResolutionDecision(G, expectedDecision) ||
       !choice ||
-      active.playerId !== playerID ||
+      scalarChoiceOwner(active) !== playerID ||
       !isScalarChoiceValid(choice, value)
     ) {
       return INVALID_MOVE;
     }
 
+    if (choice.energyComparison) {
+      return resumeEnergyComparison(G, active, choice.energyComparison.lookId, playerID, value);
+    }
     const count = saveScalarChoice(active, choice, value);
     if (count === undefined) return INVALID_MOVE;
 

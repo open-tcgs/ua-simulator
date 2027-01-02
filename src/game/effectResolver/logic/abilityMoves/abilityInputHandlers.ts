@@ -150,9 +150,13 @@ function hasRequiredSelectionAtAction(G: GameState, pending: PendingAbility, act
   return hasSufficientTargetCandidates(G, action, pending, targets);
 }
 
+function requiresScalarInput(choice: TargetResolution['scalarChoice']): boolean {
+  return Boolean(choice?.affinityOptions || choice?.energyComparison);
+}
+
 function hasNonSkippableResolutionInput(G: GameState): boolean {
   const active = G.activeResolution;
-  if (active?.scalarChoice?.affinityOptions) return true;
+  if (requiresScalarInput(active?.scalarChoice)) return true;
 
   const ability = G.pendingAbilities[0]?.ability;
   if (!active || !ability || ability.optional || ability.timing === 'onTrigger') return false;
