@@ -1,5 +1,6 @@
 import { GameState, PlaceUnderAction } from '@core-types';
 import { moveCard } from '../effectResolver/mutators/moveCard';
+import { recordSuccessfulAttachmentMove } from '../effectResolver/logic/pendingAbility/optionalRaidAttachmentUse';
 import { setRaidBaseLink } from '../movement/stackTopology';
 import {
   getValidPlaceUnderDestinationIds,
@@ -10,7 +11,7 @@ import {
 } from '../effectResolver/queries/getValidPlaceUnderTargetIds';
 import { findCardById, findCardContainer } from '../effectResolver/queries';
 import { ResolutionResult, ResolverContext } from '../effectResolver/types';
-import { initializeSavedActionResult, recordSuccessfulSavedMove } from './saveActionResult';
+import { initializeSavedActionResult } from './saveActionResult';
 
 export const placeUnderTargetHandler = (
   G: GameState,
@@ -194,7 +195,7 @@ function moveSelectedCardsUnderDestination(
       storePlaceUnderContinuation(G, action, sourceIds, i + 1, movedCount, playerId);
       return result;
     }
-    if (recordSuccessfulSavedMove(G, action.saveResultAs, sourceId, 'under', eventStart)) {
+    if (recordSuccessfulAttachmentMove(G, action, sourceId, eventStart)) {
       firstArrival ??= sourceId;
       movedCount++;
     }
