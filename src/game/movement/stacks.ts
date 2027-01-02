@@ -1,6 +1,6 @@
 import { cardStorage } from './cardStorage';
 import type { CardInstance, CardVisibility, Field, GameState } from '@core-types';
-import { clearFixedTargetOwnerRestrictionsForFieldDeparture } from '../effectResolver/automaticReady';
+import { clearTargetRestrictionsForFieldDeparture } from '../effectResolver/automaticReady';
 import type { ResolutionResult, ResolverContext } from '../effectResolver/types';
 import type { ActionZones } from '../../types/primitives/concepts';
 import { logger } from '@engine/utils';
@@ -236,7 +236,7 @@ export function deRaidStack(
   }
 
   if (!['frontLine', 'energyLine'].includes(destinationZone)) {
-    clearFixedTargetOwnerRestrictionsForFieldDeparture(G, targetId, targetOwnerId);
+    clearTargetRestrictionsForFieldDeparture(G, targetId, targetOwnerId);
     removePassiveFieldEffectsForSource(G, targetId);
   }
   const [baseCard] = cardStorage.remove(card.cardsUnder, baseCardIndex, 1);

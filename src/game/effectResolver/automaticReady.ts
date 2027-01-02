@@ -109,12 +109,18 @@ export function pruneExpiredStateChangeRestrictions(G: GameState): void {
   );
 }
 
+function isCombatRestriction(
+  effect: FieldEffect,
+): effect is Extract<FieldEffect, { type: 'attackingRestriction' | 'blockingRestriction' }> {
+  return effect.type === 'attackingRestriction' || effect.type === 'blockingRestriction';
+}
+
 function isFixedOwnerCombatRestriction(
   effect: FieldEffect,
   playerId: string,
 ): effect is Extract<FieldEffect, { type: 'attackingRestriction' | 'blockingRestriction' }> {
   return (
-    (effect.type === 'attackingRestriction' || effect.type === 'blockingRestriction') &&
+    isCombatRestriction(effect) &&
     effect.duration === 'untilEndOfTargetOwnersNextAttackPhase' &&
     effect.targetOwner === playerId
   );
@@ -169,11 +175,19 @@ export function releaseTargetOwnersNextAttackPhaseRestrictions(
  * Remove effects that belong to one continuous field presence of the target.
  * A later re-entry with the same game-card id starts without those effects.
  */
-export function clearFixedTargetOwnerRestrictionsForFieldDeparture(
+export function clearTargetRestrictionsForFieldDeparture(
   G: GameState,
   targetCardId: string,
   targetOwner: string,
 ): void {
+  G.fieldEffects = G.fieldEffects.flatMap((effect): FieldEffect[] => {
+    if (!isCombatRestriction(effect) || !effect.targetCardIds?.includes(targetCardId)) {
+      return [effect];
+    }
+    const targetCardIds = effect.targetCardIds.filter((id) => id !== targetCardId);
+    return targetCardIds.length ? [{ ...effect, targetCardIds }] : [];
+  });
+
   clearResolvedFieldEffects(
     G,
     (effect) =>
@@ -181,9 +195,7 @@ export function clearFixedTargetOwnerRestrictionsForFieldDeparture(
       (isActiveStateChangeRestriction(effect) &&
         isTargetOwnedDuration(effect) &&
         effect.targetCardId === targetCardId &&
-        effect.targetOwner === targetOwner) ||
-      (isFixedOwnerCombatRestriction(effect, targetOwner) &&
-        effect.targetCardIds?.includes(targetCardId) === true),
+        effect.targetOwner === targetOwner),
   );
   const target = findCardContainer(G, targetCardId);
   if (!target || target.playerId !== targetOwner) return;

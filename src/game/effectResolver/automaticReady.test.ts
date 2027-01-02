@@ -1,3 +1,5 @@
+import { createNativeInstance } from '../../types/card/nativeInstance';
+import { withCardDefinitions } from '../selectors/cardDefinitionResolver';
 import { describe, expect, it } from 'vitest';
 import { createTestCard, createTestGameState } from '../test/factories';
 import { moveCard } from './mutators/moveCard';
@@ -677,3 +679,57 @@ it('expires target-owned attack and block restrictions only for the completing p
     }),
   ]);
 });
+
+it.each(['legacy', 'native'] as const)(
+  'clears only the departing card from combat restrictions on %s cards',
+  (representation) => {
+    const definition = createTestCard({ cardNumber: 'TEST-DEPARTURE' });
+    const card = (id: string) =>
+      representation === 'native'
+        ? createNativeInstance(definition, id)
+        : { ...definition, gameCardId: id };
+    const G = createTestGameState();
+    G.playerTwoField.frontLine = [card('departing'), card('remaining')];
+    const singleTarget = {
+      type: 'attackingRestriction',
+      sourceCardId: 'source',
+      playerId: '0',
+      duration: 'untilStartOfNextTurn',
+      targetCardIds: ['departing'],
+    } as const;
+    const twoTargets = {
+      type: 'blockingRestriction',
+      sourceCardId: 'source',
+      playerId: '0',
+      duration: 'untilStartOfNextTurn',
+      targetCardIds: ['departing', 'remaining'],
+    } as const;
+    const playerLimit = {
+      type: 'attackingRestriction',
+      sourceCardId: 'limit-source',
+      playerId: '1',
+      duration: 'turn',
+      playerAttackLimit: 1,
+    } as const;
+    G.fieldEffects = [
+      { ...singleTarget, targetCardIds: [...singleTarget.targetCardIds] },
+      { ...twoTargets, targetCardIds: [...twoTargets.targetCardIds] },
+      playerLimit,
+    ];
+
+    withCardDefinitions(
+      (number) => (number === definition.cardNumber ? definition : undefined),
+      () => {
+        moveCard(G, 'departing', 'energyLine');
+        expect(G.playerTwoField.energyLine[0]?.gameCardId).toBe('departing');
+        expect(G.fieldEffects).toHaveLength(3);
+        moveCard(G, 'departing', 'hand');
+        expect(G.playerTwoField.hand.map((target) => target.gameCardId)).toContain('departing');
+        moveCard(G, 'departing', 'frontLine');
+      },
+    );
+
+    expect(G.playerTwoField.frontLine.map((target) => target.gameCardId)).toContain('departing');
+    expect(G.fieldEffects).toEqual([{ ...twoTargets, targetCardIds: ['remaining'] }, playerLimit]);
+  },
+);

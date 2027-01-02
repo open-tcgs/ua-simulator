@@ -9,7 +9,7 @@ import { getTurnPlayerId } from '../effectResolver/queries/getTurnPlayerId';
 import { findCardById } from '../effectResolver/queries/findCardById';
 import { updateEnergyAvailable } from '../effectResolver/mutators/updateEnergyAvailable';
 import {
-  clearFixedTargetOwnerRestrictionsForFieldDeparture,
+  clearTargetRestrictionsForFieldDeparture,
   releaseFrontLineReadyLinks,
 } from '../effectResolver/automaticReady';
 import { clearResolvedFieldEffects } from '../effectResolver/resolvedFieldEffects';
@@ -63,7 +63,7 @@ export function cleanFieldDepartureState(G: GameState, cardId: string, playerId:
   const committedCard = findCardById(G, cardId);
   if (committedCard) committedCard.restForDuration = Math.min(committedCard.restForDuration, 1);
   releaseFrontLineReadyLinks(G, cardId, true);
-  clearFixedTargetOwnerRestrictionsForFieldDeparture(G, cardId, playerId);
+  clearTargetRestrictionsForFieldDeparture(G, cardId, playerId);
   clearResolvedFieldEffects(
     G,
     (effect) =>
