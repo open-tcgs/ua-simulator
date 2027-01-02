@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { CardAbilitySchema } from '../../types/actions/schemas';
 import { createTestCard, GameTestDriver } from '../test';
 
-function observerAbility(mode: 'accept' | 'target') {
+type AttachmentMode = 'accept' | 'target' | 'opponentChoice' | 'mixed';
+
+function attachesItself(mode: AttachmentMode): boolean {
+  return mode === 'accept' || mode === 'mixed';
+}
+
+function observerAbility(mode: AttachmentMode) {
+  const target = mode === 'opponentChoice' ? 'opponentChoice' : 'choice';
   const putUnder = {
     type: 'placeUnder',
     destinationTarget: 'triggeringCard',
@@ -14,31 +21,44 @@ function observerAbility(mode: 'accept' | 'target') {
     timing: 'onPlayed',
     optional: true,
     namedOPT: 'raid-attachment',
+    ...((mode === 'opponentChoice' || mode === 'mixed') && { confirmOptionalBeforeActions: true }),
     conditions: [
       { type: 'isNotSource' },
       { type: 'triggeringCardMatch', restrictions: { isRaided: true, targetField: 'self' } },
     ],
-    actions:
-      mode === 'accept'
-        ? [
-            { ...putUnder, sourceTarget: 'self', sourceRestrictions: { zones: ['energyLine'] } },
-            { type: 'draw', count: 2, executeIfCount: { operator: '>', value: 0 } },
-          ]
-        : [
-            {
-              ...putUnder,
-              target: 'choice',
-              count: 1,
-              sourceRestrictions: { zones: ['hand'], name: 'Unavailable' },
-              conditions: [{ type: 'never' }],
-            },
-            {
-              ...putUnder,
-              target: 'choice',
-              count: 1,
-              sourceRestrictions: { zones: ['sidelined'], name: 'Pilot' },
-            },
-          ],
+    actions: attachesItself(mode)
+      ? [
+          ...(mode === 'mixed'
+            ? [
+                {
+                  ...putUnder,
+                  target: 'choice',
+                  sourceRestrictions: { zones: ['sidelined'] },
+                  conditions: [{ type: 'never' }],
+                },
+              ]
+            : []),
+          { ...putUnder, sourceTarget: 'self', sourceRestrictions: { zones: ['energyLine'] } },
+          { type: 'draw', count: 2, executeIfCount: { operator: '>', value: 0 } },
+        ]
+      : [
+          {
+            ...putUnder,
+            target,
+            count: 1,
+            sourceRestrictions: { zones: ['hand'], name: 'Unavailable' },
+            conditions: [{ type: 'never' }],
+          },
+          {
+            ...putUnder,
+            target,
+            count: 1,
+            sourceRestrictions:
+              mode === 'opponentChoice'
+                ? { zones: ['under'], name: 'Pilot', targetField: 'opponent' }
+                : { zones: ['sidelined'], name: 'Pilot' },
+          },
+        ],
   });
 }
 
@@ -65,13 +85,32 @@ async function raidAndOrder(driver: GameTestDriver, top: string, base: string, f
   ).toBe(true);
 }
 
-async function acceptAttachment(driver: GameTestDriver, mode: 'accept' | 'target', pilot: string) {
-  const result =
-    mode === 'accept' ? await driver.confirmOptional(true) : await driver.pickTargets([pilot]);
+async function acceptAttachment(driver: GameTestDriver, mode: AttachmentMode, pilot: string) {
+  if (mode === 'opponentChoice') expect((await driver.confirmOptional(true)).applied).toBe(true);
+  const result = attachesItself(mode)
+    ? await driver.confirmOptional(true)
+    : await driver.pickTargets([pilot]);
   expect(result.applied).toBe(true);
 }
+function addPilots(driver: GameTestDriver, mode: AttachmentMode) {
+  const pilots = ['pilot', 'next-pilot'].map((gameCardId) =>
+    createTestCard({ gameCardId, name: 'Pilot', visibility: 'public' }),
+  );
+  if (mode === 'opponentChoice') {
+    driver.addCard(createTestCard({ name: 'Pilot carrier', cardsUnder: pilots }), {
+      id: 'pilot-carrier',
+      zone: 'energyLine',
+      player: '1',
+    });
+  } else {
+    for (const pilot of pilots) {
+      driver.addCard(pilot, { id: pilot.gameCardId, zone: 'sidelined' });
+    }
+  }
+  return pilots.map((pilot) => pilot.gameCardId);
+}
 describe('optional completed-Raid attachment usage', () => {
-  it.each(['accept', 'target'] as const)(
+  it.each(['accept', 'target', 'opponentChoice', 'mixed'] as const)(
     'commits on %s, shares the limit, and resets on the next turn',
     async (mode) => {
       const driver = new GameTestDriver();
@@ -100,14 +139,7 @@ describe('optional completed-Raid attachment usage', () => {
           { id: base + '-raid', zone: 'hand' },
         ),
       );
-      const pilot = driver.addCard(createTestCard({ name: 'Pilot' }), {
-        id: 'pilot',
-        zone: 'sidelined',
-      });
-      const nextPilot = driver.addCard(createTestCard({ name: 'Pilot' }), {
-        id: 'next-pilot',
-        zone: 'sidelined',
-      });
+      const [pilot, nextPilot] = addPilots(driver, mode);
       for (let index = 0; index < 8; index += 1) {
         driver.addCard(createTestCard(), { id: 'draw-' + index, zone: 'deck' });
       }
@@ -127,11 +159,11 @@ describe('optional completed-Raid attachment usage', () => {
       await acceptAttachment(driver, mode, pilot);
       expect(driver.G.turnHistory.usedNamedAbilities).toEqual(['0:raid-attachment']);
       expect(driver.stage).toBe('main');
-      expect(driver.field('0').hand).toHaveLength(mode === 'accept' ? 5 : 3);
+      expect(driver.field('0').hand).toHaveLength(attachesItself(mode) ? 5 : 3);
       expect(driver.findCard(tops[1])?.cardsUnder).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            gameCardId: mode === 'accept' ? firstObserver : pilot,
+            gameCardId: attachesItself(mode) ? firstObserver : pilot,
             visibility: 'private',
           }),
         ]),
