@@ -1009,6 +1009,13 @@ the response. Ordinary `onSidelined` keeps its existing origin rules. EX11BT/ARK
 | `onResting`      | **Self Card**   | Triggers explicitly when this card transitions to resting.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `whenRaidedOn`   | **Both Fields** | Triggers when a character is raided onto. Injected candidate collection ensures the base character (now under the raid card) evaluates its abilities, with `triggeringCardPreviousState` preserving pre-raid state such as attached cards. For stepped Raid, the base is the original card identified by `raidedCard`, not the previous top tucked face-down. `causeCardId` identifies the new Raid character; use `causeRestriction` with a `cardsUnderCount` restriction to check its attachments. |
 
+When a Raid covers an unraided character that was on a field line, its
+`onPlayed` observer abilities can see the new Raid. Source-line checks use the
+covered character's line at placement, before the Raid top can move. The
+triggering card remains the new Raid top, and eligible observers order together
+with its printed [When Played] abilities. Cards already under a stepped Raid
+target are not field observers. Bandai Q2260 (Viral, TTG-1-004) is an example.
+
 If a declared blocker leaves the Front Line before battle, the attack reaches
 `onAttackEnd` without Life damage or a battle result. Effects conditioned on
 `battleResult` do not match that attack. This includes Sunraku (SNF-1-007)

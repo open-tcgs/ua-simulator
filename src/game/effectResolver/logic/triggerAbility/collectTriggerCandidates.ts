@@ -22,6 +22,7 @@ export interface TriggerCandidate {
   pId: string;
   card: CardInstance;
   delayedAbilityEffect?: DelayedAbilityEffect;
+  capturedRaidObserver?: true;
 }
 
 function abilityHasTriggerZoneForTiming(
@@ -131,7 +132,12 @@ export function collectTriggerCandidates(
         context,
       });
     }
-    candidates.push(...allScannedCards.map((card) => ({ pId, card })));
+    const raidObserver = getCapturedRaidObserver(timing, context, pId, extraCards);
+    const liveCards = raidObserver
+      ? allScannedCards.filter((card) => card.gameCardId !== raidObserver.gameCardId)
+      : allScannedCards;
+    candidates.push(...liveCards.map((card) => ({ pId, card })));
+    if (raidObserver) candidates.push({ pId, card: raidObserver, capturedRaidObserver: true });
 
     const injected = injectRelevantCards(G, pId, context, allScannedCards, extraCards);
     for (const card of injected) {
@@ -142,6 +148,18 @@ export function collectTriggerCandidates(
   }
 
   return candidates;
+}
+
+function getCapturedRaidObserver(
+  timing: AbilityTiming,
+  context: TriggerContext,
+  playerId: string,
+  extraCards: CardInstance[],
+): CardInstance | undefined {
+  if (timing !== 'onPlayed' || playerId !== context.playerId || !context.raidObserverOrigin)
+    return undefined;
+  const { cardId } = context.raidObserverOrigin;
+  return extraCards.find((card) => card.gameCardId === cardId);
 }
 
 function getPlayerIdsForTiming(

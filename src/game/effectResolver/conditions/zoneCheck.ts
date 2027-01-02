@@ -129,6 +129,14 @@ function checkOtherLinePlay(
   return compareZoneMatch(play.zone !== source.zone, operator);
 }
 
+function matchesPreviousZone(zone: string, players: string[], context?: TriggerContext): boolean {
+  return (
+    previousZoneMatches(zone, context?.previousZone) &&
+    !!context?.previousPlayerId &&
+    players.includes(context.previousPlayerId)
+  );
+}
+
 function checkSourceZone(
   G: GameState,
   condition: ZoneCheckCondition,
@@ -147,17 +155,20 @@ function checkSourceZone(
   const source = findCardContainer(G, sourceCardId);
 
   const expectedPrevPlayerIds = getExpectedPreviousPlayerIds(playerId, condition.targetField);
-  const matchesPrevious =
-    previousZoneMatches(zone, context?.previousZone) &&
-    !!context?.previousPlayerId &&
-    expectedPrevPlayerIds.includes(context.previousPlayerId);
+  const matchesPrevious = matchesPreviousZone(zone, expectedPrevPlayerIds, context);
   if (condition.checkProperty === 'previousZone') {
     return compareZoneMatch(matchesPrevious, condition.operator);
   }
+  const raidOrigin = context?.raidObserverOrigin;
+  if (context && raidOrigin?.cardId === sourceCardId) {
+    return compareZoneMatch(
+      expectedPrevPlayerIds.includes(context.playerId) &&
+        previousZoneMatches(zone, raidOrigin.zone),
+      condition.operator,
+    );
+  }
   const matchesCurrent = sourceMatchesCurrentZone(source, zone, targetFields, sourceCardId);
-  const matches = matchesCurrent || matchesPrevious;
-
-  return compareZoneMatch(matches, condition.operator);
+  return compareZoneMatch(matchesCurrent || matchesPrevious, condition.operator);
 }
 
 function getZoneCardsForCheck(

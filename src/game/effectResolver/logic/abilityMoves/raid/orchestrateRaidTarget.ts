@@ -15,7 +15,11 @@ import { recordRaidPlay } from './recordRaidPlay';
 import { findRaidTarget } from './findRaidTarget';
 import { captureRaidTriggerState, getRaidTriggerBase } from '../../../queries/getRaidTriggerBase';
 import { validateRaidTarget } from './validateRaidTarget';
-import { finalizeRaidResolution, shouldBatchRaidTriggers } from './finalizeRaidResolution';
+import {
+  prepareRaidPlayedDispatch,
+  finalizeRaidResolution,
+  shouldBatchRaidTriggers,
+} from './finalizeRaidResolution';
 import { triggerAbilities } from '../../triggerAbility';
 import { finishCurrentAndTryNext } from '../../pendingAbility/utils';
 import { settlePendingPlayCardCost } from '../../settlePendingPlayCardCost';
@@ -154,14 +158,24 @@ function fireQueuedRaidTriggers(
 ) {
   const turnPlayerId = getQueuedRaidTurnPlayerId(G, onPlayedContext, playerId);
   const base = getRaidTriggerBase(targetCardPreviousState);
+  const observer = prepareRaidPlayedDispatch(G, onPlayedContext, targetCardPreviousState);
   const shouldOrderTriggers = shouldBatchRaidTriggers(
     G,
-    onPlayedContext,
+    observer.context,
     hasWhenRaidedOnAbility(base),
+    observer.extraCards,
   );
-  const triggerResult = shouldOrderTriggers
-    ? triggerAbilities(G, 'onPlayed', onPlayedContext, undefined, [], true)
-    : triggerAbilities(G, 'onPlayed', onPlayedContext, undefined);
+  const triggerResult =
+    shouldOrderTriggers || observer.extraCards.length
+      ? triggerAbilities(
+          G,
+          'onPlayed',
+          observer.context,
+          undefined,
+          observer.extraCards,
+          shouldOrderTriggers,
+        )
+      : triggerAbilities(G, 'onPlayed', onPlayedContext, undefined);
   const raidedOnResult = fireQueuedWhenRaidedOnTrigger(
     G,
     playerId,

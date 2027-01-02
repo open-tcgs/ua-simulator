@@ -8,6 +8,7 @@ import { getEffectiveCardName } from '../effectResolver/queries/getEffectiveCard
 import { transferRaidTop } from '../movement/stacks';
 import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
 import { resolveTurnPhase } from '../turnPhase';
+import { prepareRaidPlayedDispatch } from '../effectResolver/logic/abilityMoves/raid/finalizeRaidResolution';
 
 function getSelectedTransferTarget(
   G: GameState,
@@ -149,9 +150,8 @@ function dispatchTransferTriggers(
   ctx?: ResolverContext,
   raidBasePower?: number,
 ): void {
-  triggerAbilities(
+  const observer = prepareRaidPlayedDispatch(
     G,
-    'onPlayed',
     {
       playerId,
       turnPlayerId,
@@ -166,10 +166,9 @@ function dispatchTransferTriggers(
       reason: 'ability',
       zoneChangeCause,
     },
-    ctx,
-    [],
-    true,
+    previousTarget,
   );
+  triggerAbilities(G, 'onPlayed', observer.context, ctx, observer.extraCards, true);
   const whenRaidedOn = {
     playerId,
     turnPlayerId,

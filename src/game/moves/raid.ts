@@ -20,7 +20,10 @@ import {
 } from '../effectResolver/queries/getRaidTriggerBase';
 import { getPlayerField } from '../effectResolver';
 import { drainRaidResolution, executeRaid } from '../effectResolver/logic/abilityMoves/raid';
-import { shouldBatchRaidTriggers } from '../effectResolver/logic/abilityMoves/raid/finalizeRaidResolution';
+import {
+  prepareRaidPlayedDispatch,
+  shouldBatchRaidTriggers,
+} from '../effectResolver/logic/abilityMoves/raid/finalizeRaidResolution';
 import { recordRaidPlay } from '../effectResolver/logic/abilityMoves/raid/recordRaidPlay';
 import { recordApPayment } from '../effectResolver/mutators/recordApPayment';
 import { getNormalPlayOrigin } from '../effectResolver/queries/normalPlayOrigin';
@@ -133,11 +136,17 @@ function fireRaidCompletedTriggers(
     completedRaidCardId: handCardId,
     ...played,
   };
+  const observer = prepareRaidPlayedDispatch(G, onPlayedContext, targetCardPreviousState);
   const shouldOrderTriggers =
-    deferResolution || shouldBatchRaidTriggers(G, onPlayedContext, hasWhenRaidedOnAbility(base));
-  const pendingResult = shouldOrderTriggers
-    ? triggerAbilities(G, 'onPlayed', onPlayedContext, [], true)
-    : triggerAbilities(G, 'onPlayed', onPlayedContext);
+    deferResolution ||
+    shouldBatchRaidTriggers(G, observer.context, hasWhenRaidedOnAbility(base), observer.extraCards);
+  const pendingResult = triggerAbilities(
+    G,
+    'onPlayed',
+    observer.context,
+    observer.extraCards,
+    shouldOrderTriggers,
+  );
   const raidedOnResult = fireWhenRaidedOnTrigger(
     G,
     playerId,
