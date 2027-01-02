@@ -2340,6 +2340,11 @@ damage and subsequent attacks still resolve.
 { "type": "preventMovement", "target": "lastChosen", "duration": "untilStartOfNextTurn" }
 ```
 
+Card-targeted attack and block restrictions end for each chosen card when that
+card leaves the field. Moving between the two field lines keeps the
+restriction. A card that returns to the field starts a new field presence even
+when it keeps its game-card ID. Other chosen cards retain their restrictions.
+
 **`preventBlocking`**
 
 Use `attackerRestrictions` to check the current attacker when a recipient tries
