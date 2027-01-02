@@ -1,6 +1,7 @@
 /* eslint-disable complexity */
 import { CardAbility, GameState } from '@core-types';
 import { findCardContainer } from './findCardContainer';
+import type { TriggerContext } from '../types';
 
 const REVEAL_TIMINGS = ['onRevealed', 'onRevealedToDeckBottom'];
 
@@ -13,14 +14,14 @@ export function isCardInValidZoneForAbility(
   G: GameState,
   ability: CardAbility,
   sourceCardId: string,
-  context?: { previousZone?: string },
+  context?: Pick<TriggerContext, 'previousZone' | 'raidObserverOrigin'>,
 ): boolean {
-  const container = findCardContainer(G, sourceCardId);
-  if (!container) {
-    return true; // Safe fallback for unit tests and unseeded cards
-  }
-
-  const { zone } = container;
+  const origin = context?.raidObserverOrigin;
+  const zone =
+    ability.timing === 'onPlayed' && origin?.cardId === sourceCardId
+      ? origin.zone
+      : findCardContainer(G, sourceCardId)?.zone;
+  if (!zone) return true; // Safe fallback for unit tests and unseeded cards.
 
   // Per-ability override: if triggerZones declared, ability may trigger only from those zones
   if (ability.triggerZones && ability.triggerZones.length > 0) {

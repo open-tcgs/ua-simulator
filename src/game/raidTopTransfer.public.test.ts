@@ -88,6 +88,61 @@ function setupTransfer() {
 }
 
 describe('direct Raid top transfer at attack end', () => {
+  it('collects a front-line Raid observer from the destination base', async () => {
+    const { driver, top, oldBase, newBase } = setupTransfer();
+    driver.G.fieldEffects.push({
+      type: 'resolvedAbilityGrant',
+      targetCardId: newBase,
+      sourceCardId: newBase,
+      playerId: '0',
+      duration: 'turn',
+      ability: {
+        id: 'covered-base-observer',
+        timing: 'onPlayed',
+        optional: true,
+        triggerZones: ['frontLine'],
+        conditions: [
+          { type: 'isNotSource' },
+          { type: 'zoneCheck', value: 'frontLine' },
+          {
+            type: 'triggeringCardMatch',
+            restrictions: { isRaided: true, targetField: 'self', raidBaseName: 'ZERO-ONE Base B' },
+          },
+        ],
+        actions: [{ type: 'draw', count: 1 }],
+      },
+    });
+    driver.G.fieldEffects.push({
+      type: 'resolvedAbilityGrant',
+      targetCardId: newBase,
+      sourceCardId: newBase,
+      playerId: '0',
+      duration: 'turn',
+      ability: {
+        id: 'covered-base-when-raided-on',
+        timing: 'whenRaidedOn',
+        optional: true,
+        actions: [{ type: 'draw', count: 1 }],
+      },
+    });
+    const handBefore = await prepareTransfer(driver, top, oldBase, newBase);
+    await driver.pickTarget(newBase);
+    await driver.confirmAbilityTargets();
+
+    expect(driver.stage).toBe('orderTriggers');
+    expect(driver.G.triggerBuffer.map(({ ability }) => ability.id)).toEqual([
+      'transfer-on-play-bonus',
+      'covered-base-observer',
+      'covered-base-when-raided-on',
+    ]);
+    await driver.chooseTriggerOrder([2, 1, 0]);
+    expect(driver.resolution?.ability?.id).toBe('covered-base-when-raided-on');
+    await driver.confirmOptional(true);
+    expect(driver.resolution?.ability?.id).toBe('covered-base-observer');
+    await driver.confirmOptional(true);
+    expect(driver.field('0').hand).toHaveLength(handBefore + 2);
+  });
+
   it('collects a granted trigger from the destination base before transfer clears it', async () => {
     const { driver, top, oldBase, newBase } = setupTransfer();
     driver.G.fieldEffects.push({

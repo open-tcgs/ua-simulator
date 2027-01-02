@@ -34,6 +34,8 @@ export interface TriggerContext {
   proposedPlaySourceZone?: string;
   /** The top card of the Raid completed by this trigger dispatch. */
   completedRaidCardId?: string;
+  /** The field card covered by this Raid and its line immediately before placement. */
+  raidObserverOrigin?: { cardId: string; zone: 'frontLine' | 'energyLine'; abilityIds: string[] };
   /** Effective BP of the direct base immediately before this Raid. */
   raidBasePower?: number;
   targetCardId?: string;

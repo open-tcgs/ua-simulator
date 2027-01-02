@@ -244,7 +244,7 @@ function triggerSourceBasis(
   context: TriggerContext,
   options?: TriggerAbilityOptions,
 ): 'live' | 'life' | 'captured' {
-  if (candidate.delayedAbilityEffect) return 'captured';
+  if (candidate.delayedAbilityEffect || candidate.capturedRaidObserver) return 'captured';
   if (timing === 'whenRaidedOn' && candidate.card === context.triggeringCardPreviousState)
     return 'captured';
   if (options?.capturedLifeSource && candidate.card.gameCardId === context.sourceCardId)

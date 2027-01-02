@@ -11,6 +11,7 @@ import { getFrontLineLimit } from '../queries/getFrontLineLimit';
 import { getRecordedPlay } from '../mutators/playedCardHistory';
 
 type ZoneCheckCondition = ConditionBranch<'zoneCheck'>;
+const FIELD_LINE_CHECKS = new Set(['field', 'frontLine', 'energyLine']);
 
 function getConditionFields(
   G: GameState,
@@ -129,6 +130,26 @@ function checkOtherLinePlay(
   return compareZoneMatch(play.zone !== source.zone, operator);
 }
 
+function matchesPreviousZone(zone: string, players: string[], context?: TriggerContext): boolean {
+  return (
+    previousZoneMatches(zone, context?.previousZone) &&
+    !!context?.previousPlayerId &&
+    players.includes(context.previousPlayerId)
+  );
+}
+
+function checkRaidObserverLine(
+  zone: string,
+  sourceCardId: string,
+  players: string[],
+  context?: TriggerContext,
+): boolean | undefined {
+  if (!context || !FIELD_LINE_CHECKS.has(zone)) return undefined;
+  const origin = context.raidObserverOrigin;
+  if (origin?.cardId !== sourceCardId) return undefined;
+  return players.includes(context.playerId) && previousZoneMatches(zone, origin.zone);
+}
+
 function checkSourceZone(
   G: GameState,
   condition: ZoneCheckCondition,
@@ -147,17 +168,14 @@ function checkSourceZone(
   const source = findCardContainer(G, sourceCardId);
 
   const expectedPrevPlayerIds = getExpectedPreviousPlayerIds(playerId, condition.targetField);
-  const matchesPrevious =
-    previousZoneMatches(zone, context?.previousZone) &&
-    !!context?.previousPlayerId &&
-    expectedPrevPlayerIds.includes(context.previousPlayerId);
+  const matchesPrevious = matchesPreviousZone(zone, expectedPrevPlayerIds, context);
   if (condition.checkProperty === 'previousZone') {
     return compareZoneMatch(matchesPrevious, condition.operator);
   }
+  const raidLineMatch = checkRaidObserverLine(zone, sourceCardId, expectedPrevPlayerIds, context);
+  if (raidLineMatch !== undefined) return compareZoneMatch(raidLineMatch, condition.operator);
   const matchesCurrent = sourceMatchesCurrentZone(source, zone, targetFields, sourceCardId);
-  const matches = matchesCurrent || matchesPrevious;
-
-  return compareZoneMatch(matches, condition.operator);
+  return compareZoneMatch(matchesCurrent || matchesPrevious, condition.operator);
 }
 
 function getZoneCardsForCheck(

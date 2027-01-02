@@ -8,6 +8,8 @@ import { getEffectiveCardName } from '../effectResolver/queries/getEffectiveCard
 import { transferRaidTop } from '../movement/stacks';
 import { triggerAbilities } from '../effectResolver/logic/triggerAbility/triggerAbilities';
 import { resolveTurnPhase } from '../turnPhase';
+import type { RaidTriggerState } from '../effectResolver/queries/getRaidTriggerBase';
+import { prepareRaidPlayedDispatch } from '../effectResolver/logic/abilityMoves/raid/finalizeRaidResolution';
 
 function getSelectedTransferTarget(
   G: GameState,
@@ -34,12 +36,12 @@ export function transferRaidTopHandler(
   if (!selected) return 0;
   const result = transferRaidTop(G, selected, sourceCardId, playerId);
   if (!result) return 0;
-  const { completed, target, previousTarget, originZone, turnPlayerId, raidBasePower } = result;
+  const { completed, target, raidTriggers, originZone, turnPlayerId, raidBasePower } = result;
   recordTransferCompletion(
     G,
     completed,
     target,
-    previousTarget,
+    raidTriggers,
     originZone,
     sourceCardId,
     playerId,
@@ -54,7 +56,7 @@ function recordTransferCompletion(
   G: GameState,
   completed: CardInstance,
   target: CardInstance,
-  previousTarget: CardInstance,
+  raidTriggers: RaidTriggerState,
   originZone: string,
   sourceCardId: string,
   playerId: string,
@@ -81,7 +83,7 @@ function recordTransferCompletion(
   dispatchTransferTriggers(
     G,
     target,
-    previousTarget,
+    raidTriggers,
     originZone,
     sourceCardId,
     playerId,
@@ -138,7 +140,7 @@ function recordTransferHistory(
 function dispatchTransferTriggers(
   G: GameState,
   target: CardInstance,
-  previousTarget: CardInstance,
+  raidTriggers: RaidTriggerState,
   originZone: string,
   sourceCardId: string,
   playerId: string,
@@ -149,9 +151,8 @@ function dispatchTransferTriggers(
   ctx?: ResolverContext,
   raidBasePower?: number,
 ): void {
-  triggerAbilities(
+  const observer = prepareRaidPlayedDispatch(
     G,
-    'onPlayed',
     {
       playerId,
       turnPlayerId,
@@ -166,17 +167,16 @@ function dispatchTransferTriggers(
       reason: 'ability',
       zoneChangeCause,
     },
-    ctx,
-    [],
-    true,
+    raidTriggers,
   );
+  triggerAbilities(G, 'onPlayed', observer.context, ctx, observer.extraCards, true);
   const whenRaidedOn = {
     playerId,
     turnPlayerId,
     phase,
     triggeringCardId: target.gameCardId,
     causeCardId: sourceCardId,
-    triggeringCardPreviousState: previousTarget,
+    triggeringCardPreviousState: raidTriggers.previousTarget,
   };
-  triggerAbilities(G, 'whenRaidedOn', whenRaidedOn, ctx, [previousTarget], true);
+  triggerAbilities(G, 'whenRaidedOn', whenRaidedOn, ctx, [raidTriggers.previousTarget], true);
 }
