@@ -37,10 +37,10 @@ export function getReplayableOnPlayed(ability: CardAbility): CardAbility[] {
   if (!isRaidActivation(ability)) return [ability];
 
   // Saved cards can still carry the legacy combined Raid and printed ability.
-  const description = ability.description?.split(/(?:\[When Played\]|When Played:)\s*/i, 2)[1];
+  const printed = ability.description?.match(/(?:\[When Played\]|When Played:)\s*(\S[\s\S]*)/i);
   const [ready, ...actions] = ability.actions;
   if (
-    !description ||
+    !printed ||
     ready?.type !== 'switchState' ||
     ready.target !== 'self' ||
     ready.state !== 'active' ||
@@ -52,7 +52,7 @@ export function getReplayableOnPlayed(ability: CardAbility): CardAbility[] {
     {
       ...ability,
       id: ability.id.replace('raid-activation', 'when-played'),
-      description,
+      description: printed[1],
       actions,
       choices: ability.choices?.filter(
         ({ id }) => id !== 'move-to-front' && id !== 'stay-in-energy',

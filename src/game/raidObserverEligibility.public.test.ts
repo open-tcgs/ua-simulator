@@ -191,6 +191,25 @@ describe('eligibility of a Raid observer covered by placement', () => {
     },
   );
 
+  it('offers the full printed text for a covered saved observer', async () => {
+    const description = 'Draw a card with a [When Played] ability in the deck.';
+    const ability = CardAbilitySchema.parse({
+      ...observerAbility,
+      id: 'observer-raid-activation',
+      description: 'Raid: Switch to active. [When Played] ' + description,
+      optional: true,
+      actions: [
+        { type: 'switchState', target: 'self', state: 'active' },
+        ...observerAbility.actions,
+      ],
+    });
+    const { driver, observer, raid } = setup(ability);
+
+    expect((await driver.raidCard(raid, observer, 'frontLine')).applied).toBe(true);
+
+    expect(driver.resolution?.ability).toMatchObject({ id: 'observer-when-played', description });
+  });
+
   it('keeps a field-line-suppressed observer out of the Raid trigger group', async () => {
     const { driver, observer, raid } = setup();
     const suppressor = driver.addCard(createTestCard(), { zone: 'frontLine', player: '1' });

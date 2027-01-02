@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createTestCard, GameTestDriver } from './test';
 import { CardAbilitySchema } from '../types/actions/schemas';
 
-async function stageEffectRaid(followUp: unknown, observerEnabled = false) {
+async function stageEffectRaid(
+  followUp: unknown,
+  observerEnabled = false,
+  baseZone: 'frontLine' | 'energyLine' = 'frontLine',
+) {
   const driver = new GameTestDriver();
   driver.setTurn('0').setLife('0', 2).setLife('1', 2);
   driver.addEnergy('0', 4).updateAvailableAp('0', 3);
@@ -46,7 +50,7 @@ async function stageEffectRaid(followUp: unknown, observerEnabled = false) {
   });
   const base = driver.addCard(
     createTestCard({ name: 'Raid Base', abilities: observerEnabled ? [observer] : [] }),
-    { zone: 'frontLine' },
+    { zone: baseZone },
   );
   const decoy = driver.addCard(createTestCard({ name: 'Decoy' }), { zone: 'frontLine' });
   const raid = driver.addCard(
@@ -82,6 +86,20 @@ describe('direct effect Raid results', () => {
     await driver.pickTargets([decoy]);
     expect(driver.isInZone('observer-draw', 'hand', '0')).toBe(true);
     expect(driver.findCard(raid)?.raidedCard).toBe(base);
+  });
+
+  it('records a queued Raid in its covered energy-line base zone', async () => {
+    const { driver, raid, base, decoy } = await stageEffectRaid(grantImpact, true, 'energyLine');
+    expect((await driver.selectAndPlayCard(raid, 'frontLine', 'raid')).applied).toBe(true);
+    expect((await driver.raidTarget(base)).applied).toBe(true);
+    await driver.pickTargets([decoy]);
+
+    expect(driver.findCard(raid)?.raidedCard).toBe(base);
+    expect(driver.isInZone(raid, 'energyLine', '0')).toBe(true);
+    expect(driver.G.turnHistory.events).toContainEqual(
+      expect.objectContaining({ type: 'playedCard', cardId: raid, zone: 'energyLine', isRaid: true }),
+    );
+    expect(driver.isInZone('observer-draw', 'deck', '0')).toBe(true);
   });
 
   it.each(['confirm targets', 'inline placement'] as const)(
