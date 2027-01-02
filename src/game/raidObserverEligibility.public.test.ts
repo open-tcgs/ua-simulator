@@ -31,8 +31,8 @@ function setup(ability = observerAbility) {
 }
 
 describe('eligibility of a Raid observer covered by placement', () => {
-  it.each(['hand', 'queued'] as const)(
-    'tucks the outgoing top before the stepped Raid observes the field (%s)',
+  it.each(['hand', 'queued', 'normal play'] as const)(
+    'observes only while the outgoing top remains on the field (%s)',
     async (entry) => {
       const driver = new GameTestDriver();
       driver.setTurn('0').setLife('0', 5).setLife('1', 5).updateAvailableAp('0', 3);
@@ -56,7 +56,7 @@ describe('eligibility of a Raid observer covered by placement', () => {
                 ...observerAbility.conditions!,
                 {
                   type: 'triggeringCardMatch',
-                  restrictions: { name: 'Incoming Raid', isRaided: true },
+                  restrictions: { name: 'Incoming Raid' },
                 },
               ],
             },
@@ -71,9 +71,15 @@ describe('eligibility of a Raid observer covered by placement', () => {
           steppedRaidTargets: ['Outgoing Raid'],
           keywords: { raid: { name: 'raid', value: 1 } },
         }),
-        { zone: entry === 'hand' ? 'hand' : 'sidelined', id: 'incoming' },
+        { zone: entry === 'queued' ? 'sidelined' : 'hand', id: 'incoming' },
       );
       driver.addCard(createTestCard(), { zone: 'deck', id: 'observer-draw' });
+      if (entry === 'normal play') {
+        await driver.playCard(incoming, 'frontLine');
+        expect(driver.findCard(incoming)?.isRaided).toBeFalsy();
+        expect(driver.isInZone('observer-draw', 'hand', '0')).toBe(true);
+        return;
+      }
       if (entry === 'hand') {
         await driver.raidCard(incoming, outgoing, 'frontLine');
       } else {
