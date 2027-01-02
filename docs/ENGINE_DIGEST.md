@@ -3328,8 +3328,8 @@ The condition `{ "type": "revealedEnergyComparison", "lookId": "mine", "otherLoo
 compares the first revealed card in each window. When a card has distinct required
 energy values, its owner chooses one via `chooseScalar` before the action resolves.
 Prompt in public reveal order even when the operands are reversed. Action
-conditions and conditional count, value, and restriction overrides can request choices, including inside
-`anyOf` when no other branch passes. Each choice persists on that public reveal
+conditions and conditional count, value, duration, and restriction overrides
+can request choices, including inside `anyOf` when no other branch passes. Each choice persists on that public reveal
 for subsequent branches. Single values need no input. A tie satisfies
 `>=` and fails `<`. The snapshots persist through bottom placement and draws
 within this resolution. Missing results, private looks and same-owner pairs

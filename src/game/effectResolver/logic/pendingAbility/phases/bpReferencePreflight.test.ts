@@ -41,9 +41,43 @@ describe('conditional BP reference preflight', () => {
       expect(G.playerField.hand).toHaveLength(1);
     },
   );
+
+  it('rechecks energy overrides after a mandatory BP modifier completes the reference', () => {
+    const comparison = {
+      type: 'revealedEnergyComparison',
+      lookId: 'mine',
+      otherLookId: 'theirs',
+      operator: '>',
+    } as const;
+    const { G, pending } = setup(comparison, false, [1, 5], false);
+    pending.ability.actions = [
+      {
+        type: 'modifyBP',
+        target: 'self',
+        amount: -1000,
+        restrictions: { dynamicBpMax: { source: 'savedBpReference', resultKey: 'hand' } },
+        conditionalValue: [
+          {
+            value: 1000,
+            conditions: [comparison, { type: 'bpMin', value: 4000, savedBpReferenceKey: 'hand' }],
+          },
+        ],
+      },
+    ];
+    expect(handleIteratingActions(G, pending, '0', 1)).toMatchObject({
+      status: 'WAITING_FOR_INPUT',
+      stage: 'chooseScalar',
+      playerId: '0',
+    });
+    expect(G.activeResolution?.savedBpReferences?.hand).toMatchObject({
+      resolvedBp: 4000,
+      complete: true,
+    });
+    expect(G.activeResolution?.scalarChoice?.options).toEqual([1, 5]);
+  });
 });
 
-function setup(guard: CardCondition, complete: boolean, energies: number[]) {
+function setup(guard: CardCondition, complete: boolean, energies: number[], optional = true) {
   const source = createTestCard({ gameCardId: 'source' });
   const modifier = createTestCard({
     gameCardId: 'modifier',
@@ -54,7 +88,7 @@ function setup(guard: CardCondition, complete: boolean, energies: number[]) {
         actions: [],
         bpReferenceModifier: {
           amount: 1000,
-          optional: true,
+          optional,
           referenceRestrictions: { type: 'character', zones: ['hand'] },
         },
       },

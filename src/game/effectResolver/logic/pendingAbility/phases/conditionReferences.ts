@@ -77,9 +77,8 @@ export function prepareConditionReferences(
 type Override = { conditions?: readonly CardCondition[] };
 type TestGuards = (conditions: Override['conditions']) => Guard;
 
-function lastMatchChoice(entries: readonly Override[] | undefined, test: TestGuards) {
-  // Counts and values use the last matching override.
-  for (const entry of entries?.slice().reverse() ?? []) {
+function firstMatchChoice(entries: readonly Override[] | undefined, test: TestGuards) {
+  for (const entry of entries ?? []) {
     const result = test(entry.conditions);
     if (result !== false) return earlierChoice(undefined, result);
   }
@@ -114,16 +113,23 @@ export function prepareOverrideReferences(
     evaluateGuards(G, conditions, sourceCardId, playerId, context);
   const count =
     'conditionalCount' in action
-      ? lastMatchChoice(action.conditionalCount, (conditions) =>
+      ? firstMatchChoice(action.conditionalCount?.slice().reverse(), (conditions) =>
           evaluateGuards(G, conditions, sourceCardId, playerId),
         )
       : undefined;
   const value =
-    'conditionalValue' in action ? lastMatchChoice(action.conditionalValue, test) : undefined;
+    'conditionalValue' in action
+      ? firstMatchChoice(action.conditionalValue?.slice().reverse(), test)
+      : undefined;
   const restrictions =
     'conditionalRestrictions' in action
       ? restrictionChoice(action.conditionalRestrictions, test)
       : undefined;
-  const choice = earlierChoice(earlierChoice(count, value ?? false), restrictions ?? false);
+  const duration =
+    action.type === 'modifyBP' ? firstMatchChoice(action.conditionalDuration, test) : undefined;
+  const choice = [value, restrictions, duration].reduce<Choice | undefined>(
+    (earliest, candidate) => earlierChoice(earliest, candidate ?? false),
+    count,
+  );
   if (choice) return prepareEnergyComparison(G, choice);
 }

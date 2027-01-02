@@ -370,3 +370,55 @@ it('asks the earlier reveal owner first across guards in a count override', asyn
   expect(d.stage).toBe('main');
   expect(d.field('0').hand.map((card) => card.gameCardId)).toEqual(['draw-first']);
 });
+
+it.each([1, 5])('uses the first matching BP duration after choosing %i energy', async (energy) => {
+  const d = compareAction({
+    type: 'modifyBP',
+    target: 'all',
+    amount: 1000,
+    duration: 'attack',
+    restrictions: { zones: ['frontLine'], targetField: 'self' },
+    conditionalDuration: [
+      { conditions: [atLeast], duration: 'untilStartOfNextTurn' },
+      { conditions: [{ type: 'handCount', operator: '>=', value: 0 }], duration: 'turn' },
+    ],
+  });
+  d.addCard(createTestCard({ power: 3000 }), { id: 'ally', zone: 'frontLine' });
+  await d.playCard('source', 'frontLine');
+  expect(d.stage).toBe('chooseScalar');
+  await d.submitScalarChoice(energy, '0');
+  expect(d.getPower('ally')).toBe(4000);
+  await d.advanceTurn('0');
+  expect(d.getPower('ally')).toBe(energy === 5 ? 4000 : 3000);
+});
+
+it.each(['conditions', 'conditionalCount'])(
+  'preserves the admitted action count through a prompt in %s',
+  async (field) => {
+    const d = setup([
+      reveal,
+      bottom,
+      { ...reveal, lookId: 'theirs', deckOwner: 'opponent' },
+      { ...bottom, lookId: 'theirs' },
+      { type: 'draw', count: 1 },
+      { type: 'draw', count: 2 },
+      {
+        type: 'draw',
+        count: 1,
+        executeIfCount: { operator: '==', value: 2 },
+        ...(field === 'conditions'
+          ? { conditions: [atLeast] }
+          : { conditionalCount: [{ conditions: [atLeast], count: 2 }] }),
+      },
+    ]);
+    for (let i = 0; i < 5; i++) seed(d, 'draw-' + i);
+    seed(d, 'own-top', 1, '0', 5);
+    seed(d, 'other-top', 4, '1');
+    await d.playCard('source', 'frontLine');
+    expect(d.stage).toBe('chooseScalar');
+    expect(d.field('0').hand).toHaveLength(3);
+    await d.submitScalarChoice(5, '0');
+    expect(d.stage).toBe('main');
+    expect(d.field('0').hand).toHaveLength(field === 'conditions' ? 4 : 5);
+  },
+);

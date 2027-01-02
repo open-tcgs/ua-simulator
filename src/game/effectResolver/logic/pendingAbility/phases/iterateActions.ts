@@ -587,7 +587,9 @@ function executeIterationAction(
 ): ResolutionResult | number {
   const referenceDecision =
     prepareOverrideReferences(G, action, pending, playerId) ??
-    prepareBpReference(G, action, playerId);
+    prepareBpReference(G, action, playerId) ??
+    // A mandatory BP modifier can make an override eligible without opening a prompt.
+    prepareOverrideReferences(G, action, pending, playerId);
   if (referenceDecision) return referenceDecision;
   if (shouldTreatAsInteractive(G, action, pending, playerId)) {
     return processInteractiveAction(G, action, pending, playerId, runningCount) ?? 0;
@@ -615,6 +617,8 @@ function runActionIteration(
       G.activeResolution.actionIndex++;
       continue;
     }
+    // Reference preflight can pause before the action handler records this count.
+    G.activeResolution.lastActionResultCount = runningCount;
     const conditionReferenceDecision = prepareConditionReferences(
       G,
       action,
